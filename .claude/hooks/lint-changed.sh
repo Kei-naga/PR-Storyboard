@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
-# PostToolUse hook for Edit/Write: format and lint the edited file.
-# Safely no-ops until package.json and a local linter/formatter are installed.
 
 set -euo pipefail
 
 INPUT="$(cat || true)"
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 
-# Skip silently before the Node.js project is scaffolded.
+# Do not fail when package.json is absent so docs-only work is not blocked before Phase 1 scaffolding.
 if [[ ! -f "$PROJECT_DIR/package.json" ]]; then
   exit 0
 fi
@@ -40,7 +38,7 @@ if [[ ! -f "$FILE_PATH" ]]; then
   exit 0
 fi
 
-# Ignore files outside the project directory.
+# Resolve symlinks instead of doing a raw string prefix check so links pointing outside the repo are not modified.
 if command -v node >/dev/null 2>&1; then
   IN_PROJECT="$(node -e '
     const fs = require("node:fs");

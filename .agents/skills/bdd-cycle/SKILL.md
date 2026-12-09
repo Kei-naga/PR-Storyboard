@@ -39,6 +39,10 @@ description: Implement an approved @wip Gherkin scenario following PR-Storyboard
 - `it.skip` / `describe.skip` / `it.only` / `describe.only` を書かない。
 - テストを消したりアサーションを緩めたりして緑にしない。
 - Core は外部サービスに直接依存させず、ポート（インタフェース）経由にする。
+- 書き分けの原則を守る:
+  - **コードには How**: 命名と構造で処理を表現する。
+  - **テストコードには What**: 内部実装の詳細ではなく、保証する振る舞いをテスト名と検証で示す。
+  - **コードコメントには Why not**: 自明な How/What の説明は書かず、別の自然な選択肢を採らなかった理由・制約・回避策の根拠だけを書く。
 
 ## Step 3: 外側のループ — シナリオの「緑」を確認
 
@@ -54,6 +58,8 @@ description: Implement an approved @wip Gherkin scenario following PR-Storyboard
    - [ ] `@wip` が外れ、対象シナリオが緑
    - [ ] `npm run check` がすべて緑
    - [ ] テストに `skip` / `only` が残っていない
+   - [ ] 書き分けの原則（コード=How・テスト=What・コメント=Why not・コミットログ=Why）を満たしている
    - [ ] 振る舞いや設定が変わった場合、関連する文書（`docs/`、README 等）が更新されている
    - [ ] フィクスチャやコードにシークレット・非公開コードが含まれていない
-4. 変更内容・テスト結果・残課題があれば簡潔に報告する。
+4. コミットする場合は、コミットログに **Why**（なぜこの変更が必要だったか）を英語・命令形で記す。
+5. 変更内容・テスト結果・残課題があれば簡潔に報告する。

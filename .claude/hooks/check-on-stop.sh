@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
-# Stop hook: run `npm run check` before allowing Claude Code to finish.
-# Exits 2 with failure output on stderr so Claude fixes red checks before stopping.
-# Safely no-ops while package.json or its `check` script is not yet defined.
 
 set -euo pipefail
 
 INPUT="$(cat || true)"
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 
-# Prevent infinite Stop-hook loops when Claude is already continuing from a Stop block.
+# Do not re-block when stop_hook_active is true, otherwise an unfixable failure loops until Claude Code hits its stop-hook cap.
 is_stop_hook_active() {
   if command -v jq >/dev/null 2>&1; then
     printf '%s' "$INPUT" | jq -r 'if .stop_hook_active == true then "true" else "false" end' 2>/dev/null || echo "false"
@@ -31,6 +28,7 @@ if [[ "$(is_stop_hook_active)" == "true" ]]; then
   exit 0
 fi
 
+# Do not fail before package.json and scripts.check exist so docs-only sessions can stop cleanly.
 if [[ ! -f "$PROJECT_DIR/package.json" ]]; then
   exit 0
 fi
