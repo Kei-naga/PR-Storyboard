@@ -1,6 +1,7 @@
 # PR-Storyboard 開発方針・スケジュール
 
-> [コンセプト](./CONCEPT.md) を実現するための、作り方・技術選定・進め方をまとめた文書。
+> [コンセプト](./CONCEPT.md) を実現するための、作り方・技術選定・スケジュールをまとめた文書。
+> 開発の進め方は [開発プロセス](./PROCESS.md)、テストと AI 開発の仕組みは [ハーネス設計](./HARNESS.md) を参照。
 > 「決定」は合意済み、「提案」は未合意の推奨、「未決」は今後判断が必要な事項。
 
 ---
@@ -304,7 +305,7 @@ limits:
 | フェーズ | 目的 | 主な作業 | 完了条件 |
 |---|---|---|---|
 | 0. 価値検証 | ボードが本当に理解を速めるかを確かめる | 試作で実際の PR 20〜30 件のボードを作り、人手で評価する | サマリの正確さ・読むべきファイルの妥当性が実用水準。ボード仕様を確定 |
-| 1. 生成の土台 | 手元でボードを作れる | Core（collect / analyze / validate / render）、ローカル MCP サーバ（`get_pr_facts` / `get_board_schema` / `render_board` / `storyboard`）、ローカル HTML 出力 | Claude Code から同じ PR のボードを安定して作れる |
+| 1. 生成の土台 | 手元でボードを作れる | 開発基盤とハーネス（[ハーネス設計](./HARNESS.md) §5）、Core（collect / analyze / validate / render）、ローカル MCP サーバ（`get_pr_facts` / `get_board_schema` / `render_board` / `storyboard`）、ローカル HTML 出力 | Claude Code から同じ PR のボードを安定して作れる |
 | 2. 自動で届ける（MVP） | PR の作成・push で自動的にボードが届く | PR-Storyboard Action（公式 Claude Code Action + MCP）、`publish`（sticky コメント）、チームサーバ（ビューア・保存・OIDC アップロード・GitHub OAuth 閲覧）、Docker イメージ | PR の作成・push でボードが自動生成され、PR のリンクからチームサーバで閲覧できる。権限のない人は見られない |
 | 3. 広げる | 手動生成と他の AI への対応 | Claude Code プラグイン、MCP Apps による会話内表示、`publish_board`、チームサーバのリモート MCP（共用・キャッシュ・`read_file`）、他の AI の公式 Action への対応 | 主要な AI クライアントから手動生成でき、チームサーバで共有できる |
 | 以降 | 拡張 | 処理フロー図、過剰実装シグナルの拡充、push 間差分、👍/👎 フィードバック、GitLab アダプタ | — |
