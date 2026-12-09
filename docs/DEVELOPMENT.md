@@ -167,7 +167,10 @@ concurrency:                       # 連続 push では古い実行をキャン�
 
 jobs:
   storyboard:
-    if: github.event.pull_request.draft == false
+    # draft と fork からの PR（secrets が使えない）は実行しない
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -187,7 +190,7 @@ jobs:
 - **公式 Action を使う**: AI の実行は公式の Claude Code Action に任せ、本プロダクトは MCP サーバとプロンプトを渡すだけ。他の AI の公式 Action への対応は後から足す。
 - **AI の権限を絞る**: 許可するツールは本プロダクトの MCP ツールと読み取り（Read / Grep / Glob）だけにし、Bash や書き込みは許可しない。PR への投稿やアップロードは `publish` が行う。
 - **プロジェクト設定の読み込みに注意**: 公式 Action は作業ディレクトリの `.mcp.json` や `CLAUDE.md` などを読む。PR がそれを書き換えられるため、MCP の設定は Action 側から渡し、信頼できない PR では動かさない。
-- **fork からの PR**: secrets が使えないため自動生成は動かない。`pull_request_target` で信頼できないコードを checkout する構成は採らない。fork PR には手動生成で対応する。
+- **fork からの PR**: secrets が使えないため自動生成は動かない。ワークフローの実行条件で fork からの PR を除外し、失敗したチェックを残さないようにする。`pull_request_target` で信頼できないコードを checkout する構成は採らない。fork PR には手動生成で対応する。
 - **実行の節約**: draft はスキップ、連続 push は古い実行をキャンセル、ドキュメントだけの変更は `paths-ignore` でスキップできるようにする。
 
 ---
