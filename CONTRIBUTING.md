@@ -69,7 +69,7 @@ The default checks never call GitHub or any AI service. They use fakes and recor
 - [ ] `npm run check` passes
 - [ ] No `skip` / `only` remains in tests
 - [ ] Related documentation is updated
-- [ ] CI passes and a maintainer approved
+- [ ] CI passes and a maintainer approves
 
 ## Commit messages
 

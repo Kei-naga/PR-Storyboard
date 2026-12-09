@@ -83,7 +83,7 @@ Core は次のインタフェース（ポート）だけに依存する。本番
 | 入口 | テストでの動かし方 |
 |---|---|
 | Core / CLI | 関数を直接呼ぶ。CLI は引数を渡してプロセス内で実行し、出力ファイルを確かめる |
-| MCP サーバ | MCP SDK のインメモリ接続（`InMemoryTransport.createLinkedPair()`）でクライアントとサーバを同じプロセス内でつなぎ、ツールを呼ぶ（[MCP SDK: testing](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/docs/testing.md)） |
+| MCP サーバ | MCP SDK の `createMcpHandler(...)` が返す `handler.fetch` をクライアントの `StreamableHTTPClientTransport` の `fetch` に渡し、ポートを開かずに同じプロセス内でツールを呼ぶ。stdio の疎通は `StdioClientTransport` でプロセスを起動して確かめる（[MCP SDK: testing](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/docs/testing.md)） |
 | チームサーバ | Hono のアプリにリクエストを直接渡して応答を確かめる（ポートを開かない） |
 | GitHub Action | 決定的な部分（`publish` など）は CLI として確かめる。ワークフロー全体は `@e2e` で検証用リポジトリに対して確かめる |
 
