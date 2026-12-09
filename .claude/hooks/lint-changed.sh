@@ -79,7 +79,7 @@ cd "$PROJECT_DIR"
 OUTPUT=""
 STATUS=0
 
-if has_npm_script "lint:file"; then
+if command -v npm >/dev/null 2>&1 && has_npm_script "lint:file"; then
   OUTPUT="$(npm run --silent lint:file -- "$FILE_PATH" 2>&1)" || STATUS=$?
 elif [[ -x "$PROJECT_DIR/node_modules/.bin/biome" ]]; then
   OUTPUT="$("$PROJECT_DIR/node_modules/.bin/biome" check --write --files-ignore-unknown=true --no-errors-on-unmatched "$FILE_PATH" 2>&1)" || STATUS=$?

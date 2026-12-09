@@ -33,7 +33,7 @@ if [[ ! -f "$PROJECT_DIR/package.json" ]]; then
   exit 0
 fi
 
-if ! command -v node >/dev/null 2>&1; then
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
   exit 0
 fi
 
