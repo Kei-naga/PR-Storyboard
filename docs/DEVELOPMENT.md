@@ -19,6 +19,10 @@
 | 手動生成 | MCP サーバ（ローカル起動）。Claude Code プラグインは MCP サーバと `/storyboard` を同梱する薄い包み |
 | SCM | MVP は GitHub のみ。SCM アダプタ層は切っておく |
 | 静的解析 | 言語非依存・浅く |
+| リポジトリ構成 | 単一パッケージで始め（`core` / `cli` / `mcp` / `server` のモジュール境界は分ける）、配布分離が必要になった段階でモノレポへ切り出す |
+| スキーマの正本 | `facts` / `narrative` / `board` は Zod で定義し、実行時検証・型・JSON Schema を一元生成する。保存データには `schemaVersion` を持たせる |
+| 開発基盤 | パッケージマネージャは `npm`、lint／整形は `Biome` |
+| 価値検証の進め方 | 使い捨て試作は作らず、フェーズ 1 の最小縦切り（`collect` → `analyze` → `render`）で実際の PR を回しながらボード仕様を固める |
 | 配布 | OSS。npm パッケージ、GitHub Action（Marketplace）、チームサーバの Docker イメージ、Claude Code プラグイン |
 
 ---
@@ -286,9 +290,11 @@ limits:
 
 ---
 
-## 11. 技術スタック（提案）
+## 11. 技術スタック
 
 - **TypeScript / Node.js**: MCP の TypeScript SDK と MCP Apps の SDK があり、`npx` で起動できる。Octokit・web-tree-sitter（WASM）・Mermaid とも相性が良い。GitHub Action も Node で書ける。
+- **パッケージ構成・開発基盤**: 単一パッケージ（`npm`）で始め、ソース内で `core` / `cli` / `mcp` / `server` のモジュール境界を保つ。配布の分離が必要になった段階でモノレポへ切り出す。lint・整形は **Biome** に統一する。
+- **Zod**（スキーマの正本）: `facts`・`narrative`・`board` のスキーマを Zod で定義し、実行時検証・TypeScript 型・JSON Schema（`get_board_schema` や契約テスト用）を一元生成する。保存データには `schemaVersion` を持たせる。
 - **Hono**（チームサーバ）: アップロード API・ビューア・GitHub OAuth ログイン・リモート MCP の受け口を、薄い構成でまとめる。MCP の Streamable HTTP 用（`@hono/mcp`）と GitHub ログイン用（`@hono/oauth-providers`）の公式ミドルウェアがある。ボードの HTML は Core のテンプレートで作るため、UI フレームワークは使わない。
 - **配布**:
   - npm パッケージ（Core / CLI / MCP サーバ）
@@ -304,7 +310,7 @@ limits:
 
 | フェーズ | 目的 | 主な作業 | 完了条件 |
 |---|---|---|---|
-| 0. 価値検証 | ボードが本当に理解を速めるかを確かめる | 試作で実際の PR 20〜30 件のボードを作り、人手で評価する | サマリの正確さ・読むべきファイルの妥当性が実用水準。ボード仕様を確定 |
+| 0. 価値検証 | ボードが本当に理解を速めるかを確かめる | 使い捨て試作は作らず、フェーズ 1 の最小縦切り（`collect` → `analyze` → `render`）で実際の PR 20〜30 件のボードを作り、人手で評価する | サマリの正確さ・読むべきファイルの妥当性が実用水準。ボード仕様を確定 |
 | 1. 生成の土台 | 手元でボードを作れる | 開発基盤とハーネス（[ハーネス設計](./HARNESS.md) §5）、Core（collect / analyze / validate / render）、ローカル MCP サーバ（`get_pr_facts` / `get_board_schema` / `render_board` / `storyboard`）、ローカル HTML 出力 | Claude Code から同じ PR のボードを安定して作れる |
 | 2. 自動で届ける（MVP） | PR の作成・push で自動的にボードが届く | PR-Storyboard Action（公式 Claude Code Action + MCP）、`publish`（sticky コメント）、チームサーバ（ビューア・保存・OIDC アップロード・GitHub OAuth 閲覧）、Docker イメージ | PR の作成・push でボードが自動生成され、PR のリンクからチームサーバで閲覧できる。権限のない人は見られない |
 | 3. 広げる | 手動生成と他の AI への対応 | Claude Code プラグイン、MCP Apps による会話内表示、`publish_board`、チームサーバのリモート MCP（共用・キャッシュ・`read_file`）、他の AI の公式 Action への対応 | 主要な AI クライアントから手動生成でき、チームサーバで共有できる |
