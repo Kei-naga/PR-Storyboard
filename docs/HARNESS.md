@@ -112,7 +112,7 @@ Core は次のインタフェース（ポート）だけに依存する。本番
 | `e2e` | 定期（毎日）・手動 | `npm run test:e2e`。検証用リポジトリに PR を作り、Action・チームサーバ・PR コメントまで通す |
 | `quality-eval` | 手動・モデルやプロンプトの変更時 | 評価用の PR セットで要約を生成し、点数を記録する（合否には使わない） |
 
-- lint で `it.only` / `describe.skip` などのテストの `skip` / `only` を禁止する。
+- lint（Biome の `noFocusedTests` / `noSkippedTests`）で `it.only` / `describe.skip` などのテストの `skip` / `only` を禁止する。
 
 ---
 
