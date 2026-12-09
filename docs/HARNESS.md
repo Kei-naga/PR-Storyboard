@@ -128,24 +128,28 @@ AI の要約は毎回変わるので、BDD のシナリオでは扱わず、別�
 
 ## 4. AI 開発ハーネス
 
-AI エージェント（Claude Code など）が、人と同じ BDD サイクルで開発できるようにする。中心は Claude Code の仕組み（`CLAUDE.md`・スキル・フック・権限）で組み、他の AI エージェント向けには `AGENTS.md` から同じルールを参照させる。
+AI エージェント（Claude Code・Codex・Antigravity など）が、人と同じ BDD サイクルで開発できるようにする。共通のルールとスキルは `AGENTS.md` と `.agents/skills/` に置き、Claude Code 向けには `CLAUDE.md`（`@AGENTS.md` で取り込み）・`.claude/skills/`（シンボリックリンク）・`.claude/settings.json`（フックと権限）をつなぐ。
 
-### 4.1 構成（予定）
+### 4.1 構成
 
 ```
-CLAUDE.md                     AI 向けの入口（ルール・コマンド・文書への案内）
-AGENTS.md                     他の AI エージェント向け。CLAUDE.md と同じ内容を参照
+AGENTS.md                     AI 向けの共通の入口（ルール・コマンド・文書への案内）
+CLAUDE.md                     Claude Code 向け（@AGENTS.md を取り込み、フック・権限を案内）
+.agents/
+  skills/
+    write-feature/SKILL.md    Discovery と Formulation の手順
+    bdd-cycle/SKILL.md        承認済みシナリオの実装手順（外側・内側のループ）
 .claude/
   settings.json               フックと権限（リポジトリで共有）
   hooks/
     check-on-stop.sh          終了時の全体チェック
     lint-changed.sh           編集したファイルの lint・整形
   skills/
-    write-feature/SKILL.md    Discovery と Formulation の手順
-    bdd-cycle/SKILL.md        承認済みシナリオの実装手順（外側・内側のループ）
+    write-feature             -> ../../.agents/skills/write-feature
+    bdd-cycle                 -> ../../.agents/skills/bdd-cycle
 ```
 
-### 4.2 `CLAUDE.md` に書くこと
+### 4.2 `AGENTS.md` / `CLAUDE.md` に書くこと
 
 - プロダクトの一言説明と、`docs/` の各文書への案内
 - 開発サイクル（[開発プロセス](./PROCESS.md) §3）の要点
@@ -172,6 +176,8 @@ AGENTS.md                     他の AI エージェント向け。CLAUDE.md と
 | `check-on-stop.sh` | AI が作業を終えようとしたとき（`Stop`） | `npm run check` を実行し、失敗したら終了させずに（exit 2）失敗内容を AI に返す。赤のまま終われない |
 
 - 実装中で赤のシナリオは `@wip` で `npm run check` の対象から外れるため、`Stop` フックとサイクル中の「赤」は両立する。
+- `check-on-stop.sh` は入力の `stop_hook_active` が `true` のとき終了 0 で抜け、無限ループを防ぐ。
+- `package.json` や対応スクリプト・ツールが未整備の間は、どちらのフックも安全に何もしない（終了 0）。
 - 出典: [Claude Code Docs: Hooks](https://code.claude.com/docs/en/hooks)、[Best practices](https://code.claude.com/docs/en/best-practices)
 
 ### 4.5 権限
@@ -181,7 +187,7 @@ AGENTS.md                     他の AI エージェント向け。CLAUDE.md と
 | 対象 | 設定 | 理由 |
 |---|---|---|
 | `features/**` の編集 | 毎回確認（ask） | 仕様の正本。人の承認が要る |
-| `.claude/**`・`CLAUDE.md`・`AGENTS.md` の編集 | 毎回確認 | ハーネス自体を AI が緩められないようにする |
+| `.claude/**`・`.agents/**`・`CLAUDE.md`・`AGENTS.md` の編集 | 毎回確認 | ハーネス自体を AI が緩められないようにする |
 | `vitest.config.*`・lint 設定・CI のワークフローの編集 | 毎回確認 | テストの対象や基準を変えられないようにする |
 | `npm run check` などのコマンド | 許可（allow） | 毎回の確認なしで回せるようにする |
 
