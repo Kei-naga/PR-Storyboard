@@ -288,6 +288,7 @@ limits:
 ## 11. 技術スタック（提案）
 
 - **TypeScript / Node.js**: MCP の TypeScript SDK と MCP Apps の SDK があり、`npx` で起動できる。Octokit・web-tree-sitter（WASM）・Mermaid とも相性が良い。GitHub Action も Node で書ける。
+- **Hono**（チームサーバ）: アップロード API・ビューア・GitHub OAuth ログイン・リモート MCP の受け口を、薄い構成でまとめる。MCP の Streamable HTTP 用（`@hono/mcp`）と GitHub ログイン用（`@hono/oauth-providers`）の公式ミドルウェアがある。ボードの HTML は Core のテンプレートで作るため、UI フレームワークは使わない。
 - **配布**:
   - npm パッケージ（Core / CLI / MCP サーバ）
   - GitHub Action（composite action。Marketplace で公開）
