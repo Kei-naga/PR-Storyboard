@@ -71,9 +71,14 @@ The default checks never call GitHub or any AI service. They use fakes and recor
 - [ ] Related documentation is updated
 - [ ] CI passes and a maintainer approves
 
-## Commit messages
+## Code, tests, comments and commit messages
 
-Write commit messages in English, in the imperative mood ("Add ...", "Fix ..."), with a short summary line and a body that explains why when it is not obvious.
+Keep each kind of information in its own place:
+
+- **Code (`How`)**: Express how the logic works through clear naming and structure instead of restating it in comments.
+- **Tests (`What`)**: Describe what behavior is guaranteed through test names and assertions rather than implementation details.
+- **Commit messages (`Why`)**: Write in English, in the imperative mood ("Add ...", "Fix ..."), with a short summary line and a body that explains *why* the change was needed.
+- **Code comments (`Why not`)**: Explain only why a more obvious alternative was rejected or why a constraint/workaround exists.
 
 ## AI-assisted contributions
 

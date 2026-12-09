@@ -1,0 +1,49 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run check *)",
+      "Bash(npm run test:unit *)",
+      "Bash(npm run test:acceptance *)",
+      "Bash(npm run test:wip *)",
+      "Bash(npm run lint *)",
+      "Bash(npm run typecheck *)"
+    ],
+    "ask": [
+      "Edit(/features/**)",
+      "Edit(/.claude/**)",
+      "Edit(/.agents/**)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/AGENTS.md)",
+      "Edit(/vitest.config.*)",
+      "Edit(/eslint.config.*)",
+      "Edit(/biome.json)",
+      "Edit(/biome.jsonc)",
+      "Edit(/.prettierrc*)",
+      "Edit(/prettier.config.*)",
+      "Edit(/.github/workflows/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-changed.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-on-stop.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
