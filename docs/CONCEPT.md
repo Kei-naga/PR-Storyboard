@@ -1,8 +1,8 @@
-# PR-Storyboard コンセプト v0.3
+# PR-Storyboard コンセプト v0.4
 
 > 検討結果を反映した版。「決定」は合意済み、「提案」は未合意の推奨、「未決」は今後判断が必要な事項。
 >
-> v0.3 の変更: 配布形態を「Claude Code プラグイン」と「セルフホストサーバ」の 2 形態に。LLM 利用の規約整理（§7）を追加。
+> v0.4 の変更: 主な配布形態を **MCP サーバ**に変更（LLM の API キー不要・クライアント非依存）。Claude Code プラグインは MCP サーバを同梱する薄い包みに格下げ。Webhook による自動生成サーバは後回し（API キー必須のチーム向けオプション）。
 
 ---
 
@@ -12,15 +12,14 @@
 |---|---|
 | 主な読み手 | レビュアー（エンジニア） |
 | 中核の約束 | 変更の**概要・方針・内容・理由**を効率よく把握させ、レビューをボトルネックにしない。コードを読むかどうかは利用者に委ねる（中立） |
-| 表示面 | Web ページ（ボード） |
-| 配布形態 | **2 形態**: ① Claude Code プラグイン（手元で `/storyboard`）② セルフホストサーバ（Webhook で自動生成し PR にリンク） |
-| 共通化 | 決定的処理・スキーマ・描画を **Core（ライブラリ + CLI）** に集約し、両形態で共有 |
-| アーキテクチャ方針 | OSS。インフラ依存を排したシンプル構成（サーバは単一コンテナ・DB なし） |
+| 表示面 | Web ページ（ボード）。MCP Apps 対応クライアントでは会話内に表示、非対応ならローカル HTML |
+| 配布形態 | **① MCP サーバ（主・MVP）**: 利用者の AI クライアントから呼ぶ。② 自動生成サーバ（後回し）: Webhook で PR ごとに生成。API キー必須 |
+| 共通化 | 決定的処理・スキーマ・描画を **Core（ライブラリ + CLI）** に集約し、MCP サーバと自動生成サーバで共有 |
+| アーキテクチャ方針 | OSS。インフラ依存を排したシンプル構成（MCP サーバはローカル起動、インフラなし） |
 | SCM | MVP は GitHub のみ。SCM アダプタ層は切っておく |
-| 生成タイミング | サーバ形態では利用者設定で可変 |
-| LLM | サブスク利用の本命はプラグイン形態。サーバ形態はチーム利用なら API キー推奨、個人利用なら公式 CLI も可（§7） |
+| LLM | **MCP 形態では本プロダクトは LLM を呼ばない**。要約は利用者の AI クライアントのモデルが書く（API キー不要）。自動生成サーバは API キー（§7） |
 | 静的解析 | 言語非依存・浅く |
-| 閲覧認証 | サーバ形態で設定により選択（none / 署名 URL / GitHub OAuth） |
+| 閲覧認証 | 自動生成サーバで設定により選択（none / 署名 URL / GitHub OAuth） |
 
 ---
 
@@ -28,8 +27,8 @@
 
 - **名称**: PR-Storyboard（暫定。§13 参照）
 - **タグライン案**: 「コードを読むかは、あなたが決める。」
-  - サブ: 「PR の理由・方針・影響を 1 ページで。手元の Claude Code でも、1 コンテナのサーバでも。」
-- **一言定義**: PR ごとに「なぜ・どういう方針で・何を変え・どこに影響し・何が危ないか」を 1 枚の Web ページ（ボード）にまとめるツール。手元で呼び出すプラグインとしても、PR に自動でリンクを届けるセルフホストサーバとしても動く。
+  - サブ: 「PR の理由・方針・影響を 1 ページで。いつもの AI アシスタントから、API キーなしで。」
+- **一言定義**: PR ごとに「なぜ・どういう方針で・何を変え・どこに影響し・何が危ないか」を 1 枚の Web ページ（ボード）にまとめる MCP サーバ。決定的な解析と描画は本プロダクトが行い、文章化は利用者の AI クライアントが行う。
 
 ### 1.1 Why
 
@@ -46,7 +45,8 @@
 3. **読まなくていいものを明示する**: 除外したファイルは隠さず「lockfile 3・スナップショット 12・生成コード 5 を除外」のように件数と理由を見せる。
 4. **鮮度を明示する**: ボードはどのコミット（head SHA）に対するものかを常に表示し、古くなったら目立たせる。
 5. **シンプルな運用**: DB なし・外部キューなし。状態はファイルだけ。
-6. **認証情報に触れない**: LLM の認証は公式ツールか利用者の API キーに任せる。本プロダクトがサブスクの認証情報を読む・保存する・中継することはしない。
+6. **認証情報に触れない**: 本プロダクトは LLM の認証情報を一切扱わない。MCP 形態では LLM を呼ばず、自動生成サーバでは利用者が用意した API キーを使う。
+7. **クライアント非依存**: 特定の AI クライアントに依存しない。MCP に対応したクライアントならどれでも同じボードが作れる。
 
 ---
 
@@ -61,21 +61,25 @@
                    └────────────────────────────────────────────────────────┘
                         ▲                                   ▲
       narrative を書くのは│                                   │narrative を書くのは
-      Claude Code 自身    │                                   │LLM バックエンド
+      利用者の AI クライアント│                                   │LLM API（キー必須）
                         │                                   │
-   ① Claude Code プラグイン                      ② セルフホストサーバ
-   手元で /storyboard 123                        Webhook/polling → 自動生成
-   → ローカルにボード HTML                        → PR にリンク付き sticky コメント
+   ① MCP サーバ（主・MVP）                       ② 自動生成サーバ（後回し）
+   Claude Code / Claude Desktop / Codex /        Webhook/polling → 自動生成
+   Cursor などから呼ぶ                            → PR にリンク付き sticky コメント
+   → 会話内（MCP Apps）またはローカル HTML
 ```
 
-| | ① プラグイン | ② サーバ |
+| | ① MCP サーバ | ② 自動生成サーバ |
 |---|---|---|
 | 主な利用者 | レビュアー個人（自分が読む PR をその場で可視化） | チーム（PR ごとに自動でボードが届く） |
-| 起動 | 手動（`/storyboard`） | 自動（イベント・コマンド・ラベル） |
-| LLM | 利用者の Claude Code セッションそのもの（サブスク可） | API キー推奨。個人利用なら公式 CLI も可 |
-| 出力 | ローカルの自己完結 HTML をブラウザで開く | サーバがボードを配信し PR にリンク |
-| インフラ | なし | 単一コンテナ |
-| 規約上の位置付け | Claude Code の通常利用そのもの（最も安全） | 条件付き（§7） |
+| 起動 | 手動（AI に頼む／`storyboard` プロンプト） | 自動（イベント・コマンド・ラベル） |
+| LLM | 利用者の AI クライアントのモデル（本プロダクトは呼ばない） | API キー |
+| LLM の API キー | **不要** | 必須 |
+| 出力 | 会話内のボード（MCP Apps）またはローカルの自己完結 HTML | サーバがボードを配信し PR にリンク |
+| インフラ | なし（`npx` でローカル起動） | 単一コンテナ |
+| 優先度 | MVP | 後回し |
+
+- Claude Code プラグインは、MCP サーバの設定と `/storyboard` コマンドを同梱するだけの薄い包みとして、マーケットプレイスで配る。
 
 ---
 
@@ -85,7 +89,7 @@
 
 | # | セクション | 内容 | 出所 |
 |---|---|---|---|
-| H | ヘッダ | PR タイトル、base…head SHA、生成日時、生成手段、**古さ表示** | 事実 |
+| H | ヘッダ | PR タイトル、base…head SHA、生成日時、生成手段（クライアント名・モデル名）、**古さ表示** | 事実 |
 | 1 | **サマリ** | Why（変更理由）/ 方針（どういうアプローチを選んだか）/ What（何が変わったか）/ 利用者・クライアント影響の有無 | AI 推定 |
 | 1b | **PR 説明との乖離** | PR 本文に書かれていない変更、書かれているのに実装されていない変更 | AI 推定（AI 生成 PR で特に効く） |
 | 2 | **変更マップ** | モジュール依存グラフ上で変更ノードを色付け（変更前後が分かる差分図）。処理フロー／シーケンス図は該当する場合のみ | グラフ＝事実、フロー図＝AI 推定 |
@@ -117,27 +121,30 @@
 |---|---|---|
 | `collect` | PR 情報・diff・本文・コミットを取得 | GitHub API（SCM アダプタ）またはローカル git |
 | `analyze` | 決定的解析（§6）→ `facts.json` | Core |
-| narrative | 要約・方針・順位付け・乖離検出 → `narrative.json` | **形態ごとに異なる**（プラグイン＝Claude Code、サーバ＝LLM バックエンド） |
+| narrative | 要約・方針・順位付け・乖離検出 → `narrative.json` | **形態ごとに異なる**（MCP＝利用者の AI クライアント、自動生成サーバ＝LLM API） |
 | `validate` | `narrative.json` を JSON スキーマで検証し、根拠リンクが実在するか確認 | Core |
 | `render` | `facts` + `narrative` → `board.json` → HTML | Core（テンプレートは決定的） |
 
 - **LLM の出力は信用しない**: スキーマ検証を必須とし、HTML には必ずエスケープして埋め込む。LLM 由来の Mermaid は構文検証とサニタイズを通す（`securityLevel: 'strict'`）。
-- **巨大 PR**: ノイズ除外後にモジュール単位で分割して要約し、統合する（map-reduce）。上限超過時は縮退版（事実のみ）かスキップかを選べる。
+- **巨大 PR**: ノイズ除外後にモジュール単位で分割して要約し、統合する（map-reduce）。上限超過時は縮退版（事実のみ）かスキップかを選べる。MCP 形態では、`get_pr_facts` がモジュール単位のページ分割を返し、クライアントに順に処理させる。
 
 ### 5.2 CLI（提案）
+
+MCP サーバは同じ Core を呼ぶ。CLI はデバッグ・CI・自動生成サーバ用。
 
 ```
 pr-storyboard collect  --pr 123 [--repo owner/name]  → .storyboard/<pr>-<sha>/pr.json
 pr-storyboard analyze  → .storyboard/<pr>-<sha>/facts.json
 pr-storyboard validate .storyboard/<pr>-<sha>/narrative.json
 pr-storyboard render   → .storyboard/<pr>-<sha>/board.html（自己完結）
-pr-storyboard serve    （サーバ形態）
+pr-storyboard mcp      （MCP サーバとして stdio で起動）
+pr-storyboard serve    （自動生成サーバ。後回し）
 ```
 
 ### 5.3 技術スタック（提案）
 
-- **TypeScript / Node.js**。Claude Code・Codex・Gemini の各 CLI が Node 系であり、プラグインからも `npx` で呼べる。Octokit・web-tree-sitter（WASM）・Mermaid とも相性が良い。
-- 配布: npm パッケージ（Core/CLI）、Claude Code プラグイン（マーケットプレイス）、Docker イメージ（サーバ）。
+- **TypeScript / Node.js**。MCP の TypeScript SDK と MCP Apps の SDK があり、`npx` 一発で起動できる。Octokit・web-tree-sitter（WASM）・Mermaid とも相性が良い。
+- 配布: npm パッケージ（Core / CLI / MCP サーバ）、Claude Code プラグイン（マーケットプレイス）。自動生成サーバの Docker イメージは後回し。
 
 ---
 
@@ -160,53 +167,82 @@ pr-storyboard serve    （サーバ形態）
 - サードパーティ製品が Claude.ai ログインを提供すること、利用者の代わりにサブスクの認証情報でリクエストを流すこと、認証情報やセッショントークンを収集・保存・中継することは**禁止**。
 - 一方で、利用者が**改変していない Claude Code** に**自分のサブスク**でログインして使うことは、他製品の中で Claude Code が動く場合も含めて妨げない、と明記されている。
 - Pro/Max の利用上限は**通常の個人利用**を前提にしている。
-- 2026-06-15 に予定されていた「`claude -p`・Agent SDK は別枠クレジットから消費」という変更は**保留中**。現状はサブスクの枠から消費される。将来変わる前提で設計する。
 - 出典: [Claude Code Docs: Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)、[Claude Help Center: Use the Claude Agent SDK with your Claude plan](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan)
 
 ### 7.2 形態ごとの扱い
 
 | 形態 | LLM | 条件 |
 |---|---|---|
-| ① プラグイン | 利用者の Claude Code セッション | 利用者自身の通常利用。本プロダクトは認証に関与しない |
-| ② サーバ（チーム） | **API キー**（Anthropic / OpenAI / Gemini、将来 Bedrock・Vertex・Azure） | キー所有者の契約で課金。再販・仲介をしない |
-| ② サーバ（個人） | 公式 CLI（`claude -p` / `codex exec` / `gemini`）も可 | 下記の条件をすべて守る |
+| ① MCP サーバ | **利用者の AI クライアントのモデル** | 本プロダクトは LLM を呼ばず、認証情報にも触れない。推論は利用者が自分のクライアントで行う通常の利用 |
+| ② 自動生成サーバ（チーム） | **API キー**（Anthropic / OpenAI / Gemini、将来 Bedrock・Vertex・Azure） | キー所有者の契約で課金。再販・仲介をしない |
+| ② 自動生成サーバ（個人） | 公式 CLI（`claude -p` / `codex exec` / `gemini`）も可 | 下記の条件をすべて守る |
 
-公式 CLI バックエンドの条件:
+- MCP 形態で LLM の API キーが要らないのは、文章化を利用者のクライアントに任せ、本プロダクトが推論を一切しないから。サーバから利用者のクライアントに推論を依頼する仕組み（MCP の sampling）は仕様にあるが、Claude Code は未対応（[claude-code#1785](https://github.com/anthropics/claude-code/issues/1785)）。本プロダクトは sampling に依存しない。
+
+自動生成サーバで公式 CLI を使う場合の条件:
 
 - CLI は公式配布物を**改変せず**に使う。
 - ログインは利用者がコンテナ内で **CLI 自身の公式フロー**で行う。認証情報は CLI が自分で管理するボリュームに置き、本プロダクトのコードからは読まない。トークンを本プロダクトの設定ファイルに貼らせる方式は採らない。
 - **1 人のサブスクでチーム全員の PR を処理する構成は非推奨**とドキュメントに明記し、チームには API キーを案内する。
-- 製品名・ロゴに「Claude Code」「Anthropic」を使わない。「Claude Code で動く」と文章で書くのは可。
 - Codex CLI（ChatGPT プラン）と Gemini CLI には、それぞれ別の規約が適用される。個別に確認する。
 
----
+共通:
 
-## 8. ① Claude Code プラグイン形態
-
-### 8.1 フロー
-
-```
-/storyboard 123            （PR 番号・URL・省略時は現在ブランチ vs base）
-  1. pr-storyboard collect + analyze   → facts.json
-  2. 対象 head を読み取り専用 worktree に展開（git fetch origin pull/123/head）
-  3. Claude が facts.json と周辺コードを読み、narrative.json をスキーマどおりに書く
-  4. pr-storyboard validate            → 失敗したら修正して再検証
-  5. pr-storyboard render              → board.html をブラウザで開く
-```
-
-- 利用者はレビュアー本人。自分が読む PR をその場で可視化する（個人の通常利用）。
-- Claude Code がエージェントとして周辺コードを読めるため、diff だけから推定するより設計意図の推定精度が高い。
-- 構成: スキル（手順と JSON スキーマの指示）＋ `/storyboard` コマンド。GitHub 認証は `gh` CLI か `GITHUB_TOKEN` を使う。
-- オプション（既定 OFF）: `--comment` で、サマリ数行を利用者自身のアカウントで PR にコメントする。
-
-### 8.2 セキュリティ
-
-- PR の中身はプロンプトインジェクションの入力になり得る。スキルの `allowed-tools` を Read / Grep / Glob と `pr-storyboard` CLI に限定し、書き込み・ネットワーク・任意シェル実行をさせない。
-- 作業は使い捨ての worktree で行い、利用者の作業ツリーに触れない。
+- 製品名・ロゴに「Claude」「Anthropic」を使わない。「Claude Code で使える」と文章で書くのは可。
 
 ---
 
-## 9. ② セルフホストサーバ形態
+## 8. ① MCP サーバ形態
+
+### 8.1 提供するもの
+
+| 種類 | 名前 | 役割 |
+|---|---|---|
+| tool | `get_pr_facts(pr, repo?)` | PR を取得して決定的解析をし、事実を JSON で返す。巨大 PR はモジュール単位でページ分割 |
+| tool | `get_board_schema()` | narrative の JSON スキーマと書き方の指示（事実と推定の区別、根拠の付け方）を返す |
+| tool | `render_board(pr, narrative)` | 検証してボードを生成する。スキーマ違反や実在しない根拠はエラーで返し、クライアントのモデルに書き直させる。MCP Apps 対応クライアントには UI を、非対応にはローカル HTML のパスを返す |
+| tool | `publish_board(pr, target)`（任意） | ボードの要約を利用者自身のアカウントで PR にコメントする、またはセルフホストのビューアへアップロードする。外部に書き込む唯一のツール |
+| prompt | `storyboard` | 上の手順をまとめたプロンプト。クライアントのスラッシュコマンドとして使える |
+
+### 8.2 フロー
+
+```
+利用者: 「PR #123 のボードを作って」（または /storyboard 123）
+  1. get_pr_facts(123)          → 事実（diff 統計・依存差分・リスクシグナル・ノイズ分類）
+  2. get_board_schema()         → narrative の形式
+  3. クライアントのモデルが事実と周辺コードを読み、narrative を書く
+     （Claude Code などエージェント型クライアントはリポジトリの周辺コードも読める）
+  4. render_board(123, narrative) → 検証。失敗したら 3 に戻る
+  5. 会話内にボード表示（MCP Apps）／ローカル HTML を開く
+  6. （任意）publish_board        → PR にコメントしてチームと共有
+```
+
+### 8.3 表示
+
+- **MCP Apps**: ツールが対話型 UI を返せる MCP の公式拡張（2026-01 に正式化）。Claude（Web・デスクトップ）や ChatGPT などが対応しており、ボードを会話内にそのまま表示できる（[MCP blog](https://blog.modelcontextprotocol.io/posts/2026-01-26-mcp-apps/)）。
+- **非対応クライアント**（Claude Code のターミナルなど）: 自己完結 HTML を `.storyboard/` に書き出し、パスを返す。プラグインの `/storyboard` コマンドはブラウザで開くところまで行う。
+
+### 8.4 起動と認証
+
+- **ローカル（標準）**: `npx pr-storyboard mcp` を stdio で起動する。GitHub の認証は `gh` の認証か `GITHUB_TOKEN` を使う。インフラは不要。
+- **リモート（セルフホスト、後回し）**: Streamable HTTP で起動する。GitHub へのアクセスは MCP 標準の OAuth で利用者にログインしてもらう。本プロダクトが公開ホスティングを運営することはしない（他人のコードの要約を預かる運営者にならない）。
+
+### 8.5 セキュリティ
+
+- PR の中身（本文・コード）はプロンプトインジェクションの入力になり得る。ツールの返り値では、PR 由来のテキストを「データ」として明示的に区切って返す。
+- `publish_board` 以外のツールは読み取り専用にする。`publish_board` は利用者がクライアントで承認したときだけ動く前提で設計し、ツール説明にもそう書く。
+- PR の head を見る必要があるときは、使い捨ての読み取り専用 worktree に展開し、利用者の作業ツリーに触れない。
+
+### 8.6 品質
+
+- 出来はクライアントのモデルと、そのモデルが手順をどれだけ守るかに左右される。`render_board` の検証（スキーマ・根拠の実在・必須セクション）で最低限の品質を保証する。
+- ボードのヘッダに生成したクライアント名とモデル名を表示し、読み手が出来を判断できるようにする。
+
+---
+
+## 9. ② 自動生成サーバ形態（後回し）
+
+MCP 形態では、PR が作られた瞬間に誰の LLM も動いていないため、PR ごとの自動生成はできない。それが必要なチーム向けのオプションとして、API キー必須で後から提供する。
 
 ### 9.1 全体像
 
@@ -242,6 +278,7 @@ GitHub ─webhook▶│ Receiver ─▶ Job Runner（プロセス内キュー・
 - **fork PR も扱える**: シークレットは CI ではなくサーバ側にあるため、GitHub Actions の fork 制約を受けない。
 - **受信経路**: webhook（公開 URL が必要）と **polling モード**（社内ネットワークなど外から到達できない環境向け）を選べる。
 - **エージェント実行の隔離**: CLI バックエンドを使う場合、読み取り専用ツールのみを許可し（Claude Code は `--allowedTools`、Codex は read-only sandbox）、ネットワーク・書き込みを禁止し、環境変数にシークレットを渡さない。
+- **ビューアの兼用**: MCP 形態の `publish_board` のアップロード先としても使えるようにする（LLM を持たない「表示専用」モードで起動可能）。
 
 ### 9.4 閲覧認証（設定で選択）
 
@@ -251,34 +288,34 @@ GitHub ─webhook▶│ Receiver ─▶ Job Runner（プロセス内キュー・
 | `github-oauth` | 機密性の高いリポジトリ | 閲覧者がリポジトリの読み取り権限を持つかを GitHub API で確認する |
 | `none` | VPN 内・ローカル | サーバの置き場所で守る前提 |
 
-「外部 SaaS にコードを預けない」は正確には「**利用者が選んだ LLM プロバイダ以外の第三者に渡らない**」と表記する。
+「外部 SaaS にコードを預けない」は正確には「**利用者が選んだ LLM プロバイダ（MCP 形態では利用者の AI クライアントの提供元）以外の第三者に渡らない**」と表記する。
 
 ---
 
 ## 10. 設定
 
-- サーバ設定（環境変数またはファイル）: 閲覧認証・LLM バックエンド・ストレージ。
-- リポジトリ設定（`.pr-storyboard.yml`）: 生成ポリシーと規則。プラグイン形態でも規則（noise / risk / language）は同じファイルを読む。
+- リポジトリ設定（`.pr-storyboard.yml`）: 規則と生成ポリシー。MCP 形態でも規則（noise / risk / language）は同じファイルを読む。
+- 自動生成サーバの設定（環境変数またはファイル）: 閲覧認証・LLM バックエンド・ストレージ。
 
 ```yaml
 # .pr-storyboard.yml（例）
 language: ja
-triggers:                     # サーバ形態のみ
-  events: [opened, ready_for_review, synchronize]
-  command: /storyboard
-  label: storyboard
-  debounce_seconds: 120
-skip:
-  draft: true
-  max_changed_lines: 20000
-  paths_only: ["docs/**", "**/*.md"]
-backend:                      # サーバ形態のみ
-  prefer: [anthropic-api, claude-cli]
-  on_rate_limit: fallback     # wait | fallback | skip
 noise:
   extra: ["**/__generated__/**"]
 risk:
   auth_paths: ["src/auth/**", "src/middleware/session*"]
+skip:
+  max_changed_lines: 20000    # 超えたら事実のみの縮退版
+  draft: true                 # 以下 2 つは自動生成サーバのみ
+  paths_only: ["docs/**", "**/*.md"]
+triggers:                     # 自動生成サーバのみ
+  events: [opened, ready_for_review, synchronize]
+  command: /storyboard
+  label: storyboard
+  debounce_seconds: 120
+backend:                      # 自動生成サーバのみ
+  prefer: [anthropic-api, claude-cli]
+  on_rate_limit: fallback     # wait | fallback | skip
 ```
 
 ---
@@ -290,10 +327,11 @@ CodeRabbit も要約・ファイル表・シーケンス図を含む walkthrough
 | 軸 | PR-Storyboard | CodeRabbit / PR-Agent 等 |
 |---|---|---|
 | 目的 | レビュー**前**の全体把握（中立） | レビューそのもの（指摘・提案） |
-| 出力 | 専用 Web ページ（折りたたみ・フィルタ・差分図などコメント欄の制約を受けない） | PR コメント／インライン指摘 |
+| 出力 | 専用 Web ページ（会話内またはブラウザ。コメント欄の制約を受けない） | PR コメント／インライン指摘 |
 | 信頼性設計 | 事実と AI 推定を分離し、根拠へリンク | 主に LLM 出力 |
-| 運用 | プラグイン（インフラなし）またはセルフホスト 1 コンテナ | SaaS 中心 |
-| コスト | 個人は手持ちの Claude サブスク、チームは自前 API キー | 席課金 or API 従量 |
+| 運用 | ローカル MCP サーバ（インフラなし） | SaaS 中心 |
+| コスト | **LLM の追加費用なし**（利用者が普段使う AI クライアントの範囲内） | 席課金 or API 従量 |
+| 対応環境 | MCP 対応クライアントならどれでも | 各社の連携先に依存 |
 
 - 競合というより**共存**を想定する。インライン指摘は既存ツールに任せ、本プロダクトは「読む前」に特化する。
 
@@ -303,22 +341,22 @@ CodeRabbit も要約・ファイル表・シーケンス図を含む walkthrough
 
 ### MVP（段階的に）
 
-1. **Core + プラグイン**（先行）: `collect` / `analyze` / `validate` / `render`、ボード全セクション、スキル＋`/storyboard`。サーバなしで価値を検証できる。
-2. **サーバ**: GitHub App（webhook / polling）、単一コンテナ、ファイルストア、sticky コメント、`/storyboard` コマンド、`signed-url` / `none` 認証、API バックエンド 1 種以上 + `claude-cli`。
+1. **Core + ローカル MCP サーバ**: `get_pr_facts` / `get_board_schema` / `render_board`、`storyboard` プロンプト、ボード全セクション、ローカル HTML 出力。Claude Code プラグイン（MCP 同梱＋`/storyboard`）。
+2. **会話内表示と共有**: MCP Apps による会話内ボード、`publish_board`（PR へのコメント）。
 
 ### 次段階
 
-- `github-oauth` 認証、S3 互換ストア、API バックエンド拡充（Bedrock・Vertex・Azure）、`codex-cli` / `gemini-cli`
+- リモート MCP（セルフホスト、Streamable HTTP、GitHub OAuth）
+- 自動生成サーバ（GitHub App、webhook / polling、sticky コメント、API キーのバックエンド、閲覧認証）。表示専用ビューアとしての起動
 - 処理フロー／シーケンス図、過剰実装シグナルの拡充
 - push 間差分（「前回のボードから何が変わったか」）
 - 各主張への 👍/👎 フィードバック（JSONL に追記。精度計測用）
-- プラグインで生成したボードをサーバへアップロードして共有
-- 他エージェント（Codex・Gemini CLI）向けの拡張
+- MCP sampling 対応クライアントが増えた場合の活用
 - GitLab アダプタ
 
 ### やらないこと
 
-- インラインのコード指摘、自動修正、承認・マージの自動化、ユーザ管理・課金基盤、ホスティング型 SaaS の運営
+- インラインのコード指摘、自動修正、承認・マージの自動化、ユーザ管理・課金基盤、ホスティング型 SaaS（公開リモート MCP を含む）の運営
 
 ---
 
@@ -327,8 +365,9 @@ CodeRabbit も要約・ファイル表・シーケンス図を含む walkthrough
 | # | 項目 | メモ |
 |---|---|---|
 | 1 | 名称 | 比較対象の Storybook と紛らわしい。「Glance」系は 30 秒の約束と直結する。いずれにせよ「Claude」を名前に含めない |
-| 2 | 規約変更リスク | サブスク周りのポリシーは短期間で変わる。サーバ形態は API キーへ即切り替えられる設計を保つ |
-| 3 | 生成品質の検証 | 実際の PR 20〜30 件で「サマリの正確さ」「読むべきファイルの妥当性」を人手評価してから公開する |
-| 4 | 生成時間 | エージェント型は API より遅い（数分）。サーバ形態で PR 作成直後に「生成中」コメントを出すか |
-| 5 | コメントの粒度 | サーバ形態の PR コメントにどこまで載せるか。現案は 1〜2 行＋バッジ＋リンク |
-| 6 | 成功指標 | PR 作成から最初のレビューまでの時間、ボード閲覧率（アクセスログ）、フィードバックの正答率 |
+| 2 | クライアントごとの品質差 | モデルや手順の守り方でボードの出来がぶれる。主要クライアント（Claude Code・Claude Desktop・Codex・Cursor）で同じ PR を試して差を確認する |
+| 3 | MCP Apps の対応状況 | 対応クライアントと UI の表現力は差がある。非対応時のローカル HTML を常に用意する |
+| 4 | 生成品質の検証 | 実際の PR 20〜30 件で「サマリの正確さ」「読むべきファイルの妥当性」を人手評価してから公開する |
+| 5 | 巨大 PR とコンテキスト | クライアントのコンテキスト長を超える PR で、ページ分割をクライアントに守らせられるか |
+| 6 | 規約変更リスク | 自動生成サーバで公式 CLI を使う場合、サブスク周りのポリシー変更で使えなくなりうる。API キーへ即切り替えられる設計を保つ |
+| 7 | 成功指標 | ボード生成から最初のレビューまでの時間、`publish_board` の利用率、フィードバックの正答率 |
