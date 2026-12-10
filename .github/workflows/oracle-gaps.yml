@@ -1,0 +1,36 @@
+name: oracle-gaps
+
+on:
+  pull_request:
+    paths:
+      - "oracles/**"
+      - "src/**"
+      - "tests/support/**"
+      - "scripts/run-gaps.mjs"
+      - "vitest.oracle.config.ts"
+      - "tsconfig.json"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/oracle-gaps.yml"
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oracle-gaps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  oracle-gaps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          cache: npm
+      - run: npm ci
+      - run: npm run test:gaps

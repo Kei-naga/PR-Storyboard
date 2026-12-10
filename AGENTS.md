@@ -2,8 +2,6 @@
 
 **PR-Storyboard** は、プルリクエストを読む前に理解できるように、変更の背景・方針・影響範囲・リスクシグナルを 1 枚のボードにまとめるツール。
 
-> 現在は設計〜フェーズ 1 立ち上げ段階。`package.json` やコードの土台が揃うまで、下記コマンドは予定（整備後にそのまま有効化される）。
-
 ## 参照する文書
 
 作業を始める前に、関係する文書を読む。
@@ -107,7 +105,7 @@ optimization project.
 - **契約テスト**（`tests/contract/**/*.test.ts`）: Zod / JSON Schema、MCP 入出力、記録済み GitHub API 応答
 - **スナップショットテスト**: 固定入力からのボード HTML 描画
 
-## コマンド（予定）
+## コマンド
 
 | コマンド | 用途 |
 |---|---|
@@ -116,6 +114,7 @@ optimization project.
 | `npm run test:oracles` | TanStack Oracles の Vitest ベースライン（`vitest.oracle.config.ts`） |
 | `npm run test:gaps` | `oracle-gaps` によるギャップ検証（オラクル／所有コード変更時の本検証） |
 | `npm run test:acceptance` | 受け入れテストのみ（`tests/acceptance/`） |
+| `npm run test:contract` | 契約テストのみ（`tests/contract/`） |
 | `npm run test:e2e` | E2E テスト（外部サービス接続あり・手動／定期のみ） |
 | `npm run lint` / `npm run lint:oracles` / `npm run typecheck` | Biome 静的チェック・`@tanstack/eslint-plugin-oracles`・TypeScript 型チェック |
 
