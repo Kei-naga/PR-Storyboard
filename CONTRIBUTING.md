@@ -13,42 +13,43 @@ PR-Storyboard turns every pull request into a one-page board that explains why t
 - Development process (TanStack Oracles + Vitest cycle, branches, Definition of Done): [`docs/PROCESS.md`](docs/PROCESS.md)
 - Test and AI development harness: [`docs/HARNESS.md`](docs/HARNESS.md)
 
-## How we work: Law-driven verification with TanStack Oracles and Vitest
+## How we work: TanStack Oracles and Vitest
 
 Every change in behavior starts by agreeing on the behavioral laws and acceptance criteria before writing code:
 
-- **Core invariants, state transitions and validation logic** (`analyze`, `validate`, `publish` idempotency, server authorization and staleness) are verified with **TanStack Oracles** (`@tanstack/oracles`) under `oracles/` and hardened with `oracle-gaps` mutation checks.
+- **Core invariants, state transitions and validation logic** (`analyze`, `validate`, `publish` idempotency, server authorization and staleness) are verified with **TanStack Oracles** (`@tanstack/oracles`) under `oracles/`, following the official `@tanstack/oracles` workflow (`oracles-explore`, `oracles-design`, `oracles-review`, `oracles-evaluate-review`) and `oracle-gaps`.
 - **End-to-end user flows, contracts and HTML rendering** are verified with plain **Vitest** under `tests/acceptance/`, `tests/contract/` and snapshots.
 
 ### Workflow
 
-1. **Discovery** – In an issue or discussion, clarify the story, behavioral laws/rules, concrete examples and open questions. Decide which parts belong in TanStack Oracles and which belong in Vitest acceptance, contract or snapshot tests.
-2. **Spec / Law approval** – A maintainer approves the laws and acceptance criteria before implementation starts.
-3. **Implementation (outside-in)** – Write the oracle (`oracles/**/*.oracle.test.ts`) and/or acceptance tests (`tests/acceptance/**/*.test.ts`), watch them fail, then build the implementation test-first with unit tests (`src/**/*.test.ts`) until they pass.
-4. **Gap check & finish** – Run `npm run test:gaps` (`oracle-gaps`) against owned modules to catch surviving mutants, make `npm run check` pass, and open a pull request.
+1. **Discovery / Explore** – Clarify the story, potential laws (`"For every ..."` with explicit authority and limits), concrete examples and open questions. When code exists, probe it first with small scripts.
+2. **Law approval** – A maintainer approves the potential laws and acceptance criteria before implementation starts.
+3. **Design & Implementation (oracle first)** – Write the literate oracle file (`oracles/**/*oracle*.test.ts`: law block + `oracleProperty` + independent model + histories + driver + check + calibration) and/or acceptance tests (`tests/acceptance/**/*.test.ts`), watch them go RED, then implement production code (with unit tests in `src/**/*.test.ts`) until GREEN.
+4. **Gap check & Review** – Run `oracle-gaps` against owned modules and close every gap (no equivalent-mutant exits or limit waivers), check with `oracles-review`, make `npm run check` pass, and open a pull request.
 
-Bug fixes start with a failing oracle (law or counterexample history), acceptance test or unit test that reproduces the bug.
+Bug fixes start with a failing oracle (law + history for the bug class), acceptance test or unit test on unchanged production code.
 
 ### Writing oracles and tests
 
 - Write in English.
-- Keep each oracle focused on a clear behavioral law (`law.statement`) and declare the production files it judges in `owns`.
-- Keep the independent `model` simple (pure functions, `Map`/`Set`) and never reuse production optimizations or helpers inside the model.
+- Keep oracle files strictly to `oracleProperty` (no ordinary unit tests inside oracle files; enforced by `@tanstack/eslint-plugin-oracles`) and include them in TypeScript typechecking.
+- Keep each independent `model` free of production algorithms and helpers, and include a calibration that proves each check rejects a wrong answer.
 - Use fakes and recorded fixtures for external services (GitHub, AI, clock, IDs). Never call external services from the default checks.
 
-See [`docs/PROCESS.md` §5](docs/PROCESS.md#5-オラクルと受け入れテストの書き方) for details and examples.
+See [`docs/PROCESS.md` §5](docs/PROCESS.md#5-オラクルと受け入れテストの書き方) and the official `@tanstack/oracles` skills for full details.
 
 ## Getting started (planned)
 
-Prerequisites: Node.js (current LTS) and npm.
+Prerequisites: Node.js 20+ (22.13+ recommended for `oracle-gaps` evidence reuse) and npm.
 
 ```sh
 npm install
-npm run check            # lint, typecheck, unit, oracle, acceptance, contract and snapshot tests
+npm run check            # Biome lint, lint:oracles, typecheck, unit, oracles baseline, acceptance, contract and snapshot tests
 npm run test:unit        # unit tests only
-npm run test:oracle      # TanStack Oracles only (oracles/**/*.oracle.test.ts)
+npm run test:oracles     # TanStack Oracles baseline (vitest.oracle.config.ts)
 npm run test:gaps        # oracle-gaps mutation check against owned modules
 npm run test:acceptance  # acceptance tests only (tests/acceptance/)
+npm run lint:oracles     # @tanstack/eslint-plugin-oracles
 ```
 
 The default checks never call GitHub or any AI service. They use fakes, recorded fixtures and deterministic generators, so they run offline and give reproducible results.
@@ -62,16 +63,16 @@ The default checks never call GitHub or any AI service. They use fakes, recorded
   - `docs/...` documentation
   - `chore/...` everything else
 - Keep a pull request focused on one feature or one group of laws. Split large changes into smaller PRs.
-- Fill in the pull request template.
-- Reviewers read `oracles/` and `tests/acceptance/` diffs first to confirm the behavior before reading the implementation.
+- Fill in the pull request template, including `oracle-gaps` results (owned sources, seed, remaining gaps) when touching oracles or owned code.
+- Reviewers read `oracles/` (law blocks and independent models) and `tests/acceptance/` diffs first to confirm the behavior before reading the implementation.
 - Pull requests are merged with a merge commit after CI passes and a maintainer approves.
 
 ### Definition of Done
 
-- [ ] The behavior and laws are agreed on and covered by oracles and/or acceptance tests
-- [ ] `npm run test:gaps` passes on owned modules with no unintended surviving mutants
-- [ ] `npm run check` passes
-- [ ] No `skip` / `only` remains in tests
+- [ ] The behavior and laws are approved and covered by oracles and/or acceptance tests
+- [ ] `oracle-gaps` completed with no unresolved gaps on owned modules and passes `oracles-review` checks
+- [ ] `npm run check` passes (including `lint:oracles` and `typecheck`)
+- [ ] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain
 - [ ] Related documentation is updated
 - [ ] CI passes and a maintainer approves
 
@@ -80,16 +81,16 @@ The default checks never call GitHub or any AI service. They use fakes, recorded
 Keep each kind of information in its own place:
 
 - **Code (`How`)**: Express how the logic works through clear naming and structure instead of restating it in comments.
-- **Tests (`What`)**: Describe what behavior is guaranteed through test names, laws and assertions rather than implementation details.
+- **Tests & Oracles (`What`)**: Describe what behavior is guaranteed through law blocks, `oracleProperty`, test names and assertions rather than implementation details.
 - **Commit messages (`Why`)**: Write in English, in the imperative mood ("Add ...", "Fix ..."), with a short summary line and a body that explains *why* the change was needed.
-- **Code comments (`Why not`)**: Explain only why a more obvious alternative was rejected or why a constraint/workaround exists.
+- **Code comments (`Why not`)**: Explain only why a more obvious alternative was rejected or why a constraint/workaround exists (aside from literate law blocks in oracle files).
 
 ## AI-assisted contributions
 
-You may use AI coding agents. The repository ships a harness for them (`CLAUDE.md`, `AGENTS.md`, skills and hooks) that keeps them on the same verification cycle. Whatever tool you use:
+You may use AI coding agents. The repository ships a harness for them (`CLAUDE.md`, `AGENTS.md`, official `@tanstack/oracles` skill pointers and hooks) that keeps them on the same verification cycle. Whatever tool you use:
 
 - You are responsible for every line you submit.
-- Do not let an agent change or weaken approved `oracles/**` files, skip or delete tests, or loosen the harness without asking a maintainer.
+- Do not let an agent adopt or weaken `oracles/**` laws, disable oracle lint rules, skip or delete tests, or loosen the harness without asking a maintainer.
 - Mention in the pull request if a substantial part was written by an AI agent.
 
 ## Security

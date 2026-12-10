@@ -9,32 +9,28 @@
 
 - **法則（Law）とテストで振る舞いを先に決める。** 機能は「守るべき不変条件（Law）」と「利用者から見た振る舞い」として先に言葉で決め、承認してから実装に入る。
 - **検証の性質に合わせて道具を使い分ける。**
-  - コアの不変条件・状態遷移・検証ロジックは **TanStack Oracles（`@tanstack/oracles`）** で「法則（Law）＋単純な独立モデル＋生成入力」として固定し、`oracle-gaps`（ミューテーション検証）で検証の抜けを潰す。
+  - コアの不変条件・状態遷移・検証ロジックは **TanStack Oracles（`@tanstack/oracles`）** と公式スキル（`oracles-explore` / `oracles-design` / `oracles-review` / `oracles-evaluate-review`）に沿って、Law・独立モデル・生成履歴・calibration・`oracle-gaps` で検証する。
   - 利用者から見た縦切りの受け入れフローやボード HTML の具体出力は、**素の Vitest** で簡潔に書く（Gherkin とステップ定義の二重管理は持たない）。
-- **外側から内側へ（outside-in）。** 承認された Law と受け入れ基準からテスト（外側のループ）を赤にしてから、単体テスト駆動（内側のループ）で部品を作り、緑にする。
-- **人が仕様と Law を握り、実装と検証強化は AI と分担する。** 何を保証するかを決めて承認するのは人。承認されたオラクル（`oracles/**`）は AI が勝手に変えない（[ハーネス設計](./HARNESS.md) §4 で仕組みとして守る）。
+- **オラクル先行・所有コードは美しく保つ。** Law の採用・変更は人が握り（承認済みの `oracles/**` は AI が勝手に変えない）、オラクルが所有（`owns`）する本番コードはオラクルを緑に保ったまま継続的にリファクタ・改善する（[ハーネス設計](./HARNESS.md) §4）。
 - **小さく回す。** 1 つのブランチ・1 つの PR は、1 つの機能（または 1 つの法則群）に収める。
 
 ---
 
-## 2. 開発の 3 段階
+## 2. 開発の段階と公式スキルの対応
 
-| 段階 | やること | 成果物 | 担い手 |
+| 段階 | やること | 主な担当スキル | 担い手 |
 |---|---|---|---|
-| **Discovery（発見）** | ストーリーから、守るべき法則（Law）・具体例・未決の質問を洗い出す。Oracles で固定すべき対象と受け入れ／単体テストの対象を切り分ける | ルール・Law 候補・具体例・質問の整理（Issue または会話） | 人（AI は叩き台づくりを支援） |
-| **Spec / Law 承認** | 質問をすべて解消したうえで、Law（主張・前提・独立モデルの方針・対象モジュール）と受け入れ観点を合意する | 承認済みの Law・受け入れ仕様 | 人または AI が起案し、**人が承認する** |
-| **Implementation & Verification（実装と検証強化）** | オラクルと受け入れテストを書き（赤）、単体 TDD で実装して緑にし、`oracle-gaps` で検証漏れを潰す | `oracles/**`・受け入れ／単体テスト・実装 | 人または AI |
+| **1. Discovery / Explore（発見・プローブ）** | ストーリーから守るべき法則（Potential Laws）・根拠（Authority）・制限（Limits）・具体例・質問を整理する。既存コードがあれば小スクリプト（probe）で挙動を実測し、Oracles 対象と Vitest 対象を切り分ける | `oracles-explore` | 人と AI（AI がプローブ・起案） |
+| **2. Law 承認** | 質問を解消し、提案された Potential Laws と受け入れ観点を合意する。承認された Law が **Adopted Laws** になる | — | **人が承認する**（承認まではオラクル・実装に進まない） |
+| **3. Oracle Design & Implementation（設計・実装）** | 承認済み Law に基づき、オラクルファイル（Law ブロック + `oracleProperty` + 独立モデル + calibration）および必要な受け入れテストを書き、赤を確認してから本番コードを実装して緑にする | `oracles-design` | 人または AI |
+| **4. Gap Check & Review（ギャップ解消・レビュー）** | `oracle-gaps` で生き残るミュータント（ギャップ）をすべて調査・解消し、`oracles-review` でショートカットや見落としを点検する。指摘があれば `oracles-evaluate-review` で台帳化しバグクラスごと根治する | `oracles-design` / `oracles-review` / `oracles-evaluate-review` | 人と AI |
 
-### 2.1 Discovery の整理項目
-
-Issue や機能ごとに、次の 4 種類を Markdown で整理する。
+### 2.1 Discovery で整理すること
 
 - **ストーリー**: 誰が・何のために・何をしたいか
-- **法則（Law）／ルール**: 入力や状態が変わっても常に成り立つべき決まり（例: 「lockfile として分類されたファイルは、読むべきファイル候補に含まれず、理由付きで除外一覧に入る」）
-- **具体例**: 代表的な場面・境界値・異常系（受け入れテストや回帰ケースの元になる）
-- **質問**: まだ決まっていないこと。**質問が残っているうちは実装に進まない**
-
-ルールが多すぎる・Law や具体例が出ないストーリーは、大きすぎるか曖昧すぎるので分割する。
+- **Potential Laws（法則案）**: `"For every ..."` の一文で表せる不変条件と、その根拠（`authority`: 設計文書・テスト・メンテナの判断）。未決の点は `limits` として明示する
+- **具体例**: 代表的な場面・境界値・異常系（受け入れテストや constructed history の元になる）
+- **質問**: 仕様として未決・曖昧なこと。**質問が残っているうちは Law を確定させない**
 
 ---
 
@@ -44,58 +40,59 @@ Issue や機能ごとに、次の 4 種類を Markdown で整理する。
  Issue（ストーリー）
    │
    ▼
- ① Discovery: ストーリー・法則（Law）・具体例・質問を整理し、質問を解消する
+ ① Discovery / Explore（oracles-explore）
+   既存コードがあればプローブし、Potential Laws・具体例・質問を整理
    │
    ▼
- ② Spec / Law 承認 ── 人が Law と受け入れ観点を承認（承認までは実装に入らない）
+ ② Law / 仕様承認 ── 人が Potential Laws と受け入れ観点を承認（未承認のまま進まない）
    │
    ▼
- ┌────────── 外側のループ（オラクル・受け入れ）──────────┐
- │ ③ オラクル（oracles/）と受け入れテストを書き「赤」確認 │
- │    ┌──────── 内側のループ（単体 TDD）────┐            │
- │    │ ④ 単体テストを書く → 赤              │            │
- │    │ ⑤ 最小の実装で緑                     │            │
- │    │ ⑥ リファクタリング                   │            │
- │    └─ オラクル・受け入れが緑になるまで ──┘            │
- └───────────────────────────────────────────────────────┘
+ ┌────────── 外側のループ（オラクル・受け入れ）──────────────┐
+ │ ③ オラクル（oracles-design）と受け入れテストを書き「赤」確認 │
+ │    ┌──────── 内側のループ（実装・単体 TDD）──┐            │
+ │    │ ④ 部品の単体テスト（src/**/*.test.ts）  │            │
+ │    │ ⑤ 本番コードの実装・リファクタリング    │            │
+ │    └─ オラクル・受け入れが緑になるまで ──────┘            │
+ └───────────────────────────────────────────────────────────┘
    │
    ▼
- ⑦ ギャップ検証（oracle-gaps）で生き残るミュータント（検証漏れ）を確認・補強
+ ⑥ ギャップ検証（oracle-gaps）で生き残るミュータントをすべて解消
+   （等価ミュータント扱い・limit による免除は禁止）
    │
    ▼
- ⑧ 全体チェック（npm run check）を緑にする
+ ⑦ オラクルレビュー（oracles-review）＋全体チェック（npm run check）
    │
    ▼
- ⑨ PR → CI 緑 → レビュー → マージ
+ ⑧ PR → CI 緑 → レビュー（必要なら oracles-evaluate-review）→ マージ
 ```
 
 ### 3.1 各ステップの完了条件
 
 | # | ステップ | 完了条件 |
 |---|---|---|
-| ① | Discovery | ルール／Law ごとに具体例があり、Oracles 対象と Vitest 対象が切り分けられている。質問が残っていない |
-| ② | Spec / Law 承認 | 人が Law と受け入れ観点を承認した（この時点では未実装コードを書かず、テストを赤のまま放置しない） |
-| ③ | 赤の確認 | 新しいオラクル／受け入れテストが、**実装がないことが理由で**失敗する（テスト自体の誤りで落ちていない） |
-| ④〜⑥ | 内側のループ | 新しい単体テストが緑。オラクル・受け入れ・既存テストも緑 |
-| ⑦ | ギャップ検証 | 対象ファイルに対して `npm run test:gaps` を実行し、意図しない生き残りミュータントがない |
-| ⑧ | 仕上げ | `npm run check`（lint・型・単体・オラクル・受け入れ・契約・スナップショット）がすべて緑 |
-| ⑨ | PR | CI が緑。レビューで承認された |
+| ① | Discovery / Explore | Oracles 対象と Vitest 対象が切り分けられ、各 Law に根拠（authority）または未決事項がある。質問が残っていない |
+| ② | Law / 仕様承認 | 人が Law と受け入れ観点を承認した（この時点では未実装の失敗テストを書かず、作業ツリーを赤にしない） |
+| ③ | 赤の確認 | オラクル／受け入れテストが実装不在を理由に赤になる（オラクルファイルは `lint:oracles`・`typecheck` を通る） |
+| ④〜⑤ | 実装・単体 TDD | オラクル・受け入れ・単体・既存テストがすべて緑 |
+| ⑥ | ギャップ検証 | `oracle-gaps` を実行し、完了行（`oracle-gaps: done completed, 0 gaps, ...`）を確認する。所有コードに未解消のギャップを残さない |
+| ⑦ | レビュー・仕上げ | `oracles-review` のショートカット該当なし。`npm run check`（Biome・`lint:oracles`・型・単体・オラクル・受け入れ・契約・スナップショット）が緑 |
+| ⑧ | PR | CI が緑。レビューで承認された |
 
-### 3.2 仕様・Law の変更
+### 3.2 Law の強化と変更の区別（`oracles-design` 準拠）
 
-- 実装中に Law の矛盾や抜けに気づいたら、`oracles/**` を勝手に書き換えたり緩めたりせず、理由を添えて人の承認を取る。
-- 大きな機能・方針に関わる機能では、先に Issue や設計メモで Law と受け入れ観点の合意を取ってから実装 PR を作る。
+- **採用済み Law の強化（承認不要）**: すでに承認された Law の範囲内で、足りない履歴・観測・ドライバ経路・比較・ギャップ解消を補強する作業。
+- **Law の変更・追加（人の承認が必須）**: 約束の内容・対象ドメイン・チェックポイント・前提・`limits` を変える場合は、変更前後の差分（Law delta）と根拠を示して人の承認を取る。本番コードの出力は証拠（evidence）であり根拠（authority）ではない。
 
 ### 3.3 バグ修正
 
-1. バグを再現する**オラクル（Law または反例の履歴）**・**受け入れテスト**・**単体テスト**のいずれかを先に書き、赤を確認する。
-2. 直して緑にし、オラクル対象コードなら `npm run test:gaps` で周辺の抜けも確かめる。
-3. 既存の Law 自体が誤っていた場合は、仕様変更として人の承認を取ってから `oracles/**` を更新する。
+1. まず変更前の本番コードに対して、バグ（とそのクラス）を再現するオラクル（Law＋履歴）・受け入れテスト・単体テストのいずれかを書き、**RED** を記録する。
+2. 本番コードを直し、`oracle-gaps`（オラクル所有コードの場合）と `npm run check` が緑になることを確認する。
+3. 既存の Law 自体が誤っていた場合は、Law delta を提示して人の承認を取ってから更新する。
 
 ### 3.4 リファクタリング
 
-- 振る舞いと Law を変えないので、`oracles/**` は原則変えず、`npm run check` と `npm run test:gaps` が緑のまま進める。
-- Law を変える必要が出たら、リファクタリングではなく仕様変更として扱う。
+- 振る舞いと Law を変えないので `oracles/**` は原則変えない（リファクタリングでは RED は不要）。
+- `oracle-gaps` と `npm run check` が緑のまま、コードをより速く・小さく・明快に整える。
 
 ---
 
@@ -103,8 +100,8 @@ Issue や機能ごとに、次の 4 種類を Markdown で整理する。
 
 | 層 | 目的 | 書き方 | 実行 |
 |---|---|---|---|
-| **オラクル（Law）** | コアの不変条件・状態遷移・検証ロジックを大量の生成入力と独立モデルで保証する。仕様の正本 | `oracles/**/*.oracle.test.ts`（`@tanstack/oracles` + Vitest） | 毎回（`npm run check` / PR CI） |
-| **ギャップ検証** | オラクルが見落としている実装分岐（生き残るミュータント）を炙り出す | `oracle-gaps` CLI（`npm run test:gaps`） | 実装仕上げ・PR CI・定期 |
+| **オラクル（Law）** | コアの不変条件・状態遷移・検証ロジックを独立モデル・生成履歴・calibration で保証する。仕様の正本 | `oracles/**/*oracle*.test.ts`（`@tanstack/oracles` + Vitest） | 毎回（`npm run check`）＋ 変更時は必ず `oracle-gaps` |
+| **ギャップ検証** | オラクルが所有（`owns`）する本番コードへ変異を注入し、未検証の振る舞い（ギャップ）を炙り出す | `oracle-gaps` CLI（`npm run test:gaps`） | オラクル／所有コード変更時は毎回・PR CI・定期 |
 | **受け入れ** | 利用者から見た縦切りの振る舞い（CLI / MCP / チームサーバの入口から出口）を保証する | `tests/acceptance/**/*.test.ts`（Vitest + フェイク） | 毎回 |
 | **単体** | 部品の正しさを素早く確かめる | `src/**/*.test.ts`（Vitest） | 毎回 |
 | **契約** | 部品の境界（`facts` / `narrative` / `board` スキーマ、MCP 入出力、GitHub API 応答）を固定する | `tests/contract/**/*.test.ts`（Vitest + Zod / 記録済み応答） | 毎回 |
@@ -112,7 +109,7 @@ Issue や機能ごとに、次の 4 種類を Markdown で整理する。
 | **E2E** | 本物の GitHub・Actions・チームサーバをつないだときに動くか | `tests/e2e/**/*.test.ts`（検証用リポジトリ） | 定期実行・手動 |
 | **生成品質の評価** | AI が書く要約の正確さ。合否ではなく点数で追う | 評価用の PR セット（フェーズ 0 で作る）と評価手順 | 定期・モデルやプロンプトの変更時 |
 
-- **AI の出力はテストの合否に使わない。** AI の文章は毎回変わるため、オラクル・受け入れテストでは「記録済みの要約」や「わざと壊した要約」、あるいはジェネレータで作った決定的データを使い、本プロダクトの決定的な振る舞い（解析・検証・描画・公開・認可）を確かめる。要約の質は「生成品質の評価」で別に測る。
+- **AI の出力はテストの合否に使わない。** AI の文章は毎回変わるため、オラクル・受け入れテストでは記録済みの要約や壊した要約、またはジェネレータで作った決定的データを使い、本プロダクトの決定的な振る舞い（解析・検証・描画・公開・認可）を確かめる。要約の質は「生成品質の評価」で別に測る。
 
 ---
 
@@ -125,57 +122,22 @@ Issue や機能ごとに、次の 4 種類を Markdown で整理する。
 | 対象 | 主に使う層 | 理由 |
 |---|---|---|
 | `analyze`（ノイズ分類・`.pr-storyboard.yml` 上書き・リスクシグナル・依存グラフ） | **オラクル** + 単体 | 不変条件・順序非依存・ルール優先順位を Law として検証しやすい |
-| `validate`（スキーマ検証・根拠リンク実在・HTML/Mermaid サニタイズ） | **オラクル** + 契約 | Fuzzing とミューテーション検証で抜け漏れ・エスケープ漏れを潰せる |
+| `validate`（スキーマ検証・根拠リンク実在・HTML/Mermaid サニタイズ） | **オラクル** + 契約 | ファジングとミューテーション検証で抜け漏れ・エスケープ漏れを潰せる |
 | 状態・権限・冪等性（`publish` の sticky 更新、`BoardStore` 鮮度、`AccessChecker` / `TokenVerifier`） | **オラクル** + 受け入れ | 操作列（履歴）に対する一貫性・バイパス不能性を独立モデルで保証できる |
 | ボード HTML の見た目・文言・レイアウト | **スナップショット** + 単体 | 具体出力を目で比較する方が速く正確 |
 | CLI / MCP / Hono の入口から出口までの 1 本の流れ | **受け入れ（Vitest）** + 契約 | 配線と統合動作を具体例で簡潔に確かめられる |
 
-### 5.2 TanStack Oracles の書き方規約
+### 5.2 TanStack Oracles の規約（公式スキル `oracles-design` 準拠）
 
-- **英語で書く**（`law.statement`、ファイル名、テスト名、コード）。
-- **1 オラクル 1 法則群**: 責務を小さく保ち、`id` と `law.statement` だけで何を保証するか分かるようにする。
-- **`owns` を明示する**: このオラクルが判定する実装ファイルを `owns` に指定し、`oracle-gaps` の対象にする。
-- **独立モデル（`model`）は素朴・単純に保つ**: 本番のキャッシュ・最適化・内部ヘルパを共有せず、単純な純粋関数や `Map` / `Set` で期待値を計算する（モデル自体を人間が一目で検算できるようにする）。
-- **生成入力（`histories`）＋境界値**: `fast-check` 等のジェネレータで多様な入力・操作列を生成しつつ、既知の境界ケースや回帰ケースも含める。
-- **決定的に保つ**: 外部サービス・AI・現在時刻・非決定的乱数に依存しない。
+詳細とチェックリストは `@tanstack/oracles` 同梱の `oracles-design/SKILL.md`・`glossary.md`・`oracle-checklist.md` に従う。要点は次の通り。
 
-#### 記述イメージ
-
-```ts
-import { oracleProperty } from '@tanstack/oracles'
-import * as fc from 'fast-check'
-import { classifyFiles } from '../../src/core/analyze/noise'
-
-export default oracleProperty({
-  id: 'noise-lockfiles-excluded',
-  owns: ['src/core/analyze/noise.ts'],
-  law: {
-    statement:
-      'Every lockfile in a pull request is set aside with reason "lockfile" and never appears in candidate files to read first, regardless of input order.',
-  },
-  histories: fc.array(
-    fc.record({
-      path: fc.oneof(
-        fc.constantFrom('package-lock.json', 'pnpm-lock.yaml', 'Cargo.lock'),
-        fc.stringMatching(/^src\/[a-z]+\/[a-z]+\.ts$/),
-      ),
-    }),
-  ),
-  model: (files) => {
-    const lockfiles = new Set(['package-lock.json', 'pnpm-lock.yaml', 'Cargo.lock'])
-    return {
-      excluded: files.filter((f) => lockfiles.has(f.path)).map((f) => f.path).sort(),
-      candidates: files.filter((f) => !lockfiles.has(f.path)).map((f) => f.path).sort(),
-    }
-  },
-  driver: async (files) => classifyFiles(files),
-  check: ({ observation, expected }) => {
-    // Compare observation against expected independent model result
-  },
-})
-```
-
-> 具体的な API シグネチャはフェーズ 1 で `@tanstack/oracles` を導入する際に公式ドキュメントに合わせて確定する。
+- **英語で書く**（ファイル先頭の Law ブロック、`law` オプション、コード、コメント）。
+- **文芸的オラクル（Law ブロック）**: ファイル冒頭に散文の Law ブロックを置き、所有対象・公開 API の要約コードブロック（`call // → result`）・つまずきやすい具体例・仕組み・`"For every ..."` の各 Law・モデルの検証方法・`limits` を記す。
+- **1 `oracleProperty` = 1 Law**: Law ごとに独立した `oracleProperty` を登録し、失敗時に破れた Law が特定できるようにする。`owns` には所有ファイルまたは関数（例: `src/core/analyze/noise.ts#classifyFiles`）を明記する。
+- **通常テストを混ぜない**: オラクルファイルでは `oracleProperty` のみでテストを登録し、通常の `it` / `test` を書かない（`@tanstack/eslint-plugin-oracles` で機械的に強制する）。
+- **独立モデルと calibration**: `model` には本番コードのアルゴリズムやヘルパを流用せず、利用者が依存するルールを素朴に計算する。また各 Law に **calibration**（誤った答えを確実に reject することの確認）を持たせる。
+- **ギャップに免除はない**: `oracle-gaps` の終了コード 0 は「実行完了」を意味し「ギャップ 0」を意味しない。生き残ったミュータントを「等価ミュータント」や「`limit` でカバー済み」として片付けず、履歴・観測・比較を強化するか死んだコードを削除して閉じる。
+- **決定的に保つ**: 外部サービス・AI・現在時刻に依存せず、`--seed` で再現可能にする。
 
 ### 5.3 受け入れテスト（Vitest）の書き方規約
 
@@ -206,8 +168,8 @@ tests/
 - **軽微な文書修正は `main` に直接入れてよい。** 誤字・リンク切れ・表現の調整など、内容の判断を伴わないものに限る。
 - **マージ方法**: マージコミット（PR 単位の履歴を残す）。
 - **PR の大きさ**: 1 つの機能（または 1 つの法則群）に収める。大きくなりそうなら分割する。
-- **PR の説明**: 対象の Law／受け入れテスト、`oracles/**` の変更有無、`oracle-gaps` を含むテスト結果を書く（[CONTRIBUTING](../CONTRIBUTING.md) の PR テンプレートに沿う）。
-- **レビューの順番**: まず `oracles/`（Law と独立モデル）と `tests/acceptance/` の差分を読み、振る舞いに合意してから実装を読む。PR-Storyboard が動くようになったら、自分たちの PR にも使う（ドッグフーディング）。
+- **PR の説明**: 対象の Law／受け入れテスト、`oracles/**` の変更有無、`oracle-gaps` の結果（対象ソース・シード・残ギャップ数）を書く（[CONTRIBUTING](../CONTRIBUTING.md) の PR テンプレートに沿う）。
+- **レビューの順番**: まず `oracles/`（Law ブロックと独立モデル）と `tests/acceptance/` の差分を読み、振る舞いに合意してから実装を読む。PR-Storyboard が動くようになったら、自分たちの PR にも使う（ドッグフーディング）。
 
 ---
 
@@ -215,10 +177,10 @@ tests/
 
 1 つの PR がマージできる条件:
 
-- [ ] 対象の振る舞い・Law が合意され、対応するオラクルまたは受け入れテストが書かれている
-- [ ] オラクル対象コードに対して `npm run test:gaps` を実行し、意図しない生き残りミュータントがない
-- [ ] 全体チェック（`npm run check`: lint・型・単体・オラクル・受け入れ・契約・スナップショット）が緑
-- [ ] テストの `skip` / `only` が残っていない
+- [ ] 対象の Law・振る舞いが承認され、対応するオラクルまたは受け入れテストが書かれている
+- [ ] オラクル・所有コードを変更した場合、`oracle-gaps` で未解消ギャップがないことを確認し、`oracles-review` の観点でショートカットがない
+- [ ] 全体チェック（`npm run check`: Biome・`lint:oracles`・型・単体・オラクル・受け入れ・契約・スナップショット）が緑
+- [ ] テストの `skip` / `only` / `test.fails` や lint 無効化コメントが残っていない
 - [ ] 振る舞いや設定が変わった場合、関連する文書（`docs/`、README）が更新されている
 - [ ] CI が緑で、レビューで承認された
 
@@ -232,7 +194,7 @@ tests/
 | `docs/DEVELOPMENT.md` | どう作るか・いつ作るか | 人（AI は提案まで） |
 | `docs/PROCESS.md`（本書） | どう進めるか | 人 |
 | `docs/HARNESS.md` | テストと AI 開発の仕組み | 人と AI |
-| `oracles/**/*.oracle.test.ts` | コアの振る舞い・不変条件（Law）の正本 | 人が承認する |
+| `oracles/**/*oracle*.test.ts` | コアの振る舞い・不変条件（Law）の正本 | 人が承認する |
 | `CONTRIBUTING.md` | 外部の貢献者向けの手引き | 人 |
 
 ### 8.1 腐らない情報と腐る情報の置き場所

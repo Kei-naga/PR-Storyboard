@@ -3,11 +3,13 @@
     "allow": [
       "Bash(npm run check *)",
       "Bash(npm run test:unit *)",
-      "Bash(npm run test:oracle *)",
+      "Bash(npm run test:oracles *)",
       "Bash(npm run test:gaps *)",
       "Bash(npm run test:acceptance *)",
       "Bash(npm run lint *)",
-      "Bash(npm run typecheck *)"
+      "Bash(npm run lint:oracles *)",
+      "Bash(npm run typecheck *)",
+      "Bash(npx oracle-gaps *)"
     ],
     "ask": [
       "Edit(/oracles/**)",
@@ -16,7 +18,9 @@
       "Edit(/CLAUDE.md)",
       "Edit(/AGENTS.md)",
       "Edit(/vitest.config.*)",
+      "Edit(/vitest.oracle.config.*)",
       "Edit(/eslint.config.*)",
+      "Edit(/eslint.oracle.config.*)",
       "Edit(/biome.json)",
       "Edit(/biome.jsonc)",
       "Edit(/.prettierrc*)",

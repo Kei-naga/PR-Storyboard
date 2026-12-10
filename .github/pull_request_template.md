@@ -10,16 +10,17 @@ Closes #
 
 - Oracles / Laws:
 - Acceptance tests:
+- `oracle-gaps` result (source, seed, remaining gaps):
 
 - [ ] This pull request adds or changes `oracles/**` (law/behavior change — needs spec approval)
 - [ ] This pull request does not change behavior (refactoring, docs, chore)
 
 ## Definition of Done
 
-- [ ] The behavior and laws are agreed on and covered by oracles and/or acceptance tests
-- [ ] `npm run test:gaps` ran on owned modules with no unintended surviving mutants (or N/A)
-- [ ] `npm run check` passes
-- [ ] No `skip` / `only` remains in tests
+- [ ] The behavior and laws are approved and covered by oracles and/or acceptance tests
+- [ ] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)
+- [ ] `npm run check` passes (including `lint:oracles` and `typecheck`)
+- [ ] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain
 - [ ] Related documentation is updated
 
 ## Notes for reviewers
