@@ -3,13 +3,14 @@
     "allow": [
       "Bash(npm run check *)",
       "Bash(npm run test:unit *)",
+      "Bash(npm run test:oracle *)",
+      "Bash(npm run test:gaps *)",
       "Bash(npm run test:acceptance *)",
-      "Bash(npm run test:wip *)",
       "Bash(npm run lint *)",
       "Bash(npm run typecheck *)"
     ],
     "ask": [
-      "Edit(/features/**)",
+      "Edit(/oracles/**)",
       "Edit(/.claude/**)",
       "Edit(/.agents/**)",
       "Edit(/CLAUDE.md)",

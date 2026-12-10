@@ -4,20 +4,20 @@
 
 Closes #
 
-## Behavior
+## Behavior & Laws
 
-<!-- Which feature / scenarios does this cover? -->
+<!-- Which laws (oracles/) or acceptance flows (tests/acceptance/) does this cover? -->
 
-- Feature:
-- Scenarios:
+- Oracles / Laws:
+- Acceptance tests:
 
-- [ ] This pull request changes `.feature` files (behavior change — needs spec approval)
+- [ ] This pull request adds or changes `oracles/**` (law/behavior change — needs spec approval)
 - [ ] This pull request does not change behavior (refactoring, docs, chore)
 
 ## Definition of Done
 
-- [ ] The behavior is written as approved scenarios
-- [ ] `@wip` is removed and the scenarios pass
+- [ ] The behavior and laws are agreed on and covered by oracles and/or acceptance tests
+- [ ] `npm run test:gaps` ran on owned modules with no unintended surviving mutants (or N/A)
 - [ ] `npm run check` passes
 - [ ] No `skip` / `only` remains in tests
 - [ ] Related documentation is updated
