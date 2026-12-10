@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
@@ -27,20 +27,36 @@ function discoverOwnedSources(oraclesDir) {
   const sources = new Set();
   const ownsPattern = /owns\s*:\s*\[([^\]]*)\]/g;
   const stringPattern = /["']([^"']+)["']/g;
+  const files = collectOracleFiles(oraclesDir);
 
-  for (const file of collectOracleFiles(oraclesDir)) {
+  for (const file of files) {
     const content = readFileSync(file, "utf8");
+    const fileSources = new Set();
     for (const match of content.matchAll(ownsPattern)) {
       const list = match[1] ?? "";
       for (const entry of list.matchAll(stringPattern)) {
         const raw = entry[1];
         if (!raw) continue;
         const filePath = raw.split("#")[0];
-        if (filePath) sources.add(filePath);
+        if (filePath) fileSources.add(filePath);
       }
+    }
+    if (fileSources.size === 0) {
+      console.error(
+        `Oracle file declares no literal owns entries (check for indirection or missing owns): ${path.relative(process.cwd(), file)}`,
+      );
+      process.exit(1);
+    }
+    for (const source of fileSources) {
+      sources.add(source);
     }
   }
   return [...sources].sort();
+}
+
+function hasJsonFiles(dir) {
+  if (!existsSync(dir)) return false;
+  return readdirSync(dir).some((entry) => entry.endsWith(".json"));
 }
 
 const passthroughArgs = process.argv.slice(2);
@@ -62,6 +78,11 @@ if (!hasFlag("seed")) {
   args.push("--seed", "42");
 }
 
+const defaultMutantsDir = path.resolve("oracles/mutants");
+if (!hasFlag("mutants") && hasJsonFiles(defaultMutantsDir)) {
+  args.push("--mutants", "oracles/mutants");
+}
+
 args.push(...passthroughArgs);
 
 const child = spawn(process.execPath, [oracleGapsEntry, ...args], {
@@ -71,47 +92,88 @@ const child = spawn(process.execPath, [oracleGapsEntry, ...args], {
 let resultsPath = "";
 let doneLine = "";
 
-function handleChunk(stream, chunk) {
-  const text = chunk.toString("utf8");
-  stream.write(text);
-  for (const line of text.split(/\r?\n/)) {
-    const resultsMatch = line.match(/^oracle-gaps: note results (.+)$/);
-    if (resultsMatch?.[1]) {
-      resultsPath = resultsMatch[1].trim();
-    }
-    if (line.startsWith("oracle-gaps: done ")) {
-      doneLine = line.trim();
-    }
+function inspectLine(line) {
+  const resultsMatch = line.match(/^oracle-gaps: note results (.+)$/);
+  if (resultsMatch?.[1]) {
+    resultsPath = resultsMatch[1].trim();
+  }
+  if (line.startsWith("oracle-gaps: done ")) {
+    doneLine = line.trim();
   }
 }
 
-child.stdout.on("data", (chunk) => handleChunk(process.stdout, chunk));
-child.stderr.on("data", (chunk) => handleChunk(process.stderr, chunk));
+function createLineBuffer(stream) {
+  let pending = "";
+  return {
+    push(chunk) {
+      const text = chunk.toString("utf8");
+      stream.write(text);
+      const combined = pending + text;
+      const lines = combined.split(/\r?\n/);
+      pending = lines.pop() ?? "";
+      for (const line of lines) {
+        inspectLine(line);
+      }
+    },
+    flush() {
+      if (pending.length > 0) {
+        inspectLine(pending);
+        pending = "";
+      }
+    },
+  };
+}
+
+const stdoutBuffer = createLineBuffer(process.stdout);
+const stderrBuffer = createLineBuffer(process.stderr);
+
+child.stdout.on("data", (chunk) => stdoutBuffer.push(chunk));
+child.stderr.on("data", (chunk) => stderrBuffer.push(chunk));
 
 child.on("close", (code) => {
+  stdoutBuffer.flush();
+  stderrBuffer.flush();
+
   if (code !== 0) {
     process.exit(code ?? 1);
   }
 
-  // oracle-gaps exits 0 even when gaps remain or baseline fails; fail explicitly here so CI catches regressions.
-  if (!doneLine.startsWith("oracle-gaps: done completed, 0 gaps,")) {
-    console.error(`Expected 0 gaps from oracle-gaps, got: ${doneLine || "(no done line)"}`);
+  // Fail closed when results.json cannot be located rather than skipping report checks.
+  if (!resultsPath) {
+    console.error("oracle-gaps did not emit a results.json path; refusing to treat run as passed.");
     process.exit(1);
   }
 
-  if (resultsPath) {
-    const report = JSON.parse(readFileSync(resultsPath, "utf8"));
-    const failedBaseline = (report.baseline ?? []).filter((entry) => entry.failed > 0);
-    const diagnostics = report.typecheck?.diagnostics ?? [];
-    const nondeterministic = report.nondeterministic ?? [];
-    if (
-      report.provisional ||
-      failedBaseline.length > 0 ||
-      diagnostics.length > 0 ||
-      nondeterministic.length > 0
-    ) {
-      console.error("oracle-gaps completed with baseline, determinism, or typecheck issues.");
-      process.exit(1);
-    }
+  let report;
+  try {
+    report = JSON.parse(readFileSync(resultsPath, "utf8"));
+  } catch (error) {
+    console.error(`Failed to read oracle-gaps report at ${resultsPath}:`, error);
+    process.exit(1);
+  }
+
+  const baseline = Array.isArray(report.baseline) ? report.baseline : [];
+  const failedBaseline = baseline.filter((entry) => entry.failed > 0 || entry.skipped > 0);
+  const diagnostics = report.typecheck?.diagnostics ?? [];
+  const nondeterministic = report.nondeterministic ?? [];
+  const results = Array.isArray(report.results) ? report.results : null;
+  const gaps = results
+    ? results.filter((entry) => entry.outcome !== "killed" && entry.outcome !== "unowned")
+    : [];
+
+  if (
+    results === null ||
+    baseline.length === 0 ||
+    report.provisional ||
+    failedBaseline.length > 0 ||
+    diagnostics.length > 0 ||
+    nondeterministic.length > 0 ||
+    gaps.length > 0 ||
+    !doneLine.startsWith("oracle-gaps: done completed, 0 gaps,")
+  ) {
+    console.error(
+      `oracle-gaps check failed: gaps=${gaps.length}, provisional=${Boolean(report.provisional)}, failedBaseline=${failedBaseline.length}, nondeterministic=${nondeterministic.length}, typeDiagnostics=${diagnostics.length}, doneLine=${doneLine || "(missing)"}`,
+    );
+    process.exit(1);
   }
 });

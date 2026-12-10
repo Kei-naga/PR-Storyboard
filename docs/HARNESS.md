@@ -110,11 +110,12 @@ Core は次のインタフェース（ポート）だけに依存する。本番
 
 | コマンド | 内容 | 使う場面 |
 |---|---|---|
-| `npm run check` | Biome lint・`lint:oracles`・型チェック・単体・オラクル（ベースライン）・受け入れ・契約・スナップショット（E2E・`oracle-gaps` 除く） | 人・CI・AI の共通の入口 |
+| `npm run check` | Biome lint・`lint:oracles`・型チェック・単体・オラクル（ベースライン）・受け入れ・契約（スナップショットはボード描画実装時に追加。E2E・`oracle-gaps` 除く） | 人・CI・AI の共通の入口 |
 | `npm run test:unit` | 単体テストのみ | 内側のループ（TDD） |
 | `npm run test:oracles` | `vitest run --config vitest.oracle.config.ts`（オラクルのベースライン） | `npm run check` の一部 |
-| `npm run test:gaps` | `npx oracle-gaps --package . --config vitest.oracle.config.ts ...` | オラクル／所有コード変更時の本検証・CI |
+| `npm run test:gaps` | `node scripts/run-gaps.mjs`（`oracles/` の `owns` と `oracles/mutants/` に対する `oracle-gaps` 0 gaps 検証） | オラクル／所有コード変更時の本検証・CI |
 | `npm run test:acceptance` | 受け入れテストのみ（`tests/acceptance/`） | 縦切りフロー確認 |
+| `npm run test:contract` | 契約テストのみ（`tests/contract/`） | スキーマ・アダプタ境界確認 |
 | `npm run test:e2e` | E2E テスト（外部サービス接続あり） | 定期実行・手動 |
 | `npm run lint` / `npm run lint:oracles` / `npm run typecheck` | Biome・`@tanstack/eslint-plugin-oracles`・TypeScript 型チェック | 保存時・コミット前 |
 

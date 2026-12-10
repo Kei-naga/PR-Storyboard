@@ -1,0 +1,34 @@
+[
+  {
+    "id": "fixed-clock-now-returns-internal-ref",
+    "source": "tests/support/fakes/fixed-clock.ts",
+    "find": "return new Date(this.current.getTime());",
+    "replace": "return this.current;",
+    "intent": "return the internal Date reference from now() without a defensive copy",
+    "author": "pr-16-review"
+  },
+  {
+    "id": "fixed-clock-constructor-and-set-alias-input-date",
+    "source": "tests/support/fakes/fixed-clock.ts",
+    "find": "const parsed = new Date(input);",
+    "replace": "const parsed = input instanceof Date ? input : new Date(input);",
+    "intent": "retain caller Date reference in constructor and set() without copying",
+    "author": "pr-16-review"
+  },
+  {
+    "id": "fixed-clock-advance-truncates-to-seconds",
+    "source": "tests/support/fakes/fixed-clock.ts",
+    "find": "const next = new Date(this.current.getTime() + milliseconds);",
+    "replace": "const next = new Date(this.current.getTime() + Math.trunc(milliseconds / 1000) * 1000);",
+    "intent": "truncate advanceMs offsets to whole seconds",
+    "author": "pr-16-review"
+  },
+  {
+    "id": "fixed-clock-accepts-tz-less-iso",
+    "source": "tests/support/fakes/fixed-clock.ts",
+    "find": "if (typeof input === \"string\" && !EXPLICIT_TZ_ISO_PATTERN.test(input)) {",
+    "replace": "if (false && typeof input === \"string\" && !EXPLICIT_TZ_ISO_PATTERN.test(input)) {",
+    "intent": "skip explicit timezone check for ISO string inputs (original PR #16 bug)",
+    "author": "pr-16-review"
+  }
+]

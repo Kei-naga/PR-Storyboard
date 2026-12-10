@@ -44,11 +44,12 @@ Prerequisites: Node.js (`^22.13.0 || >=24.0.0`) and npm.
 
 ```sh
 npm install
-npm run check            # Biome lint, lint:oracles, typecheck, unit, oracles baseline, acceptance, contract and snapshot tests
+npm run check            # Biome lint, lint:oracles, typecheck, unit, oracles baseline, acceptance and contract tests
 npm run test:unit        # unit tests only
 npm run test:oracles     # TanStack Oracles baseline (vitest.oracle.config.ts)
 npm run test:gaps        # oracle-gaps mutation check against owned modules
 npm run test:acceptance  # acceptance tests only (tests/acceptance/)
+npm run test:contract    # contract tests only (tests/contract/)
 npm run lint:oracles     # @tanstack/eslint-plugin-oracles
 ```
 

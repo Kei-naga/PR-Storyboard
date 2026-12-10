@@ -109,7 +109,7 @@ optimization project.
 
 | コマンド | 用途 |
 |---|---|
-| `npm run check` | Biome lint・`lint:oracles`・型チェック・単体・オラクル（ベースライン）・受け入れ・契約・スナップショット（E2E・`oracle-gaps` 除く。共通の入口） |
+| `npm run check` | Biome lint・`lint:oracles`・型チェック・単体・オラクル（ベースライン）・受け入れ・契約（E2E・`oracle-gaps` 除く。共通の入口） |
 | `npm run test:unit` | 単体テストのみ |
 | `npm run test:oracles` | TanStack Oracles の Vitest ベースライン（`vitest.oracle.config.ts`） |
 | `npm run test:gaps` | `oracle-gaps` によるギャップ検証（オラクル／所有コード変更時の本検証） |
