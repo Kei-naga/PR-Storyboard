@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+.storyboard/
+.claude/settings.local.json
+CLAUDE.local.md
+*.tsbuildinfo
+.DS_Store

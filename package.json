@@ -1,0 +1,27 @@
+{
+  "name": "pr-storyboard",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "check": "npm run lint && npm run typecheck && npm run test:unit && npm run test:acceptance",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "lint:file": "biome check --write --files-ignore-unknown=true --no-errors-on-unmatched",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run --project unit",
+    "test:acceptance": "vitest run --project acceptance",
+    "test:wip": "VITEST_CUCUMBER_MODE=wip vitest run --project acceptance --passWithNoTests",
+    "test:e2e": "VITEST_CUCUMBER_MODE=e2e vitest run --project e2e --passWithNoTests"
+  },
+  "devDependencies": {
+    "@amiceli/vitest-cucumber": "^8.0.1",
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

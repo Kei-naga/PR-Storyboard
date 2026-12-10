@@ -2,7 +2,7 @@
 
 Thank you for your interest in PR-Storyboard. This guide explains how we work and how to propose changes.
 
-> **Project status:** PR-Storyboard is in the design stage. There is no code yet, so the commands below are planned and will be confirmed when the repository is scaffolded. The design documents are written in Japanese; behavior specifications (`.feature` files), code, comments and commit messages are in English. Feel free to open issues and pull requests in English or Japanese.
+> **Project status:** PR-Storyboard is in early Phase 1 development. The design documents are written in Japanese; behavior specifications (`.feature` files), code, comments and commit messages are in English. Feel free to open issues and pull requests in English or Japanese.
 
 ## What PR-Storyboard is
 
@@ -35,7 +35,7 @@ Bug fixes start with a failing scenario or unit test that reproduces the bug.
 
 See [`docs/PROCESS.md` §5](docs/PROCESS.md#5-gherkin-の書き方) for examples and tags.
 
-## Getting started (planned)
+## Getting started
 
 Prerequisites: Node.js (current LTS) and npm.
 
