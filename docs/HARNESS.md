@@ -24,14 +24,14 @@
 
 ### 2.1 実行基盤
 
-- **ランナーは Vitest（4.1 以降）に統一する。** 単体・オラクル・受け入れ・契約・スナップショットをすべて Vitest 上で動かす。実行環境は Node 20 以降（`oracle-gaps` の SQLite 証拠キャッシュ再利用には Node 22.13+ / 23.4+ を推奨）。
-- **コアの不変条件検証に TanStack Oracles（`@tanstack/oracles` + `fast-check@^4`）を使う。**
+- **ランナーは Vitest に統一する。** 単体・オラクル・受け入れ・契約・スナップショットをすべて Vitest 上で動かす。
+- **コアの不変条件検証に TanStack Oracles（`@tanstack/oracles` + `fast-check`）を使う。**
   - プロパティベーステスト・モデルベーステスト・ファジング・ミューテーション検証を組み合わせ、手書きの具体例だけでは見落としやすいエッジケースや AI 実装の回帰を検出する。
   - オラクル専用の Vitest 設定（`vitest.oracle.config.ts`）を切り、`oracles/**/*oracle*.test.ts` を対象にする。
   - `oracle-gaps` CLI（`npx oracle-gaps --package . --config vitest.oracle.config.ts --source <src/file.ts> --seed <n>`）により、`owns` で指定した本番コードへ変異（ミュータント）を注入してオラクルを実行し、ベースライン結果と未解消ギャップを報告する。
   - 出典: [TanStack Oracles](https://tanstack.com/oracles)
 - **オラクル専用の静的チェックに `@tanstack/eslint-plugin-oracles` を併用する。**
-  - リポジトリ全体の lint・整形は Biome に統一しつつ、オラクルファイルと `src/**` の probe-form チェックのためだけに ESLint 9（`eslint.oracle.config.mjs`、`@typescript-eslint/parser@^8`）で `oracles.configs.recommended` と `oracles.configs.production` を実行する（`npm run lint:oracles`）。
+  - リポジトリ全体の lint・整形は Biome に統一しつつ、オラクルファイルと `src/**` の probe-form チェックのためだけに ESLint（flat config・`eslint.oracle.config.mjs`・`@typescript-eslint/parser`）で `oracles.configs.recommended` と `oracles.configs.production` を実行する（`npm run lint:oracles`）。
   - `recommended` はオラクルファイル内のインライン無効化コメントを無効化し、通常テストの混入や空テストを機械的に防ぐ。
 - **TypeScript 型チェックでオラクルファイルも検査する。** Vitest は型を剥がして実行するため、`tsconfig.json`（または `tsconfig.oracles.json`）に `oracles/` を含めて `npm run typecheck` で検証する。
 - **縦切りの受け入れテストは素の Vitest で書く。** Gherkin（`.feature`）とステップ定義の翻訳層は持たず、TypeScript で直接ビルダーとフェイクを組み合わせて検証する。
@@ -233,7 +233,7 @@ CLAUDE.md                     Claude Code 向け（@AGENTS.md を取り込み、
 
 ## 5. 用意する順番（フェーズ 1 の最初）
 
-1. リポジトリの土台（TypeScript・Vitest 4.1+・Biome・`npm run check`）
+1. リポジトリの土台（TypeScript・Vitest・Biome・`npm run check`）
 2. `oracles-setup` スキルに沿って `@tanstack/oracles`・`@tanstack/eslint-plugin-oracles`・`fast-check`・`vitest.oracle.config.ts`・`eslint.oracle.config.mjs` を組み込み、最初のオラクル 1 本＋`oracle-gaps`（0 gaps）を通す
 3. ポートとフェイク、フィクスチャ、ジェネレータの置き場所
 4. CI（`check` ワークフローの必須チェック化、`oracle-gaps` ワークフロー）

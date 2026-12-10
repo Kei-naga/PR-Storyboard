@@ -40,7 +40,7 @@ See [`docs/PROCESS.md` §5](docs/PROCESS.md#5-オラクルと受け入れテス�
 
 ## Getting started (planned)
 
-Prerequisites: Node.js 20+ (22.13+ recommended for `oracle-gaps` evidence reuse) and npm.
+Prerequisites: Node.js (current LTS) and npm.
 
 ```sh
 npm install
