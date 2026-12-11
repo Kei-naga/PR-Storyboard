@@ -180,4 +180,50 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     });
     expect(parsed.mustRead).toHaveLength(1);
   });
+
+  it("rejects duplicate file paths in FactsSchema", () => {
+    const result = FactsSchema.safeParse({
+      schemaVersion: 1,
+      pr: {
+        repo: "example/app",
+        number: 1,
+        title: "Init",
+        body: "",
+        baseSha: "aaa",
+        headSha: "bbb",
+      },
+      files: [
+        {
+          path: "src/index.ts",
+          status: "modified",
+          additions: 5,
+          deletions: 1,
+          classification: "included",
+          changedLineRanges: [{ start: 1, end: 5 }],
+        },
+        {
+          path: "src/index.ts",
+          status: "modified",
+          additions: 2,
+          deletions: 0,
+          classification: "noise",
+          exclusionReason: "generated",
+          changedLineRanges: [],
+        },
+      ],
+      risks: [],
+      stats: {
+        totalFiles: 2,
+        includedFiles: 1,
+        excludedFiles: 1,
+        totalAdditions: 7,
+        totalDeletions: 1,
+        truncated: false,
+      },
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.path).toEqual(["files"]);
+    }
+  });
 });

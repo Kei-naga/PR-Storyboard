@@ -96,7 +96,11 @@ export const FactsSchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     pr: FactsPrMetaSchema,
-    files: z.array(FactFileSchema),
+    files: z
+      .array(FactFileSchema)
+      .refine((files) => new Set(files.map((file) => file.path)).size === files.length, {
+        message: "facts.files entries must have unique paths",
+      }),
     risks: z.array(FactRiskSignalSchema),
     dependencyGraph: DependencyGraphSchema.optional(),
     stats: FactsStatsSchema,
