@@ -41,8 +41,8 @@ Usage:
   pr-storyboard collect  --pr <number> [--repo <owner/name>] [--out <dir>]
   pr-storyboard analyze  <pr.json> [--config <file>] [--gitattributes <file>] [--out <facts.json>]
   pr-storyboard validate <narrative.json> --facts <facts.json>
-  pr-storyboard render   --facts <facts.json> [--narrative <narrative.json>] [--out <dir>] [--lang ja|en]
-  pr-storyboard mcp      [--transport stdio|http] [--port <port>] [--repo <owner/name>] [--out <dir>] [--lang ja|en]
+  pr-storyboard render   --facts <facts.json> [--narrative <narrative.json>] [--out <dir>] [--lang ja|en] [--mode auto|manual|facts-only] [--generator <name>] [--model <name>]
+  pr-storyboard mcp      [--transport stdio|http] [--port <port>] [--repo <owner/name>] [--out <dir>] [--lang ja|en] [--config <file>] [--gitattributes <file>]
 `;
 
 function defaultDetectRepo(cwd: string): string | undefined {

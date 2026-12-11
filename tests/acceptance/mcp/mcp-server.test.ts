@@ -2,7 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { getNarrativeJsonSchema, type Narrative } from "../../../src/core/index.js";
-import { createMcpHandler } from "../../../src/mcp/index.js";
+import { createMcpHandler, startHttpMcpServer } from "../../../src/mcp/index.js";
 import { buildPr } from "../../support/builders/index.js";
 import { createTestWorld } from "../../support/world.js";
 
@@ -276,5 +276,92 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     expect(savedBoard?.degraded).toBe(true);
     expect(savedBoard?.narrative).toBeNull();
     expect(savedBoard?.generation.mode).toBe("facts-only");
+  });
+
+  it("rejects DNS-rebinding Host and cross-origin Origin headers with 403", async () => {
+    const world = createTestWorld();
+    const handler = createMcpHandler({
+      scm: world.scm,
+      boardStore: world.boardStore,
+      clock: world.clock,
+      defaultRepo: "example/app",
+    });
+
+    const badHost = await handler.fetch(
+      new Request("http://127.0.0.1:3100/mcp", {
+        method: "POST",
+        headers: { host: "evil.example:3100", "content-type": "application/json" },
+        body: "{}",
+      }),
+    );
+    expect(badHost.status).toBe(403);
+
+    const badOrigin = await handler.fetch(
+      new Request("http://127.0.0.1:3100/mcp", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:3100",
+          origin: "https://attacker.example",
+          "content-type": "application/json",
+        },
+        body: "{}",
+      }),
+    );
+    expect(badOrigin.status).toBe(403);
+  });
+
+  it("serves real HTTP requests via startHttpMcpServer with 404 handling, DNS-rebinding rejection, and MCP client calls", async () => {
+    const world = createTestWorld({ initialTime: "2026-07-01T10:00:00.000Z" });
+    const pr = buildPr()
+      .withRepo("example/app")
+      .withNumber(7)
+      .withShas("aaa", "bbb")
+      .withFiles([{ path: "src/app.ts", status: "modified", additions: 3, deletions: 1 }])
+      .build();
+    world.scm.register(pr);
+
+    const started = await startHttpMcpServer(
+      {
+        scm: world.scm,
+        boardStore: world.boardStore,
+        clock: world.clock,
+        defaultRepo: "example/app",
+      },
+      { host: "127.0.0.1", port: 0 },
+    );
+
+    try {
+      const notFoundUrl = new URL("/unknown", started.url);
+      const notFoundRes = await fetch(notFoundUrl);
+      expect(notFoundRes.status).toBe(404);
+
+      const forbiddenRes = await fetch(started.url, {
+        method: "POST",
+        headers: { origin: "https://evil.example", "content-type": "application/json" },
+        body: "{}",
+      });
+      expect(forbiddenRes.status).toBe(403);
+
+      const transport = new StreamableHTTPClientTransport(new URL(started.url));
+      const client = new Client({ name: "http-adapter-test-client", version: "1.0.0" });
+      await client.connect(transport);
+      activeClients.push(client);
+
+      const tools = await client.listTools();
+      expect(tools.tools.map((t) => t.name).sort()).toEqual([
+        "get_board_schema",
+        "get_pr_facts",
+        "render_board",
+      ]);
+
+      const factsRes = await client.callTool({
+        name: "get_pr_facts",
+        arguments: { pr: 7 },
+      });
+      expect(factsRes.isError).not.toBe(true);
+      expect(getTextContent(factsRes)).toContain("src/app.ts");
+    } finally {
+      await started.close();
+    }
   });
 });

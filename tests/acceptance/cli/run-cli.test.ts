@@ -69,6 +69,11 @@ describe("pr-storyboard CLI acceptance flow", () => {
     const helpRes = await run(["--help"]);
     expect(helpRes.code).toBe(0);
     expect(helpRes.stdout).toContain("pr-storyboard collect");
+    expect(helpRes.stdout).toContain("--mode");
+    expect(helpRes.stdout).toContain("--generator");
+    expect(helpRes.stdout).toContain("--model");
+    expect(helpRes.stdout).toContain("--config");
+    expect(helpRes.stdout).toContain("--gitattributes");
 
     const unknownRes = await run(["does-not-exist"]);
     expect(unknownRes.code).toBe(1);
