@@ -152,27 +152,43 @@ child.on("close", (code) => {
     process.exit(1);
   }
 
-  const baseline = Array.isArray(report.baseline) ? report.baseline : [];
-  const failedBaseline = baseline.filter((entry) => entry.failed > 0 || entry.skipped > 0);
-  const diagnostics = report.typecheck?.diagnostics ?? [];
-  const nondeterministic = report.nondeterministic ?? [];
-  const results = Array.isArray(report.results) ? report.results : null;
-  const gaps = results
-    ? results.filter((entry) => entry.outcome !== "killed" && entry.outcome !== "unowned")
-    : [];
+  const hasValidShape =
+    report !== null &&
+    typeof report === "object" &&
+    typeof report.provisional === "boolean" &&
+    Array.isArray(report.baseline) &&
+    Array.isArray(report.results) &&
+    Array.isArray(report.nondeterministic) &&
+    Array.isArray(report.typecheck?.diagnostics);
+
+  if (!hasValidShape) {
+    console.error(`oracle-gaps report at ${resultsPath} is missing required fields or malformed.`);
+    process.exit(1);
+  }
+
+  const failedBaseline = report.baseline.filter(
+    (entry) =>
+      typeof entry?.failed !== "number" ||
+      typeof entry?.skipped !== "number" ||
+      entry.failed > 0 ||
+      entry.skipped > 0,
+  );
+  const diagnostics = report.typecheck.diagnostics;
+  const nondeterministic = report.nondeterministic;
+  const nonKilled = report.results.filter((entry) => entry?.outcome !== "killed");
+  const unowned = report.results.filter((entry) => entry?.outcome === "unowned");
 
   if (
-    results === null ||
-    baseline.length === 0 ||
+    report.baseline.length === 0 ||
     report.provisional ||
     failedBaseline.length > 0 ||
     diagnostics.length > 0 ||
     nondeterministic.length > 0 ||
-    gaps.length > 0 ||
+    nonKilled.length > 0 ||
     !doneLine.startsWith("oracle-gaps: done completed, 0 gaps,")
   ) {
     console.error(
-      `oracle-gaps check failed: gaps=${gaps.length}, provisional=${Boolean(report.provisional)}, failedBaseline=${failedBaseline.length}, nondeterministic=${nondeterministic.length}, typeDiagnostics=${diagnostics.length}, doneLine=${doneLine || "(missing)"}`,
+      `oracle-gaps check failed: nonKilled=${nonKilled.length} (unowned=${unowned.length}), provisional=${report.provisional}, failedBaseline=${failedBaseline.length}, nondeterministic=${nondeterministic.length}, typeDiagnostics=${diagnostics.length}, doneLine=${doneLine || "(missing)"}`,
     );
     process.exit(1);
   }

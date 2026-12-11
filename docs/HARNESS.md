@@ -40,6 +40,8 @@
 
 ```
 oracles/                      振る舞いの法則（TanStack Oracles、*oracle*.test.ts）
+  harness/                    テストハーネス自体のオラクル（FixedClock 等）
+  mutants/                    手書きミュータント定義（--mutants 用 JSON）
   analyze/                    決定的解析（ノイズ分類・上書き規則・リスクシグナル・依存グラフ）
   validate/                   要約検証・根拠実在・サニタイズ
   publish/                    公開の冪等性・sticky コメント更新
