@@ -1,0 +1,495 @@
+import {
+  type FactFile,
+  type FactRiskSignal,
+  type Facts,
+  type LineRange,
+  type PrData,
+  type PrFile,
+  SCHEMA_VERSION,
+} from "../schemas/index.js";
+import { DEFAULT_STORYBOARD_CONFIG, type StoryboardConfig } from "./config.js";
+import { matchGlob } from "./glob.js";
+
+export interface AnalyzePrOptions {
+  gitattributes?: string;
+  config?: StoryboardConfig;
+}
+
+const TEST_INSUFFICIENT_LINE_THRESHOLD = 50;
+
+const BUILTIN_NOISE_RULES: ReadonlyArray<{ reason: string; patterns: ReadonlyArray<string> }> = [
+  {
+    reason: "lockfile",
+    patterns: [
+      "package-lock.json",
+      "yarn.lock",
+      "pnpm-lock.yaml",
+      "npm-shrinkwrap.json",
+      "Cargo.lock",
+      "Gemfile.lock",
+      "go.sum",
+      "poetry.lock",
+      "uv.lock",
+      "composer.lock",
+      "Pipfile.lock",
+    ],
+  },
+  { reason: "snapshot", patterns: ["*.snap", "**/__snapshots__/**"] },
+  { reason: "mock", patterns: ["**/__mocks__/**", "*.mock.*"] },
+  { reason: "fixture", patterns: ["**/fixtures/**", "**/__fixtures__/**"] },
+  {
+    reason: "generated-path",
+    patterns: [
+      "**/__generated__/**",
+      "**/generated/**",
+      "**/vendor/**",
+      "**/dist/**",
+      "*.min.js",
+      "*.min.css",
+    ],
+  },
+];
+
+const DB_MIGRATION_PATTERNS: ReadonlyArray<string> = [
+  "**/migrations/**",
+  "**/migrate/**",
+  "**/schema.prisma",
+  "*.sql",
+];
+
+const CI_DEPLOY_PATTERNS: ReadonlyArray<string> = [
+  ".github/workflows/**",
+  "Dockerfile",
+  "Dockerfile.*",
+  "*.dockerfile",
+  "docker-compose*.yml",
+  "docker-compose*.yaml",
+  "*.tf",
+  "**/k8s/**",
+  "**/helm/**",
+  "**/deploy/**",
+];
+
+const CONFIG_ENV_PATTERNS: ReadonlyArray<string> = [".env", ".env.*", "**/config/**"];
+
+const TEST_FILE_PATTERNS: ReadonlyArray<string> = [
+  "*.test.*",
+  "*.spec.*",
+  "*_test.*",
+  "**/__tests__/**",
+  "**/tests/**",
+];
+
+const AUTH_PATH_PATTERN =
+  /(?:^|[/._-])(auth|oauth|oidc|session|token|jwt|rbac|acl|permission|security|login)(?:[/._-]|$)/i;
+const ENV_PATCH_PATTERN = /\b(?:process\.env|import\.meta\.env|os\.Getenv|os\.environ|ENV\[)/;
+const GENERATED_MARKER_PATTERN = /Code generated .*DO NOT EDIT|@generated\b/i;
+const HUNK_HEADER_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm;
+const PKG_DEP_LINE_PATTERN = /^([+-])\s*"([^"]+)"\s*:\s*"[~^>=<]*(\d+)\.\d+/;
+const NON_JS_DEP_PATTERNS: ReadonlyArray<{ pattern: string; lineRegex: RegExp }> = [
+  { pattern: "go.mod", lineRegex: /^([+-])\s*(?:require\s+)?([A-Za-z0-9._/-]+)\s+v\d+\./ },
+  { pattern: "Cargo.toml", lineRegex: /^([+-])\s*([A-Za-z0-9_-]+)\s*=\s*(?:"|\{)/ },
+  { pattern: "pyproject.toml", lineRegex: /^([+-])\s*"([A-Za-z0-9_.-]+)\s*(?:==|>=|<=|~=|!=|>|<)/ },
+  {
+    pattern: "requirements*.txt",
+    lineRegex: /^([+-])\s*([A-Za-z0-9_.-]+)\s*(?:==|>=|<=|~=|!=|>|<)/,
+  },
+];
+
+const SECRET_DETECTORS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
+  { label: "Possible AWS access key detected", pattern: /\bAKIA[0-9A-Z]{16}\b/ },
+  {
+    label: "Possible GitHub token detected",
+    pattern: /\b(?:ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,})\b/,
+  },
+  {
+    label: "Private key header detected",
+    pattern: /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/,
+  },
+  {
+    label: "Possible hardcoded secret literal detected",
+    pattern:
+      /(?:api[_-]?key|secret[_-]?key|access[_-]?token|private[_-]?key)\s*[:=]\s*["'][A-Za-z0-9/+=_-]{16,}["']/i,
+  },
+];
+
+type GitattrEffect = "gen+" | "gen-" | "ven+" | "ven-";
+
+interface GitattributesRule {
+  pattern: string;
+  effect: GitattrEffect;
+}
+
+const GITATTR_MAP: ReadonlyMap<string, GitattrEffect> = new Map([
+  ["linguist-generated", "gen+"],
+  ["linguist-generated=true", "gen+"],
+  ["-linguist-generated", "gen-"],
+  ["linguist-generated=false", "gen-"],
+  ["linguist-vendored", "ven+"],
+  ["linguist-vendored=true", "ven+"],
+  ["-linguist-vendored", "ven-"],
+  ["linguist-vendored=false", "ven-"],
+]);
+
+function parseGitattributes(content: string | undefined): Array<GitattributesRule> {
+  if (content === undefined) {
+    return [];
+  }
+  const rules: Array<GitattributesRule> = [];
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (line.startsWith("#")) {
+      continue;
+    }
+    const [pattern, ...attrs] = line.split(/\s+/);
+    for (const attr of attrs) {
+      const effect = GITATTR_MAP.get(attr);
+      if (effect !== undefined) {
+        rules.push({ pattern: pattern as string, effect });
+      }
+    }
+  }
+  return rules;
+}
+
+function evaluateGitattributes(
+  filePath: string,
+  rules: ReadonlyArray<GitattributesRule>,
+): string | undefined {
+  let generated = false;
+  let vendored = false;
+  for (const rule of rules) {
+    if (!matchGlob(filePath, rule.pattern)) {
+      continue;
+    }
+    switch (rule.effect) {
+      case "gen+":
+        generated = true;
+        break;
+      case "gen-":
+        generated = false;
+        break;
+      case "ven+":
+        vendored = true;
+        break;
+      case "ven-":
+        vendored = false;
+        break;
+    }
+  }
+  if (generated) {
+    return "gitattributes:linguist-generated";
+  }
+  if (vendored) {
+    return "gitattributes:linguist-vendored";
+  }
+  return undefined;
+}
+
+function getAddedPatchLines(patch: string | undefined): Array<string> {
+  if (patch === undefined) {
+    return [];
+  }
+  return patch
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith("+") && !line.startsWith("+++ "))
+    .map((line) => line.slice(1));
+}
+
+function detectGeneratedMarkerReason(patch: string | undefined): string | undefined {
+  if (patch === undefined) {
+    return undefined;
+  }
+  for (const line of patch.split(/\r?\n/)) {
+    if ((line.startsWith("+") && !line.startsWith("+++ ")) || line.startsWith(" ")) {
+      if (GENERATED_MARKER_PATTERN.test(line.slice(1))) {
+        return "generated-marker";
+      }
+    }
+  }
+  return undefined;
+}
+
+function detectNoiseReason(
+  file: PrFile,
+  gitattributesRules: ReadonlyArray<GitattributesRule>,
+  extraNoisePatterns: ReadonlyArray<string>,
+): string | undefined {
+  if (extraNoisePatterns.some((pattern) => matchGlob(file.path, pattern))) {
+    return "config:noise.extra";
+  }
+  const attrReason = evaluateGitattributes(file.path, gitattributesRules);
+  if (attrReason !== undefined) {
+    return attrReason;
+  }
+  for (const rule of BUILTIN_NOISE_RULES) {
+    if (rule.patterns.some((pattern) => matchGlob(file.path, pattern))) {
+      return rule.reason;
+    }
+  }
+  return detectGeneratedMarkerReason(file.patch);
+}
+
+function extractChangedLineRanges(patch: string | undefined): Array<LineRange> {
+  if (patch === undefined) {
+    return [];
+  }
+  const ranges: Array<LineRange> = [];
+  for (const match of patch.matchAll(HUNK_HEADER_PATTERN)) {
+    const start = Number(match[1]);
+    const count = match[2] === undefined ? 1 : Number(match[2]);
+    if (count > 0) {
+      ranges.push({ start, end: start + count - 1 });
+    }
+  }
+  return ranges;
+}
+
+function matchesAnyGlob(filePath: string, patterns: ReadonlyArray<string>): boolean {
+  return patterns.some((pattern) => matchGlob(filePath, pattern));
+}
+
+function detectDependencyRisks(file: PrFile, risks: Array<FactRiskSignal>): void {
+  if (file.patch === undefined) {
+    return;
+  }
+  const lines = file.patch.split(/\r?\n/);
+
+  if (matchGlob(file.path, "package.json")) {
+    const removedMajors = new Map<string, number>();
+    const addedMajors = new Map<string, number>();
+    for (const line of lines) {
+      const match = PKG_DEP_LINE_PATTERN.exec(line);
+      if (match === null) {
+        continue;
+      }
+      const sign = match[1];
+      const pkg = match[2] as string;
+      const major = Number(match[3]);
+      if (pkg === "version") {
+        continue;
+      }
+      if (sign === "-") {
+        removedMajors.set(pkg, major);
+      } else {
+        addedMajors.set(pkg, major);
+      }
+    }
+
+    const newPackages: Array<string> = [];
+    const majorBumps: Array<string> = [];
+    for (const [pkg, newMajor] of addedMajors.entries()) {
+      const oldMajor = removedMajors.get(pkg);
+      if (oldMajor === undefined) {
+        newPackages.push(pkg);
+      } else if (newMajor > oldMajor) {
+        majorBumps.push(pkg);
+      }
+    }
+
+    if (newPackages.length > 0) {
+      risks.push({
+        kind: "dependency-new",
+        severity: "medium",
+        title: `New dependency added in ${file.path}`,
+        detail: `Added: ${newPackages.sort().join(", ")}`,
+        evidence: [{ path: file.path }],
+      });
+    }
+    if (majorBumps.length > 0) {
+      risks.push({
+        kind: "dependency-major",
+        severity: "high",
+        title: `Major dependency upgrade in ${file.path}`,
+        detail: `Upgraded: ${majorBumps.sort().join(", ")}`,
+        evidence: [{ path: file.path }],
+      });
+    }
+    return;
+  }
+
+  for (const manifest of NON_JS_DEP_PATTERNS) {
+    if (!matchGlob(file.path, manifest.pattern)) {
+      continue;
+    }
+    const removed = new Set<string>();
+    const added = new Set<string>();
+    for (const line of lines) {
+      const match = manifest.lineRegex.exec(line);
+      if (match === null) {
+        continue;
+      }
+      const pkg = match[2] as string;
+      if (match[1] === "-") {
+        removed.add(pkg);
+      } else {
+        added.add(pkg);
+      }
+    }
+    const newPackages = [...added].filter((pkg) => !removed.has(pkg)).sort();
+    if (newPackages.length > 0) {
+      risks.push({
+        kind: "dependency-new",
+        severity: "medium",
+        title: `New dependency added in ${file.path}`,
+        detail: `Added: ${newPackages.join(", ")}`,
+        evidence: [{ path: file.path }],
+      });
+    }
+    return;
+  }
+}
+
+function detectFileRisks(
+  file: PrFile,
+  authPaths: ReadonlyArray<string>,
+  risks: Array<FactRiskSignal>,
+): void {
+  detectDependencyRisks(file, risks);
+
+  if (matchesAnyGlob(file.path, DB_MIGRATION_PATTERNS)) {
+    risks.push({
+      kind: "db-migration",
+      severity: "high",
+      title: `Database migration or schema changed: ${file.path}`,
+      evidence: [{ path: file.path }],
+    });
+  }
+
+  const addedLines = getAddedPatchLines(file.patch);
+  if (
+    matchesAnyGlob(file.path, CONFIG_ENV_PATTERNS) ||
+    addedLines.some((line) => ENV_PATCH_PATTERN.test(line))
+  ) {
+    risks.push({
+      kind: "config-env",
+      severity: "medium",
+      title: `Environment or configuration changed: ${file.path}`,
+      evidence: [{ path: file.path }],
+    });
+  }
+
+  if (matchesAnyGlob(file.path, CI_DEPLOY_PATTERNS)) {
+    risks.push({
+      kind: "ci-deploy",
+      severity: "high",
+      title: `CI or deployment configuration changed: ${file.path}`,
+      evidence: [{ path: file.path }],
+    });
+  }
+
+  if (AUTH_PATH_PATTERN.test(file.path) || matchesAnyGlob(file.path, authPaths)) {
+    risks.push({
+      kind: "auth-permission",
+      severity: "high",
+      title: `Authentication or permission path changed: ${file.path}`,
+      evidence: [{ path: file.path }],
+    });
+  }
+
+  if (matchesAnyGlob(file.path, TEST_FILE_PATTERNS) && file.status === "deleted") {
+    risks.push({
+      kind: "test-deletion",
+      severity: "high",
+      title: `Test file deleted: ${file.path}`,
+      evidence: [{ path: file.path }],
+    });
+  }
+
+  const secretLabel = SECRET_DETECTORS.find((detector) =>
+    addedLines.some((line) => detector.pattern.test(line)),
+  )?.label;
+  if (secretLabel !== undefined) {
+    risks.push({
+      kind: "secret-suspect",
+      severity: "high",
+      title: `${secretLabel} in ${file.path}`,
+      detail: secretLabel,
+      evidence: [{ path: file.path }],
+    });
+  }
+}
+
+export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
+  const config = options.config ?? DEFAULT_STORYBOARD_CONFIG;
+  const gitattributesRules = parseGitattributes(options.gitattributes);
+
+  const files: Array<FactFile> = [];
+  const risks: Array<FactRiskSignal> = [];
+
+  let includedFiles = 0;
+  let excludedFiles = 0;
+  let totalAdditions = 0;
+  let totalDeletions = 0;
+  let includedChangedLines = 0;
+  let hasChangedTestFile = false;
+  const includedPaths: Array<string> = [];
+
+  for (const file of pr.files) {
+    const exclusionReason = detectNoiseReason(file, gitattributesRules, config.noise.extra);
+    const classification = exclusionReason === undefined ? "included" : "noise";
+    const changedLineRanges = extractChangedLineRanges(file.patch);
+
+    files.push({
+      path: file.path,
+      status: file.status,
+      ...(file.previousPath !== undefined ? { previousPath: file.previousPath } : {}),
+      additions: file.additions,
+      deletions: file.deletions,
+      classification,
+      ...(exclusionReason !== undefined ? { exclusionReason } : {}),
+      changedLineRanges,
+    });
+
+    totalAdditions += file.additions;
+    totalDeletions += file.deletions;
+    if (matchesAnyGlob(file.path, TEST_FILE_PATTERNS)) {
+      hasChangedTestFile = true;
+    }
+
+    if (classification === "included") {
+      includedFiles += 1;
+      includedChangedLines += file.additions + file.deletions;
+      includedPaths.push(file.path);
+    } else {
+      excludedFiles += 1;
+    }
+
+    detectFileRisks(file, config.risk.authPaths, risks);
+  }
+
+  if (includedChangedLines >= TEST_INSUFFICIENT_LINE_THRESHOLD && !hasChangedTestFile) {
+    risks.push({
+      kind: "test-insufficient",
+      severity: "medium",
+      title: `Large code change (${includedChangedLines} lines) without test updates`,
+      evidence: includedPaths.sort().map((filePath) => ({ path: filePath })),
+    });
+  }
+
+  risks.sort((a, b) => a.title.localeCompare(b.title));
+
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    pr: {
+      repo: pr.repo,
+      number: pr.number,
+      title: pr.title,
+      body: pr.body,
+      ...(pr.url !== undefined ? { url: pr.url } : {}),
+      ...(pr.author !== undefined ? { author: pr.author } : {}),
+      baseSha: pr.baseSha,
+      headSha: pr.headSha,
+    },
+    files,
+    risks,
+    stats: {
+      totalFiles: files.length,
+      includedFiles,
+      excludedFiles,
+      totalAdditions,
+      totalDeletions,
+      truncated: includedChangedLines > config.limits.maxChangedLines,
+    },
+  };
+}
