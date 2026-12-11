@@ -158,14 +158,15 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(saved.board.degraded).toBe(true);
     expect(saved.board.narrative).toBeNull();
     expect(saved.board.generation.mode).toBe("facts-only");
-    expect(saved.boardPath).toBe(path.join(baseDir, "88-bbb9999", "board.json"));
-    expect(saved.htmlPath).toBe(path.join(baseDir, "88-bbb9999", "board.html"));
+    expect(saved.boardPath).toBe(path.join(baseDir, "example", "app", "88-bbb9999", "board.json"));
+    expect(saved.htmlPath).toBe(path.join(baseDir, "example", "app", "88-bbb9999", "board.html"));
 
     const diskBoard = BoardSchema.parse(JSON.parse(readFileSync(saved.boardPath, "utf8")));
     expect(diskBoard).toEqual(saved.board);
     expect(await store.loadBoard({ repo: "example/app", prNumber: 88, sha: "bbb9999" })).toEqual(
       saved.board,
     );
+    expect(await store.loadBoard({ repo: "other/repo", prNumber: 88, sha: "bbb9999" })).toBeNull();
     expect(await store.loadBoardHtml({ repo: "example/app", prNumber: 88, sha: "bbb9999" })).toBe(
       saved.html,
     );

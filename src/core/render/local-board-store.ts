@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   type BoardKey,
   type BoardStore,
+  parseRepoSlug,
   type SavedBoardPaths,
   validateBoardKey,
 } from "../ports/index.js";
@@ -17,7 +18,8 @@ export class LocalFileBoardStore implements BoardStore {
 
   private resolvePaths(key: BoardKey): { dir: string; boardPath: string; htmlPath: string } {
     validateBoardKey(key);
-    const dir = path.join(this.baseDir, `${key.prNumber}-${key.sha}`);
+    const { owner, name } = parseRepoSlug(key.repo);
+    const dir = path.join(this.baseDir, owner, name, `${key.prNumber}-${key.sha}`);
     return {
       dir,
       boardPath: path.join(dir, "board.json"),
