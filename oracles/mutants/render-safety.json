@@ -1,0 +1,26 @@
+[
+  {
+    "id": "render-escape-html-skips-double-quote",
+    "source": "src/core/render/sanitize.ts",
+    "find": "['\"', \"&quot;\"],",
+    "replace": "['\"', '\"'],",
+    "intent": "leave double quotes unescaped in HTML output (attribute injection)",
+    "author": "issue-10"
+  },
+  {
+    "id": "render-mermaid-allows-directive-override",
+    "source": "src/core/render/sanitize.ts",
+    "find": "{ pattern: /%%\\{/, reason: \"Mermaid directive overrides (%%{...}%%) are disallowed.\" },",
+    "replace": "{ pattern: /$^/, reason: \"disabled directive check\" },",
+    "intent": "allow %%{init: {securityLevel: 'loose'}}%% directives in Mermaid diagrams",
+    "author": "issue-10"
+  },
+  {
+    "id": "render-build-board-keeps-narrative-when-truncated",
+    "source": "src/core/render/build-board.ts",
+    "find": "const degraded = options.facts.stats.truncated || options.narrative === null;",
+    "replace": "const degraded = options.narrative === null;",
+    "intent": "keep AI narrative on truncated PR instead of degrading to facts-only",
+    "author": "issue-10"
+  }
+]

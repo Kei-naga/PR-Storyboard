@@ -1,3 +1,9 @@
+export {
+  type BoardKey,
+  type BoardStore,
+  type SavedBoardPaths,
+  validateBoardKey,
+} from "./board-store.js";
 export { type Clock, SystemClock } from "./clock.js";
 export { type IdGenerator, RandomIdGenerator } from "./id-generator.js";
 export {
