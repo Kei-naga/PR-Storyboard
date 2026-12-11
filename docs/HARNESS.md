@@ -6,7 +6,7 @@
 > - **テストハーネス**: TanStack Oracles（Law・独立モデル・`oracle-gaps`・`@tanstack/eslint-plugin-oracles`）と素の Vitest テストを、速く・決定的に・外部サービスなしで実行する仕組み（§2〜§3）
 > - **AI 開発ハーネス**: AI エージェントが TanStack Oracles 公式スキルと本リポジトリの規律を守って開発できるようにする仕組み（§4）
 >
-> どちらもフェーズ 1（生成の土台）の最初に用意する。ここに書くファイル構成・コマンドは予定であり、実装時に確定する。
+> どちらもフェーズ 1（生成の土台）の最初に用意した。個別の機能向けディレクトリ（`analyze`・`validate`・`publish`・`server` 等）は各機能の実装に合わせて中身を拡充する。
 
 ---
 
@@ -36,10 +36,12 @@
 - **TypeScript 型チェックでオラクルファイルも検査する。** Vitest は型を剥がして実行するため、`tsconfig.json`（または `tsconfig.oracles.json`）に `oracles/` を含めて `npm run typecheck` で検証する。
 - **縦切りの受け入れテストは素の Vitest で書く。** Gherkin（`.feature`）とステップ定義の翻訳層は持たず、TypeScript で直接ビルダーとフェイクを組み合わせて検証する。
 
-### 2.2 ディレクトリ構成（予定）
+### 2.2 ディレクトリ構成
 
 ```
 oracles/                      振る舞いの法則（TanStack Oracles、*oracle*.test.ts）
+  harness/                    テストハーネス自体のオラクル（FixedClock 等）
+  mutants/                    手書きミュータント定義（--mutants 用 JSON）
   analyze/                    決定的解析（ノイズ分類・上書き規則・リスクシグナル・依存グラフ）
   validate/                   要約検証・根拠実在・サニタイズ
   publish/                    公開の冪等性・sticky コメント更新
@@ -106,15 +108,16 @@ Core は次のインタフェース（ポート）だけに依存する。本番
 - ボード HTML のスナップショットは、固定した入力から作る。スナップショットの更新は意図した変更のときだけ行い、PR で差分を確認する。
 - 並列実行しても互いに影響しないよう、テストごとにフェイクと状態を独立して初期化する。
 
-### 2.7 コマンド（予定）
+### 2.7 コマンド
 
 | コマンド | 内容 | 使う場面 |
 |---|---|---|
-| `npm run check` | Biome lint・`lint:oracles`・型チェック・単体・オラクル（ベースライン）・受け入れ・契約・スナップショット（E2E・`oracle-gaps` 除く） | 人・CI・AI の共通の入口 |
+| `npm run check` | Biome lint・`lint:oracles`・型チェック・単体・オラクル（ベースライン）・受け入れ・契約（スナップショットはボード描画実装時に追加。E2E・`oracle-gaps` 除く） | 人・CI・AI の共通の入口 |
 | `npm run test:unit` | 単体テストのみ | 内側のループ（TDD） |
 | `npm run test:oracles` | `vitest run --config vitest.oracle.config.ts`（オラクルのベースライン） | `npm run check` の一部 |
-| `npm run test:gaps` | `npx oracle-gaps --package . --config vitest.oracle.config.ts ...` | オラクル／所有コード変更時の本検証・CI |
+| `npm run test:gaps` | `node scripts/run-gaps.mjs`（`oracles/` の `owns` と `oracles/mutants/` に対する `oracle-gaps` 0 gaps 検証） | オラクル／所有コード変更時の本検証・CI |
 | `npm run test:acceptance` | 受け入れテストのみ（`tests/acceptance/`） | 縦切りフロー確認 |
+| `npm run test:contract` | 契約テストのみ（`tests/contract/`） | スキーマ・アダプタ境界確認 |
 | `npm run test:e2e` | E2E テスト（外部サービス接続あり） | 定期実行・手動 |
 | `npm run lint` / `npm run lint:oracles` / `npm run typecheck` | Biome・`@tanstack/eslint-plugin-oracles`・TypeScript 型チェック | 保存時・コミット前 |
 

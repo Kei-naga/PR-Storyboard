@@ -2,7 +2,7 @@
 
 Thank you for your interest in PR-Storyboard. This guide explains how we work and how to propose changes.
 
-> **Project status:** PR-Storyboard is in the design stage. There is no code yet, so the commands below are planned and will be confirmed when the repository is scaffolded. The design documents are written in Japanese; code, comments, oracles/tests and commit messages are in English. Feel free to open issues and pull requests in English or Japanese.
+> **Project status:** PR-Storyboard is in early Phase 1 development. The design documents are written in Japanese; code, comments, oracles/tests and commit messages are in English. Feel free to open issues and pull requests in English or Japanese.
 
 ## What PR-Storyboard is
 
@@ -38,17 +38,18 @@ Bug fixes start with a failing oracle (law + history for the bug class), accepta
 
 See [`docs/PROCESS.md` §5](docs/PROCESS.md#5-オラクルと受け入れテストの書き方) and the official `@tanstack/oracles` skills for full details.
 
-## Getting started (planned)
+## Getting started
 
-Prerequisites: Node.js (current LTS) and npm.
+Prerequisites: Node.js (`^22.13.0 || ^24.0.0 || >=26.0.0`) and npm.
 
 ```sh
 npm install
-npm run check            # Biome lint, lint:oracles, typecheck, unit, oracles baseline, acceptance, contract and snapshot tests
+npm run check            # Biome lint, lint:oracles, typecheck, unit, oracles baseline, acceptance and contract tests
 npm run test:unit        # unit tests only
 npm run test:oracles     # TanStack Oracles baseline (vitest.oracle.config.ts)
 npm run test:gaps        # oracle-gaps mutation check against owned modules
 npm run test:acceptance  # acceptance tests only (tests/acceptance/)
+npm run test:contract    # contract tests only (tests/contract/)
 npm run lint:oracles     # @tanstack/eslint-plugin-oracles
 ```
 
