@@ -177,4 +177,55 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(saved.html).toContain("Facts-only");
     expect(saved.html).toContain("Fact");
   });
+
+  it("omits raw unsafe Mermaid diagrams and renders the fallback safety notice", async () => {
+    const world = createTestWorld({ initialTime: "2026-06-15T09:30:00.000Z" });
+    const pr = buildPr()
+      .withRepo("example/app")
+      .withNumber(77)
+      .withShas("aaa", "bbb")
+      .withFiles([
+        {
+          path: "src/app.ts",
+          status: "modified",
+          additions: 4,
+          deletions: 1,
+          patch: "@@ -1,2 +1,4 @@\n+export const ok = true;\n",
+        },
+      ])
+      .build();
+
+    const facts = analyzePr(pr);
+    const narrative: Narrative = {
+      schemaVersion: 1,
+      summary: {
+        why: "Update app",
+        approach: "Edit src/app.ts",
+        what: "Exports ok flag",
+        userImpact: { hasImpact: false, description: "None" },
+        evidence: [{ path: "src/app.ts", startLine: 1, endLine: 4 }],
+      },
+      discrepancies: { undocumentedChanges: [], unimplementedClaims: [] },
+      readingGuide: {
+        mustRead: [{ path: "src/app.ts", reason: "Main change" }],
+        fileSummaries: [{ path: "src/app.ts", summary: "Adds ok constant" }],
+      },
+      risks: [],
+      flowDiagram: 'flowchart LR\n  A --> B; click A href "https://evil.example"',
+    };
+
+    const saved = await renderAndSaveBoard({
+      facts,
+      narrative,
+      clock: world.clock,
+      generation: { mode: "manual", generator: "test" },
+      store: world.boardStore,
+      language: "en",
+    });
+
+    expect(saved.html).toContain("Mermaid diagram omitted because it failed safety validation");
+    expect(saved.html).toContain("click directives are disallowed");
+    expect(saved.html).not.toContain('<pre class="mermaid">');
+    expect(saved.html).not.toContain("https://evil.example");
+  });
 });

@@ -29,7 +29,7 @@ export function escapeHtml(text: string): string {
 }
 
 export function sanitizeMermaid(source: string): SanitizeMermaidResult {
-  const normalized = source.replaceAll("\r\n", "\n").trim();
+  const normalized = source.replace(/\r\n?/g, "\n").trim();
   const contentLines = normalized
     .split("\n")
     .map((line) => line.trim())

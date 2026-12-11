@@ -90,6 +90,7 @@ type MermaidCaseKind =
   | "reject-directive-override"
   | "reject-click-handler"
   | "reject-semicolon-click"
+  | "reject-cr-click"
   | "reject-javascript-url"
   | "reject-vbscript-url"
   | "reject-data-url"
@@ -132,6 +133,7 @@ const mermaidCaseKindArbitrary: fc.Arbitrary<MermaidCaseKind> = fc.constantFrom(
   "reject-directive-override" as const,
   "reject-click-handler" as const,
   "reject-semicolon-click" as const,
+  "reject-cr-click" as const,
   "reject-javascript-url" as const,
   "reject-vbscript-url" as const,
   "reject-data-url" as const,
@@ -215,6 +217,12 @@ function materializeMermaid(plan: MermaidPlan): {
     case "reject-semicolon-click":
       return {
         source: `${plan.header}\n${body}; click Node${n} href "https://evil.example"`,
+        expectedOk: false,
+        expectedDiagram: null,
+      };
+    case "reject-cr-click":
+      return {
+        source: `${plan.header}\r click Node${n} callback\n${body}`,
         expectedOk: false,
         expectedDiagram: null,
       };
@@ -464,6 +472,7 @@ oracleProperty({
       "mmd-reject-directive-override",
       "mmd-reject-click-handler",
       "mmd-reject-semicolon-click",
+      "mmd-reject-cr-click",
       "mmd-reject-javascript-url",
       "mmd-reject-vbscript-url",
       "mmd-reject-data-url",
@@ -482,6 +491,7 @@ oracleProperty({
         "reject-directive-override",
         "reject-click-handler",
         "reject-semicolon-click",
+        "reject-cr-click",
         "reject-javascript-url",
         "reject-vbscript-url",
         "reject-data-url",
