@@ -11,7 +11,11 @@ export const LineRangeSchema = z
     start: z.number().int().min(1),
     end: z.number().int().min(1),
   })
-  .strict();
+  .strict()
+  .refine((range) => range.start <= range.end, {
+    message: "LineRange start must be less than or equal to end",
+    path: ["end"],
+  });
 
 export const EvidenceRefSchema = z
   .object({

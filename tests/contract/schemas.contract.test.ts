@@ -6,8 +6,10 @@ import {
   getFactsJsonSchema,
   getNarrativeJsonSchema,
   getPrDataJsonSchema,
+  LineRangeSchema,
   NarrativeSchema,
   PrDataSchema,
+  ReadingGuideSchema,
   SCHEMA_VERSION,
 } from "../../src/core/schemas/index.js";
 
@@ -126,5 +128,56 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     });
     expect(board.degraded).toBe(false);
     expect(board.narrative?.summary.why).toBe("Bootstrap package");
+  });
+
+  it("rejects inverted LineRange (start > end) directly and inside FactsSchema while accepting start <= end", () => {
+    expect(LineRangeSchema.safeParse({ start: 10, end: 10 }).success).toBe(true);
+    expect(LineRangeSchema.safeParse({ start: 10, end: 25 }).success).toBe(true);
+
+    const inverted = LineRangeSchema.safeParse({ start: 25, end: 10 });
+    expect(inverted.success).toBe(false);
+    if (!inverted.success) {
+      expect(inverted.error.issues[0]?.path).toEqual(["end"]);
+    }
+
+    const factsWithInvertedRange = FactsSchema.safeParse({
+      schemaVersion: 1,
+      pr: {
+        repo: "example/app",
+        number: 1,
+        title: "Init",
+        body: "",
+        baseSha: "aaa",
+        headSha: "bbb",
+      },
+      files: [
+        {
+          path: "src/index.ts",
+          status: "modified",
+          additions: 5,
+          deletions: 1,
+          classification: "included",
+          changedLineRanges: [{ start: 30, end: 12 }],
+        },
+      ],
+      risks: [],
+      stats: {
+        totalFiles: 1,
+        includedFiles: 1,
+        excludedFiles: 0,
+        totalAdditions: 5,
+        totalDeletions: 1,
+        truncated: false,
+      },
+    });
+    expect(factsWithInvertedRange.success).toBe(false);
+  });
+
+  it("re-exports ReadingGuideSchema from the schemas barrel", () => {
+    const parsed = ReadingGuideSchema.parse({
+      mustRead: [{ path: "src/index.ts", reason: "Entry point" }],
+      fileSummaries: [{ path: "src/index.ts", summary: "Adds entry point" }],
+    });
+    expect(parsed.mustRead).toHaveLength(1);
   });
 });

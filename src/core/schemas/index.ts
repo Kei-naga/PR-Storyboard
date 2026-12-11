@@ -59,6 +59,8 @@ export {
   NarrativeSchema,
   type NarrativeSummary,
   NarrativeSummarySchema,
+  type ReadingGuide,
+  ReadingGuideSchema,
   type UndocumentedChange,
   UndocumentedChangeSchema,
   type UnimplementedClaim,
