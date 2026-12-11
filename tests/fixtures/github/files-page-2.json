@@ -1,0 +1,19 @@
+[
+  {
+    "filename": "src/auth/legacy-storage.ts",
+    "status": "removed",
+    "additions": 0,
+    "deletions": 15,
+    "changes": 15,
+    "patch": "@@ -1,15 +0,0 @@\n-export const legacy = true;\n"
+  },
+  {
+    "filename": "src/auth/session-store.ts",
+    "previous_filename": "src/auth/storage.ts",
+    "status": "renamed",
+    "additions": 2,
+    "deletions": 1,
+    "changes": 3,
+    "patch": "@@ -1 +1,2 @@\n-// old\n+// renamed\n"
+  }
+]

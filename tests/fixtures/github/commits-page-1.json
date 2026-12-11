@@ -1,0 +1,19 @@
+[
+  {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "commit": {
+      "message": "Extract cookie serializer helper",
+      "author": {
+        "name": "The Octocat",
+        "date": "2026-06-01T10:00:00Z"
+      },
+      "committer": {
+        "name": "The Octocat",
+        "date": "2026-06-01T10:05:00Z"
+      }
+    },
+    "author": {
+      "login": "octocat"
+    }
+  }
+]
