@@ -19,11 +19,12 @@ export interface McpFetchHandler {
 
 export interface McpHandlerOptions {
   allowedHosts?: ReadonlyArray<string>;
+  allowedOrigins?: ReadonlyArray<string>;
 }
 
-function extractHostname(hostHeader: string): string | null {
+function parseHostHeaderUrl(hostHeader: string, protocol: string): URL | null {
   try {
-    const parsed = new URL(`http://${hostHeader.trim()}`);
+    const parsed = new URL(`${protocol}//${hostHeader.trim()}`);
     if (
       parsed.pathname !== "/" ||
       parsed.search !== "" ||
@@ -32,7 +33,7 @@ function extractHostname(hostHeader: string): string | null {
     ) {
       return null;
     }
-    return parsed.hostname.toLowerCase();
+    return parsed;
   } catch {
     return null;
   }
@@ -42,28 +43,32 @@ function checkDnsRebindingHeaders(
   headers: Headers,
   requestUrl: string | URL,
   allowedHostnames: ReadonlySet<string>,
+  allowedOrigins?: ReadonlySet<string>,
 ): string | undefined {
+  const parsedReqUrl = requestUrl instanceof URL ? requestUrl : new URL(requestUrl);
   const hostHeader = headers.get("host");
+  let expectedOrigin: string;
   if (hostHeader !== null) {
-    const hostname = extractHostname(hostHeader);
-    if (hostname === null || !allowedHostnames.has(hostname)) {
+    const hostUrl = parseHostHeaderUrl(hostHeader, parsedReqUrl.protocol);
+    if (hostUrl === null || !allowedHostnames.has(hostUrl.hostname.toLowerCase())) {
       return `Disallowed Host header: ${hostHeader}`;
     }
+    expectedOrigin = hostUrl.origin;
   } else {
-    const urlHostname = new URL(requestUrl).hostname.toLowerCase();
+    const urlHostname = parsedReqUrl.hostname.toLowerCase();
     if (!allowedHostnames.has(urlHostname)) {
       return `Disallowed request host: ${urlHostname}`;
     }
+    expectedOrigin = parsedReqUrl.origin;
   }
 
   const originHeader = headers.get("origin");
   if (originHeader !== null) {
     try {
       const originUrl = new URL(originHeader);
-      if (
-        (originUrl.protocol !== "http:" && originUrl.protocol !== "https:") ||
-        !allowedHostnames.has(originUrl.hostname.toLowerCase())
-      ) {
+      const originMatches =
+        originUrl.origin === expectedOrigin || allowedOrigins?.has(originUrl.origin) === true;
+      if (!originMatches) {
         return `Disallowed Origin header: ${originHeader}`;
       }
     } catch {
@@ -81,12 +86,21 @@ export function createMcpHandler(
   const allowedHostnames = new Set(
     (options.allowedHosts ?? DEFAULT_ALLOWED_HOSTNAMES).map((host) => host.toLowerCase()),
   );
+  const allowedOrigins =
+    options.allowedOrigins !== undefined
+      ? new Set(options.allowedOrigins.map((origin) => new URL(origin).origin))
+      : undefined;
 
   return {
     async fetch(request: Request): Promise<Response> {
       // Enforce Host/Origin allowlist directly rather than the deprecated SDK option so
       // localhost-bound HTTP MCP servers reject DNS-rebinding and cross-origin browser attacks.
-      const rejection = checkDnsRebindingHeaders(request.headers, request.url, allowedHostnames);
+      const rejection = checkDnsRebindingHeaders(
+        request.headers,
+        request.url,
+        allowedHostnames,
+        allowedOrigins,
+      );
       if (rejection !== undefined) {
         return new Response(JSON.stringify({ error: "FORBIDDEN", message: rejection }), {
           status: 403,
@@ -163,12 +177,20 @@ export async function startHttpMcpServer(
   }
   const allowedHosts = options.allowedHosts ?? [...DEFAULT_ALLOWED_HOSTNAMES, host];
   const allowedHostnames = new Set(allowedHosts.map((entry) => entry.toLowerCase()));
-  const handler = createMcpHandler(deps, { allowedHosts });
+  const allowedOrigins =
+    options.allowedOrigins !== undefined
+      ? new Set(options.allowedOrigins.map((origin) => new URL(origin).origin))
+      : undefined;
+  const handler = createMcpHandler(deps, {
+    allowedHosts,
+    ...(options.allowedOrigins !== undefined ? { allowedOrigins: options.allowedOrigins } : {}),
+  });
 
+  let boundPort = port;
   const httpServer = createServer((req, res) => {
     void (async () => {
       try {
-        const reqUrl = new URL(req.url ?? "/", `http://${host}:${port}`);
+        const reqUrl = new URL(req.url ?? "/", `http://${host}:${boundPort}`);
         if (reqUrl.pathname !== "/mcp") {
           res.statusCode = 404;
           res.end("Not Found");
@@ -186,7 +208,12 @@ export async function startHttpMcpServer(
 
         // Check Host/Origin BEFORE reading the body so unauthorized or cross-origin
         // requests are rejected immediately without buffering request payloads.
-        const rejection = checkDnsRebindingHeaders(headers, reqUrl, allowedHostnames);
+        const rejection = checkDnsRebindingHeaders(
+          headers,
+          reqUrl,
+          allowedHostnames,
+          allowedOrigins,
+        );
         if (rejection !== undefined) {
           res.statusCode = 403;
           res.setHeader("content-type", "application/json");
@@ -238,6 +265,7 @@ export async function startHttpMcpServer(
 
   const address = httpServer.address();
   const actualPort = typeof address === "object" && address !== null ? address.port : port;
+  boundPort = actualPort;
   return {
     url: `http://${host}:${actualPort}/mcp`,
     close: () =>

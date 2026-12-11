@@ -314,6 +314,45 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
       }),
     );
     expect(badOrigin.status).toBe(403);
+
+    const differentLocalPort = await handler.fetch(
+      new Request("http://127.0.0.1:3100/mcp", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:3100",
+          origin: "http://localhost:3000",
+          "content-type": "application/json",
+        },
+        body: "{}",
+      }),
+    );
+    expect(differentLocalPort.status).toBe(403);
+
+    const differentScheme = await handler.fetch(
+      new Request("http://127.0.0.1:3100/mcp", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:3100",
+          origin: "https://127.0.0.1:3100",
+          "content-type": "application/json",
+        },
+        body: "{}",
+      }),
+    );
+    expect(differentScheme.status).toBe(403);
+
+    const exactOrigin = await handler.fetch(
+      new Request("http://127.0.0.1:3100/mcp", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:3100",
+          origin: "http://127.0.0.1:3100",
+          "content-type": "application/json",
+        },
+        body: "{}",
+      }),
+    );
+    expect(exactOrigin.status).not.toBe(403);
   });
 
   it("rejects invalid fallback deps.pageSize values outside 1..200", () => {
