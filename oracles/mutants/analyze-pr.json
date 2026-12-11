@@ -1,0 +1,34 @@
+[
+  {
+    "id": "analyze-pr-truncates-on-noise-lines",
+    "source": "src/core/analyze/analyze-pr.ts",
+    "find": "truncated: includedChangedLines > config.limits.maxChangedLines,",
+    "replace": "truncated: totalAdditions + totalDeletions > config.limits.maxChangedLines,",
+    "intent": "count noise file lines toward truncation limit",
+    "author": "issue-9"
+  },
+  {
+    "id": "analyze-pr-ignores-gitattributes-negation",
+    "source": "src/core/analyze/analyze-pr.ts",
+    "find": "      case \"gen-\":\n        generated = false;\n        break;",
+    "replace": "      case \"gen-\":\n        break;",
+    "intent": "ignore -linguist-generated negation in .gitattributes",
+    "author": "issue-9"
+  },
+  {
+    "id": "analyze-pr-off-by-one-test-insufficient",
+    "source": "src/core/analyze/analyze-pr.ts",
+    "find": "if (includedChangedLines >= TEST_INSUFFICIENT_LINE_THRESHOLD && !hasChangedTestFile) {",
+    "replace": "if (includedChangedLines > TEST_INSUFFICIENT_LINE_THRESHOLD && !hasChangedTestFile) {",
+    "intent": "miss test-insufficient at exact 50-line boundary",
+    "author": "issue-9"
+  },
+  {
+    "id": "analyze-pr-leaks-secret-in-detail",
+    "source": "src/core/analyze/analyze-pr.ts",
+    "find": "detail: secretLabel,",
+    "replace": "detail: `${secretLabel}: ${addedLines.join(' ')}`,",
+    "intent": "leak matched raw secret value into Facts.risks detail",
+    "author": "issue-9"
+  }
+]

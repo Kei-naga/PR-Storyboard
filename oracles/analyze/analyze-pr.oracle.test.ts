@@ -1,0 +1,2333 @@
+/**
+ * This oracle owns `analyzePr`'s promise of deterministic noise classification, diff line-range
+ * extraction, risk signal detection, and order-independent statistics, checked on the `Facts`
+ * document returned by `analyzePr(pr, options)`. It owns `src/core/analyze/analyze-pr.ts`.
+ *
+ * ```ts
+ * analyzePr(prWithLockfileAndCode, { config })
+ * // → Facts: package-lock.json is "noise" ("lockfile"), code is "included" (no exclusionReason)
+ *
+ * analyzePr(prWithGitattributesNegation, { gitattributes: "*.pb.go linguist-generated\n*.pb.go -linguist-generated" })
+ * // → Facts: last matching .gitattributes rule wins, so foo.pb.go stays "included"
+ *
+ * analyzePr(prWithAddedSecretAndMigration)
+ * // → Facts.risks includes "secret-suspect" (without leaking the raw secret value) and "db-migration"
+ *
+ * analyzePr(prWithPermutedFiles)
+ * // → same stats, per-file classification/ranges, and risk signal set regardless of pr.files order
+ * ```
+ *
+ * A naive analyzer either counts lockfile churn toward truncation limits (falsely degrading normal
+ * PRs into facts-only boards), ignores `.gitattributes` negation (`-linguist-generated`), leaks
+ * matched secret literals into board output, or emits order-dependent risks when `pr.files` arrives
+ * in a different order.
+ *
+ * Four mechanisms govern `analyzePr`: file classification (`.pr-storyboard.yml` `noise.extra`,
+ * `.gitattributes` `linguist-generated`/`linguist-vendored` with last-match negation, built-in
+ * lockfile/snapshot/mock/fixture/generated-path rules, and generated-code patch markers), unified
+ * diff hunk parsing (`@@ ... +start[,count] @@` for `count > 0`), deterministic risk detectors
+ * (dependencies, migrations, config/env, CI/deploy, auth/permission, test deletion, test
+ * insufficiency at >= 50 non-test included lines with 0 test files, and added-line secrets), and
+ * order-independent stats and risk sorting.
+ *
+ * For every valid `PrData` and config, `analyzePr(pr, options)` returns a `Facts` object where
+ * every file in `pr.files` appears once, `stats.totalFiles === files.length`,
+ * `stats.includedFiles + stats.excludedFiles === stats.totalFiles`, every `"noise"` file has a
+ * non-empty `exclusionReason`, every `"included"` file has no `exclusionReason`, and
+ * `stats.truncated` is true iff included changed lines exceed `limits.maxChangedLines`
+ * (docs/CONCEPT.md §3.2 and §5.3; docs/DEVELOPMENT.md §3.1, §5, §10; Decision by Kei-naga (GitHub
+ * Kei-naga), 2026-12-11).
+ *
+ * For every file in `pr.files`, `analyzePr` classifies it as `"noise"` with a deterministic
+ * `exclusionReason` iff it matches `.pr-storyboard.yml` `noise.extra`, an active `.gitattributes`
+ * `linguist-generated`/`linguist-vendored` rule (last match wins, honoring `-attr`/`=false`), a
+ * built-in lockfile/snapshot/mock/fixture/generated-path rule, or a generated-code patch marker;
+ * otherwise `"included"` (docs/DEVELOPMENT.md §5 and §10; Decision by Kei-naga (GitHub Kei-naga),
+ * 2026-12-11).
+ *
+ * For every file in `pr.files`, `changedLineRanges` contains one closed interval `{ start, end }`
+ * (`1 <= start <= end`) per unified diff hunk in `file.patch` with `newCount > 0`, and is empty
+ * when `patch` is absent or contains only pure deletions (`newCount === 0`) (docs/DEVELOPMENT.md
+ * §3.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ *
+ * For every `PrData` and config, `analyzePr` emits the exact deterministic risk signals matching
+ * changed files and patches (`dependency-new`, `dependency-major`, `db-migration`, `config-env`,
+ * `ci-deploy`, `auth-permission` including `risk.authPaths`, `test-deletion`, `test-insufficient`,
+ * `secret-suspect`), citing only files in `pr.files` and never leaking matched secret values into
+ * `title` or `detail` (docs/DEVELOPMENT.md §4.2, §5, §10; Decision by Kei-naga (GitHub Kei-naga),
+ * 2026-12-11).
+ *
+ * For every `PrData` and config, `analyzePr` is deterministic across repeated calls, and permuting
+ * `pr.files` preserves each file's classification, `exclusionReason`, `changedLineRanges`, `stats`,
+ * and the emitted risk signal set (docs/HARNESS.md §1.2 and §2.6; Decision by Kei-naga (GitHub
+ * Kei-naga), 2026-12-11).
+ *
+ * The model predicts expected classifications, hunk ranges, stats, truncation flags, and risk
+ * signal sets directly from pure scenario descriptors without calling `analyzePr` or its internal
+ * detectors. Constructed histories target every noise rule, `.gitattributes` negation, exact hunk
+ * and threshold boundaries (49 vs 50 lines for `test-insufficient`, `maxChangedLines` vs `+1` for
+ * `truncated`), every risk detector, removed-line non-triggers, and file permutations.
+ *
+ * Limits: Single-PR deterministic analysis without tree-sitter dependency graphs or public API
+ * extraction (covered by follow-up issue #13). Line numbers up to 1000 and up to 8 files per PR.
+ */
+
+import { differs, type Observation, oracleProperty, pass, violation } from "@tanstack/oracles";
+import fc from "fast-check";
+import {
+  type AnalyzePrOptions,
+  analyzePr,
+  type StoryboardConfig,
+} from "../../src/core/analyze/index.js";
+import type { FactFile, Facts, PrData, PrFile } from "../../src/core/schemas/index.js";
+
+const AUTHORITY_STATS =
+  "docs/CONCEPT.md §3.2 and §5.3; docs/DEVELOPMENT.md §3.1, §5, §10; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: Facts preserves every file with consistent stats, noise exclusion reasons, and truncation based on included changed lines exceeding maxChangedLines";
+const AUTHORITY_NOISE =
+  "docs/DEVELOPMENT.md §5 and §10; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and generated patch markers";
+const AUTHORITY_RANGES =
+  "docs/DEVELOPMENT.md §3.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: changedLineRanges extracts [newStart, newStart + newCount - 1] for each unified diff hunk with newCount > 0";
+const AUTHORITY_RISKS =
+  "docs/DEVELOPMENT.md §4.2, §5, §10; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: deterministic risk detectors cover dependencies (package.json + non-JS manifests), db-migration, config-env, ci-deploy, auth-permission, test-deletion, test-insufficient (>=50 non-test included lines and 0 test files), and secret-suspect without leaking secret values";
+const AUTHORITY_DETERMINISM =
+  "docs/HARNESS.md §1.2 and §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: analyzePr is deterministic and invariant to pr.files permutation";
+
+const DEFAULT_LIMIT = 20_000;
+const TEST_INSUFFICIENT_THRESHOLD = 50;
+
+// Synthetic test tokens constructed at runtime so secret-like test strings are clearly test-only.
+const SYNTHETIC_AWS_KEY = `${"AKIA"}${"1234567890ABCDEF"}`;
+const SYNTHETIC_GH_TOKEN = `${"ghp_"}${"a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"}`;
+const SYNTHETIC_PEM_HEADER = `${"-----BEGIN RSA "}${"PRIVATE KEY-----"}`;
+const SYNTHETIC_GENERIC_SECRET = `${"superSecretValue"}${"1234567890"}`;
+
+type NoiseCaseKind =
+  | "regular-code"
+  | "lockfile"
+  | "snapshot"
+  | "mock"
+  | "fixture"
+  | "generated-path"
+  | "generated-marker-do-not-edit"
+  | "generated-marker-at-generated"
+  | "generated-marker-header-line-5"
+  | "generated-marker-late-line-ignored"
+  | "generated-marker-removed-only"
+  | "generated-marker-diff-header-only"
+  | "gitattributes-generated"
+  | "gitattributes-vendored"
+  | "gitattributes-negated"
+  | "gitattributes-vendored-negated"
+  | "gitattributes-comment-and-nonmatch"
+  | "gitattributes-both-attrs-order"
+  | "config-extra-noise";
+
+interface NoiseCasePlan {
+  kind: NoiseCaseKind;
+  fileIndex: number;
+}
+
+interface StatsFileEntry {
+  isNoise: boolean;
+  isRenamed: boolean;
+  additions: number;
+  deletions: number;
+}
+
+interface StatsScenarioPlan {
+  files: ReadonlyArray<StatsFileEntry>;
+  maxChangedLines: number;
+  includeOptionalMeta: boolean;
+}
+
+interface HunkSpec {
+  oldStart: number;
+  oldCount: number;
+  newStart: number;
+  newCount: number;
+  omitNewCountWhenOne: boolean;
+}
+
+interface HunkScenarioPlan {
+  hasPatch: boolean;
+  hunks: ReadonlyArray<HunkSpec>;
+}
+
+type RiskScenarioKind =
+  | "clean-small-change"
+  | "pkg-dependency-new"
+  | "pkg-dependency-new-non-semver"
+  | "pkg-dependency-new-wildcard-semver"
+  | "pkg-dependency-updated-non-semver"
+  | "pkg-dependency-major"
+  | "pkg-dependency-minor-only"
+  | "pkg-version-field-only"
+  | "pkg-top-level-metadata-ignored"
+  | "pkg-engines-field-only"
+  | "pkg-engines-then-dependency-new"
+  | "pkg-multi-hunk-scripts-then-dep"
+  | "gomod-dependency-new"
+  | "cargo-dependency-new"
+  | "cargo-dev-dependency-new"
+  | "cargo-hunk-header-context-dep"
+  | "cargo-multi-hunk-dep-then-non-dep"
+  | "cargo-package-section-ignored"
+  | "pyproject-dependency-new"
+  | "requirements-dependency-new"
+  | "requirements-dependency-updated-not-new"
+  | "db-migration-sql"
+  | "config-env-file"
+  | "config-env-patch"
+  | "config-env-diff-header-only"
+  | "ci-deploy-workflow"
+  | "ci-deploy-dockerfile"
+  | "auth-builtin-path"
+  | "auth-config-path"
+  | "test-deletion"
+  | "test-modified-not-deleted"
+  | "test-insufficient-at-50"
+  | "test-insufficient-with-noise-test-fixture"
+  | "test-sufficient-at-49"
+  | "test-sufficient-with-test-file"
+  | "test-sufficient-noise-only-100"
+  | "secret-aws-added"
+  | "secret-gh-added"
+  | "secret-pem-added"
+  | "secret-generic-added"
+  | "secret-removed-only";
+
+interface RiskScenarioPlan {
+  kind: RiskScenarioKind;
+  extraLines: number;
+}
+
+interface PermutationScenarioPlan {
+  riskKind: RiskScenarioKind;
+  noiseKind: NoiseCaseKind;
+  permutation: "reverse" | "rotate";
+}
+
+const noiseCaseKindArbitrary: fc.Arbitrary<NoiseCaseKind> = fc.constantFrom(
+  "regular-code" as const,
+  "lockfile" as const,
+  "snapshot" as const,
+  "mock" as const,
+  "fixture" as const,
+  "generated-path" as const,
+  "generated-marker-do-not-edit" as const,
+  "generated-marker-at-generated" as const,
+  "generated-marker-header-line-5" as const,
+  "generated-marker-late-line-ignored" as const,
+  "generated-marker-removed-only" as const,
+  "generated-marker-diff-header-only" as const,
+  "gitattributes-generated" as const,
+  "gitattributes-vendored" as const,
+  "gitattributes-negated" as const,
+  "gitattributes-vendored-negated" as const,
+  "gitattributes-comment-and-nonmatch" as const,
+  "gitattributes-both-attrs-order" as const,
+  "config-extra-noise" as const,
+);
+
+const noiseCasePlanArbitrary: fc.Arbitrary<NoiseCasePlan> = fc.record({
+  kind: noiseCaseKindArbitrary,
+  fileIndex: fc.integer({ min: 1, max: 20 }),
+});
+
+const statsScenarioArbitrary: fc.Arbitrary<StatsScenarioPlan> = fc.record({
+  files: fc.array(
+    fc.record({
+      isNoise: fc.boolean(),
+      isRenamed: fc.boolean(),
+      additions: fc.integer({ min: 0, max: 120 }),
+      deletions: fc.integer({ min: 0, max: 120 }),
+    }),
+    { minLength: 0, maxLength: 6 },
+  ),
+  maxChangedLines: fc.integer({ min: 1, max: 300 }),
+  includeOptionalMeta: fc.boolean(),
+});
+
+const hunkSpecArbitrary: fc.Arbitrary<HunkSpec> = fc.record({
+  oldStart: fc.integer({ min: 1, max: 200 }),
+  oldCount: fc.integer({ min: 0, max: 20 }),
+  newStart: fc.integer({ min: 1, max: 200 }),
+  newCount: fc.integer({ min: 0, max: 25 }),
+  omitNewCountWhenOne: fc.boolean(),
+});
+
+const hunkScenarioArbitrary: fc.Arbitrary<HunkScenarioPlan> = fc.record({
+  hasPatch: fc.boolean(),
+  hunks: fc.array(hunkSpecArbitrary, { minLength: 0, maxLength: 4 }),
+});
+
+const riskScenarioKindArbitrary: fc.Arbitrary<RiskScenarioKind> = fc.constantFrom(
+  "clean-small-change" as const,
+  "pkg-dependency-new" as const,
+  "pkg-dependency-new-non-semver" as const,
+  "pkg-dependency-new-wildcard-semver" as const,
+  "pkg-dependency-updated-non-semver" as const,
+  "pkg-dependency-major" as const,
+  "pkg-dependency-minor-only" as const,
+  "pkg-version-field-only" as const,
+  "pkg-top-level-metadata-ignored" as const,
+  "pkg-engines-field-only" as const,
+  "pkg-engines-then-dependency-new" as const,
+  "pkg-multi-hunk-scripts-then-dep" as const,
+  "gomod-dependency-new" as const,
+  "cargo-dependency-new" as const,
+  "cargo-dev-dependency-new" as const,
+  "cargo-hunk-header-context-dep" as const,
+  "cargo-multi-hunk-dep-then-non-dep" as const,
+  "cargo-package-section-ignored" as const,
+  "pyproject-dependency-new" as const,
+  "requirements-dependency-new" as const,
+  "requirements-dependency-updated-not-new" as const,
+  "db-migration-sql" as const,
+  "config-env-file" as const,
+  "config-env-patch" as const,
+  "config-env-diff-header-only" as const,
+  "ci-deploy-workflow" as const,
+  "ci-deploy-dockerfile" as const,
+  "auth-builtin-path" as const,
+  "auth-config-path" as const,
+  "test-deletion" as const,
+  "test-modified-not-deleted" as const,
+  "test-insufficient-at-50" as const,
+  "test-insufficient-with-noise-test-fixture" as const,
+  "test-sufficient-at-49" as const,
+  "test-sufficient-with-test-file" as const,
+  "test-sufficient-noise-only-100" as const,
+  "secret-aws-added" as const,
+  "secret-gh-added" as const,
+  "secret-pem-added" as const,
+  "secret-generic-added" as const,
+  "secret-removed-only" as const,
+);
+
+const riskScenarioPlanArbitrary: fc.Arbitrary<RiskScenarioPlan> = fc.record({
+  kind: riskScenarioKindArbitrary,
+  extraLines: fc.integer({ min: 0, max: 10 }),
+});
+
+const permutationScenarioArbitrary: fc.Arbitrary<PermutationScenarioPlan> = fc.record({
+  riskKind: riskScenarioKindArbitrary,
+  noiseKind: noiseCaseKindArbitrary,
+  permutation: fc.constantFrom("reverse" as const, "rotate" as const),
+});
+
+function makeBasePr(files: ReadonlyArray<PrFile>): PrData {
+  return {
+    schemaVersion: 1,
+    repo: "example/pr-storyboard",
+    number: 9,
+    title: "Analyze deterministic PR facts",
+    body: "Sample PR body",
+    url: "https://github.com/example/pr-storyboard/pull/9",
+    author: "octocat",
+    baseSha: "1111111",
+    headSha: "2222222",
+    commits: [{ sha: "2222222", message: "Update code" }],
+    files: [...files],
+  };
+}
+
+function makeConfig(overrides: Partial<StoryboardConfig> = {}): StoryboardConfig {
+  return {
+    language: overrides.language ?? "ja",
+    noise: { extra: overrides.noise?.extra ?? [] },
+    risk: { authPaths: overrides.risk?.authPaths ?? [] },
+    limits: { maxChangedLines: overrides.limits?.maxChangedLines ?? DEFAULT_LIMIT },
+  };
+}
+
+function materializeNoiseScenario(plan: NoiseCasePlan): {
+  pr: PrData;
+  options: AnalyzePrOptions;
+  expectedClassification: "included" | "noise";
+  expectedReason: string | undefined;
+} {
+  const idx = plan.fileIndex;
+  switch (plan.kind) {
+    case "regular-code":
+      return {
+        pr: makeBasePr([
+          {
+            path: `src/service-${idx}.ts`,
+            status: "modified",
+            additions: 5,
+            deletions: 1,
+            patch: "@@ -1,2 +1,5 @@\n+export const x = 1;\n",
+          },
+        ]),
+        options: {},
+        expectedClassification: "included",
+        expectedReason: undefined,
+      };
+    case "lockfile":
+      return {
+        pr: makeBasePr([
+          {
+            path: idx % 2 === 0 ? "package-lock.json" : "services/api/yarn.lock",
+            status: "modified",
+            additions: 50,
+            deletions: 20,
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "lockfile",
+      };
+    case "snapshot":
+      return {
+        pr: makeBasePr([
+          {
+            path:
+              idx % 2 === 0
+                ? `src/ui/__snapshots__/card-${idx}.test.tsx.snap`
+                : `src/ui/card-${idx}.snap`,
+            status: "modified",
+            additions: 12,
+            deletions: 3,
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "snapshot",
+      };
+    case "mock":
+      return {
+        pr: makeBasePr([
+          {
+            path:
+              idx % 2 === 0 ? `src/__mocks__/client-${idx}.ts` : `src/api/client-${idx}.mock.ts`,
+            status: "modified",
+            additions: 8,
+            deletions: 2,
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "mock",
+      };
+    case "fixture":
+      return {
+        pr: makeBasePr([
+          {
+            path: `tests/fixtures/case-${idx}.json`,
+            status: "added",
+            additions: 15,
+            deletions: 0,
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "fixture",
+      };
+    case "generated-path":
+      return {
+        pr: makeBasePr([
+          {
+            path:
+              idx % 3 === 0
+                ? `src/__generated__/schema-${idx}.ts`
+                : idx % 3 === 1
+                  ? `vendor/lib-${idx}/index.js`
+                  : `public/bundle-${idx}.min.js`,
+            status: "modified",
+            additions: 100,
+            deletions: 10,
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "generated-path",
+      };
+    case "generated-marker-do-not-edit":
+      return {
+        pr: makeBasePr([
+          {
+            path: `src/proto/types-${idx}.ts`,
+            status: "added",
+            additions: 10,
+            deletions: 0,
+            patch:
+              "@@ -0,0 +1,2 @@\n+// Code generated by protoc-gen. DO NOT EDIT.\n+export type A = 1;\n",
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "generated-marker",
+      };
+    case "generated-marker-at-generated":
+      return {
+        pr: makeBasePr([
+          {
+            path: `src/graphql/ops-${idx}.ts`,
+            status: "modified",
+            additions: 4,
+            deletions: 1,
+            patch: "@@ -1,2 +1,4 @@\n // @generated\n+export const q = 1;\n",
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "generated-marker",
+      };
+    case "generated-marker-header-line-5":
+      return {
+        pr: makeBasePr([
+          {
+            path: `src/header5-${idx}.ts`,
+            status: "added",
+            additions: 5,
+            deletions: 0,
+            patch:
+              "@@ -0,0 +1,5 @@\n+/*\n+ * header line 2\n+ * header line 3\n+ * header line 4\n+ * @generated\n",
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "generated-marker",
+      };
+    case "generated-marker-late-line-ignored":
+      return {
+        pr: makeBasePr([
+          {
+            path: `src/analyzer-${idx}.ts`,
+            status: "modified",
+            additions: 6,
+            deletions: 0,
+            patch:
+              "@@ -1,5 +1,6 @@\n line1\n line2\n line3\n line4\n line5\n+const re = /@generated/;\n@@ -80,1 +81,2 @@\n+const msg = 'Code generated by tool. DO NOT EDIT.';\n",
+          },
+        ]),
+        options: {},
+        expectedClassification: "included",
+        expectedReason: undefined,
+      };
+    case "generated-marker-removed-only":
+      return {
+        pr: makeBasePr([
+          {
+            path: `src/handwritten-${idx}.ts`,
+            status: "modified",
+            additions: 3,
+            deletions: 1,
+            patch: "@@ -1,2 +1,3 @@\n-// @generated\n+export const manual = true;\n",
+          },
+        ]),
+        options: {},
+        expectedClassification: "included",
+        expectedReason: undefined,
+      };
+    case "generated-marker-diff-header-only":
+      return {
+        pr: makeBasePr([
+          {
+            path: `src/header-only-${idx}.ts`,
+            status: "modified",
+            additions: 2,
+            deletions: 0,
+            patch: "+++ b/src/@generated/file.ts\n@@ -1,1 +1,2 @@\n+export const real = 1;\n",
+          },
+        ]),
+        options: {},
+        expectedClassification: "included",
+        expectedReason: undefined,
+      };
+    case "gitattributes-generated":
+      return {
+        pr: makeBasePr([
+          {
+            path: `proto/api-${idx}.pb.go`,
+            status: "modified",
+            additions: 20,
+            deletions: 5,
+          },
+        ]),
+        options: {
+          gitattributes: `# generated protobufs\n*.pb.go ${idx % 2 === 0 ? "linguist-generated" : "linguist-generated=true"}\n`,
+        },
+        expectedClassification: "noise",
+        expectedReason: "gitattributes:linguist-generated",
+      };
+    case "gitattributes-vendored":
+      return {
+        pr: makeBasePr([
+          {
+            path: `third_party/lib-${idx}.ts`,
+            status: "modified",
+            additions: 10,
+            deletions: 2,
+          },
+        ]),
+        options: {
+          gitattributes: `third_party/** ${idx % 2 === 0 ? "linguist-vendored" : "linguist-vendored=true"}\n`,
+        },
+        expectedClassification: "noise",
+        expectedReason: "gitattributes:linguist-vendored",
+      };
+    case "gitattributes-negated":
+      return {
+        pr: makeBasePr([
+          {
+            path: `proto/hand-${idx}.pb.go`,
+            status: "modified",
+            additions: 6,
+            deletions: 1,
+          },
+        ]),
+        options: {
+          gitattributes: `*.pb.go linguist-generated=true\nproto/hand-*.pb.go ${idx % 2 === 0 ? "-linguist-generated" : "linguist-generated=false"}\n`,
+        },
+        expectedClassification: "included",
+        expectedReason: undefined,
+      };
+    case "gitattributes-vendored-negated":
+      return {
+        pr: makeBasePr([
+          {
+            path: `third_party/keep-${idx}.ts`,
+            status: "modified",
+            additions: 4,
+            deletions: 1,
+          },
+        ]),
+        options: {
+          gitattributes: `third_party/** linguist-vendored=true\nthird_party/keep-*.ts ${idx % 2 === 0 ? "-linguist-vendored" : "linguist-vendored=false"}\n`,
+        },
+        expectedClassification: "included",
+        expectedReason: undefined,
+      };
+    case "gitattributes-comment-and-nonmatch":
+      return {
+        pr: makeBasePr([
+          {
+            path: `#comment-${idx}.ts`,
+            status: "modified",
+            additions: 3,
+            deletions: 1,
+          },
+        ]),
+        options: {
+          gitattributes:
+            "\n#comment-*.ts linguist-generated\nonlypattern\n*.ts text=auto\n*.pb.go linguist-generated\n",
+        },
+        expectedClassification: "included",
+        expectedReason: undefined,
+      };
+    case "gitattributes-both-attrs-order":
+      return {
+        pr: makeBasePr([
+          {
+            path: `ext/dual-${idx}.ts`,
+            status: "modified",
+            additions: 3,
+            deletions: 1,
+          },
+        ]),
+        options: {
+          gitattributes: "ext/** linguist-generated=true\next/dual-*.ts linguist-vendored=true\n",
+        },
+        expectedClassification: "noise",
+        expectedReason: "gitattributes:linguist-generated",
+      };
+    case "config-extra-noise":
+      return {
+        pr: makeBasePr([
+          {
+            path: `custom_auto/file-${idx}.ts`,
+            status: "modified",
+            additions: 9,
+            deletions: 1,
+          },
+        ]),
+        options: {
+          config: makeConfig({ noise: { extra: ["custom_auto/**"] } }),
+        },
+        expectedClassification: "noise",
+        expectedReason: "config:noise.extra",
+      };
+  }
+}
+
+function buildPatchFromHunks(hunks: ReadonlyArray<HunkSpec>): string {
+  const lines: Array<string> = [];
+  for (const hunk of hunks) {
+    const newHeader =
+      hunk.newCount === 1 && hunk.omitNewCountWhenOne
+        ? `+${hunk.newStart}`
+        : `+${hunk.newStart},${hunk.newCount}`;
+    lines.push(`@@ -${hunk.oldStart},${hunk.oldCount} ${newHeader} @@`);
+    if (hunk.newCount > 0) {
+      lines.push("+const line = 1;");
+    } else {
+      lines.push("-const removed = 1;");
+    }
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+interface ExpectedRiskSignature {
+  kind: string;
+  severity: string;
+  evidencePaths: ReadonlyArray<string>;
+}
+
+function materializeRiskScenario(plan: RiskScenarioPlan): {
+  pr: PrData;
+  options: AnalyzePrOptions;
+  expectedRisks: ReadonlyArray<ExpectedRiskSignature>;
+  forbiddenSecretSubstrings: ReadonlyArray<string>;
+} {
+  const extra = plan.extraLines;
+  switch (plan.kind) {
+    case "clean-small-change":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/math.ts",
+            status: "modified",
+            additions: 5 + extra,
+            deletions: 2,
+            patch: "@@ -1,2 +1,5 @@\n+export const add = (a: number, b: number) => a + b;\n",
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-dependency-new":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: '@@ -10,2 +10,3 @@\n   "dependencies": {\n+    "zod": "^4.0.0"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-dependency-new-non-semver":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 3,
+            deletions: 0,
+            patch:
+              '@@ -10,2 +10,5 @@\n   "dependencies": {\n+    "@org/shared": "workspace:*",\n+    "custom-lib": "github:org/repo",\n+    "tool": "latest"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-dependency-new-wildcard-semver":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: '@@ -10,2 +10,3 @@\n   "dependencies": {\n+    "lodash": "4.x"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-dependency-updated-non-semver":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 1,
+            deletions: 1,
+            patch:
+              '@@ -10,3 +10,3 @@\n   "dependencies": {\n-    "@org/shared": "workspace:^"\n+    "@org/shared": "workspace:*"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-dependency-major":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 1,
+            deletions: 1,
+            patch: '@@ -10,3 +10,3 @@\n-    "vitest": "^4.1.0",\n+    "vitest": "^5.0.0",\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-major", severity: "high", evidencePaths: ["package.json"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-dependency-minor-only":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 1,
+            deletions: 1,
+            patch: '@@ -10,3 +10,3 @@\n-    "vitest": "^5.0.0",\n+    "vitest": "^5.1.2",\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-version-field-only":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 1,
+            deletions: 1,
+            patch: '@@ -1,4 +1,4 @@\n-  "version": "1.0.0",\n+  "version": "2.0.0",\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-top-level-metadata-ignored":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 5,
+            deletions: 1,
+            patch:
+              '+++ b/package.json\n@@ -1,4 +1,8 @@\n-  "description": "Old summary",\n+  "description": "New summary",\n+  "type": "module",\n+  "license": "MIT",\n+  "repository": "github:org/repo",\n+  "homepage": "https://example.com/app",\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-engines-field-only":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 2,
+            deletions: 1,
+            patch:
+              '@@ -4,3 +4,4 @@\n   "engines": {\n-    "node": ">=18.0.0"\n+    "node": ">=20.0.0",\n+    "npm": ">=10.0.0"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-engines-then-dependency-new":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 2,
+            deletions: 1,
+            patch:
+              '@@ -4,7 +4,8 @@\n   "engines": {\n-    "node": ">=18.0.0"\n+    "node": ">=20.0.0"\n   },\n   "dependencies": {\n+    "zod": "^4.0.0"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-multi-hunk-scripts-then-dep":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 2,
+            deletions: 0,
+            patch:
+              '@@ -6,3 +6,4 @@\n   "scripts": {\n+    "lint": "biome check ."\n   },\n@@ -40,2 +41,3 @@\n     "yaml": "^2.8.0",\n+    "left-pad": "^1.0.0"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "gomod-dependency-new":
+      return {
+        pr: makeBasePr([
+          {
+            path: "go.mod",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: "@@ -5,2 +5,3 @@\n require (\n+\tgithub.com/pkg/errors v0.9.1\n )\n",
+          },
+        ]),
+        options: {},
+        expectedRisks: [{ kind: "dependency-new", severity: "medium", evidencePaths: ["go.mod"] }],
+        forbiddenSecretSubstrings: [],
+      };
+    case "cargo-dependency-new":
+      return {
+        pr: makeBasePr([
+          {
+            path: "Cargo.toml",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: '@@ -8,2 +8,3 @@\n [dependencies]\n+serde = "1.0"\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["Cargo.toml"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "cargo-dev-dependency-new":
+      return {
+        pr: makeBasePr([
+          {
+            path: "Cargo.toml",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: '@@ -12,2 +12,3 @@\n [dev-dependencies]\n+insta = { version = "1.39" }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["Cargo.toml"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "cargo-hunk-header-context-dep":
+      return {
+        pr: makeBasePr([
+          {
+            path: "Cargo.toml",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: '@@ -42,2 +42,3 @@ [dependencies]\n tokio = "1.0"\n+serde = "1.0"\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["Cargo.toml"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "cargo-multi-hunk-dep-then-non-dep":
+      return {
+        pr: makeBasePr([
+          {
+            path: "Cargo.toml",
+            status: "modified",
+            additions: 2,
+            deletions: 1,
+            patch:
+              '@@ -8,2 +8,2 @@\n [dependencies]\n-serde = "1.0"\n+serde = "1.1"\n@@ -1,2 +1,3 @@\n+edition = "2024"\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "cargo-package-section-ignored":
+      return {
+        pr: makeBasePr([
+          {
+            path: "Cargo.toml",
+            status: "modified",
+            additions: 2,
+            deletions: 1,
+            patch:
+              '@@ -1,4 +1,5 @@\n+edition = "2024"\n [package]\n name = "mycrate"\n-version = "0.1.0"\n+version = "0.2.0"\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pyproject-dependency-new":
+      return {
+        pr: makeBasePr([
+          {
+            path: "pyproject.toml",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: '@@ -10,2 +10,3 @@\n dependencies = [\n+  "httpx>=0.27.0",\n ]\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["pyproject.toml"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "requirements-dependency-new":
+      return {
+        pr: makeBasePr([
+          {
+            path: "requirements.txt",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: "@@ -1,2 +1,3 @@\n requests==2.32.0\n+pydantic>=2.7.0\n",
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["requirements.txt"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "requirements-dependency-updated-not-new":
+      return {
+        pr: makeBasePr([
+          {
+            path: "requirements.txt",
+            status: "modified",
+            additions: 1,
+            deletions: 1,
+            patch: "@@ -1,2 +1,2 @@\n-requests==2.31.0\n+requests==2.32.0\n",
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "db-migration-sql":
+      return {
+        pr: makeBasePr([
+          {
+            path: "db/migrations/20260601_add_sessions.sql",
+            status: "added",
+            additions: 12,
+            deletions: 0,
+            patch: "@@ -0,0 +1,12 @@\n+CREATE TABLE sessions (id TEXT PRIMARY KEY);\n",
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          {
+            kind: "db-migration",
+            severity: "high",
+            evidencePaths: ["db/migrations/20260601_add_sessions.sql"],
+          },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "config-env-file":
+      return {
+        pr: makeBasePr([
+          {
+            path: ".env.example",
+            status: "modified",
+            additions: 2,
+            deletions: 0,
+            patch: "@@ -1,2 +1,4 @@\n+FEATURE_FLAG_X=true\n",
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "config-env", severity: "medium", evidencePaths: [".env.example"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "config-env-patch":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/client.ts",
+            status: "modified",
+            additions: 3,
+            deletions: 0,
+            patch: "@@ -1,2 +1,5 @@\n+const endpoint = process.env.API_ENDPOINT;\n",
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "config-env", severity: "medium", evidencePaths: ["src/client.ts"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "config-env-diff-header-only":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/plain.ts",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: "+++ b/src/process.env.ts\n@@ -1,1 +1,2 @@\n+export const ok = true;\n",
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "ci-deploy-workflow":
+      return {
+        pr: makeBasePr([
+          {
+            path: ".github/workflows/deploy.yml",
+            status: "modified",
+            additions: 6,
+            deletions: 1,
+            patch: "@@ -1,2 +1,6 @@\n+name: deploy\n",
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          {
+            kind: "ci-deploy",
+            severity: "high",
+            evidencePaths: [".github/workflows/deploy.yml"],
+          },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "ci-deploy-dockerfile":
+      return {
+        pr: makeBasePr([
+          {
+            path: "Dockerfile",
+            status: "modified",
+            additions: 4,
+            deletions: 1,
+            patch: "@@ -1,2 +1,4 @@\n+FROM node:22-slim\n",
+          },
+        ]),
+        options: {},
+        expectedRisks: [{ kind: "ci-deploy", severity: "high", evidencePaths: ["Dockerfile"] }],
+        forbiddenSecretSubstrings: [],
+      };
+    case "auth-builtin-path":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/auth/session.ts",
+            status: "modified",
+            additions: 8,
+            deletions: 2,
+            patch: "@@ -1,2 +1,8 @@\n+export const cookieOpts = { httpOnly: true };\n",
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "auth-permission", severity: "high", evidencePaths: ["src/auth/session.ts"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "auth-config-path":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/guards/policy.ts",
+            status: "modified",
+            additions: 5,
+            deletions: 1,
+            patch: "@@ -1,2 +1,5 @@\n+export const check = () => true;\n",
+          },
+        ]),
+        options: {
+          config: makeConfig({ risk: { authPaths: ["src/guards/**"] } }),
+        },
+        expectedRisks: [
+          { kind: "auth-permission", severity: "high", evidencePaths: ["src/guards/policy.ts"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "test-deletion":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/math.test.ts",
+            status: "deleted",
+            additions: 0,
+            deletions: 25,
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "test-deletion", severity: "high", evidencePaths: ["src/math.test.ts"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "test-modified-not-deleted":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/math.test.ts",
+            status: "modified",
+            additions: 5,
+            deletions: 2,
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "test-insufficient-at-50":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/engine.ts",
+            status: "modified",
+            additions: TEST_INSUFFICIENT_THRESHOLD + extra,
+            deletions: 0,
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "test-insufficient", severity: "medium", evidencePaths: ["src/engine.ts"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "test-insufficient-with-noise-test-fixture":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/engine.ts",
+            status: "modified",
+            additions: TEST_INSUFFICIENT_THRESHOLD + extra,
+            deletions: 0,
+          },
+          {
+            path: "tests/fixtures/sample.json",
+            status: "modified",
+            additions: 10,
+            deletions: 0,
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "test-insufficient", severity: "medium", evidencePaths: ["src/engine.ts"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "test-sufficient-at-49":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/engine.ts",
+            status: "modified",
+            additions: 30,
+            deletions: 19,
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "test-sufficient-with-test-file":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/engine.ts",
+            status: "modified",
+            additions: 70 + extra,
+            deletions: 10,
+          },
+          {
+            path: "src/engine.test.ts",
+            status: "modified",
+            additions: 15,
+            deletions: 0,
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "test-sufficient-noise-only-100":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package-lock.json",
+            status: "modified",
+            additions: 100,
+            deletions: 20,
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "secret-aws-added":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/upload.ts",
+            status: "modified",
+            additions: 2,
+            deletions: 0,
+            patch: `@@ -1,2 +1,4 @@\n+const key = "${SYNTHETIC_AWS_KEY}";\n`,
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "secret-suspect", severity: "high", evidencePaths: ["src/upload.ts"] },
+        ],
+        forbiddenSecretSubstrings: [SYNTHETIC_AWS_KEY],
+      };
+    case "secret-gh-added":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/sync.ts",
+            status: "modified",
+            additions: 2,
+            deletions: 0,
+            patch: `@@ -1,2 +1,4 @@\n+const token = "${SYNTHETIC_GH_TOKEN}";\n`,
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "secret-suspect", severity: "high", evidencePaths: ["src/sync.ts"] },
+        ],
+        forbiddenSecretSubstrings: [SYNTHETIC_GH_TOKEN],
+      };
+    case "secret-pem-added":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/cert.ts",
+            status: "modified",
+            additions: 2,
+            deletions: 0,
+            patch: `@@ -1,2 +1,4 @@\n+const pem = "${SYNTHETIC_PEM_HEADER}";\n`,
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "secret-suspect", severity: "high", evidencePaths: ["src/cert.ts"] },
+        ],
+        forbiddenSecretSubstrings: [SYNTHETIC_PEM_HEADER],
+      };
+    case "secret-generic-added":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/integration.ts",
+            status: "modified",
+            additions: 2,
+            deletions: 0,
+            patch: `@@ -1,2 +1,4 @@\n+const api_key = "${SYNTHETIC_GENERIC_SECRET}";\n`,
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "secret-suspect", severity: "high", evidencePaths: ["src/integration.ts"] },
+        ],
+        forbiddenSecretSubstrings: [SYNTHETIC_GENERIC_SECRET],
+      };
+    case "secret-removed-only":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/cleanup.ts",
+            status: "modified",
+            additions: 1,
+            deletions: 1,
+            patch: `@@ -1,2 +1,2 @@\n-const oldKey = "${SYNTHETIC_AWS_KEY}";\n+const oldKey = "";\n`,
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [SYNTHETIC_AWS_KEY],
+      };
+  }
+}
+
+function getObs(
+  observations: ReadonlyArray<Observation>,
+  checkpoint: string,
+  lawName: string,
+): { ok: true; value: unknown } | { ok: false; result: ReturnType<typeof violation> } {
+  const threw = observations.find((entry) => entry.checkpoint === "threw");
+  if (threw !== undefined) {
+    return {
+      ok: false,
+      result: violation("threw", `analyzePr threw: ${String(threw.value)}`, lawName, {
+        actual: threw.value,
+        expected: null,
+      }),
+    };
+  }
+  const found = observations.find((entry) => entry.checkpoint === checkpoint);
+  if (found === undefined) {
+    return {
+      ok: false,
+      result: violation(checkpoint, `missing ${checkpoint} observation`, lawName, {
+        actual: undefined,
+        expected: "present",
+      }),
+    };
+  }
+  return { ok: true, value: found.value };
+}
+
+function sortRiskSignatures(
+  risks: ReadonlyArray<ExpectedRiskSignature>,
+): Array<ExpectedRiskSignature> {
+  return [...risks]
+    .map((risk) => ({
+      kind: risk.kind,
+      severity: risk.severity,
+      evidencePaths: [...risk.evidencePaths].sort(),
+    }))
+    .sort((a, b) =>
+      a.kind === b.kind
+        ? a.evidencePaths.join(",").localeCompare(b.evidencePaths.join(","))
+        : a.kind.localeCompare(b.kind),
+    );
+}
+
+// Law 1: Schema consistency, exclusionReason discipline, stats totals, and included-line truncation.
+oracleProperty({
+  id: "analyze-schema-and-stats-consistency",
+  owns: ["src/core/analyze/analyze-pr.ts"],
+  law: {
+    statement:
+      "For every valid PrData and config, analyzePr(pr, options) returns a Facts object preserving every file once, with accurate stats totals, non-empty exclusionReason on every noise file, no exclusionReason on any included file, and stats.truncated equal to whether included changed lines exceed limits.maxChangedLines.",
+    authority: AUTHORITY_STATS,
+    limits:
+      "Up to 6 files per PR with additions/deletions in [0, 120] and maxChangedLines in [1, 300].",
+  },
+  histories: {
+    arbitrary: statsScenarioArbitrary,
+    runs: 100,
+    fixedSeeds: [42],
+    states: [
+      "empty-pr",
+      "exact-limit-not-truncated",
+      "over-limit-by-one-truncated",
+      "noise-over-limit-not-truncated",
+      "renamed-file-previous-path",
+      "omitted-optional-meta",
+    ],
+    constructed: [
+      {
+        name: "empty PR produces zero stats and truncated false",
+        enters: ["empty-pr"],
+        build: (): StatsScenarioPlan => ({
+          files: [],
+          maxChangedLines: 50,
+          includeOptionalMeta: true,
+        }),
+      },
+      {
+        name: "included changed lines equal to maxChangedLines is not truncated",
+        enters: ["exact-limit-not-truncated"],
+        build: (): StatsScenarioPlan => ({
+          files: [{ isNoise: false, isRenamed: false, additions: 30, deletions: 20 }],
+          maxChangedLines: 50,
+          includeOptionalMeta: true,
+        }),
+      },
+      {
+        name: "included changed lines exceeding maxChangedLines by one is truncated",
+        enters: ["over-limit-by-one-truncated"],
+        build: (): StatsScenarioPlan => ({
+          files: [{ isNoise: false, isRenamed: false, additions: 31, deletions: 20 }],
+          maxChangedLines: 50,
+          includeOptionalMeta: true,
+        }),
+      },
+      {
+        name: "large noise file alone does not trigger truncation",
+        enters: ["noise-over-limit-not-truncated"],
+        build: (): StatsScenarioPlan => ({
+          files: [
+            { isNoise: true, isRenamed: false, additions: 120, deletions: 120 },
+            { isNoise: false, isRenamed: false, additions: 10, deletions: 5 },
+          ],
+          maxChangedLines: 50,
+          includeOptionalMeta: true,
+        }),
+      },
+      {
+        name: "renamed file preserves previousPath and status",
+        enters: ["renamed-file-previous-path"],
+        build: (): StatsScenarioPlan => ({
+          files: [{ isNoise: false, isRenamed: true, additions: 4, deletions: 2 }],
+          maxChangedLines: 50,
+          includeOptionalMeta: true,
+        }),
+      },
+      {
+        name: "omitted url and author stay omitted in facts.pr",
+        enters: ["omitted-optional-meta"],
+        build: (): StatsScenarioPlan => ({
+          files: [{ isNoise: false, isRenamed: false, additions: 3, deletions: 1 }],
+          maxChangedLines: 50,
+          includeOptionalMeta: false,
+        }),
+      },
+    ],
+  },
+  model: (plan) => {
+    const totalFiles = plan.files.length;
+    const excludedFiles = plan.files.filter((file) => file.isNoise).length;
+    const includedFiles = totalFiles - excludedFiles;
+    const totalAdditions = plan.files.reduce((sum, file) => sum + file.additions, 0);
+    const totalDeletions = plan.files.reduce((sum, file) => sum + file.deletions, 0);
+    const includedChangedLines = plan.files
+      .filter((file) => !file.isNoise)
+      .reduce((sum, file) => sum + file.additions + file.deletions, 0);
+    const expectedFiles = plan.files.map((entry, index) => ({
+      path: entry.isNoise ? `dir-${index}/package-lock.json` : `src/mod-${index}.ts`,
+      status: entry.isRenamed ? "renamed" : "modified",
+      previousPath: entry.isRenamed ? `src/old-mod-${index}.ts` : null,
+      additions: entry.additions,
+      deletions: entry.deletions,
+      changedLineRanges: [],
+    }));
+    return {
+      schemaVersion: 1,
+      pr: {
+        repo: "example/pr-storyboard",
+        number: 9,
+        title: "Analyze deterministic PR facts",
+        body: "Sample PR body",
+        hasUrl: plan.includeOptionalMeta,
+        url: plan.includeOptionalMeta ? "https://github.com/example/pr-storyboard/pull/9" : null,
+        hasAuthor: plan.includeOptionalMeta,
+        author: plan.includeOptionalMeta ? "octocat" : null,
+        baseSha: "1111111",
+        headSha: "2222222",
+      },
+      files: expectedFiles,
+      stats: {
+        totalFiles,
+        includedFiles,
+        excludedFiles,
+        totalAdditions,
+        totalDeletions,
+        truncated: includedChangedLines > plan.maxChangedLines,
+      },
+    };
+  },
+  reached: (plan) => {
+    const states: Array<string> = [];
+    if (plan.files.length === 0) states.push("empty-pr");
+    const includedLines = plan.files
+      .filter((file) => !file.isNoise)
+      .reduce((sum, file) => sum + file.additions + file.deletions, 0);
+    const noiseLines = plan.files
+      .filter((file) => file.isNoise)
+      .reduce((sum, file) => sum + file.additions + file.deletions, 0);
+    if (includedLines === plan.maxChangedLines) states.push("exact-limit-not-truncated");
+    if (includedLines === plan.maxChangedLines + 1) states.push("over-limit-by-one-truncated");
+    if (noiseLines > plan.maxChangedLines && includedLines <= plan.maxChangedLines) {
+      states.push("noise-over-limit-not-truncated");
+    }
+    if (plan.files.some((file) => file.isRenamed)) states.push("renamed-file-previous-path");
+    if (!plan.includeOptionalMeta) states.push("omitted-optional-meta");
+    return states;
+  },
+  driver: (plan, observe) => {
+    const prFiles: Array<PrFile> = plan.files.map((entry, index) => ({
+      path: entry.isNoise ? `dir-${index}/package-lock.json` : `src/mod-${index}.ts`,
+      status: entry.isRenamed ? "renamed" : "modified",
+      ...(entry.isRenamed ? { previousPath: `src/old-mod-${index}.ts` } : {}),
+      additions: entry.additions,
+      deletions: entry.deletions,
+    }));
+    const basePr = makeBasePr(prFiles);
+    const pr: PrData = plan.includeOptionalMeta
+      ? basePr
+      : {
+          schemaVersion: basePr.schemaVersion,
+          repo: basePr.repo,
+          number: basePr.number,
+          title: basePr.title,
+          body: basePr.body,
+          baseSha: basePr.baseSha,
+          headSha: basePr.headSha,
+          commits: basePr.commits,
+          files: basePr.files,
+        };
+    try {
+      const facts = analyzePr(pr, {
+        config: makeConfig({ limits: { maxChangedLines: plan.maxChangedLines } }),
+      });
+      observe("facts", {
+        schemaVersion: facts.schemaVersion,
+        pr: {
+          repo: facts.pr.repo,
+          number: facts.pr.number,
+          title: facts.pr.title,
+          body: facts.pr.body,
+          hasUrl: "url" in facts.pr,
+          url: facts.pr.url ?? null,
+          hasAuthor: "author" in facts.pr,
+          author: facts.pr.author ?? null,
+          baseSha: facts.pr.baseSha,
+          headSha: facts.pr.headSha,
+        },
+        files: facts.files.map((file) => ({
+          path: file.path,
+          status: file.status,
+          previousPath: "previousPath" in file ? (file.previousPath ?? null) : null,
+          additions: file.additions,
+          deletions: file.deletions,
+          changedLineRanges: file.changedLineRanges,
+        })),
+        noiseReasonsValid: facts.files.every((file) =>
+          file.classification === "noise"
+            ? typeof file.exclusionReason === "string" && file.exclusionReason.trim().length > 0
+            : file.exclusionReason === undefined,
+        ),
+        stats: facts.stats,
+      });
+    } catch (error) {
+      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    }
+  },
+  check: (_plan, observations, expected) => {
+    const obs = getObs(observations, "facts", "analyze-schema-and-stats-consistency");
+    if (!obs.ok) return obs.result;
+    const actual = obs.value as {
+      schemaVersion: unknown;
+      pr: unknown;
+      files: unknown;
+      noiseReasonsValid: unknown;
+      stats: unknown;
+    };
+    if (actual.noiseReasonsValid !== true) {
+      return violation(
+        "facts",
+        "noise files must have non-empty exclusionReason and included files must omit it",
+        "analyze-schema-and-stats-consistency",
+        { actual, expected: { noiseReasonsValid: true } },
+      );
+    }
+    return (
+      differs(
+        "facts",
+        "analyze-schema-and-stats-consistency",
+        {
+          schemaVersion: actual.schemaVersion,
+          pr: actual.pr,
+          files: actual.files,
+          stats: actual.stats,
+        },
+        {
+          schemaVersion: expected.schemaVersion,
+          pr: expected.pr,
+          files: expected.files,
+          stats: expected.stats,
+        },
+        "facts metadata, files, or stats differed from model",
+      ) ?? pass
+    );
+  },
+  calibrations: [
+    {
+      name: "rejects noise lines triggering truncation",
+      law: "analyze-schema-and-stats-consistency",
+      history: { constructed: "large noise file alone does not trigger truncation" },
+      corrupt: (trace) =>
+        trace.map((entry) =>
+          entry.checkpoint === "facts" && entry.value && typeof entry.value === "object"
+            ? {
+                ...entry,
+                value: {
+                  ...(entry.value as Record<string, unknown>),
+                  stats: {
+                    ...(entry.value as { stats: Record<string, unknown> }).stats,
+                    truncated: true,
+                  },
+                },
+              }
+            : entry,
+        ),
+    },
+  ],
+});
+
+// Law 2: Noise classification rules across config, .gitattributes (with negation), built-in patterns, and markers.
+oracleProperty({
+  id: "analyze-noise-classification-rules",
+  owns: ["src/core/analyze/analyze-pr.ts"],
+  work: { ratio: 1.02 },
+  law: {
+    statement:
+      "For every file in pr.files, analyzePr classifies it as noise with a deterministic exclusionReason iff it matches config noise.extra, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile/snapshot/mock/fixture/generated-path rule, or a generated-code marker in added/context patch lines; otherwise included.",
+    authority: AUTHORITY_NOISE,
+    limits:
+      "Representative files covering every built-in noise category, .gitattributes override/negation, and config noise.extra.",
+  },
+  histories: {
+    arbitrary: noiseCasePlanArbitrary,
+    runs: 100,
+    fixedSeeds: [42],
+    states: [
+      "noise-regular-code",
+      "noise-lockfile",
+      "noise-snapshot",
+      "noise-mock",
+      "noise-fixture",
+      "noise-generated-path",
+      "noise-generated-marker-do-not-edit",
+      "noise-generated-marker-at-generated",
+      "noise-generated-marker-header-line-5",
+      "noise-generated-marker-late-line-ignored",
+      "noise-generated-marker-removed-only",
+      "noise-generated-marker-diff-header-only",
+      "noise-gitattributes-generated",
+      "noise-gitattributes-vendored",
+      "noise-gitattributes-negated",
+      "noise-gitattributes-vendored-negated",
+      "noise-gitattributes-comment-and-nonmatch",
+      "noise-gitattributes-both-attrs-order",
+      "noise-config-extra-noise",
+    ],
+    constructed: (
+      [
+        "regular-code",
+        "lockfile",
+        "snapshot",
+        "mock",
+        "fixture",
+        "generated-path",
+        "generated-marker-do-not-edit",
+        "generated-marker-at-generated",
+        "generated-marker-header-line-5",
+        "generated-marker-late-line-ignored",
+        "generated-marker-removed-only",
+        "generated-marker-diff-header-only",
+        "gitattributes-generated",
+        "gitattributes-vendored",
+        "gitattributes-negated",
+        "gitattributes-vendored-negated",
+        "gitattributes-comment-and-nonmatch",
+        "gitattributes-both-attrs-order",
+        "config-extra-noise",
+      ] as const
+    ).map((kind) => ({
+      name: `classifies ${kind}`,
+      enters: [`noise-${kind}`],
+      build: (base: NoiseCasePlan): NoiseCasePlan => ({ ...base, kind }),
+    })),
+  },
+  model: (plan) => {
+    const scenario = materializeNoiseScenario(plan);
+    return {
+      classification: scenario.expectedClassification,
+      exclusionReason: scenario.expectedReason ?? null,
+    };
+  },
+  reached: (plan) => [`noise-${plan.kind}`],
+  driver: (plan, observe) => {
+    const scenario = materializeNoiseScenario(plan);
+    try {
+      const facts = analyzePr(scenario.pr, scenario.options);
+      const first = facts.files[0];
+      observe("classification", {
+        classification: first?.classification ?? null,
+        exclusionReason: first?.exclusionReason ?? null,
+      });
+    } catch (error) {
+      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    }
+  },
+  check: (_plan, observations, expected) => {
+    const obs = getObs(observations, "classification", "analyze-noise-classification-rules");
+    if (!obs.ok) return obs.result;
+    return (
+      differs(
+        "classification",
+        "analyze-noise-classification-rules",
+        obs.value,
+        expected,
+        "file noise classification or exclusionReason differed from model",
+      ) ?? pass
+    );
+  },
+  calibrations: [
+    {
+      name: "rejects ignoring .gitattributes negation",
+      law: "analyze-noise-classification-rules",
+      history: { constructed: "classifies gitattributes-negated" },
+      driver: (_plan, observe) => {
+        observe("classification", {
+          classification: "noise",
+          exclusionReason: "gitattributes:linguist-generated",
+        });
+      },
+    },
+  ],
+});
+
+// Law 3: Unified diff hunk extraction produces valid closed intervals for newCount > 0.
+oracleProperty({
+  id: "analyze-diff-line-ranges",
+  owns: ["src/core/analyze/analyze-pr.ts"],
+  law: {
+    statement:
+      "For every file in pr.files, changedLineRanges contains one closed interval { start, end } (1 <= start <= end) per unified diff hunk in file.patch with newCount > 0 ([newStart, newStart + newCount - 1]), and is empty when patch is absent or has only pure deletions (newCount === 0).",
+    authority: AUTHORITY_RANGES,
+    limits: "Unified diff hunk headers with positive start lines up to 200 and counts up to 25.",
+  },
+  histories: {
+    arbitrary: hunkScenarioArbitrary,
+    runs: 100,
+    fixedSeeds: [42],
+    states: [
+      "patch-absent",
+      "patch-single-line-omitted-count",
+      "patch-multi-hunk",
+      "patch-pure-deletion",
+      "patch-mixed-deletion-and-addition",
+    ],
+    constructed: [
+      {
+        name: "absent patch yields empty ranges",
+        enters: ["patch-absent"],
+        build: (): HunkScenarioPlan => ({ hasPatch: false, hunks: [] }),
+      },
+      {
+        name: "omitted count defaults to single line",
+        enters: ["patch-single-line-omitted-count"],
+        build: (): HunkScenarioPlan => ({
+          hasPatch: true,
+          hunks: [
+            { oldStart: 1, oldCount: 1, newStart: 12, newCount: 1, omitNewCountWhenOne: true },
+          ],
+        }),
+      },
+      {
+        name: "multiple hunks yield ordered closed ranges",
+        enters: ["patch-multi-hunk"],
+        build: (): HunkScenarioPlan => ({
+          hasPatch: true,
+          hunks: [
+            { oldStart: 1, oldCount: 2, newStart: 5, newCount: 4, omitNewCountWhenOne: false },
+            { oldStart: 20, oldCount: 1, newStart: 30, newCount: 3, omitNewCountWhenOne: false },
+          ],
+        }),
+      },
+      {
+        name: "pure deletion hunk produces empty ranges",
+        enters: ["patch-pure-deletion"],
+        build: (): HunkScenarioPlan => ({
+          hasPatch: true,
+          hunks: [
+            { oldStart: 10, oldCount: 5, newStart: 10, newCount: 0, omitNewCountWhenOne: false },
+          ],
+        }),
+      },
+      {
+        name: "mixed deletion and addition hunks keep only positive newCount",
+        enters: ["patch-mixed-deletion-and-addition"],
+        build: (): HunkScenarioPlan => ({
+          hasPatch: true,
+          hunks: [
+            { oldStart: 1, oldCount: 3, newStart: 1, newCount: 0, omitNewCountWhenOne: false },
+            { oldStart: 10, oldCount: 1, newStart: 8, newCount: 2, omitNewCountWhenOne: false },
+          ],
+        }),
+      },
+    ],
+  },
+  model: (plan) => {
+    if (!plan.hasPatch) {
+      return { ranges: [] };
+    }
+    const ranges = plan.hunks
+      .filter((hunk) => hunk.newCount > 0)
+      .map((hunk) => ({ start: hunk.newStart, end: hunk.newStart + hunk.newCount - 1 }));
+    return { ranges };
+  },
+  reached: (plan) => {
+    if (!plan.hasPatch) return ["patch-absent"];
+    const states: Array<string> = [];
+    if (plan.hunks.some((h) => h.newCount === 1 && h.omitNewCountWhenOne)) {
+      states.push("patch-single-line-omitted-count");
+    }
+    if (plan.hunks.filter((h) => h.newCount > 0).length >= 2) {
+      states.push("patch-multi-hunk");
+    }
+    if (plan.hunks.length > 0 && plan.hunks.every((h) => h.newCount === 0)) {
+      states.push("patch-pure-deletion");
+    }
+    if (plan.hunks.some((h) => h.newCount === 0) && plan.hunks.some((h) => h.newCount > 0)) {
+      states.push("patch-mixed-deletion-and-addition");
+    }
+    return states;
+  },
+  driver: (plan, observe) => {
+    const file: PrFile = {
+      path: "src/ranges.ts",
+      status: "modified",
+      additions: 5,
+      deletions: 1,
+      ...(plan.hasPatch ? { patch: buildPatchFromHunks(plan.hunks) } : {}),
+    };
+    try {
+      const facts = analyzePr(makeBasePr([file]));
+      observe("ranges", { ranges: facts.files[0]?.changedLineRanges ?? [] });
+    } catch (error) {
+      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    }
+  },
+  check: (_plan, observations, expected) => {
+    const obs = getObs(observations, "ranges", "analyze-diff-line-ranges");
+    if (!obs.ok) return obs.result;
+    return (
+      differs(
+        "ranges",
+        "analyze-diff-line-ranges",
+        obs.value,
+        expected,
+        "extracted changedLineRanges differed from unified diff hunks",
+      ) ?? pass
+    );
+  },
+  calibrations: [
+    {
+      name: "rejects off-by-one hunk end line",
+      law: "analyze-diff-line-ranges",
+      history: { constructed: "multiple hunks yield ordered closed ranges" },
+      corrupt: (trace) =>
+        trace.map((entry) =>
+          entry.checkpoint === "ranges" && entry.value && typeof entry.value === "object"
+            ? {
+                ...entry,
+                value: {
+                  ranges: (
+                    entry.value as { ranges: Array<{ start: number; end: number }> }
+                  ).ranges.map((r) => ({ start: r.start, end: r.end + 1 })),
+                },
+              }
+            : entry,
+        ),
+    },
+  ],
+});
+
+// Law 4: Deterministic risk signal detection with non-leaking secret signals and grounded evidence paths.
+oracleProperty({
+  id: "analyze-deterministic-risk-signals",
+  owns: ["src/core/analyze/analyze-pr.ts"],
+  law: {
+    statement:
+      "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into title or detail.",
+    authority: AUTHORITY_RISKS,
+    limits:
+      "Covers all Phase 1 deterministic risk kinds excluding tree-sitter public-api and over-engineering (#13).",
+  },
+  histories: {
+    arbitrary: riskScenarioPlanArbitrary,
+    runs: 100,
+    fixedSeeds: [42],
+    states: [
+      "risk-clean-small-change",
+      "risk-pkg-dependency-new",
+      "risk-pkg-dependency-new-non-semver",
+      "risk-pkg-dependency-new-wildcard-semver",
+      "risk-pkg-dependency-updated-non-semver",
+      "risk-pkg-dependency-major",
+      "risk-pkg-dependency-minor-only",
+      "risk-pkg-version-field-only",
+      "risk-pkg-top-level-metadata-ignored",
+      "risk-pkg-engines-field-only",
+      "risk-pkg-engines-then-dependency-new",
+      "risk-pkg-multi-hunk-scripts-then-dep",
+      "risk-gomod-dependency-new",
+      "risk-cargo-dependency-new",
+      "risk-cargo-dev-dependency-new",
+      "risk-cargo-hunk-header-context-dep",
+      "risk-cargo-multi-hunk-dep-then-non-dep",
+      "risk-cargo-package-section-ignored",
+      "risk-pyproject-dependency-new",
+      "risk-requirements-dependency-new",
+      "risk-requirements-dependency-updated-not-new",
+      "risk-db-migration-sql",
+      "risk-config-env-file",
+      "risk-config-env-patch",
+      "risk-config-env-diff-header-only",
+      "risk-ci-deploy-workflow",
+      "risk-ci-deploy-dockerfile",
+      "risk-auth-builtin-path",
+      "risk-auth-config-path",
+      "risk-test-deletion",
+      "risk-test-modified-not-deleted",
+      "risk-test-insufficient-at-50",
+      "risk-test-insufficient-with-noise-test-fixture",
+      "risk-test-sufficient-at-49",
+      "risk-test-sufficient-with-test-file",
+      "risk-test-sufficient-noise-only-100",
+      "risk-secret-aws-added",
+      "risk-secret-gh-added",
+      "risk-secret-pem-added",
+      "risk-secret-generic-added",
+      "risk-secret-removed-only",
+    ],
+    constructed: (
+      [
+        "clean-small-change",
+        "pkg-dependency-new",
+        "pkg-dependency-new-non-semver",
+        "pkg-dependency-new-wildcard-semver",
+        "pkg-dependency-updated-non-semver",
+        "pkg-dependency-major",
+        "pkg-dependency-minor-only",
+        "pkg-version-field-only",
+        "pkg-top-level-metadata-ignored",
+        "pkg-engines-field-only",
+        "pkg-engines-then-dependency-new",
+        "pkg-multi-hunk-scripts-then-dep",
+        "gomod-dependency-new",
+        "cargo-dependency-new",
+        "cargo-dev-dependency-new",
+        "cargo-hunk-header-context-dep",
+        "cargo-multi-hunk-dep-then-non-dep",
+        "cargo-package-section-ignored",
+        "pyproject-dependency-new",
+        "requirements-dependency-new",
+        "requirements-dependency-updated-not-new",
+        "db-migration-sql",
+        "config-env-file",
+        "config-env-patch",
+        "config-env-diff-header-only",
+        "ci-deploy-workflow",
+        "ci-deploy-dockerfile",
+        "auth-builtin-path",
+        "auth-config-path",
+        "test-deletion",
+        "test-modified-not-deleted",
+        "test-insufficient-at-50",
+        "test-insufficient-with-noise-test-fixture",
+        "test-sufficient-at-49",
+        "test-sufficient-with-test-file",
+        "test-sufficient-noise-only-100",
+        "secret-aws-added",
+        "secret-gh-added",
+        "secret-pem-added",
+        "secret-generic-added",
+        "secret-removed-only",
+      ] as const
+    ).map((kind) => ({
+      name: `risk detector handles ${kind}`,
+      enters: [`risk-${kind}`],
+      build: (base: RiskScenarioPlan): RiskScenarioPlan => ({ ...base, kind }),
+    })),
+  },
+  model: (plan) => {
+    const scenario = materializeRiskScenario(plan);
+    return {
+      expectedRisks: sortRiskSignatures(scenario.expectedRisks),
+      forbiddenSecretSubstrings: scenario.forbiddenSecretSubstrings,
+    };
+  },
+  reached: (plan) => [`risk-${plan.kind}`],
+  driver: (plan, observe) => {
+    const scenario = materializeRiskScenario(plan);
+    const knownPaths = new Set(scenario.pr.files.map((file) => file.path));
+    try {
+      const facts = analyzePr(scenario.pr, scenario.options);
+      const serializedText = facts.risks
+        .map((risk) => `${risk.title}\n${risk.detail ?? ""}`)
+        .join("\n");
+      const leakedSecret = scenario.forbiddenSecretSubstrings.some((secret) =>
+        serializedText.includes(secret),
+      );
+      const detailKinds = new Set(["dependency-new", "dependency-major", "secret-suspect"]);
+      const allEvidenceKnown = facts.risks.every(
+        (risk) =>
+          typeof risk.title === "string" &&
+          risk.title.trim().length > 0 &&
+          (!detailKinds.has(risk.kind) ||
+            (typeof risk.detail === "string" &&
+              risk.detail.trim().length > 0 &&
+              !risk.detail.includes("undefined"))) &&
+          Array.isArray(risk.evidence) &&
+          risk.evidence.length > 0 &&
+          risk.evidence.every((ref) => knownPaths.has(ref.path)),
+      );
+      observe("risks", {
+        signatures: sortRiskSignatures(
+          facts.risks.map((risk) => ({
+            kind: String(risk.kind),
+            severity: String(risk.severity),
+            evidencePaths: Array.isArray(risk.evidence)
+              ? risk.evidence.map((ref) => String(ref.path))
+              : [],
+          })),
+        ),
+        leakedSecret,
+        allEvidenceKnown,
+      });
+    } catch (error) {
+      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    }
+  },
+  check: (_plan, observations, expected) => {
+    const obs = getObs(observations, "risks", "analyze-deterministic-risk-signals");
+    if (!obs.ok) return obs.result;
+    const actual = obs.value as {
+      signatures: Array<ExpectedRiskSignature>;
+      leakedSecret: boolean;
+      allEvidenceKnown: boolean;
+    };
+    if (actual.leakedSecret) {
+      return violation(
+        "risks",
+        "risk signal leaked matched raw secret value into title or detail",
+        "analyze-deterministic-risk-signals",
+        { actual, expected: { leakedSecret: false } },
+      );
+    }
+    if (!actual.allEvidenceKnown) {
+      return violation(
+        "risks",
+        "risk signal had empty title or cited unknown/missing evidence",
+        "analyze-deterministic-risk-signals",
+        { actual, expected: { allEvidenceKnown: true } },
+      );
+    }
+    return (
+      differs(
+        "risks",
+        "analyze-deterministic-risk-signals",
+        actual.signatures,
+        expected.expectedRisks,
+        "emitted deterministic risk signals differed from model",
+      ) ?? pass
+    );
+  },
+  calibrations: [
+    {
+      name: "rejects leaked raw secret in risk detail",
+      law: "analyze-deterministic-risk-signals",
+      history: { constructed: "risk detector handles secret-aws-added" },
+      driver: (_plan, observe) => {
+        observe("risks", {
+          signatures: [
+            { kind: "secret-suspect", severity: "high", evidencePaths: ["src/upload.ts"] },
+          ],
+          leakedSecret: true,
+          allEvidenceKnown: true,
+        });
+      },
+    },
+    {
+      name: "rejects missing test-insufficient signal at 50 lines",
+      law: "analyze-deterministic-risk-signals",
+      history: { constructed: "risk detector handles test-insufficient-at-50" },
+      driver: (_plan, observe) => {
+        observe("risks", {
+          signatures: [],
+          leakedSecret: false,
+          allEvidenceKnown: true,
+        });
+      },
+    },
+  ],
+});
+
+// Law 5: Determinism across repeated calls and permutation invariance over pr.files.
+oracleProperty({
+  id: "analyze-deterministic-and-order-independent",
+  owns: ["src/core/analyze/analyze-pr.ts"],
+  law: {
+    statement:
+      "For every PrData and config, analyzePr produces identical results on repeated calls, and permuting pr.files preserves every file's classification, exclusionReason, changedLineRanges, stats, and the emitted risk signal set.",
+    authority: AUTHORITY_DETERMINISM,
+    limits: "Checks reverse and rotate permutations of combined multi-file PRs.",
+  },
+  histories: {
+    arbitrary: permutationScenarioArbitrary,
+    runs: 100,
+    fixedSeeds: [42],
+    states: ["perm-reverse", "perm-rotate"],
+    constructed: [
+      {
+        name: "reversing pr.files preserves facts semantics",
+        enters: ["perm-reverse"],
+        build: (base): PermutationScenarioPlan => ({ ...base, permutation: "reverse" }),
+      },
+      {
+        name: "rotating pr.files preserves facts semantics",
+        enters: ["perm-rotate"],
+        build: (base): PermutationScenarioPlan => ({ ...base, permutation: "rotate" }),
+      },
+    ],
+  },
+  model: () => ({ deterministic: true, orderIndependent: true }),
+  reached: (plan) => [`perm-${plan.permutation}`],
+  driver: (plan, observe) => {
+    const riskScenario = materializeRiskScenario({ kind: plan.riskKind, extraLines: 0 });
+    const noiseScenario = materializeNoiseScenario({ kind: plan.noiseKind, fileIndex: 7 });
+
+    const multiRiskFiles: Array<PrFile> = [
+      {
+        path: "db/migrations/a_second.sql",
+        status: "added",
+        additions: 5,
+        deletions: 0,
+      },
+      {
+        path: "db/migrations/B_first.sql",
+        status: "added",
+        additions: 5,
+        deletions: 0,
+      },
+      {
+        path: ".github/workflows/ci.yml",
+        status: "modified",
+        additions: 3,
+        deletions: 1,
+      },
+    ];
+
+    const seenPaths = new Set<string>();
+    const combinedFiles: Array<PrFile> = [];
+    for (const file of [...riskScenario.pr.files, ...noiseScenario.pr.files, ...multiRiskFiles]) {
+      if (!seenPaths.has(file.path)) {
+        seenPaths.add(file.path);
+        combinedFiles.push(file);
+      }
+    }
+
+    const mergedConfig = makeConfig({
+      noise: { extra: noiseScenario.options.config?.noise.extra ?? [] },
+      risk: { authPaths: riskScenario.options.config?.risk.authPaths ?? [] },
+    });
+    const options: AnalyzePrOptions = {
+      config: mergedConfig,
+      ...(noiseScenario.options.gitattributes !== undefined
+        ? { gitattributes: noiseScenario.options.gitattributes }
+        : {}),
+    };
+
+    const pr = makeBasePr(combinedFiles);
+    const permutedFiles =
+      plan.permutation === "reverse"
+        ? [...combinedFiles].reverse()
+        : combinedFiles.length <= 1
+          ? [...combinedFiles]
+          : [...combinedFiles.slice(1), combinedFiles[0] as PrFile];
+    const permutedPr = makeBasePr(permutedFiles);
+
+    const normalizeFacts = (facts: Facts) => ({
+      stats: facts.stats,
+      filesByPath: [...facts.files]
+        .sort((a: FactFile, b: FactFile) => a.path.localeCompare(b.path))
+        .map((file) => ({
+          path: file.path,
+          classification: file.classification,
+          exclusionReason: file.exclusionReason ?? null,
+          changedLineRanges: file.changedLineRanges,
+        })),
+      risks: facts.risks,
+    });
+
+    try {
+      const first = analyzePr(pr, options);
+      const second = analyzePr(pr, options);
+      const permuted = analyzePr(permutedPr, options);
+      const isCodeUnitSorted = first.risks.every(
+        (risk, idx) => idx === 0 || (first.risks[idx - 1]?.title ?? "") <= risk.title,
+      );
+      observe("comparison", {
+        first,
+        second,
+        firstNormalized: normalizeFacts(first),
+        permutedNormalized: normalizeFacts(permuted),
+        isCodeUnitSorted,
+      });
+    } catch (error) {
+      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    }
+  },
+  check: (_plan, observations) => {
+    const obs = getObs(observations, "comparison", "analyze-deterministic-and-order-independent");
+    if (!obs.ok) return obs.result;
+    const actual = obs.value as {
+      first: unknown;
+      second: unknown;
+      firstNormalized: unknown;
+      permutedNormalized: unknown;
+      isCodeUnitSorted: boolean;
+    };
+    if (!actual.isCodeUnitSorted) {
+      return violation(
+        "comparison",
+        "risks were not sorted in locale-independent UTF-16 code-unit order",
+        "analyze-deterministic-and-order-independent",
+        { actual: actual.firstNormalized, expected: "risk titles in code-unit order" },
+      );
+    }
+    const repeatDiff = differs(
+      "comparison",
+      "analyze-deterministic-and-order-independent",
+      actual.second,
+      actual.first,
+      "repeated calls returned different Facts",
+    );
+    if (repeatDiff !== undefined) return repeatDiff;
+
+    return (
+      differs(
+        "comparison",
+        "analyze-deterministic-and-order-independent",
+        actual.permutedNormalized,
+        actual.firstNormalized,
+        "permuting pr.files altered analyzed facts or risks",
+      ) ?? pass
+    );
+  },
+  calibrations: [
+    {
+      name: "rejects order-dependent risk list",
+      law: "analyze-deterministic-and-order-independent",
+      history: { constructed: "reversing pr.files preserves facts semantics" },
+      driver: (_plan, observe) => {
+        observe("comparison", {
+          first: { ok: 1 },
+          second: { ok: 1 },
+          firstNormalized: { risks: [{ kind: "a" }] },
+          permutedNormalized: { risks: [{ kind: "b" }] },
+          isCodeUnitSorted: true,
+        });
+      },
+    },
+  ],
+});

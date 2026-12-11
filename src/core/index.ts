@@ -1,3 +1,4 @@
+export * from "./analyze/index.js";
 export * from "./collect/index.js";
 export {
   type Clock,
