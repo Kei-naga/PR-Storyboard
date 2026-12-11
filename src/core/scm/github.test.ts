@@ -42,6 +42,6 @@ describe("resolveGitHubToken", () => {
           throw new Error("gh not authenticated");
         },
       }),
-    ).toThrow(/GITHUB_TOKEN.*gh auth login/i);
+    ).toThrow(/options\.token.*GITHUB_TOKEN.*GH_TOKEN.*gh auth login/i);
   });
 });

@@ -30,6 +30,12 @@ export async function collectPr(options: CollectPrOptions): Promise<CollectPrRes
   });
   const pr = PrDataSchema.parse(rawPr);
 
+  if (pr.repo.toLowerCase() !== options.repo.toLowerCase() || pr.number !== options.prNumber) {
+    throw new Error(
+      `SCM response mismatch: requested ${options.repo}#${options.prNumber}, received ${pr.repo}#${pr.number}.`,
+    );
+  }
+
   if (!SAFE_SHA_PATTERN.test(pr.headSha)) {
     throw new RangeError(`Unsafe headSha "${pr.headSha}" cannot be used in output directory name.`);
   }

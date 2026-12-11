@@ -84,4 +84,28 @@ describe("collectPr acceptance flow", () => {
       collectPr({ scm: world.scm, repo: "example/app", prNumber: 7, outputBaseDir }),
     ).rejects.toThrow(RangeError);
   });
+
+  it("rejects mismatched repo or pull request number returned by ScmClient before writing", async () => {
+    const outputBaseDir = createTempOutputDir();
+    const wrongNumberPr = buildPr().withRepo("example/app").withNumber(999).build();
+    const wrongRepoPr = buildPr().withRepo("other/repo").withNumber(42).build();
+
+    await expect(
+      collectPr({
+        scm: { getPullRequest: async () => wrongNumberPr },
+        repo: "example/app",
+        prNumber: 42,
+        outputBaseDir,
+      }),
+    ).rejects.toThrow(/mismatch/i);
+
+    await expect(
+      collectPr({
+        scm: { getPullRequest: async () => wrongRepoPr },
+        repo: "example/app",
+        prNumber: 42,
+        outputBaseDir,
+      }),
+    ).rejects.toThrow(/mismatch/i);
+  });
 });

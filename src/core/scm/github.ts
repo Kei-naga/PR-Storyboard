@@ -53,7 +53,7 @@ export function resolveGitHubToken(options: ResolveGitHubTokenOptions = {}): str
   }
 
   throw new Error(
-    "GitHub authentication token not found. Set GITHUB_TOKEN or authenticate with `gh auth login`.",
+    "GitHub authentication token not found. Pass options.token, set GITHUB_TOKEN or GH_TOKEN, or authenticate with `gh auth login`.",
   );
 }
 
