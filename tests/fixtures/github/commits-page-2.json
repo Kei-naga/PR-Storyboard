@@ -1,0 +1,17 @@
+[
+  {
+    "sha": "2222222222222222222222222222222222222222",
+    "commit": {
+      "message": "Switch session module to HttpOnly cookies",
+      "author": {
+        "name": "Contributor Name",
+        "date": "2026-06-01T11:00:00Z"
+      },
+      "committer": {
+        "name": "Contributor Name",
+        "date": "2026-06-01T11:00:00Z"
+      }
+    },
+    "author": null
+  }
+]

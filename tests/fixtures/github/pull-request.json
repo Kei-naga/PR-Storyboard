@@ -1,0 +1,15 @@
+{
+  "number": 42,
+  "title": "Migrate session cookies to HttpOnly",
+  "body": "Moves session tokens out of localStorage and into HttpOnly cookies.",
+  "html_url": "https://github.com/example/app/pull/42",
+  "user": {
+    "login": "octocat"
+  },
+  "base": {
+    "sha": "1111111111111111111111111111111111111111"
+  },
+  "head": {
+    "sha": "2222222222222222222222222222222222222222"
+  }
+}
