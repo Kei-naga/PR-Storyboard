@@ -10,6 +10,9 @@ import {
   SCHEMA_VERSION,
 } from "../schemas/index.js";
 
+const GITHUB_REST_MAX_COMMITS = 250;
+const GITHUB_REST_MAX_FILES = 3000;
+
 export interface ResolveGitHubTokenOptions {
   token?: string;
   env?: Readonly<Record<string, string | undefined>>;
@@ -19,6 +22,7 @@ export interface ResolveGitHubTokenOptions {
 export interface GitHubScmClientOptions extends ResolveGitHubTokenOptions {
   baseUrl?: string;
   fetch?: typeof globalThis.fetch;
+  onWarning?: (message: string) => void;
 }
 
 function defaultExecGhAuthToken(): string {
@@ -73,6 +77,7 @@ function mapGitHubFileStatus(status: string): PrFileStatus {
 
 export class GitHubScmClient implements ScmClient {
   private readonly octokit: Octokit;
+  private readonly onWarning: (message: string) => void;
 
   constructor(options: GitHubScmClientOptions = {}) {
     const token = resolveGitHubToken(options);
@@ -81,6 +86,7 @@ export class GitHubScmClient implements ScmClient {
       ...(options.baseUrl !== undefined ? { baseUrl: options.baseUrl } : {}),
       ...(options.fetch !== undefined ? { request: { fetch: options.fetch } } : {}),
     });
+    this.onWarning = options.onWarning ?? ((message) => console.warn(message));
   }
 
   async getPullRequest(ref: PullRequestRef): Promise<PrData> {
@@ -89,6 +95,9 @@ export class GitHubScmClient implements ScmClient {
     }
     const { owner, name } = parseRepoSlug(ref.repo);
 
+    // GitHub's REST API hard-caps listCommits at 250 and listFiles at 3000
+    // without returning a rel="next" link; we warn below when counts indicate
+    // truncation instead of silently hiding missing PR data.
     const [prResponse, rawCommits, rawFiles] = await Promise.all([
       this.octokit.rest.pulls.get({
         owner,
@@ -110,6 +119,26 @@ export class GitHubScmClient implements ScmClient {
     ]);
 
     const pr = prResponse.data;
+    if (
+      rawCommits.length >= GITHUB_REST_MAX_COMMITS ||
+      (typeof pr.commits === "number" && pr.commits > rawCommits.length)
+    ) {
+      this.onWarning(
+        `GitHub REST API returned ${rawCommits.length} commits for ${owner}/${name}#${ref.prNumber}` +
+          `${typeof pr.commits === "number" ? ` (PR reports ${pr.commits})` : ""}; ` +
+          `GitHub caps pull request commits at ${GITHUB_REST_MAX_COMMITS}.`,
+      );
+    }
+    if (
+      rawFiles.length >= GITHUB_REST_MAX_FILES ||
+      (typeof pr.changed_files === "number" && pr.changed_files > rawFiles.length)
+    ) {
+      this.onWarning(
+        `GitHub REST API returned ${rawFiles.length} files for ${owner}/${name}#${ref.prNumber}` +
+          `${typeof pr.changed_files === "number" ? ` (PR reports ${pr.changed_files})` : ""}; ` +
+          `GitHub caps pull request files at ${GITHUB_REST_MAX_FILES}.`,
+      );
+    }
     const commits: Array<PrCommit> = rawCommits.map((item) => {
       const author = item.author?.login ?? item.commit.author?.name;
       const committedAt = item.commit.committer?.date ?? item.commit.author?.date;

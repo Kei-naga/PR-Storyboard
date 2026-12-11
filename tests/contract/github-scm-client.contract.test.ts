@@ -9,7 +9,14 @@ function readFixtureText(fileName: string): string {
   return readFileSync(path.join(FIXTURES_DIR, fileName), "utf8");
 }
 
-function createRecordedFetch(options: { nullBody?: boolean; statusCode?: number } = {}) {
+function createRecordedFetch(
+  options: {
+    nullBody?: boolean;
+    statusCode?: number;
+    commits?: number;
+    changedFiles?: number;
+  } = {},
+) {
   const requests: Array<{ url: string; authHeader: string | null }> = [];
 
   const recordedFetch: typeof globalThis.fetch = async (input, init) => {
@@ -31,6 +38,12 @@ function createRecordedFetch(options: { nullBody?: boolean; statusCode?: number 
       const payload = JSON.parse(readFixtureText("pull-request.json")) as Record<string, unknown>;
       if (options.nullBody) {
         payload.body = null;
+      }
+      if (options.commits !== undefined) {
+        payload.commits = options.commits;
+      }
+      if (options.changedFiles !== undefined) {
+        payload.changed_files = options.changedFiles;
       }
       return new Response(JSON.stringify(payload), {
         status: 200,
@@ -142,5 +155,23 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
     await expect(client.getPullRequest({ repo: "example/app", prNumber: 42 })).rejects.toThrow(
       /Not Found/i,
     );
+  });
+
+  it("warns via onWarning when GitHub REST pagination returns fewer commits or files than the PR reports", async () => {
+    const warnings: Array<string> = [];
+    const { recordedFetch } = createRecordedFetch({ commits: 300, changedFiles: 3500 });
+    const client = new GitHubScmClient({
+      token: "test-token-value",
+      fetch: recordedFetch,
+      onWarning: (message) => warnings.push(message),
+    });
+
+    await client.getPullRequest({ repo: "example/app", prNumber: 42 });
+
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]).toContain("250");
+    expect(warnings[0]).toContain("300");
+    expect(warnings[1]).toContain("3000");
+    expect(warnings[1]).toContain("3500");
   });
 });
