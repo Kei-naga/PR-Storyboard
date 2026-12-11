@@ -1,0 +1,113 @@
+import { z } from "zod";
+import {
+  EvidenceRefSchema,
+  LineRangeSchema,
+  NonEmptyStringSchema,
+  RiskSeveritySchema,
+  SCHEMA_VERSION,
+} from "./common.js";
+import { PrFileStatusSchema } from "./pr.js";
+
+export const FileClassificationSchema = z.enum(["included", "noise"]);
+
+export const FactFileSchema = z
+  .object({
+    path: NonEmptyStringSchema,
+    status: PrFileStatusSchema,
+    previousPath: NonEmptyStringSchema.optional(),
+    additions: z.number().int().min(0),
+    deletions: z.number().int().min(0),
+    classification: FileClassificationSchema,
+    exclusionReason: NonEmptyStringSchema.optional(),
+    changedLineRanges: z.array(LineRangeSchema),
+  })
+  .strict();
+
+export const DeterministicRiskKindSchema = z.enum([
+  "dependency-new",
+  "dependency-major",
+  "db-migration",
+  "config-env",
+  "ci-deploy",
+  "auth-permission",
+  "public-api",
+  "test-deletion",
+  "test-insufficient",
+  "secret-suspect",
+  "over-engineering",
+]);
+
+export const FactRiskSignalSchema = z
+  .object({
+    kind: DeterministicRiskKindSchema,
+    severity: RiskSeveritySchema,
+    title: NonEmptyStringSchema,
+    detail: z.string().optional(),
+    evidence: z.array(EvidenceRefSchema),
+  })
+  .strict();
+
+export const DependencyModuleSchema = z
+  .object({
+    id: NonEmptyStringSchema,
+    changed: z.boolean(),
+  })
+  .strict();
+
+export const DependencyEdgeSchema = z
+  .object({
+    from: NonEmptyStringSchema,
+    to: NonEmptyStringSchema,
+  })
+  .strict();
+
+export const DependencyGraphSchema = z
+  .object({
+    modules: z.array(DependencyModuleSchema),
+    edges: z.array(DependencyEdgeSchema),
+  })
+  .strict();
+
+export const FactsStatsSchema = z
+  .object({
+    totalFiles: z.number().int().min(0),
+    includedFiles: z.number().int().min(0),
+    excludedFiles: z.number().int().min(0),
+    totalAdditions: z.number().int().min(0),
+    totalDeletions: z.number().int().min(0),
+    truncated: z.boolean(),
+  })
+  .strict();
+
+export const FactsPrMetaSchema = z
+  .object({
+    repo: NonEmptyStringSchema,
+    number: z.number().int().min(1),
+    title: NonEmptyStringSchema,
+    body: z.string(),
+    url: z.string().optional(),
+    author: z.string().optional(),
+    baseSha: NonEmptyStringSchema,
+    headSha: NonEmptyStringSchema,
+  })
+  .strict();
+
+export const FactsSchema = z
+  .object({
+    schemaVersion: z.literal(SCHEMA_VERSION),
+    pr: FactsPrMetaSchema,
+    files: z.array(FactFileSchema),
+    risks: z.array(FactRiskSignalSchema),
+    dependencyGraph: DependencyGraphSchema.optional(),
+    stats: FactsStatsSchema,
+  })
+  .strict();
+
+export type FileClassification = z.infer<typeof FileClassificationSchema>;
+export type FactFile = z.infer<typeof FactFileSchema>;
+export type DeterministicRiskKind = z.infer<typeof DeterministicRiskKindSchema>;
+export type FactRiskSignal = z.infer<typeof FactRiskSignalSchema>;
+export type DependencyGraph = z.infer<typeof DependencyGraphSchema>;
+export type FactsStats = z.infer<typeof FactsStatsSchema>;
+export type FactsPrMeta = z.infer<typeof FactsPrMetaSchema>;
+export type Facts = z.infer<typeof FactsSchema>;

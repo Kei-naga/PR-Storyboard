@@ -1,0 +1,1832 @@
+/**
+ * This oracle owns `validateNarrative`'s promise of total, deterministic, schema-and-grounding
+ * validation of AI-generated narratives against deterministic `Facts`, checked on the structured
+ * `{ ok: true, value } | { ok: false, issues }` result returned by `validateNarrative(input, facts)`.
+ * It owns `src/core/validate/validate-narrative.ts`.
+ *
+ * ```ts
+ * validateNarrative(validNarrative, facts)
+ * // → { ok: true, value: validNarrative } (never throws on any unknown input)
+ *
+ * validateNarrative({ schemaVersion: 99 }, facts)
+ * // → { ok: false, issues: [{ code: "SCHEMA_INVALID", path, message }, ...] }
+ *
+ * validateNarrative(narrativeWithUnknownPathOrOutOfRangeLine, facts)
+ * // → { ok: false, issues: [{ code: "EVIDENCE_PATH_NOT_FOUND" | "EVIDENCE_LINE_OUT_OF_RANGE", path, message }, ...] }
+ *
+ * validateNarrative(narrativeWithNoiseMustReadOrMissingSummary, facts)
+ * // → { ok: false, issues: [{ code: "MUST_READ_NOISE_FILE" | "FILE_SUMMARY_MISSING_INCLUDED", path, message }, ...] }
+ * ```
+ *
+ * An AI model can emit structurally valid JSON that still hallucinates file paths, cites line
+ * numbers outside the diff or on deleted files, nominates noise lockfiles in `mustRead`, omits
+ * changed code files from `fileSummaries`, or drops required sections. Checking only Zod schemas
+ * lets fabricated evidence reach reviewers; throwing exceptions on malformed payloads breaks the
+ * MCP retry loop that feeds structured errors back to the AI.
+ *
+ * Three checks govern validation: schema parsing against `NarrativeSchema` (version `1`, required
+ * non-empty sections, `mustRead` cap of 5, strict object keys), evidence grounding across all five
+ * evidence sites (`summary`, `undocumentedChanges`, `unimplementedClaims`, `mustRead`, `risks`)
+ * checking file existence and closed-interval overlap with `changedLineRanges`, and reading-guide
+ * integrity (`mustRead` required when included files exist, unique, non-noise; `fileSummaries`
+ * existing, unique, covering every included file).
+ *
+ * For every unknown input value and every valid `Facts` object, `validateNarrative(input, facts)`
+ * returns a structured `{ ok: true, value } | { ok: false, issues }` result without throwing
+ * (docs/DEVELOPMENT.md §3.1 and §8.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ *
+ * For every `Narrative` satisfying `NarrativeSchema` whose file and evidence references all resolve
+ * to existing files (and overlapping `changedLineRanges` when lines are given), whose `mustRead`
+ * selects 1..5 unique included files (or 0 when no included files exist), and whose `fileSummaries`
+ * uniquely covers every included file, `validateNarrative(input, facts)` returns `{ ok: true, value }`
+ * equal to the input (docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Decision by Kei-naga (GitHub Kei-naga),
+ * 2026-12-11).
+ *
+ * For every input violating `NarrativeSchema` (non-object, wrong `schemaVersion`, missing required
+ * section, whitespace-only required text, empty required evidence array, `mustRead` exceeding 5,
+ * extra keys, or non-positive/non-integer lines), `validateNarrative(input, facts)` returns
+ * `{ ok: false, issues }` with actionable `SCHEMA_INVALID` issues identifying the failing field path
+ * (docs/DEVELOPMENT.md §3.1, §8.1, §8.4; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ *
+ * For every schema-valid `Narrative` with ungrounded evidence paths, invalid or non-overlapping line
+ * ranges, invalid or missing `mustRead` entries, or unknown/duplicate/missing `fileSummaries`
+ * entries, `validateNarrative(input, facts)` returns `{ ok: false, issues }` reporting every
+ * grounding violation with its code and field path (docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1,
+ * §8.4; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ *
+ * For every input and `Facts`, `validateNarrative(input, facts)` is deterministic across repeated
+ * calls, and its `ok` verdict and issue `{ code, path }` multiset are invariant under any
+ * permutation of `facts.files` (docs/HARNESS.md §1.2 and §2.6; Decision by Kei-naga (GitHub
+ * Kei-naga), 2026-12-11).
+ *
+ * The model derives expected verdicts and exact `{ code, path }` issue lists directly from pure
+ * descriptor plans without importing Zod schemas or production validation code. Constructed
+ * histories cover every schema defect class, every grounding violation across all five evidence
+ * sites, closed-interval line boundaries (`start`, `end`, `start - 1`, `end + 1`, single-line,
+ * `endLine` without `startLine`, inverted range, empty `changedLineRanges`), noise-only PRs, and
+ * `facts.files` permutations. Drivers record only plain JSON-safe data.
+ *
+ * Limits: Valid `Facts` inputs with up to 6 included files and 3 noise files, positive integer line
+ * numbers up to 500, and schemaVersion 1. Mermaid diagram syntax validation belongs to `render`.
+ */
+
+import { differs, type Observation, oracleProperty, pass, violation } from "@tanstack/oracles";
+import fc from "fast-check";
+import type { EvidenceRef, FactFile, Facts, Narrative } from "../../src/core/schemas/index.js";
+import { validateNarrative } from "../../src/core/validate/validate-narrative.js";
+
+const AUTHORITY_NO_THROW =
+  "docs/DEVELOPMENT.md §3.1 and §8.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative never throws on arbitrary untrusted inputs and always returns a structured result";
+const AUTHORITY_VALID =
+  "docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: valid narratives with grounded evidence, 1..5 unique included mustRead files (0 for noise-only PRs), and complete included fileSummaries are accepted losslessly";
+const AUTHORITY_SCHEMA =
+  "docs/DEVELOPMENT.md §3.1, §8.1, §8.4; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: schema violations and missing required sections are rejected with actionable SCHEMA_INVALID issues";
+const AUTHORITY_GROUNDING =
+  "docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1 and §8.4; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: all evidence refs must point to existing facts files and overlap changedLineRanges when lines are given; mustRead and fileSummaries must satisfy inclusion, uniqueness, and completeness rules";
+const AUTHORITY_DETERMINISM =
+  "docs/HARNESS.md §1.2 and §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative is deterministic and invariant to facts.files ordering";
+
+type LinePlacementKind =
+  | "file-only"
+  | "single-start-line"
+  | "exact-range"
+  | "touch-start"
+  | "touch-end"
+  | "inner-subrange";
+
+interface FileSpec {
+  id: number;
+  rangeStart: number;
+  rangeSpan: number;
+  hasSecondRange: boolean;
+  emptyRanges: boolean;
+}
+
+interface ValidScenarioPlan {
+  includedFiles: ReadonlyArray<FileSpec>;
+  noiseFiles: ReadonlyArray<FileSpec>;
+  mustReadCount: number;
+  summaryLinePlacement: LinePlacementKind;
+  includeUndocumented: boolean;
+  includeUnimplementedEmptyEvidence: boolean;
+  includeUnimplementedWithEvidence: boolean;
+  includeMustReadEvidence: boolean;
+  includeRisk: boolean;
+  includeNoiseInFileSummaries: boolean;
+  includeFlowDiagram: boolean;
+}
+
+type UnknownInputKind =
+  | "null"
+  | "undefined"
+  | "number"
+  | "string"
+  | "boolean"
+  | "array"
+  | "empty-object"
+  | "valid-narrative";
+
+interface NoThrowPlan {
+  inputKind: UnknownInputKind;
+  validScenario: ValidScenarioPlan;
+}
+
+type SchemaDefectKind =
+  | "non-object-null"
+  | "non-object-array"
+  | "non-object-string"
+  | "wrong-schema-version"
+  | "missing-summary"
+  | "missing-discrepancies"
+  | "missing-reading-guide"
+  | "missing-risks"
+  | "whitespace-why"
+  | "empty-summary-evidence"
+  | "empty-undocumented-evidence"
+  | "empty-risk-evidence"
+  | "too-many-must-read"
+  | "extra-unknown-field"
+  | "zero-start-line"
+  | "float-end-line";
+
+interface SchemaDefectPlan {
+  base: ValidScenarioPlan;
+  defect: SchemaDefectKind;
+}
+
+type GroundingDefectKind =
+  | "summary-unknown-path"
+  | "summary-line-before-range"
+  | "summary-line-after-range"
+  | "summary-line-inverted"
+  | "summary-endline-without-startline"
+  | "summary-line-on-empty-ranges"
+  | "undocumented-unknown-path"
+  | "undocumented-line-out-of-range"
+  | "unimplemented-unknown-path"
+  | "unimplemented-line-out-of-range"
+  | "must-read-evidence-unknown-path"
+  | "must-read-evidence-line-out-of-range"
+  | "risk-unknown-path"
+  | "risk-line-out-of-range"
+  | "must-read-required"
+  | "must-read-unknown-path"
+  | "must-read-noise-file"
+  | "must-read-duplicate-path"
+  | "file-summary-unknown-path"
+  | "file-summary-duplicate-path"
+  | "file-summary-missing-included";
+
+interface GroundingDefectPlan {
+  base: ValidScenarioPlan;
+  defects: ReadonlyArray<GroundingDefectKind>;
+}
+
+type PermutationMode = "reverse" | "rotate";
+
+interface PermutationPlan {
+  scenarioKind: "valid" | "schema-defect" | "grounding-defect";
+  valid: ValidScenarioPlan;
+  schemaDefect: SchemaDefectKind;
+  groundingDefect: GroundingDefectKind;
+  permutation: PermutationMode;
+}
+
+const fileSpecArbitrary: fc.Arbitrary<FileSpec> = fc.record({
+  id: fc.integer({ min: 1, max: 50 }),
+  rangeStart: fc.integer({ min: 5, max: 200 }),
+  rangeSpan: fc.integer({ min: 1, max: 30 }),
+  hasSecondRange: fc.boolean(),
+  emptyRanges: fc.boolean(),
+});
+
+const linePlacementArbitrary: fc.Arbitrary<LinePlacementKind> = fc.constantFrom(
+  "file-only" as const,
+  "single-start-line" as const,
+  "exact-range" as const,
+  "touch-start" as const,
+  "touch-end" as const,
+  "inner-subrange" as const,
+);
+
+const validScenarioArbitrary: fc.Arbitrary<ValidScenarioPlan> = fc.record({
+  includedFiles: fc.array(fileSpecArbitrary, { minLength: 0, maxLength: 6 }),
+  noiseFiles: fc.array(fileSpecArbitrary, { minLength: 1, maxLength: 3 }),
+  mustReadCount: fc.integer({ min: 1, max: 5 }),
+  summaryLinePlacement: linePlacementArbitrary,
+  includeUndocumented: fc.boolean(),
+  includeUnimplementedEmptyEvidence: fc.boolean(),
+  includeUnimplementedWithEvidence: fc.boolean(),
+  includeMustReadEvidence: fc.boolean(),
+  includeRisk: fc.boolean(),
+  includeNoiseInFileSummaries: fc.boolean(),
+  includeFlowDiagram: fc.boolean(),
+});
+
+const noThrowPlanArbitrary: fc.Arbitrary<NoThrowPlan> = fc.record({
+  inputKind: fc.constantFrom(
+    "null" as const,
+    "undefined" as const,
+    "number" as const,
+    "string" as const,
+    "boolean" as const,
+    "array" as const,
+    "empty-object" as const,
+    "valid-narrative" as const,
+  ),
+  validScenario: validScenarioArbitrary,
+});
+
+const schemaDefectKindArbitrary: fc.Arbitrary<SchemaDefectKind> = fc.constantFrom(
+  "non-object-null" as const,
+  "non-object-array" as const,
+  "non-object-string" as const,
+  "wrong-schema-version" as const,
+  "missing-summary" as const,
+  "missing-discrepancies" as const,
+  "missing-reading-guide" as const,
+  "missing-risks" as const,
+  "whitespace-why" as const,
+  "empty-summary-evidence" as const,
+  "empty-undocumented-evidence" as const,
+  "empty-risk-evidence" as const,
+  "too-many-must-read" as const,
+  "extra-unknown-field" as const,
+  "zero-start-line" as const,
+  "float-end-line" as const,
+);
+
+const schemaDefectPlanArbitrary: fc.Arbitrary<SchemaDefectPlan> = fc.record({
+  base: validScenarioArbitrary,
+  defect: schemaDefectKindArbitrary,
+});
+
+const groundingDefectKindArbitrary: fc.Arbitrary<GroundingDefectKind> = fc.constantFrom(
+  "summary-unknown-path" as const,
+  "summary-line-before-range" as const,
+  "summary-line-after-range" as const,
+  "summary-line-inverted" as const,
+  "summary-endline-without-startline" as const,
+  "summary-line-on-empty-ranges" as const,
+  "undocumented-unknown-path" as const,
+  "undocumented-line-out-of-range" as const,
+  "unimplemented-unknown-path" as const,
+  "unimplemented-line-out-of-range" as const,
+  "must-read-evidence-unknown-path" as const,
+  "must-read-evidence-line-out-of-range" as const,
+  "risk-unknown-path" as const,
+  "risk-line-out-of-range" as const,
+  "must-read-required" as const,
+  "must-read-unknown-path" as const,
+  "must-read-noise-file" as const,
+  "must-read-duplicate-path" as const,
+  "file-summary-unknown-path" as const,
+  "file-summary-duplicate-path" as const,
+  "file-summary-missing-included" as const,
+);
+
+const groundingDefectPlanArbitrary: fc.Arbitrary<GroundingDefectPlan> = fc.record({
+  base: validScenarioArbitrary,
+  defects: fc.array(groundingDefectKindArbitrary, { minLength: 1, maxLength: 3 }),
+});
+
+const permutationPlanArbitrary: fc.Arbitrary<PermutationPlan> = fc.record({
+  scenarioKind: fc.constantFrom(
+    "valid" as const,
+    "schema-defect" as const,
+    "grounding-defect" as const,
+  ),
+  valid: validScenarioArbitrary,
+  schemaDefect: schemaDefectKindArbitrary,
+  groundingDefect: groundingDefectKindArbitrary,
+  permutation: fc.constantFrom("reverse" as const, "rotate" as const),
+});
+
+function buildFactFiles(
+  includedSpecs: ReadonlyArray<FileSpec>,
+  noiseSpecs: ReadonlyArray<FileSpec>,
+): Array<FactFile> {
+  const files: Array<FactFile> = [];
+  for (let i = 0; i < includedSpecs.length; i += 1) {
+    const spec = includedSpecs[i];
+    if (!spec) continue;
+    const end = spec.rangeStart + spec.rangeSpan;
+    const ranges = spec.emptyRanges
+      ? []
+      : spec.hasSecondRange
+        ? [
+            { start: spec.rangeStart, end },
+            { start: end + 20, end: end + 20 + spec.rangeSpan },
+          ]
+        : [{ start: spec.rangeStart, end }];
+    files.push({
+      path: `src/module-${i}-${spec.id}.ts`,
+      status: spec.emptyRanges ? "deleted" : "modified",
+      additions: spec.emptyRanges ? 0 : spec.rangeSpan + 1,
+      deletions: 1,
+      classification: "included",
+      changedLineRanges: ranges,
+    });
+  }
+
+  for (let i = 0; i < noiseSpecs.length; i += 1) {
+    const spec = noiseSpecs[i];
+    if (!spec) continue;
+    const end = spec.rangeStart + spec.rangeSpan;
+    files.push({
+      path: `generated/noise-${i}-${spec.id}.lock`,
+      status: "modified",
+      additions: 10,
+      deletions: 2,
+      classification: "noise",
+      exclusionReason: "lockfile",
+      changedLineRanges: spec.emptyRanges ? [] : [{ start: spec.rangeStart, end }],
+    });
+  }
+  return files;
+}
+
+function buildFactsFromFiles(files: ReadonlyArray<FactFile>): Facts {
+  const includedFiles = files.filter((file) => file.classification === "included").length;
+  const excludedFiles = files.length - includedFiles;
+  const totalAdditions = files.reduce((sum, file) => sum + file.additions, 0);
+  const totalDeletions = files.reduce((sum, file) => sum + file.deletions, 0);
+  return {
+    schemaVersion: 1,
+    pr: {
+      repo: "example/pr-storyboard",
+      number: 42,
+      title: "Refine validation logic",
+      body: "Ensure narrative references are grounded in facts.",
+      baseSha: "1111111",
+      headSha: "2222222",
+    },
+    files: [...files],
+    risks: [],
+    stats: {
+      totalFiles: files.length,
+      includedFiles,
+      excludedFiles,
+      totalAdditions,
+      totalDeletions,
+      truncated: false,
+    },
+  };
+}
+
+function buildValidEvidenceRef(file: FactFile, placement: LinePlacementKind): EvidenceRef {
+  const firstRange = file.changedLineRanges[0];
+  if (firstRange === undefined || placement === "file-only") {
+    return { path: file.path };
+  }
+  const lastRange = file.changedLineRanges[file.changedLineRanges.length - 1] ?? firstRange;
+  switch (placement) {
+    case "single-start-line":
+      return { path: file.path, startLine: firstRange.start };
+    case "exact-range":
+      return { path: file.path, startLine: firstRange.start, endLine: firstRange.end };
+    case "touch-start":
+      return {
+        path: file.path,
+        startLine: Math.max(1, firstRange.start - 2),
+        endLine: firstRange.start,
+      };
+    case "touch-end":
+      return {
+        path: file.path,
+        startLine: lastRange.end,
+        endLine: lastRange.end + 3,
+      };
+    case "inner-subrange":
+      return {
+        path: file.path,
+        startLine: firstRange.start,
+        endLine: Math.min(firstRange.end, firstRange.start + 1),
+      };
+  }
+}
+
+function materializeValidScenario(plan: ValidScenarioPlan): { facts: Facts; narrative: Narrative } {
+  const files = buildFactFiles(plan.includedFiles, plan.noiseFiles);
+  const facts = buildFactsFromFiles(files);
+  const included = files.filter((file) => file.classification === "included");
+  const noise = files.filter((file) => file.classification === "noise");
+  const primaryTarget = included[0] ?? noise[0];
+  if (primaryTarget === undefined) {
+    throw new Error("valid scenario requires at least one file");
+  }
+
+  const primaryEvidence = buildValidEvidenceRef(primaryTarget, plan.summaryLinePlacement);
+  const mustReadCap = Math.min(included.length, Math.min(5, Math.max(1, plan.mustReadCount)));
+  const mustRead = included.slice(0, mustReadCap).map((file) => {
+    const baseItem = {
+      path: file.path,
+      reason: `Core change in ${file.path}`,
+    };
+    return plan.includeMustReadEvidence
+      ? { ...baseItem, evidence: [buildValidEvidenceRef(file, "single-start-line")] }
+      : baseItem;
+  });
+
+  const fileSummaries = included.map((file) => ({
+    path: file.path,
+    summary: `Updated ${file.path}`,
+  }));
+  if (plan.includeNoiseInFileSummaries && noise[0] !== undefined) {
+    fileSummaries.push({
+      path: noise[0].path,
+      summary: `Regenerated ${noise[0].path}`,
+    });
+  }
+
+  const unimplementedClaims: Narrative["discrepancies"]["unimplementedClaims"] = [];
+  if (plan.includeUnimplementedEmptyEvidence) {
+    unimplementedClaims.push({
+      description: "Mentioned migration script is not present in diff",
+      evidence: [],
+    });
+  }
+  if (plan.includeUnimplementedWithEvidence) {
+    unimplementedClaims.push({
+      description: "Mentioned config toggle only has a placeholder",
+      evidence: [{ path: primaryTarget.path }],
+    });
+  }
+
+  const narrative: Narrative = {
+    schemaVersion: 1,
+    summary: {
+      why: "Improve validation reliability before review",
+      approach: "Validate narrative payloads against deterministic facts",
+      what: "Enforce schema and evidence grounding rules",
+      userImpact: {
+        hasImpact: false,
+        description: "No breaking behavior for end users",
+      },
+      evidence: [primaryEvidence],
+    },
+    discrepancies: {
+      undocumentedChanges: plan.includeUndocumented
+        ? [
+            {
+              description: "Adjusted lockfile entries alongside code",
+              evidence: [primaryEvidence],
+            },
+          ]
+        : [],
+      unimplementedClaims,
+    },
+    readingGuide: {
+      mustRead,
+      fileSummaries,
+    },
+    risks: plan.includeRisk
+      ? [
+          {
+            kind: "missing-test-for-behavior-change",
+            severity: "medium",
+            title: "Behavior change without direct test update",
+            detail: "Verify edge cases for modified validation paths.",
+            evidence: [primaryEvidence],
+          },
+        ]
+      : [],
+    ...(plan.includeFlowDiagram ? { flowDiagram: "flowchart LR\n  A[Facts] --> B[Validate]" } : {}),
+  };
+
+  return { facts, narrative };
+}
+
+function materializeSchemaDefect(plan: SchemaDefectPlan): {
+  facts: Facts;
+  input: unknown;
+  expectedPathPrefix: string;
+} {
+  const { facts, narrative } = materializeValidScenario(plan.base);
+  const clone = structuredClone(narrative) as Record<string, unknown>;
+
+  switch (plan.defect) {
+    case "non-object-null":
+      return { facts, input: null, expectedPathPrefix: "$" };
+    case "non-object-array":
+      return { facts, input: [], expectedPathPrefix: "$" };
+    case "non-object-string":
+      return { facts, input: "not-an-object", expectedPathPrefix: "$" };
+    case "wrong-schema-version":
+      return {
+        facts,
+        input: { ...clone, schemaVersion: 2 },
+        expectedPathPrefix: "schemaVersion",
+      };
+    case "missing-summary": {
+      const { summary: _removed, ...rest } = clone;
+      return { facts, input: rest, expectedPathPrefix: "summary" };
+    }
+    case "missing-discrepancies": {
+      const { discrepancies: _removed, ...rest } = clone;
+      return { facts, input: rest, expectedPathPrefix: "discrepancies" };
+    }
+    case "missing-reading-guide": {
+      const { readingGuide: _removed, ...rest } = clone;
+      return { facts, input: rest, expectedPathPrefix: "readingGuide" };
+    }
+    case "missing-risks": {
+      const { risks: _removed, ...rest } = clone;
+      return { facts, input: rest, expectedPathPrefix: "risks" };
+    }
+    case "whitespace-why":
+      return {
+        facts,
+        input: {
+          ...clone,
+          summary: { ...narrative.summary, why: "   \t\n  " },
+        },
+        expectedPathPrefix: "summary.why",
+      };
+    case "empty-summary-evidence":
+      return {
+        facts,
+        input: {
+          ...clone,
+          summary: { ...narrative.summary, evidence: [] },
+        },
+        expectedPathPrefix: "summary.evidence",
+      };
+    case "empty-undocumented-evidence":
+      return {
+        facts,
+        input: {
+          ...clone,
+          discrepancies: {
+            ...narrative.discrepancies,
+            undocumentedChanges: [{ description: "Extra change", evidence: [] }],
+          },
+        },
+        expectedPathPrefix: "discrepancies.undocumentedChanges[0].evidence",
+      };
+    case "empty-risk-evidence":
+      return {
+        facts,
+        input: {
+          ...clone,
+          risks: [
+            {
+              kind: "other",
+              severity: "low",
+              title: "Unsubstantiated risk",
+              detail: "No evidence attached",
+              evidence: [],
+            },
+          ],
+        },
+        expectedPathPrefix: "risks[0].evidence",
+      };
+    case "too-many-must-read":
+      return {
+        facts,
+        input: {
+          ...clone,
+          readingGuide: {
+            ...narrative.readingGuide,
+            mustRead: Array.from({ length: 6 }, (_, idx) => ({
+              path: `src/file-${idx}.ts`,
+              reason: "Important file",
+            })),
+          },
+        },
+        expectedPathPrefix: "readingGuide.mustRead",
+      };
+    case "extra-unknown-field":
+      return {
+        facts,
+        input: { ...clone, unexpectedExtraField: true },
+        expectedPathPrefix: "$",
+      };
+    case "zero-start-line":
+      return {
+        facts,
+        input: {
+          ...clone,
+          summary: {
+            ...narrative.summary,
+            evidence: [{ path: narrative.summary.evidence[0]?.path ?? "a.ts", startLine: 0 }],
+          },
+        },
+        expectedPathPrefix: "summary.evidence[0].startLine",
+      };
+    case "float-end-line":
+      return {
+        facts,
+        input: {
+          ...clone,
+          summary: {
+            ...narrative.summary,
+            evidence: [
+              {
+                path: narrative.summary.evidence[0]?.path ?? "a.ts",
+                startLine: 1,
+                endLine: 2.5,
+              },
+            ],
+          },
+        },
+        expectedPathPrefix: "summary.evidence[0].endLine",
+      };
+  }
+}
+
+interface ExpectedIssueKey {
+  code: string;
+  path: string;
+}
+
+/**
+ * Pure reference model for grounding rules: derives the exact expected `{ code, path }`
+ * list from `facts` and a schema-valid `narrative` without importing production validation code.
+ */
+function predictGroundingIssues(narrative: Narrative, facts: Facts): Array<ExpectedIssueKey> {
+  const filesByPath = new Map<string, FactFile>();
+  for (const file of facts.files) {
+    filesByPath.set(file.path, file);
+  }
+
+  const issues: Array<ExpectedIssueKey> = [];
+
+  const checkEvidenceList = (refs: ReadonlyArray<EvidenceRef>, prefix: string) => {
+    for (let i = 0; i < refs.length; i += 1) {
+      const ref = refs[i];
+      if (!ref) continue;
+      const itemPath = `${prefix}[${i}]`;
+      const file = filesByPath.get(ref.path);
+      if (file === undefined) {
+        issues.push({ code: "EVIDENCE_PATH_NOT_FOUND", path: `${itemPath}.path` });
+        continue;
+      }
+      if (ref.startLine === undefined && ref.endLine === undefined) {
+        continue;
+      }
+      if (ref.startLine === undefined && ref.endLine !== undefined) {
+        issues.push({ code: "EVIDENCE_LINE_OUT_OF_RANGE", path: itemPath });
+        continue;
+      }
+      const start = ref.startLine as number;
+      const end = ref.endLine ?? start;
+      if (start > end) {
+        issues.push({ code: "EVIDENCE_LINE_OUT_OF_RANGE", path: itemPath });
+        continue;
+      }
+      const overlaps = file.changedLineRanges.some(
+        (range) => start <= range.end && end >= range.start,
+      );
+      if (!overlaps) {
+        issues.push({ code: "EVIDENCE_LINE_OUT_OF_RANGE", path: itemPath });
+      }
+    }
+  };
+
+  checkEvidenceList(narrative.summary.evidence, "summary.evidence");
+
+  for (let i = 0; i < narrative.discrepancies.undocumentedChanges.length; i += 1) {
+    const item = narrative.discrepancies.undocumentedChanges[i];
+    if (item) {
+      checkEvidenceList(item.evidence, `discrepancies.undocumentedChanges[${i}].evidence`);
+    }
+  }
+
+  for (let i = 0; i < narrative.discrepancies.unimplementedClaims.length; i += 1) {
+    const item = narrative.discrepancies.unimplementedClaims[i];
+    if (item) {
+      checkEvidenceList(item.evidence, `discrepancies.unimplementedClaims[${i}].evidence`);
+    }
+  }
+
+  const includedFiles = facts.files.filter((file) => file.classification === "included");
+  if (includedFiles.length > 0 && narrative.readingGuide.mustRead.length === 0) {
+    issues.push({ code: "MUST_READ_REQUIRED", path: "readingGuide.mustRead" });
+  }
+
+  const seenMustRead = new Set<string>();
+  for (let i = 0; i < narrative.readingGuide.mustRead.length; i += 1) {
+    const item = narrative.readingGuide.mustRead[i];
+    if (!item) continue;
+    const pathField = `readingGuide.mustRead[${i}].path`;
+    const file = filesByPath.get(item.path);
+    if (file === undefined) {
+      issues.push({ code: "MUST_READ_PATH_NOT_FOUND", path: pathField });
+    } else if (file.classification === "noise") {
+      issues.push({ code: "MUST_READ_NOISE_FILE", path: pathField });
+    }
+    if (seenMustRead.has(item.path)) {
+      issues.push({ code: "MUST_READ_DUPLICATE_PATH", path: pathField });
+    } else {
+      seenMustRead.add(item.path);
+    }
+    if (item.evidence !== undefined) {
+      checkEvidenceList(item.evidence, `readingGuide.mustRead[${i}].evidence`);
+    }
+  }
+
+  const seenSummaries = new Set<string>();
+  for (let i = 0; i < narrative.readingGuide.fileSummaries.length; i += 1) {
+    const item = narrative.readingGuide.fileSummaries[i];
+    if (!item) continue;
+    const pathField = `readingGuide.fileSummaries[${i}].path`;
+    if (!filesByPath.has(item.path)) {
+      issues.push({ code: "FILE_SUMMARY_PATH_NOT_FOUND", path: pathField });
+    }
+    if (seenSummaries.has(item.path)) {
+      issues.push({ code: "FILE_SUMMARY_DUPLICATE_PATH", path: pathField });
+    } else {
+      seenSummaries.add(item.path);
+    }
+  }
+
+  for (const included of includedFiles) {
+    if (!seenSummaries.has(included.path)) {
+      issues.push({ code: "FILE_SUMMARY_MISSING_INCLUDED", path: "readingGuide.fileSummaries" });
+    }
+  }
+
+  for (let i = 0; i < narrative.risks.length; i += 1) {
+    const risk = narrative.risks[i];
+    if (risk) {
+      checkEvidenceList(risk.evidence, `risks[${i}].evidence`);
+    }
+  }
+
+  return issues;
+}
+
+function sortIssueKeys(keys: ReadonlyArray<ExpectedIssueKey>): Array<ExpectedIssueKey> {
+  return [...keys].sort((a, b) => {
+    const pathA = typeof a.path === "string" ? a.path : "";
+    const pathB = typeof b.path === "string" ? b.path : "";
+    const codeA = typeof a.code === "string" ? a.code : "";
+    const codeB = typeof b.code === "string" ? b.code : "";
+    return pathA === pathB ? codeA.localeCompare(codeB) : pathA.localeCompare(pathB);
+  });
+}
+
+function materializeGroundingDefectScenario(plan: GroundingDefectPlan): {
+  facts: Facts;
+  narrative: Narrative;
+} {
+  // Ensure at least two ranged included files, one empty-range included file, and one noise file
+  // so every grounding defect kind can inject its exact failure mode deterministically.
+  const baseIncluded: Array<FileSpec> = [
+    { id: 101, rangeStart: 20, rangeSpan: 10, hasSecondRange: false, emptyRanges: false },
+    { id: 102, rangeStart: 40, rangeSpan: 10, hasSecondRange: true, emptyRanges: false },
+    { id: 103, rangeStart: 10, rangeSpan: 5, hasSecondRange: false, emptyRanges: true },
+    ...plan.base.includedFiles.slice(0, 2),
+  ];
+  const baseNoise: Array<FileSpec> = [
+    { id: 201, rangeStart: 1, rangeSpan: 5, hasSecondRange: false, emptyRanges: false },
+    ...plan.base.noiseFiles.slice(0, 1),
+  ];
+
+  const { facts, narrative } = materializeValidScenario({
+    ...plan.base,
+    includedFiles: baseIncluded,
+    noiseFiles: baseNoise,
+    mustReadCount: 2,
+    summaryLinePlacement: "exact-range",
+    includeUndocumented: true,
+    includeUnimplementedEmptyEvidence: false,
+    includeUnimplementedWithEvidence: true,
+    includeMustReadEvidence: true,
+    includeRisk: true,
+    includeNoiseInFileSummaries: false,
+  });
+
+  const rangedFile = facts.files[0];
+  const secondIncluded = facts.files[1];
+  const emptyRangesFile = facts.files[2];
+  const noiseFile = facts.files.find((file) => file.classification === "noise");
+  if (!rangedFile || !secondIncluded || !emptyRangesFile || !noiseFile) {
+    throw new Error("missing anchor files for grounding defect scenario");
+  }
+  const firstRange = rangedFile.changedLineRanges[0];
+  if (!firstRange) {
+    throw new Error("missing range on anchor file");
+  }
+
+  const next = structuredClone(narrative);
+  const uniqueDefects = [...new Set(plan.defects)];
+
+  for (const defect of uniqueDefects) {
+    switch (defect) {
+      case "summary-unknown-path":
+        next.summary.evidence.push({ path: "src/does-not-exist-summary.ts" });
+        break;
+      case "summary-line-before-range":
+        next.summary.evidence.push({
+          path: rangedFile.path,
+          startLine: firstRange.start - 5,
+          endLine: firstRange.start - 1,
+        });
+        break;
+      case "summary-line-after-range":
+        next.summary.evidence.push({
+          path: rangedFile.path,
+          startLine: firstRange.end + 1,
+          endLine: firstRange.end + 4,
+        });
+        break;
+      case "summary-line-inverted":
+        next.summary.evidence.push({
+          path: rangedFile.path,
+          startLine: firstRange.start + 3,
+          endLine: firstRange.start + 1,
+        });
+        break;
+      case "summary-endline-without-startline":
+        next.summary.evidence.push({
+          path: rangedFile.path,
+          endLine: firstRange.start,
+        });
+        break;
+      case "summary-line-on-empty-ranges":
+        next.summary.evidence.push({
+          path: emptyRangesFile.path,
+          startLine: 1,
+        });
+        break;
+      case "undocumented-unknown-path":
+        next.discrepancies.undocumentedChanges.push({
+          description: "Hallucinated undocumented file",
+          evidence: [{ path: "src/does-not-exist-undoc.ts" }],
+        });
+        break;
+      case "undocumented-line-out-of-range":
+        next.discrepancies.undocumentedChanges.push({
+          description: "Out-of-range undocumented line",
+          evidence: [{ path: rangedFile.path, startLine: firstRange.end + 2 }],
+        });
+        break;
+      case "unimplemented-unknown-path":
+        next.discrepancies.unimplementedClaims.push({
+          description: "Hallucinated unimplemented ref",
+          evidence: [{ path: "src/does-not-exist-unimpl.ts" }],
+        });
+        break;
+      case "unimplemented-line-out-of-range":
+        next.discrepancies.unimplementedClaims.push({
+          description: "Out-of-range unimplemented ref",
+          evidence: [{ path: rangedFile.path, startLine: firstRange.start - 1 }],
+        });
+        break;
+      case "must-read-evidence-unknown-path":
+        if (next.readingGuide.mustRead.length > 0 && next.readingGuide.mustRead[0]) {
+          next.readingGuide.mustRead[0].evidence = [{ path: "src/does-not-exist-mustread-ev.ts" }];
+        }
+        break;
+      case "must-read-evidence-line-out-of-range":
+        if (next.readingGuide.mustRead.length > 0 && next.readingGuide.mustRead[0]) {
+          next.readingGuide.mustRead[0].evidence = [
+            { path: rangedFile.path, startLine: firstRange.end + 5 },
+          ];
+        }
+        break;
+      case "risk-unknown-path":
+        next.risks.push({
+          kind: "security",
+          severity: "high",
+          title: "Hallucinated risk file",
+          detail: "Points to missing path",
+          evidence: [{ path: "src/does-not-exist-risk.ts" }],
+        });
+        break;
+      case "risk-line-out-of-range":
+        next.risks.push({
+          kind: "performance",
+          severity: "medium",
+          title: "Out-of-range risk line",
+          detail: "Points outside diff lines",
+          evidence: [{ path: rangedFile.path, startLine: firstRange.end + 10 }],
+        });
+        break;
+      case "must-read-required":
+        next.readingGuide.mustRead = [];
+        break;
+      case "must-read-unknown-path":
+        if (next.readingGuide.mustRead.length < 5) {
+          next.readingGuide.mustRead.push({
+            path: "src/does-not-exist-mustread.ts",
+            reason: "Non-existent file",
+          });
+        }
+        break;
+      case "must-read-noise-file":
+        if (next.readingGuide.mustRead.length < 5) {
+          next.readingGuide.mustRead.push({
+            path: noiseFile.path,
+            reason: "Noise lockfile should not be must-read",
+          });
+        }
+        break;
+      case "must-read-duplicate-path":
+        if (next.readingGuide.mustRead.length > 0 && next.readingGuide.mustRead.length < 5) {
+          const firstItem = next.readingGuide.mustRead[0];
+          if (firstItem) {
+            next.readingGuide.mustRead.push({
+              path: firstItem.path,
+              reason: "Duplicate entry",
+            });
+          }
+        }
+        break;
+      case "file-summary-unknown-path":
+        next.readingGuide.fileSummaries.push({
+          path: "src/does-not-exist-summary-entry.ts",
+          summary: "Ghost file",
+        });
+        break;
+      case "file-summary-duplicate-path": {
+        const firstSummary = next.readingGuide.fileSummaries[0];
+        if (firstSummary) {
+          next.readingGuide.fileSummaries.push({
+            path: firstSummary.path,
+            summary: "Duplicate summary",
+          });
+        }
+        break;
+      }
+      case "file-summary-missing-included":
+        next.readingGuide.fileSummaries = next.readingGuide.fileSummaries.filter(
+          (entry) => entry.path !== secondIncluded.path,
+        );
+        break;
+    }
+  }
+
+  return { facts, narrative: next };
+}
+
+function permuteFiles(files: ReadonlyArray<FactFile>, mode: PermutationMode): Array<FactFile> {
+  if (files.length <= 1) {
+    return [...files];
+  }
+  if (mode === "reverse") {
+    return [...files].reverse();
+  }
+  const [head, ...tail] = files;
+  return head === undefined ? [] : [...tail, head];
+}
+
+function getObservation(
+  observations: ReadonlyArray<Observation>,
+  checkpoint: string,
+  lawName: string,
+): { ok: true; value: unknown } | { ok: false; result: ReturnType<typeof violation> } {
+  const thrown = observations.find((entry) => entry.checkpoint === "threw");
+  if (thrown !== undefined) {
+    return {
+      ok: false,
+      result: violation(
+        "threw",
+        `validateNarrative threw unexpectedly: ${String(thrown.value)}`,
+        lawName,
+        { actual: thrown.value, expected: null },
+      ),
+    };
+  }
+  const found = observations.find((entry) => entry.checkpoint === checkpoint);
+  if (found === undefined) {
+    return {
+      ok: false,
+      result: violation(checkpoint, `missing ${checkpoint} observation`, lawName, {
+        actual: undefined,
+        expected: "present",
+      }),
+    };
+  }
+  return { ok: true, value: found.value };
+}
+
+// Law 1: Total function — never throws on arbitrary unknown inputs.
+oracleProperty({
+  id: "validate-narrative-no-throw",
+  owns: ["src/core/validate/validate-narrative.ts"],
+  law: {
+    statement:
+      "For every unknown input value and every valid Facts object, validateNarrative(input, facts) returns a structured { ok: true, value } | { ok: false, issues } result without throwing.",
+    authority: AUTHORITY_NO_THROW,
+    limits:
+      "Covers null, undefined, primitives, arrays, empty objects, and valid narratives against Facts with up to 9 files.",
+  },
+  histories: {
+    arbitrary: noThrowPlanArbitrary,
+    runs: 100,
+    fixedSeeds: [42],
+    states: [
+      "input-null",
+      "input-undefined",
+      "input-primitive",
+      "input-array",
+      "input-empty-object",
+      "input-valid-narrative",
+    ],
+    constructed: [
+      {
+        name: "null input returns structured failure",
+        enters: ["input-null"],
+        build: (base): NoThrowPlan => ({ ...base, inputKind: "null" }),
+      },
+      {
+        name: "undefined input returns structured failure",
+        enters: ["input-undefined"],
+        build: (base): NoThrowPlan => ({ ...base, inputKind: "undefined" }),
+      },
+      {
+        name: "primitive input returns structured failure",
+        enters: ["input-primitive"],
+        build: (base): NoThrowPlan => ({ ...base, inputKind: "number" }),
+      },
+      {
+        name: "array input returns structured failure",
+        enters: ["input-array"],
+        build: (base): NoThrowPlan => ({ ...base, inputKind: "array" }),
+      },
+      {
+        name: "empty object returns structured failure",
+        enters: ["input-empty-object"],
+        build: (base): NoThrowPlan => ({ ...base, inputKind: "empty-object" }),
+      },
+      {
+        name: "valid narrative returns structured success",
+        enters: ["input-valid-narrative"],
+        build: (base): NoThrowPlan => ({ ...base, inputKind: "valid-narrative" }),
+      },
+    ],
+  },
+  model: (plan) => ({
+    expectedOk: plan.inputKind === "valid-narrative",
+  }),
+  reached: (plan) => {
+    if (
+      plan.inputKind === "number" ||
+      plan.inputKind === "string" ||
+      plan.inputKind === "boolean"
+    ) {
+      return ["input-primitive"];
+    }
+    return [`input-${plan.inputKind}`];
+  },
+  driver: (plan, observe) => {
+    const { facts, narrative } = materializeValidScenario(plan.validScenario);
+    const inputByKind: Record<UnknownInputKind, unknown> = {
+      null: null,
+      undefined: undefined,
+      number: 123,
+      string: "hello",
+      boolean: true,
+      array: [1, 2, 3],
+      "empty-object": {},
+      "valid-narrative": narrative,
+    };
+    try {
+      const result = validateNarrative(inputByKind[plan.inputKind], facts);
+      observe("shape", {
+        ok: result.ok,
+        hasValue: result.ok ? result.value !== undefined : false,
+        issueCount: result.ok ? 0 : result.issues.length,
+      });
+    } catch (error) {
+      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    }
+  },
+  check: (_plan, observations, expected) => {
+    const obs = getObservation(observations, "shape", "validate-narrative-no-throw");
+    if (!obs.ok) return obs.result;
+    const actual = obs.value as { ok: boolean; hasValue: boolean; issueCount: number };
+    if (actual.ok !== expected.expectedOk) {
+      return violation("shape", "unexpected ok verdict", "validate-narrative-no-throw", {
+        actual,
+        expected,
+      });
+    }
+    if (expected.expectedOk && !actual.hasValue) {
+      return violation("shape", "ok: true missing value", "validate-narrative-no-throw", {
+        actual,
+        expected,
+      });
+    }
+    if (!expected.expectedOk && actual.issueCount < 1) {
+      return violation("shape", "ok: false missing issues", "validate-narrative-no-throw", {
+        actual,
+        expected,
+      });
+    }
+    return pass;
+  },
+  calibrations: [
+    {
+      name: "rejects thrown error on null input",
+      law: "validate-narrative-no-throw",
+      history: { constructed: "null input returns structured failure" },
+      driver: (_plan, observe) => {
+        observe("threw", "TypeError: Cannot read properties of null");
+      },
+    },
+  ],
+});
+
+// Law 2: Valid grounded narratives are accepted losslessly.
+oracleProperty({
+  id: "validate-narrative-accepts-valid",
+  owns: ["src/core/validate/validate-narrative.ts"],
+  law: {
+    statement:
+      "For every Narrative satisfying NarrativeSchema whose file and evidence references resolve to existing files and overlapping changedLineRanges (when lines are given), whose mustRead selects 1..5 unique included files (or 0 for noise-only PRs), and whose fileSummaries uniquely covers every included file, validateNarrative(input, facts) returns { ok: true, value } equal to the input.",
+    authority: AUTHORITY_VALID,
+    limits:
+      "Up to 6 included files and 3 noise files with schemaVersion 1 and positive integer line numbers.",
+  },
+  histories: {
+    arbitrary: validScenarioArbitrary,
+    runs: 100,
+    fixedSeeds: [42],
+    states: [
+      "noise-only-pr",
+      "max-five-must-read",
+      "line-file-only",
+      "line-single-start",
+      "line-exact-range",
+      "line-touch-start",
+      "line-touch-end",
+      "unimplemented-empty-evidence",
+      "noise-in-file-summaries",
+      "with-flow-diagram",
+    ],
+    constructed: [
+      {
+        name: "noise-only PR accepts empty mustRead and empty fileSummaries",
+        enters: ["noise-only-pr"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          includedFiles: [],
+          noiseFiles: [
+            { id: 1, rangeStart: 10, rangeSpan: 5, hasSecondRange: false, emptyRanges: false },
+          ],
+          includeNoiseInFileSummaries: false,
+        }),
+      },
+      {
+        name: "five mustRead files hits upper cap",
+        enters: ["max-five-must-read"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          includedFiles: Array.from({ length: 5 }, (_, i) => ({
+            id: i + 1,
+            rangeStart: 10 + i * 5,
+            rangeSpan: 4,
+            hasSecondRange: false,
+            emptyRanges: false,
+          })),
+          mustReadCount: 5,
+        }),
+      },
+      {
+        name: "file-only evidence without line numbers",
+        enters: ["line-file-only"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          includedFiles: [
+            { id: 1, rangeStart: 10, rangeSpan: 5, hasSecondRange: false, emptyRanges: false },
+          ],
+          summaryLinePlacement: "file-only",
+        }),
+      },
+      {
+        name: "single startLine without endLine",
+        enters: ["line-single-start"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          includedFiles: [
+            { id: 1, rangeStart: 10, rangeSpan: 5, hasSecondRange: false, emptyRanges: false },
+          ],
+          summaryLinePlacement: "single-start-line",
+        }),
+      },
+      {
+        name: "exact changed line range",
+        enters: ["line-exact-range"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          includedFiles: [
+            { id: 1, rangeStart: 10, rangeSpan: 5, hasSecondRange: false, emptyRanges: false },
+          ],
+          summaryLinePlacement: "exact-range",
+        }),
+      },
+      {
+        name: "evidence range touches exact start boundary",
+        enters: ["line-touch-start"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          includedFiles: [
+            { id: 1, rangeStart: 10, rangeSpan: 5, hasSecondRange: false, emptyRanges: false },
+          ],
+          summaryLinePlacement: "touch-start",
+        }),
+      },
+      {
+        name: "evidence range touches exact end boundary",
+        enters: ["line-touch-end"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          includedFiles: [
+            { id: 1, rangeStart: 10, rangeSpan: 5, hasSecondRange: true, emptyRanges: false },
+          ],
+          summaryLinePlacement: "touch-end",
+        }),
+      },
+      {
+        name: "unimplemented claim allowed with empty evidence",
+        enters: ["unimplemented-empty-evidence"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          includeUnimplementedEmptyEvidence: true,
+        }),
+      },
+      {
+        name: "optional noise file summary accepted alongside included summaries",
+        enters: ["noise-in-file-summaries"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          includeNoiseInFileSummaries: true,
+        }),
+      },
+      {
+        name: "optional flowDiagram preserved",
+        enters: ["with-flow-diagram"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          includeFlowDiagram: true,
+        }),
+      },
+    ],
+  },
+  model: (plan) => ({
+    expected: { ok: true as const, value: materializeValidScenario(plan).narrative },
+  }),
+  reached: (plan) => {
+    const states: Array<string> = [];
+    if (plan.includedFiles.length === 0) states.push("noise-only-pr");
+    if (Math.min(plan.includedFiles.length, Math.min(5, plan.mustReadCount)) === 5) {
+      states.push("max-five-must-read");
+    }
+    const primary = plan.includedFiles[0] ?? plan.noiseFiles[0];
+    if (plan.summaryLinePlacement === "file-only") {
+      states.push("line-file-only");
+    } else if (primary && !primary.emptyRanges) {
+      if (plan.summaryLinePlacement === "single-start-line") states.push("line-single-start");
+      if (plan.summaryLinePlacement === "exact-range") states.push("line-exact-range");
+      if (plan.summaryLinePlacement === "touch-start") states.push("line-touch-start");
+      if (plan.summaryLinePlacement === "touch-end") states.push("line-touch-end");
+    }
+    if (plan.includeUnimplementedEmptyEvidence) states.push("unimplemented-empty-evidence");
+    if (plan.includeNoiseInFileSummaries && plan.noiseFiles.length > 0) {
+      states.push("noise-in-file-summaries");
+    }
+    if (plan.includeFlowDiagram) states.push("with-flow-diagram");
+    return states;
+  },
+  driver: (plan, observe) => {
+    const { facts, narrative } = materializeValidScenario(plan);
+    try {
+      observe("result", validateNarrative(narrative, facts));
+    } catch (error) {
+      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    }
+  },
+  check: (_plan, observations, expected) => {
+    const obs = getObservation(observations, "result", "validate-narrative-accepts-valid");
+    if (!obs.ok) return obs.result;
+    return (
+      differs(
+        "result",
+        "validate-narrative-accepts-valid",
+        obs.value,
+        expected.expected,
+        "valid narrative was rejected or altered",
+      ) ?? pass
+    );
+  },
+  calibrations: [
+    {
+      name: "rejects false failure on valid narrative",
+      law: "validate-narrative-accepts-valid",
+      history: { constructed: "exact changed line range" },
+      driver: (_plan, observe) => {
+        observe("result", {
+          ok: false,
+          issues: [{ code: "SCHEMA_INVALID", path: "summary", message: "bogus error" }],
+        });
+      },
+    },
+  ],
+});
+
+// Law 3: Schema violations and missing required sections are rejected with actionable SCHEMA_INVALID issues.
+oracleProperty({
+  id: "validate-narrative-rejects-schema-violations",
+  owns: ["src/core/validate/validate-narrative.ts"],
+  law: {
+    statement:
+      "For every input violating NarrativeSchema (non-object, wrong schemaVersion, missing required section, whitespace-only required text, empty required evidence array, mustRead exceeding 5, unknown extra keys, or non-positive/non-integer line numbers), validateNarrative(input, facts) returns { ok: false, issues } with actionable SCHEMA_INVALID issues identifying the failing field path.",
+    authority: AUTHORITY_SCHEMA,
+    limits:
+      "Covers representative schema violations across all top-level and nested required fields.",
+  },
+  histories: {
+    arbitrary: schemaDefectPlanArbitrary,
+    runs: 100,
+    fixedSeeds: [42],
+    states: [
+      "defect-non-object-null",
+      "defect-non-object-array",
+      "defect-non-object-string",
+      "defect-wrong-schema-version",
+      "defect-missing-summary",
+      "defect-missing-discrepancies",
+      "defect-missing-reading-guide",
+      "defect-missing-risks",
+      "defect-whitespace-why",
+      "defect-empty-summary-evidence",
+      "defect-empty-undocumented-evidence",
+      "defect-empty-risk-evidence",
+      "defect-too-many-must-read",
+      "defect-extra-unknown-field",
+      "defect-zero-start-line",
+      "defect-float-end-line",
+    ],
+    constructed: (
+      [
+        "non-object-null",
+        "non-object-array",
+        "non-object-string",
+        "wrong-schema-version",
+        "missing-summary",
+        "missing-discrepancies",
+        "missing-reading-guide",
+        "missing-risks",
+        "whitespace-why",
+        "empty-summary-evidence",
+        "empty-undocumented-evidence",
+        "empty-risk-evidence",
+        "too-many-must-read",
+        "extra-unknown-field",
+        "zero-start-line",
+        "float-end-line",
+      ] as const
+    ).map((defect) => ({
+      name: `schema rejects ${defect}`,
+      enters: [`defect-${defect}`],
+      build: (base: SchemaDefectPlan): SchemaDefectPlan => ({ ...base, defect }),
+    })),
+  },
+  model: (plan) => ({
+    expectedPathPrefix: materializeSchemaDefect(plan).expectedPathPrefix,
+  }),
+  reached: (plan) => [`defect-${plan.defect}`],
+  driver: (plan, observe) => {
+    const { facts, input } = materializeSchemaDefect(plan);
+    try {
+      observe("result", validateNarrative(input, facts));
+    } catch (error) {
+      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    }
+  },
+  check: (_plan, observations, expected) => {
+    const obs = getObservation(
+      observations,
+      "result",
+      "validate-narrative-rejects-schema-violations",
+    );
+    if (!obs.ok) return obs.result;
+    const result = obs.value as {
+      ok?: unknown;
+      value?: unknown;
+      issues?: Array<{ code?: unknown; path?: unknown; message?: unknown }>;
+    };
+
+    if (result.ok !== false) {
+      return violation(
+        "result",
+        "schema-invalid input did not return ok: false",
+        "validate-narrative-rejects-schema-violations",
+        { actual: result, expected: { ok: false } },
+      );
+    }
+    if (!Array.isArray(result.issues) || result.issues.length === 0) {
+      return violation(
+        "result",
+        "schema rejection returned no issues",
+        "validate-narrative-rejects-schema-violations",
+        { actual: result, expected: "at least one SCHEMA_INVALID issue" },
+      );
+    }
+    for (const issue of result.issues) {
+      if (issue.code !== "SCHEMA_INVALID") {
+        return violation(
+          "result",
+          `expected SCHEMA_INVALID, got ${String(issue.code)}`,
+          "validate-narrative-rejects-schema-violations",
+          { actual: issue, expected: { code: "SCHEMA_INVALID" } },
+        );
+      }
+      if (
+        typeof issue.path !== "string" ||
+        issue.path.trim().length === 0 ||
+        typeof issue.message !== "string" ||
+        issue.message.trim().length === 0
+      ) {
+        return violation(
+          "result",
+          "issue path and message must be non-empty strings",
+          "validate-narrative-rejects-schema-violations",
+          { actual: issue, expected: "non-empty string path and message" },
+        );
+      }
+    }
+    const matchesPath = result.issues.some(
+      (issue) =>
+        typeof issue.path === "string" && issue.path.startsWith(expected.expectedPathPrefix),
+    );
+    if (!matchesPath) {
+      return violation(
+        "result",
+        `no issue path started with ${expected.expectedPathPrefix}`,
+        "validate-narrative-rejects-schema-violations",
+        { actual: result.issues, expected: expected.expectedPathPrefix },
+      );
+    }
+    return pass;
+  },
+  calibrations: [
+    {
+      name: "rejects silent acceptance of missing summary",
+      law: "validate-narrative-rejects-schema-violations",
+      history: { constructed: "schema rejects missing-summary" },
+      driver: (_plan, observe) => {
+        observe("result", { ok: true, value: {} });
+      },
+    },
+  ],
+});
+
+// Law 4: All ungrounded evidence paths, invalid/non-overlapping line ranges, and reading-guide violations are reported.
+oracleProperty({
+  id: "validate-narrative-grounds-references",
+  owns: ["src/core/validate/validate-narrative.ts"],
+  law: {
+    statement:
+      "For every schema-valid Narrative with ungrounded evidence paths, invalid or non-overlapping line ranges, invalid or missing mustRead entries, or unknown/duplicate/missing fileSummaries entries, validateNarrative(input, facts) returns { ok: false, issues } reporting every grounding violation with its exact code and field path.",
+    authority: AUTHORITY_GROUNDING,
+    limits:
+      "Schema-valid narratives mutated with one to three grounding defects across all evidence sites and reading-guide rules.",
+  },
+  histories: {
+    arbitrary: groundingDefectPlanArbitrary,
+    runs: 100,
+    fixedSeeds: [42],
+    states: [
+      "ground-summary-unknown-path",
+      "ground-summary-line-before-range",
+      "ground-summary-line-after-range",
+      "ground-summary-line-inverted",
+      "ground-summary-endline-without-startline",
+      "ground-summary-line-on-empty-ranges",
+      "ground-undocumented-unknown-path",
+      "ground-undocumented-line-out-of-range",
+      "ground-unimplemented-unknown-path",
+      "ground-unimplemented-line-out-of-range",
+      "ground-must-read-evidence-unknown-path",
+      "ground-must-read-evidence-line-out-of-range",
+      "ground-risk-unknown-path",
+      "ground-risk-line-out-of-range",
+      "ground-must-read-required",
+      "ground-must-read-unknown-path",
+      "ground-must-read-noise-file",
+      "ground-must-read-duplicate-path",
+      "ground-file-summary-unknown-path",
+      "ground-file-summary-duplicate-path",
+      "ground-file-summary-missing-included",
+    ],
+    constructed: (
+      [
+        "summary-unknown-path",
+        "summary-line-before-range",
+        "summary-line-after-range",
+        "summary-line-inverted",
+        "summary-endline-without-startline",
+        "summary-line-on-empty-ranges",
+        "undocumented-unknown-path",
+        "undocumented-line-out-of-range",
+        "unimplemented-unknown-path",
+        "unimplemented-line-out-of-range",
+        "must-read-evidence-unknown-path",
+        "must-read-evidence-line-out-of-range",
+        "risk-unknown-path",
+        "risk-line-out-of-range",
+        "must-read-required",
+        "must-read-unknown-path",
+        "must-read-noise-file",
+        "must-read-duplicate-path",
+        "file-summary-unknown-path",
+        "file-summary-duplicate-path",
+        "file-summary-missing-included",
+      ] as const
+    ).map((defect) => ({
+      name: `grounding catches ${defect}`,
+      enters: [`ground-${defect}`],
+      build: (base: GroundingDefectPlan): GroundingDefectPlan => ({
+        base: base.base,
+        defects: [defect],
+      }),
+    })),
+  },
+  model: (plan) => {
+    const { facts, narrative } = materializeGroundingDefectScenario(plan);
+    return {
+      expectedIssues: sortIssueKeys(predictGroundingIssues(narrative, facts)),
+    };
+  },
+  reached: (plan) => [...new Set(plan.defects)].map((defect) => `ground-${defect}`),
+  driver: (plan, observe) => {
+    const { facts, narrative } = materializeGroundingDefectScenario(plan);
+    try {
+      observe("result", validateNarrative(narrative, facts));
+    } catch (error) {
+      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    }
+  },
+  check: (_plan, observations, expected) => {
+    const obs = getObservation(observations, "result", "validate-narrative-grounds-references");
+    if (!obs.ok) return obs.result;
+    const result = obs.value as {
+      ok?: unknown;
+      value?: unknown;
+      issues?: Array<{ code?: unknown; path?: unknown; message?: unknown }>;
+    };
+
+    if (result.ok !== false) {
+      return violation(
+        "result",
+        "ungrounded narrative did not return ok: false",
+        "validate-narrative-grounds-references",
+        { actual: result, expected: { ok: false, issues: expected.expectedIssues } },
+      );
+    }
+    if (!Array.isArray(result.issues)) {
+      return violation(
+        "result",
+        "grounding rejection missing issues array",
+        "validate-narrative-grounds-references",
+        { actual: result, expected: expected.expectedIssues },
+      );
+    }
+    for (const issue of result.issues) {
+      if (
+        typeof issue.code !== "string" ||
+        typeof issue.path !== "string" ||
+        issue.path.trim().length === 0 ||
+        typeof issue.message !== "string" ||
+        issue.message.trim().length === 0
+      ) {
+        return violation(
+          "result",
+          "grounding issue code, path, and message must be non-empty strings",
+          "validate-narrative-grounds-references",
+          { actual: issue, expected: "non-empty string code, path, and message" },
+        );
+      }
+    }
+    const actualKeys = sortIssueKeys(
+      result.issues.map((issue) => ({ code: String(issue.code), path: String(issue.path) })),
+    );
+    return (
+      differs(
+        "result",
+        "validate-narrative-grounds-references",
+        actualKeys,
+        expected.expectedIssues,
+        "grounding issues differed from independent model",
+      ) ?? pass
+    );
+  },
+  calibrations: [
+    {
+      name: "rejects dropped grounding issue",
+      law: "validate-narrative-grounds-references",
+      history: { constructed: "grounding catches summary-unknown-path" },
+      driver: (_plan, observe) => {
+        observe("result", { ok: true, value: {} });
+      },
+    },
+    {
+      name: "rejects wrong issue code on noise mustRead",
+      law: "validate-narrative-grounds-references",
+      history: { constructed: "grounding catches must-read-noise-file" },
+      driver: (_plan, observe) => {
+        observe("result", {
+          ok: false,
+          issues: [
+            {
+              code: "MUST_READ_PATH_NOT_FOUND",
+              path: "readingGuide.mustRead[2].path",
+              message: "wrong code",
+            },
+          ],
+        });
+      },
+    },
+  ],
+});
+
+// Law 5: Determinism across repeated calls and invariance to facts.files permutation.
+oracleProperty({
+  id: "validate-narrative-deterministic-and-order-independent",
+  owns: ["src/core/validate/validate-narrative.ts"],
+  law: {
+    statement:
+      "For every input and Facts, validateNarrative(input, facts) produces identical results on repeated calls, and its ok verdict and issue { code, path } multiset are invariant under any permutation of facts.files.",
+    authority: AUTHORITY_DETERMINISM,
+    limits:
+      "Checks reverse and rotate permutations of facts.files over valid, schema-invalid, and ungrounded narratives.",
+  },
+  histories: {
+    arbitrary: permutationPlanArbitrary,
+    runs: 100,
+    fixedSeeds: [42],
+    states: [
+      "perm-valid-reverse",
+      "perm-valid-rotate",
+      "perm-schema-reverse",
+      "perm-grounding-reverse",
+      "perm-grounding-rotate",
+    ],
+    constructed: [
+      {
+        name: "valid narrative invariant under reversed facts.files",
+        enters: ["perm-valid-reverse"],
+        build: (base): PermutationPlan => ({
+          ...base,
+          scenarioKind: "valid",
+          permutation: "reverse",
+        }),
+      },
+      {
+        name: "valid narrative invariant under rotated facts.files",
+        enters: ["perm-valid-rotate"],
+        build: (base): PermutationPlan => ({
+          ...base,
+          scenarioKind: "valid",
+          permutation: "rotate",
+        }),
+      },
+      {
+        name: "schema defect invariant under reversed facts.files",
+        enters: ["perm-schema-reverse"],
+        build: (base): PermutationPlan => ({
+          ...base,
+          scenarioKind: "schema-defect",
+          permutation: "reverse",
+        }),
+      },
+      {
+        name: "grounding defect invariant under reversed facts.files",
+        enters: ["perm-grounding-reverse"],
+        build: (base): PermutationPlan => ({
+          ...base,
+          scenarioKind: "grounding-defect",
+          permutation: "reverse",
+        }),
+      },
+      {
+        name: "grounding defect invariant under rotated facts.files",
+        enters: ["perm-grounding-rotate"],
+        build: (base): PermutationPlan => ({
+          ...base,
+          scenarioKind: "grounding-defect",
+          permutation: "rotate",
+        }),
+      },
+    ],
+  },
+  model: () => ({ deterministic: true, permutationInvariant: true }),
+  reached: (plan) => {
+    if (plan.scenarioKind === "valid") return [`perm-valid-${plan.permutation}`];
+    if (plan.scenarioKind === "schema-defect") {
+      return plan.permutation === "reverse" ? ["perm-schema-reverse"] : [];
+    }
+    return [`perm-grounding-${plan.permutation}`];
+  },
+  driver: (plan, observe) => {
+    let facts: Facts;
+    let input: unknown;
+    if (plan.scenarioKind === "valid") {
+      const materialized = materializeValidScenario(plan.valid);
+      facts = materialized.facts;
+      input = materialized.narrative;
+    } else if (plan.scenarioKind === "schema-defect") {
+      const materialized = materializeSchemaDefect({ base: plan.valid, defect: plan.schemaDefect });
+      facts = materialized.facts;
+      input = materialized.input;
+    } else {
+      const materialized = materializeGroundingDefectScenario({
+        base: plan.valid,
+        defects: [plan.groundingDefect],
+      });
+      facts = materialized.facts;
+      input = materialized.narrative;
+    }
+
+    const permutedFacts: Facts = {
+      ...facts,
+      files: permuteFiles(facts.files, plan.permutation),
+    };
+
+    try {
+      const first = validateNarrative(input, facts);
+      const second = validateNarrative(input, facts);
+      const permuted = validateNarrative(input, permutedFacts);
+      observe("comparison", {
+        first,
+        second,
+        firstOk: first.ok,
+        permutedOk: permuted.ok,
+        firstIssueKeys: first.ok
+          ? []
+          : sortIssueKeys(first.issues.map((i) => ({ code: i.code, path: i.path }))),
+        permutedIssueKeys: permuted.ok
+          ? []
+          : sortIssueKeys(permuted.issues.map((i) => ({ code: i.code, path: i.path }))),
+      });
+    } catch (error) {
+      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    }
+  },
+  check: (_plan, observations) => {
+    const obs = getObservation(
+      observations,
+      "comparison",
+      "validate-narrative-deterministic-and-order-independent",
+    );
+    if (!obs.ok) return obs.result;
+    const data = obs.value as {
+      first: unknown;
+      second: unknown;
+      firstOk: boolean;
+      permutedOk: boolean;
+      firstIssueKeys: Array<ExpectedIssueKey>;
+      permutedIssueKeys: Array<ExpectedIssueKey>;
+    };
+
+    const repeatDiff = differs(
+      "comparison",
+      "validate-narrative-deterministic-and-order-independent",
+      data.second,
+      data.first,
+      "repeated calls produced different results",
+    );
+    if (repeatDiff !== undefined) return repeatDiff;
+
+    if (data.permutedOk !== data.firstOk) {
+      return violation(
+        "comparison",
+        "permuting facts.files changed ok verdict",
+        "validate-narrative-deterministic-and-order-independent",
+        { actual: data.permutedOk, expected: data.firstOk },
+      );
+    }
+
+    return (
+      differs(
+        "comparison",
+        "validate-narrative-deterministic-and-order-independent",
+        data.permutedIssueKeys,
+        data.firstIssueKeys,
+        "permuting facts.files changed validation issue set",
+      ) ?? pass
+    );
+  },
+  calibrations: [
+    {
+      name: "rejects order-dependent verdict flip",
+      law: "validate-narrative-deterministic-and-order-independent",
+      history: { constructed: "valid narrative invariant under reversed facts.files" },
+      driver: (_plan, observe) => {
+        observe("comparison", {
+          first: { ok: true, value: {} },
+          second: { ok: true, value: {} },
+          firstOk: true,
+          permutedOk: false,
+          firstIssueKeys: [],
+          permutedIssueKeys: [{ code: "MUST_READ_REQUIRED", path: "readingGuide.mustRead" }],
+        });
+      },
+    },
+  ],
+});

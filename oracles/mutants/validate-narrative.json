@@ -1,0 +1,34 @@
+[
+  {
+    "id": "validate-narrative-skips-noise-must-read-check",
+    "source": "src/core/validate/validate-narrative.ts",
+    "find": "} else if (file.classification === \"noise\") {",
+    "replace": "} else if (false && file.classification === \"noise\") {",
+    "intent": "allow noise files to be nominated in readingGuide.mustRead",
+    "author": "issue-7"
+  },
+  {
+    "id": "validate-narrative-accepts-inverted-line-range",
+    "source": "src/core/validate/validate-narrative.ts",
+    "find": "startLine <= endLine &&",
+    "replace": "true &&",
+    "intent": "accept inverted evidence line ranges (startLine > endLine) when both overlap a changed hunk",
+    "author": "issue-7"
+  },
+  {
+    "id": "validate-narrative-skips-missing-included-summary",
+    "source": "src/core/validate/validate-narrative.ts",
+    "find": "if (!seenSummaries.has(file.path)) {",
+    "replace": "if (false && !seenSummaries.has(file.path)) {",
+    "intent": "allow narrative to omit included files from readingGuide.fileSummaries",
+    "author": "issue-7"
+  },
+  {
+    "id": "validate-narrative-skips-risk-evidence-grounding",
+    "source": "src/core/validate/validate-narrative.ts",
+    "find": "validateEvidenceList(risk.evidence, `risks[${index}].evidence`, filesByPath, issues);",
+    "replace": "void risk; void index;",
+    "intent": "skip evidence grounding checks for AI-inferred risks",
+    "author": "issue-7"
+  }
+]

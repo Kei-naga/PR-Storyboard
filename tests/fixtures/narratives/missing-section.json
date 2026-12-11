@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "discrepancies": {
+    "undocumentedChanges": [],
+    "unimplementedClaims": []
+  },
+  "readingGuide": {
+    "mustRead": [
+      {
+        "path": "src/auth/session.ts",
+        "reason": "Main session module"
+      }
+    ],
+    "fileSummaries": [
+      { "path": "src/auth/session.ts", "summary": "Session updates" },
+      { "path": "src/auth/session.test.ts", "summary": "Test updates" }
+    ]
+  },
+  "risks": []
+}

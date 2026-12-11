@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "pr": {
+    "repo": "example/app",
+    "number": 101,
+    "title": "Move session tokens to HttpOnly cookies",
+    "body": "Migrates auth token storage from localStorage to HttpOnly cookies and updates login tests.",
+    "url": "https://github.com/example/app/pull/101",
+    "author": "octocat",
+    "baseSha": "aaaa1111",
+    "headSha": "bbbb2222"
+  },
+  "files": [
+    {
+      "path": "src/auth/session.ts",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 14,
+      "classification": "included",
+      "changedLineRanges": [{ "start": 12, "end": 48 }]
+    },
+    {
+      "path": "src/auth/session.test.ts",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 5,
+      "classification": "included",
+      "changedLineRanges": [{ "start": 1, "end": 30 }]
+    },
+    {
+      "path": "package-lock.json",
+      "status": "modified",
+      "additions": 120,
+      "deletions": 80,
+      "classification": "noise",
+      "exclusionReason": "lockfile",
+      "changedLineRanges": [{ "start": 1, "end": 200 }]
+    }
+  ],
+  "risks": [
+    {
+      "kind": "auth-permission",
+      "severity": "high",
+      "title": "Authentication path modified",
+      "detail": "Changes touch src/auth/session.ts",
+      "evidence": [{ "path": "src/auth/session.ts", "startLine": 12, "endLine": 48 }]
+    }
+  ],
+  "stats": {
+    "totalFiles": 3,
+    "includedFiles": 2,
+    "excludedFiles": 1,
+    "totalAdditions": 172,
+    "totalDeletions": 99,
+    "truncated": false
+  }
+}
