@@ -98,6 +98,15 @@ const PKG_DEP_SECTIONS = new Set([
   "peerDependencies",
   "optionalDependencies",
 ]);
+const PKG_NON_DEP_KEYS = new Set([
+  "version",
+  "repository",
+  "homepage",
+  "bugs",
+  "funding",
+  "packageManager",
+  "license",
+]);
 const CARGO_HUNK_SECTION_PATTERN = /^@@ .* @@\s*\[([^\]]+)\]/;
 const CARGO_SECTION_PATTERN = /^[+ ]\[([^\]]+)\]/;
 const CARGO_DEP_SECTION_PATTERN = /(?:^|\.)(?:dev-|build-)?dependencies$/;
@@ -371,7 +380,7 @@ function detectDependencyRisks(file: PrFile, risks: Array<FactRiskSignal>): void
         const sign = match[1];
         const pkg = match[2] as string;
         const spec = match[3] as string;
-        if (pkg === "version") {
+        if (PKG_NON_DEP_KEYS.has(pkg)) {
           continue;
         }
         const semverMatch = PKG_SEMVER_MAJOR_PATTERN.exec(spec);

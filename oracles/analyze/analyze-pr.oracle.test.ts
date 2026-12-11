@@ -819,10 +819,10 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
           {
             path: "package.json",
             status: "modified",
-            additions: 2,
+            additions: 5,
             deletions: 1,
             patch:
-              '+++ b/package.json\n@@ -1,4 +1,5 @@\n-  "description": "Old summary",\n+  "description": "New summary",\n+  "license": "MIT",\n',
+              '+++ b/package.json\n@@ -1,4 +1,8 @@\n-  "description": "Old summary",\n+  "description": "New summary",\n+  "type": "module",\n+  "license": "MIT",\n+  "repository": "github:org/repo",\n+  "homepage": "https://example.com/app",\n',
           },
         ]),
         options: {},
