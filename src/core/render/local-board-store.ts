@@ -19,7 +19,14 @@ export class LocalFileBoardStore implements BoardStore {
   private resolvePaths(key: BoardKey): { dir: string; boardPath: string; htmlPath: string } {
     validateBoardKey(key);
     const { owner, name } = parseRepoSlug(key.repo);
-    const dir = path.join(this.baseDir, owner, name, `${key.prNumber}-${key.sha}`);
+    // Normalize repo segments to lowercase so on-disk paths match InMemoryBoardStore
+    // and GitHub's case-insensitive repository slugs even on case-sensitive filesystems.
+    const dir = path.join(
+      this.baseDir,
+      owner.toLowerCase(),
+      name.toLowerCase(),
+      `${key.prNumber}-${key.sha}`,
+    );
     return {
       dir,
       boardPath: path.join(dir, "board.json"),

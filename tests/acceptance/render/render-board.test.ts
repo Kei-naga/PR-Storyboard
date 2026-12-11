@@ -166,6 +166,9 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(await store.loadBoard({ repo: "example/app", prNumber: 88, sha: "bbb9999" })).toEqual(
       saved.board,
     );
+    expect(await store.loadBoard({ repo: "Example/App", prNumber: 88, sha: "bbb9999" })).toEqual(
+      saved.board,
+    );
     expect(await store.loadBoard({ repo: "other/repo", prNumber: 88, sha: "bbb9999" })).toBeNull();
     expect(await store.loadBoardHtml({ repo: "example/app", prNumber: 88, sha: "bbb9999" })).toBe(
       saved.html,
