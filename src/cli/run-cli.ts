@@ -1,0 +1,351 @@
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import {
+  analyzePr,
+  type BoardLanguage,
+  type BoardStore,
+  type Clock,
+  collectPr,
+  FactsSchema,
+  type GenerationMode,
+  GitHubScmClient,
+  LocalFileBoardStore,
+  type Narrative,
+  PrDataSchema,
+  parseStoryboardConfig,
+  renderAndSaveBoard,
+  type ScmClient,
+  type StoryboardConfig,
+  SystemClock,
+  validateNarrative,
+} from "../core/index.js";
+import { startHttpMcpServer, startStdioMcpServer } from "../mcp/index.js";
+
+export interface CliRuntimeDeps {
+  scm?: ScmClient;
+  createScm?: () => ScmClient;
+  createBoardStore?: (outDir: string) => BoardStore;
+  clock?: Clock;
+  cwd?: string;
+  stdout?: (text: string) => void;
+  stderr?: (text: string) => void;
+  detectRepo?: (cwd: string) => string | undefined;
+}
+
+const HELP_TEXT = `pr-storyboard - Understand pull requests before reading the diff
+
+Usage:
+  pr-storyboard collect  --pr <number> [--repo <owner/name>] [--out <dir>]
+  pr-storyboard analyze  <pr.json> [--config <file>] [--gitattributes <file>] [--out <facts.json>]
+  pr-storyboard validate <narrative.json> --facts <facts.json>
+  pr-storyboard render   --facts <facts.json> [--narrative <narrative.json>] [--out <dir>] [--lang ja|en] [--mode auto|manual|facts-only] [--generator <name>] [--model <name>]
+  pr-storyboard mcp      [--transport stdio|http] [--port <port>] [--repo <owner/name>] [--out <dir>] [--lang ja|en] [--config <file>] [--gitattributes <file>]
+`;
+
+export function parseGitHubRemoteUrl(remote: string): string | undefined {
+  const match = remote.trim().match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/i);
+  return match?.[1];
+}
+
+function defaultDetectRepo(cwd: string): string | undefined {
+  try {
+    const remote = execFileSync("git", ["remote", "get-url", "origin"], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: 3_000,
+    });
+    return parseGitHubRemoteUrl(remote);
+  } catch {
+    return undefined;
+  }
+}
+
+function createLazyGitHubScm(): ScmClient {
+  let client: GitHubScmClient | undefined;
+  return {
+    getPullRequest(ref) {
+      if (client === undefined) {
+        client = new GitHubScmClient();
+      }
+      return client.getPullRequest(ref);
+    },
+  };
+}
+
+function parsePositiveInt(raw: string | undefined, flagName: string): number {
+  const num = Number(raw);
+  if (raw === undefined || !Number.isInteger(num) || num < 1) {
+    throw new RangeError(`Option ${flagName} must be a positive integer.`);
+  }
+  return num;
+}
+
+async function readOptionalFile(filePath: string | undefined): Promise<string | undefined> {
+  if (filePath === undefined || !existsSync(filePath)) {
+    return undefined;
+  }
+  return readFile(filePath, "utf8");
+}
+
+async function loadOptionalConfig(
+  explicitPath: string | undefined,
+  cwd: string,
+): Promise<StoryboardConfig | undefined> {
+  if (explicitPath !== undefined) {
+    const content = await readFile(path.resolve(cwd, explicitPath), "utf8");
+    return parseStoryboardConfig(content);
+  }
+  const defaultPath = path.join(cwd, ".pr-storyboard.yml");
+  const content = await readOptionalFile(defaultPath);
+  return content !== undefined ? parseStoryboardConfig(content) : undefined;
+}
+
+async function loadOptionalGitattributes(
+  explicitPath: string | undefined,
+  cwd: string,
+): Promise<string | undefined> {
+  if (explicitPath !== undefined) {
+    return readFile(path.resolve(cwd, explicitPath), "utf8");
+  }
+  return readOptionalFile(path.join(cwd, ".gitattributes"));
+}
+
+function parseLanguage(raw: string | undefined): BoardLanguage | undefined {
+  if (raw === undefined) return undefined;
+  if (raw === "ja" || raw === "en") return raw;
+  throw new RangeError(`Unsupported --lang "${raw}": expected "ja" or "en".`);
+}
+
+function parseGenerationMode(raw: string | undefined): GenerationMode {
+  if (raw === undefined) return "manual";
+  if (raw === "auto" || raw === "manual" || raw === "facts-only") return raw;
+  throw new RangeError(`Unsupported --mode "${raw}": expected "auto", "manual", or "facts-only".`);
+}
+
+export async function runCli(
+  argv: ReadonlyArray<string>,
+  deps: CliRuntimeDeps = {},
+): Promise<number> {
+  const cwd = deps.cwd ?? process.cwd();
+  const stdout = deps.stdout ?? ((text: string) => process.stdout.write(`${text}\n`));
+  const stderr = deps.stderr ?? ((text: string) => process.stderr.write(`${text}\n`));
+  const clock = deps.clock ?? new SystemClock();
+  const detectRepo = deps.detectRepo ?? defaultDetectRepo;
+  const resolveScm = (): ScmClient => deps.scm ?? deps.createScm?.() ?? createLazyGitHubScm();
+  const resolveBoardStore = (outDir: string): BoardStore =>
+    deps.createBoardStore?.(outDir) ?? new LocalFileBoardStore(outDir);
+
+  const [command, ...rest] = argv;
+  if (command === undefined || command === "--help" || command === "-h") {
+    stdout(HELP_TEXT);
+    return 0;
+  }
+
+  try {
+    switch (command) {
+      case "collect": {
+        const { values } = parseArgs({
+          args: [...rest],
+          options: {
+            pr: { type: "string" },
+            repo: { type: "string" },
+            out: { type: "string" },
+          },
+          allowPositionals: false,
+        });
+        const prNumber = parsePositiveInt(values.pr, "--pr");
+        const repo = values.repo ?? detectRepo(cwd);
+        if (!repo) {
+          throw new RangeError("Repository slug is required. Pass `--repo owner/name`.");
+        }
+        const outputBaseDir = path.resolve(cwd, values.out ?? ".storyboard");
+        const result = await collectPr({
+          scm: resolveScm(),
+          repo,
+          prNumber,
+          outputBaseDir,
+        });
+        stdout(JSON.stringify({ outputPath: result.outputPath, headSha: result.pr.headSha }));
+        return 0;
+      }
+
+      case "analyze": {
+        const { values, positionals } = parseArgs({
+          args: [...rest],
+          options: {
+            config: { type: "string" },
+            gitattributes: { type: "string" },
+            out: { type: "string" },
+          },
+          allowPositionals: true,
+        });
+        const prPathArg = positionals[0];
+        if (!prPathArg) {
+          throw new RangeError("Path to pr.json is required: `pr-storyboard analyze <pr.json>`.");
+        }
+        const prPath = path.resolve(cwd, prPathArg);
+        const prData = PrDataSchema.parse(JSON.parse(await readFile(prPath, "utf8")));
+        const config = await loadOptionalConfig(values.config, cwd);
+        const gitattributes = await loadOptionalGitattributes(values.gitattributes, cwd);
+        const facts = analyzePr(prData, {
+          ...(config !== undefined ? { config } : {}),
+          ...(gitattributes !== undefined ? { gitattributes } : {}),
+        });
+        const outPath =
+          values.out !== undefined
+            ? path.resolve(cwd, values.out)
+            : path.join(path.dirname(prPath), "facts.json");
+        await mkdir(path.dirname(outPath), { recursive: true });
+        await writeFile(outPath, `${JSON.stringify(facts, null, 2)}\n`, "utf8");
+        stdout(JSON.stringify({ outputPath: outPath, stats: facts.stats }));
+        return 0;
+      }
+
+      case "validate": {
+        const { values, positionals } = parseArgs({
+          args: [...rest],
+          options: {
+            facts: { type: "string" },
+          },
+          allowPositionals: true,
+        });
+        const narrativePathArg = positionals[0];
+        if (!narrativePathArg || !values.facts) {
+          throw new RangeError(
+            "Both <narrative.json> and --facts <facts.json> are required: `pr-storyboard validate <narrative.json> --facts <facts.json>`.",
+          );
+        }
+        const facts = FactsSchema.parse(
+          JSON.parse(await readFile(path.resolve(cwd, values.facts), "utf8")),
+        );
+        const rawNarrative: unknown = JSON.parse(
+          await readFile(path.resolve(cwd, narrativePathArg), "utf8"),
+        );
+        const result = validateNarrative(rawNarrative, facts);
+        if (!result.ok) {
+          stderr(JSON.stringify({ ok: false, issues: result.issues }, null, 2));
+          return 1;
+        }
+        stdout(JSON.stringify({ ok: true }));
+        return 0;
+      }
+
+      case "render": {
+        const { values } = parseArgs({
+          args: [...rest],
+          options: {
+            facts: { type: "string" },
+            narrative: { type: "string" },
+            out: { type: "string" },
+            lang: { type: "string" },
+            mode: { type: "string" },
+            generator: { type: "string" },
+            model: { type: "string" },
+          },
+          allowPositionals: false,
+        });
+        if (!values.facts) {
+          throw new RangeError("Option --facts <facts.json> is required.");
+        }
+        const mode = parseGenerationMode(values.mode);
+        if (mode === "facts-only" && values.narrative !== undefined) {
+          throw new RangeError("Option --narrative cannot be combined with --mode facts-only.");
+        }
+        const facts = FactsSchema.parse(
+          JSON.parse(await readFile(path.resolve(cwd, values.facts), "utf8")),
+        );
+        let validatedNarrative: Narrative | null = null;
+        if (values.narrative !== undefined && !facts.stats.truncated) {
+          const rawNarrative: unknown = JSON.parse(
+            await readFile(path.resolve(cwd, values.narrative), "utf8"),
+          );
+          const checked = validateNarrative(rawNarrative, facts);
+          if (!checked.ok) {
+            stderr(JSON.stringify({ ok: false, issues: checked.issues }, null, 2));
+            return 1;
+          }
+          validatedNarrative = checked.value;
+        }
+
+        const outDir = path.resolve(cwd, values.out ?? ".storyboard");
+        const language = parseLanguage(values.lang);
+        const generator = values.generator?.trim() || "pr-storyboard-cli";
+        const model = values.model?.trim();
+        const saved = await renderAndSaveBoard({
+          facts,
+          narrative: validatedNarrative,
+          clock,
+          generation: {
+            mode,
+            generator,
+            ...(model ? { model } : {}),
+          },
+          store: resolveBoardStore(outDir),
+          ...(language !== undefined ? { language } : {}),
+        });
+        stdout(
+          JSON.stringify({
+            boardPath: saved.boardPath,
+            htmlPath: saved.htmlPath,
+            degraded: saved.board.degraded,
+          }),
+        );
+        return 0;
+      }
+
+      case "mcp": {
+        const { values } = parseArgs({
+          args: [...rest],
+          options: {
+            transport: { type: "string" },
+            port: { type: "string" },
+            repo: { type: "string" },
+            out: { type: "string" },
+            lang: { type: "string" },
+            config: { type: "string" },
+            gitattributes: { type: "string" },
+          },
+          allowPositionals: false,
+        });
+        const transport = values.transport ?? "stdio";
+        const outDir = path.resolve(cwd, values.out ?? ".storyboard");
+        const config = await loadOptionalConfig(values.config, cwd);
+        const gitattributes = await loadOptionalGitattributes(values.gitattributes, cwd);
+        const language = parseLanguage(values.lang);
+        const defaultRepo = values.repo ?? detectRepo(cwd);
+        const mcpDeps = {
+          scm: resolveScm(),
+          boardStore: resolveBoardStore(outDir),
+          clock,
+          ...(defaultRepo !== undefined ? { defaultRepo } : {}),
+          ...(config !== undefined ? { config } : {}),
+          ...(gitattributes !== undefined ? { gitattributes } : {}),
+          ...(language !== undefined ? { language } : {}),
+        };
+
+        if (transport === "stdio") {
+          await startStdioMcpServer(mcpDeps);
+          return 0;
+        }
+        if (transport === "http") {
+          const port = values.port !== undefined ? parsePositiveInt(values.port, "--port") : 3100;
+          const started = await startHttpMcpServer(mcpDeps, { port });
+          stderr(`PR-Storyboard MCP server listening at ${started.url}`);
+          return 0;
+        }
+        throw new RangeError(`Unsupported --transport "${transport}": expected "stdio" or "http".`);
+      }
+
+      default:
+        stderr(`Unknown command: ${command}\n\n${HELP_TEXT}`);
+        return 1;
+    }
+  } catch (error) {
+    stderr(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
+}

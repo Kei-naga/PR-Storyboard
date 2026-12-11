@@ -1,0 +1,209 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { runCli } from "../../../src/cli/index.js";
+import { BoardSchema, FactsSchema, type Narrative } from "../../../src/core/index.js";
+import { buildPr } from "../../support/builders/index.js";
+import { createTestWorld } from "../../support/world.js";
+
+const tempDirs: Array<string> = [];
+
+function createTempDir(): string {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-cli-"));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop();
+    if (dir !== undefined) {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+describe("pr-storyboard CLI acceptance flow", () => {
+  it("runs collect -> analyze -> validate -> render end to end with injected fakes", async () => {
+    const workDir = createTempDir();
+    const outDir = path.join(workDir, ".storyboard");
+    const world = createTestWorld({ initialTime: "2026-07-02T12:00:00.000Z" });
+    const pr = buildPr()
+      .withRepo("example/app")
+      .withNumber(12)
+      .withTitle("Add cache header")
+      .withShas("111aaa", "222bbb")
+      .withFiles([
+        {
+          path: "src/http/cache.ts",
+          status: "added",
+          additions: 18,
+          deletions: 0,
+          patch: "@@ -0,0 +1,18 @@\n+export const maxAge = 60;\n",
+        },
+        {
+          path: "src/http/cache.test.ts",
+          status: "added",
+          additions: 10,
+          deletions: 0,
+        },
+      ])
+      .build();
+    world.scm.register(pr);
+
+    const run = async (args: ReadonlyArray<string>) => {
+      const stdoutLines: Array<string> = [];
+      const stderrLines: Array<string> = [];
+      const code = await runCli(args, {
+        scm: world.scm,
+        clock: world.clock,
+        cwd: workDir,
+        stdout: (line) => stdoutLines.push(line),
+        stderr: (line) => stderrLines.push(line),
+        detectRepo: () => undefined,
+      });
+      return { code, stdout: stdoutLines.join("\n"), stderr: stderrLines.join("\n") };
+    };
+
+    const helpRes = await run(["--help"]);
+    expect(helpRes.code).toBe(0);
+    expect(helpRes.stdout).toContain("pr-storyboard collect");
+    expect(helpRes.stdout).toContain("--mode");
+    expect(helpRes.stdout).toContain("--generator");
+    expect(helpRes.stdout).toContain("--model");
+    expect(helpRes.stdout).toContain("--config");
+    expect(helpRes.stdout).toContain("--gitattributes");
+
+    const unknownRes = await run(["does-not-exist"]);
+    expect(unknownRes.code).toBe(1);
+    expect(unknownRes.stderr).toContain("Unknown command");
+
+    const collectRes = await run([
+      "collect",
+      "--pr",
+      "12",
+      "--repo",
+      "example/app",
+      "--out",
+      outDir,
+    ]);
+    expect(collectRes.code).toBe(0);
+    const collectJson = JSON.parse(collectRes.stdout);
+    expect(collectJson.headSha).toBe("222bbb");
+
+    const analyzeRes = await run(["analyze", collectJson.outputPath]);
+    expect(analyzeRes.code).toBe(0);
+    const analyzeJson = JSON.parse(analyzeRes.stdout);
+    const facts = FactsSchema.parse(JSON.parse(readFileSync(analyzeJson.outputPath, "utf8")));
+    expect(facts.pr.number).toBe(12);
+    expect(facts.stats.includedFiles).toBe(2);
+
+    const badNarrativePath = path.join(workDir, "bad-narrative.json");
+    writeFileSync(badNarrativePath, JSON.stringify({ schemaVersion: 1 }), "utf8");
+    const badValidateRes = await run([
+      "validate",
+      badNarrativePath,
+      "--facts",
+      analyzeJson.outputPath,
+    ]);
+    expect(badValidateRes.code).toBe(1);
+    expect(JSON.parse(badValidateRes.stderr).ok).toBe(false);
+
+    const validNarrative: Narrative = {
+      schemaVersion: 1,
+      summary: {
+        why: "Reduce origin load for static endpoints",
+        approach: "Add Cache-Control max-age helper",
+        what: "Adds cache module and unit tests",
+        userImpact: { hasImpact: false, description: "No visible UI impact" },
+        evidence: [{ path: "src/http/cache.ts", startLine: 1, endLine: 10 }],
+      },
+      discrepancies: { undocumentedChanges: [], unimplementedClaims: [] },
+      readingGuide: {
+        mustRead: [
+          {
+            path: "src/http/cache.ts",
+            reason: "Defines cache header policy",
+            evidence: [{ path: "src/http/cache.ts", startLine: 1, endLine: 10 }],
+          },
+        ],
+        fileSummaries: [
+          { path: "src/http/cache.ts", summary: "Exports maxAge cache constant" },
+          { path: "src/http/cache.test.ts", summary: "Tests cache header values" },
+        ],
+      },
+      risks: [],
+    };
+    const goodNarrativePath = path.join(workDir, "narrative.json");
+    writeFileSync(goodNarrativePath, JSON.stringify(validNarrative), "utf8");
+
+    const goodValidateRes = await run([
+      "validate",
+      goodNarrativePath,
+      "--facts",
+      analyzeJson.outputPath,
+    ]);
+    expect(goodValidateRes.code).toBe(0);
+    expect(JSON.parse(goodValidateRes.stdout)).toEqual({ ok: true });
+
+    const renderRes = await run([
+      "render",
+      "--facts",
+      analyzeJson.outputPath,
+      "--narrative",
+      goodNarrativePath,
+      "--out",
+      outDir,
+      "--lang",
+      "en",
+    ]);
+    expect(renderRes.code).toBe(0);
+    const renderJson = JSON.parse(renderRes.stdout);
+    expect(renderJson.degraded).toBe(false);
+
+    const savedBoard = BoardSchema.parse(JSON.parse(readFileSync(renderJson.boardPath, "utf8")));
+    expect(savedBoard.generatedAt).toBe("2026-07-02T12:00:00.000Z");
+    expect(savedBoard.narrative).toEqual(validNarrative);
+    const savedHtml = readFileSync(renderJson.htmlPath, "utf8");
+    expect(savedHtml).toContain("<!DOCTYPE html>");
+    expect(savedHtml).toContain("Reduce origin load");
+
+    const degradedOutDir = path.join(workDir, ".storyboard-degraded");
+    const degradedRes = await run([
+      "render",
+      "--facts",
+      analyzeJson.outputPath,
+      "--generator",
+      "   ",
+      "--model",
+      "  ",
+      "--out",
+      degradedOutDir,
+    ]);
+    expect(degradedRes.code).toBe(0);
+    const degradedJson = JSON.parse(degradedRes.stdout);
+    expect(degradedJson.degraded).toBe(true);
+    const degradedBoard = BoardSchema.parse(
+      JSON.parse(readFileSync(degradedJson.boardPath, "utf8")),
+    );
+    expect(degradedBoard.generation).toEqual({
+      mode: "facts-only",
+      generator: "pr-storyboard-cli",
+    });
+
+    const conflictingModeRes = await run([
+      "render",
+      "--facts",
+      analyzeJson.outputPath,
+      "--narrative",
+      goodNarrativePath,
+      "--mode",
+      "facts-only",
+      "--out",
+      degradedOutDir,
+    ]);
+    expect(conflictingModeRes.code).toBe(1);
+    expect(conflictingModeRes.stderr).toContain("--mode facts-only");
+  });
+});
