@@ -40,7 +40,7 @@ See [`docs/PROCESS.md` §5](docs/PROCESS.md#5-オラクルと受け入れテス�
 
 ## Getting started
 
-Prerequisites: Node.js (`^22.13.0 || >=24.0.0`) and npm.
+Prerequisites: Node.js (`^22.13.0 || ^24.0.0 || >=26.0.0`) and npm.
 
 ```sh
 npm install

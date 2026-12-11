@@ -180,6 +180,7 @@ child.on("close", (code) => {
 
   if (
     report.baseline.length === 0 ||
+    report.results.length === 0 ||
     report.provisional ||
     failedBaseline.length > 0 ||
     diagnostics.length > 0 ||
@@ -188,7 +189,7 @@ child.on("close", (code) => {
     !doneLine.startsWith("oracle-gaps: done completed, 0 gaps,")
   ) {
     console.error(
-      `oracle-gaps check failed: nonKilled=${nonKilled.length} (unowned=${unowned.length}), provisional=${report.provisional}, failedBaseline=${failedBaseline.length}, nondeterministic=${nondeterministic.length}, typeDiagnostics=${diagnostics.length}, doneLine=${doneLine || "(missing)"}`,
+      `oracle-gaps check failed: results=${report.results.length}, nonKilled=${nonKilled.length} (unowned=${unowned.length}), provisional=${report.provisional}, failedBaseline=${failedBaseline.length}, nondeterministic=${nondeterministic.length}, typeDiagnostics=${diagnostics.length}, doneLine=${doneLine || "(missing)"}`,
     );
     process.exit(1);
   }
