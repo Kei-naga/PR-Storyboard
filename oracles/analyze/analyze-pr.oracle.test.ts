@@ -157,8 +157,12 @@ type RiskScenarioKind =
   | "pkg-dependency-major"
   | "pkg-dependency-minor-only"
   | "pkg-version-field-only"
+  | "pkg-engines-field-only"
+  | "pkg-engines-then-dependency-new"
   | "gomod-dependency-new"
   | "cargo-dependency-new"
+  | "cargo-dev-dependency-new"
+  | "cargo-package-section-ignored"
   | "pyproject-dependency-new"
   | "requirements-dependency-new"
   | "requirements-dependency-updated-not-new"
@@ -173,6 +177,7 @@ type RiskScenarioKind =
   | "test-deletion"
   | "test-modified-not-deleted"
   | "test-insufficient-at-50"
+  | "test-insufficient-with-noise-test-fixture"
   | "test-sufficient-at-49"
   | "test-sufficient-with-test-file"
   | "test-sufficient-noise-only-100"
@@ -251,8 +256,12 @@ const riskScenarioKindArbitrary: fc.Arbitrary<RiskScenarioKind> = fc.constantFro
   "pkg-dependency-major" as const,
   "pkg-dependency-minor-only" as const,
   "pkg-version-field-only" as const,
+  "pkg-engines-field-only" as const,
+  "pkg-engines-then-dependency-new" as const,
   "gomod-dependency-new" as const,
   "cargo-dependency-new" as const,
+  "cargo-dev-dependency-new" as const,
+  "cargo-package-section-ignored" as const,
   "pyproject-dependency-new" as const,
   "requirements-dependency-new" as const,
   "requirements-dependency-updated-not-new" as const,
@@ -267,6 +276,7 @@ const riskScenarioKindArbitrary: fc.Arbitrary<RiskScenarioKind> = fc.constantFro
   "test-deletion" as const,
   "test-modified-not-deleted" as const,
   "test-insufficient-at-50" as const,
+  "test-insufficient-with-noise-test-fixture" as const,
   "test-sufficient-at-49" as const,
   "test-sufficient-with-test-file" as const,
   "test-sufficient-noise-only-100" as const,
@@ -702,6 +712,40 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         expectedRisks: [],
         forbiddenSecretSubstrings: [],
       };
+    case "pkg-engines-field-only":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 2,
+            deletions: 1,
+            patch:
+              '@@ -4,3 +4,4 @@\n   "engines": {\n-    "node": ">=18.0.0"\n+    "node": ">=20.0.0",\n+    "npm": ">=10.0.0"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-engines-then-dependency-new":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 2,
+            deletions: 1,
+            patch:
+              '@@ -4,7 +4,8 @@\n   "engines": {\n-    "node": ">=18.0.0"\n+    "node": ">=20.0.0"\n   },\n   "dependencies": {\n+    "zod": "^4.0.0"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
     case "gomod-dependency-new":
       return {
         pr: makeBasePr([
@@ -732,6 +776,39 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         expectedRisks: [
           { kind: "dependency-new", severity: "medium", evidencePaths: ["Cargo.toml"] },
         ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "cargo-dev-dependency-new":
+      return {
+        pr: makeBasePr([
+          {
+            path: "Cargo.toml",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: '@@ -12,2 +12,3 @@\n [dev-dependencies]\n+insta = { version = "1.39" }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["Cargo.toml"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "cargo-package-section-ignored":
+      return {
+        pr: makeBasePr([
+          {
+            path: "Cargo.toml",
+            status: "modified",
+            additions: 2,
+            deletions: 1,
+            patch:
+              '@@ -1,4 +1,5 @@\n+edition = "2024"\n [package]\n name = "mycrate"\n-version = "0.1.0"\n+version = "0.2.0"\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
         forbiddenSecretSubstrings: [],
       };
     case "pyproject-dependency-new":
@@ -962,6 +1039,28 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
             path: "src/engine.ts",
             status: "modified",
             additions: TEST_INSUFFICIENT_THRESHOLD + extra,
+            deletions: 0,
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "test-insufficient", severity: "medium", evidencePaths: ["src/engine.ts"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "test-insufficient-with-noise-test-fixture":
+      return {
+        pr: makeBasePr([
+          {
+            path: "src/engine.ts",
+            status: "modified",
+            additions: TEST_INSUFFICIENT_THRESHOLD + extra,
+            deletions: 0,
+          },
+          {
+            path: "tests/fixtures/sample.json",
+            status: "modified",
+            additions: 10,
             deletions: 0,
           },
         ]),
@@ -1691,8 +1790,12 @@ oracleProperty({
       "risk-pkg-dependency-major",
       "risk-pkg-dependency-minor-only",
       "risk-pkg-version-field-only",
+      "risk-pkg-engines-field-only",
+      "risk-pkg-engines-then-dependency-new",
       "risk-gomod-dependency-new",
       "risk-cargo-dependency-new",
+      "risk-cargo-dev-dependency-new",
+      "risk-cargo-package-section-ignored",
       "risk-pyproject-dependency-new",
       "risk-requirements-dependency-new",
       "risk-requirements-dependency-updated-not-new",
@@ -1707,6 +1810,7 @@ oracleProperty({
       "risk-test-deletion",
       "risk-test-modified-not-deleted",
       "risk-test-insufficient-at-50",
+      "risk-test-insufficient-with-noise-test-fixture",
       "risk-test-sufficient-at-49",
       "risk-test-sufficient-with-test-file",
       "risk-test-sufficient-noise-only-100",
@@ -1723,8 +1827,12 @@ oracleProperty({
         "pkg-dependency-major",
         "pkg-dependency-minor-only",
         "pkg-version-field-only",
+        "pkg-engines-field-only",
+        "pkg-engines-then-dependency-new",
         "gomod-dependency-new",
         "cargo-dependency-new",
+        "cargo-dev-dependency-new",
+        "cargo-package-section-ignored",
         "pyproject-dependency-new",
         "requirements-dependency-new",
         "requirements-dependency-updated-not-new",
@@ -1739,6 +1847,7 @@ oracleProperty({
         "test-deletion",
         "test-modified-not-deleted",
         "test-insufficient-at-50",
+        "test-insufficient-with-noise-test-fixture",
         "test-sufficient-at-49",
         "test-sufficient-with-test-file",
         "test-sufficient-noise-only-100",
@@ -1903,13 +2012,13 @@ oracleProperty({
 
     const multiRiskFiles: Array<PrFile> = [
       {
-        path: "db/migrations/002_second.sql",
+        path: "db/migrations/a_second.sql",
         status: "added",
         additions: 5,
         deletions: 0,
       },
       {
-        path: "db/migrations/001_first.sql",
+        path: "db/migrations/B_first.sql",
         status: "added",
         additions: 5,
         deletions: 0,
@@ -1968,11 +2077,15 @@ oracleProperty({
       const first = analyzePr(pr, options);
       const second = analyzePr(pr, options);
       const permuted = analyzePr(permutedPr, options);
+      const isCodeUnitSorted = first.risks.every(
+        (risk, idx) => idx === 0 || (first.risks[idx - 1]?.title ?? "") <= risk.title,
+      );
       observe("comparison", {
         first,
         second,
         firstNormalized: normalizeFacts(first),
         permutedNormalized: normalizeFacts(permuted),
+        isCodeUnitSorted,
       });
     } catch (error) {
       observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
@@ -1986,7 +2099,16 @@ oracleProperty({
       second: unknown;
       firstNormalized: unknown;
       permutedNormalized: unknown;
+      isCodeUnitSorted: boolean;
     };
+    if (!actual.isCodeUnitSorted) {
+      return violation(
+        "comparison",
+        "risks were not sorted in locale-independent UTF-16 code-unit order",
+        "analyze-deterministic-and-order-independent",
+        { actual: actual.firstNormalized, expected: "risk titles in code-unit order" },
+      );
+    }
     const repeatDiff = differs(
       "comparison",
       "analyze-deterministic-and-order-independent",
@@ -2017,6 +2139,7 @@ oracleProperty({
           second: { ok: 1 },
           firstNormalized: { risks: [{ kind: "a" }] },
           permutedNormalized: { risks: [{ kind: "b" }] },
+          isCodeUnitSorted: true,
         });
       },
     },

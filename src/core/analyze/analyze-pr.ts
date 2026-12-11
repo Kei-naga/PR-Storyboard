@@ -86,9 +86,18 @@ const ENV_PATCH_PATTERN = /\b(?:process\.env|import\.meta\.env|os\.Getenv|os\.en
 const GENERATED_MARKER_PATTERN = /Code generated .*DO NOT EDIT|@generated\b/i;
 const HUNK_HEADER_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm;
 const PKG_DEP_LINE_PATTERN = /^([+-])\s*"([^"]+)"\s*:\s*"[~^>=<]*(\d+)\.\d+/;
+const PKG_SECTION_OPEN_PATTERN = /^[+ ]\s*"([^"]+)"\s*:\s*\{/;
+const PKG_DEP_SECTIONS = new Set([
+  "dependencies",
+  "devDependencies",
+  "peerDependencies",
+  "optionalDependencies",
+]);
+const CARGO_SECTION_PATTERN = /^[+ ]\[([^\]]+)\]/;
+const CARGO_DEP_SECTION_PATTERN = /(?:^|\.)(?:dev-|build-)?dependencies$/;
+const CARGO_DEP_LINE_PATTERN = /^([+-])\s*([A-Za-z0-9_-]+)\s*=\s*(?:"|\{)/;
 const NON_JS_DEP_PATTERNS: ReadonlyArray<{ pattern: string; lineRegex: RegExp }> = [
   { pattern: "go.mod", lineRegex: /^([+-])\s*(?:require\s+)?([A-Za-z0-9._/-]+)\s+v\d+\./ },
-  { pattern: "Cargo.toml", lineRegex: /^([+-])\s*([A-Za-z0-9_-]+)\s*=\s*(?:"|\{)/ },
   { pattern: "pyproject.toml", lineRegex: /^([+-])\s*"([A-Za-z0-9_.-]+)\s*(?:==|>=|<=|~=|!=|>|<)/ },
   {
     pattern: "requirements*.txt",
@@ -249,6 +258,54 @@ function matchesAnyGlob(filePath: string, patterns: ReadonlyArray<string>): bool
   return patterns.some((pattern) => matchGlob(filePath, pattern));
 }
 
+function extractCargoDependencyLines(lines: ReadonlyArray<string>): Array<string> {
+  const depLines: Array<string> = [];
+  let inDepSection = false;
+  for (const line of lines) {
+    const sectionMatch = CARGO_SECTION_PATTERN.exec(line);
+    if (sectionMatch !== null) {
+      inDepSection = CARGO_DEP_SECTION_PATTERN.test((sectionMatch[1] as string).trim());
+      continue;
+    }
+    if (inDepSection) {
+      depLines.push(line);
+    }
+  }
+  return depLines;
+}
+
+function pushNewDependencyRisk(
+  filePath: string,
+  lines: ReadonlyArray<string>,
+  lineRegex: RegExp,
+  risks: Array<FactRiskSignal>,
+): void {
+  const removed = new Set<string>();
+  const added = new Set<string>();
+  for (const line of lines) {
+    const match = lineRegex.exec(line);
+    if (match === null) {
+      continue;
+    }
+    const pkg = match[2] as string;
+    if (match[1] === "-") {
+      removed.add(pkg);
+    } else {
+      added.add(pkg);
+    }
+  }
+  const newPackages = [...added].filter((pkg) => !removed.has(pkg)).sort();
+  if (newPackages.length > 0) {
+    risks.push({
+      kind: "dependency-new",
+      severity: "medium",
+      title: `New dependency added in ${filePath}`,
+      detail: `Added: ${newPackages.join(", ")}`,
+      evidence: [{ path: filePath }],
+    });
+  }
+}
+
 function detectDependencyRisks(file: PrFile, risks: Array<FactRiskSignal>): void {
   if (file.patch === undefined) {
     return;
@@ -258,7 +315,16 @@ function detectDependencyRisks(file: PrFile, risks: Array<FactRiskSignal>): void
   if (matchGlob(file.path, "package.json")) {
     const removedMajors = new Map<string, number>();
     const addedMajors = new Map<string, number>();
+    let inNonDepSection = false;
     for (const line of lines) {
+      const sectionMatch = PKG_SECTION_OPEN_PATTERN.exec(line);
+      if (sectionMatch !== null) {
+        inNonDepSection = !PKG_DEP_SECTIONS.has(sectionMatch[1] as string);
+        continue;
+      }
+      if (inNonDepSection) {
+        continue;
+      }
       const match = PKG_DEP_LINE_PATTERN.exec(line);
       if (match === null) {
         continue;
@@ -308,34 +374,21 @@ function detectDependencyRisks(file: PrFile, risks: Array<FactRiskSignal>): void
     return;
   }
 
+  if (matchGlob(file.path, "Cargo.toml")) {
+    pushNewDependencyRisk(
+      file.path,
+      extractCargoDependencyLines(lines),
+      CARGO_DEP_LINE_PATTERN,
+      risks,
+    );
+    return;
+  }
+
   for (const manifest of NON_JS_DEP_PATTERNS) {
     if (!matchGlob(file.path, manifest.pattern)) {
       continue;
     }
-    const removed = new Set<string>();
-    const added = new Set<string>();
-    for (const line of lines) {
-      const match = manifest.lineRegex.exec(line);
-      if (match === null) {
-        continue;
-      }
-      const pkg = match[2] as string;
-      if (match[1] === "-") {
-        removed.add(pkg);
-      } else {
-        added.add(pkg);
-      }
-    }
-    const newPackages = [...added].filter((pkg) => !removed.has(pkg)).sort();
-    if (newPackages.length > 0) {
-      risks.push({
-        kind: "dependency-new",
-        severity: "medium",
-        title: `New dependency added in ${file.path}`,
-        detail: `Added: ${newPackages.join(", ")}`,
-        evidence: [{ path: file.path }],
-      });
-    }
+    pushNewDependencyRisk(file.path, lines, manifest.lineRegex, risks);
     return;
   }
 }
@@ -443,14 +496,14 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
 
     totalAdditions += file.additions;
     totalDeletions += file.deletions;
-    if (matchesAnyGlob(file.path, TEST_FILE_PATTERNS)) {
-      hasChangedTestFile = true;
-    }
 
     if (classification === "included") {
       includedFiles += 1;
       includedChangedLines += file.additions + file.deletions;
       includedPaths.push(file.path);
+      if (matchesAnyGlob(file.path, TEST_FILE_PATTERNS)) {
+        hasChangedTestFile = true;
+      }
     } else {
       excludedFiles += 1;
     }
@@ -467,7 +520,12 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     });
   }
 
-  risks.sort((a, b) => a.title.localeCompare(b.title));
+  // Use default Array.prototype.sort() on titles (ECMAScript UTF-16 code-unit order)
+  // rather than localeCompare so risk ordering is identical across ICU builds.
+  const riskByTitle = new Map(risks.map((risk) => [risk.title, risk]));
+  const sortedRisks = [...riskByTitle.keys()]
+    .sort()
+    .map((title) => riskByTitle.get(title) as FactRiskSignal);
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -482,7 +540,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
       headSha: pr.headSha,
     },
     files,
-    risks,
+    risks: sortedRisks,
     stats: {
       totalFiles: files.length,
       includedFiles,
