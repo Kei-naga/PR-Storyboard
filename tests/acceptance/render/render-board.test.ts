@@ -125,7 +125,8 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(saved.html).toContain('data-source="ai"');
     expect(saved.html).toContain("事実");
     expect(saved.html).toContain("AI 推定");
-    expect(saved.html).toContain('data-security-level="strict"');
+    expect(saved.html).toContain('<pre class="mermaid">');
+    expect(saved.html).not.toContain("data-security-level");
     expect(saved.html).toContain("package-lock.json");
     expect(saved.html).toContain("lockfile");
   });

@@ -89,6 +89,7 @@ type MermaidCaseKind =
   | "reject-unsupported-type"
   | "reject-directive-override"
   | "reject-click-handler"
+  | "reject-semicolon-click"
   | "reject-javascript-url"
   | "reject-vbscript-url"
   | "reject-data-url"
@@ -130,6 +131,7 @@ const mermaidCaseKindArbitrary: fc.Arbitrary<MermaidCaseKind> = fc.constantFrom(
   "reject-unsupported-type" as const,
   "reject-directive-override" as const,
   "reject-click-handler" as const,
+  "reject-semicolon-click" as const,
   "reject-javascript-url" as const,
   "reject-vbscript-url" as const,
   "reject-data-url" as const,
@@ -207,6 +209,12 @@ function materializeMermaid(plan: MermaidPlan): {
     case "reject-click-handler":
       return {
         source: `${plan.header}\n${body}\n  click Node${n} callback`,
+        expectedOk: false,
+        expectedDiagram: null,
+      };
+    case "reject-semicolon-click":
+      return {
+        source: `${plan.header}\n${body}; click Node${n} href "https://evil.example"`,
         expectedOk: false,
         expectedDiagram: null,
       };
@@ -455,6 +463,7 @@ oracleProperty({
       "mmd-reject-unsupported-type",
       "mmd-reject-directive-override",
       "mmd-reject-click-handler",
+      "mmd-reject-semicolon-click",
       "mmd-reject-javascript-url",
       "mmd-reject-vbscript-url",
       "mmd-reject-data-url",
@@ -472,6 +481,7 @@ oracleProperty({
         "reject-unsupported-type",
         "reject-directive-override",
         "reject-click-handler",
+        "reject-semicolon-click",
         "reject-javascript-url",
         "reject-vbscript-url",
         "reject-data-url",
@@ -547,6 +557,17 @@ oracleProperty({
       history: { constructed: "mermaid handles reject-directive-override" },
       driver: (_plan, observe) => {
         observe("result", { ok: true, diagram: "flowchart LR\n A-->B" });
+      },
+    },
+    {
+      name: "rejects accepting semicolon-delimited click directive",
+      law: "render-sanitize-mermaid-safety",
+      history: { constructed: "mermaid handles reject-semicolon-click" },
+      driver: (_plan, observe) => {
+        observe("result", {
+          ok: true,
+          diagram: 'graph TD\nA-->B; click A href "https://evil.example"',
+        });
       },
     },
   ],

@@ -13,7 +13,7 @@ const ALLOWED_MERMAID_HEADER =
 
 const FORBIDDEN_MERMAID_PATTERNS: ReadonlyArray<{ pattern: RegExp; reason: string }> = [
   { pattern: /%%\{/, reason: "Mermaid directive overrides (%%{...}%%) are disallowed." },
-  { pattern: /(?:^|\n)\s*click\b/i, reason: "Mermaid click directives are disallowed." },
+  { pattern: /(?:^|[\n;])\s*click\b/i, reason: "Mermaid click directives are disallowed." },
   {
     pattern: /\b(?:javascript|vbscript|data)\s*:/i,
     reason: "Dangerous URL schemes are disallowed.",

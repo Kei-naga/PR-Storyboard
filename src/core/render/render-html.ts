@@ -226,7 +226,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     flowDiagramHtml = sanitized.ok
       ? `<div class="flow-diagram" data-source="ai">
     <h3>${escapeHtml(labels.flowDiagram)} ${badge("ai", labels)}</h3>
-    <pre class="mermaid" data-security-level="strict">${escapeHtml(sanitized.diagram)}</pre>
+    <pre class="mermaid">${escapeHtml(sanitized.diagram)}</pre>
   </div>`
       : `<div class="flow-diagram muted" data-source="fact">${escapeHtml(labels.unsafeDiagramNotice)}: ${escapeHtml(sanitized.reason)}</div>`;
   }

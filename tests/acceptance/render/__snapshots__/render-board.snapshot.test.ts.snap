@@ -159,7 +159,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   <ul class="module-list"><li><code>src/auth</code></li></ul>
   <div class="flow-diagram" data-source="ai">
     <h3>処理フロー図 <span class="badge badge-ai" data-source="ai">AI 推定</span></h3>
-    <pre class="mermaid" data-security-level="strict">flowchart LR
+    <pre class="mermaid">flowchart LR
   Login --&gt; CookieStore</pre>
   </div>
 </section>
