@@ -145,8 +145,8 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
     expect(pr.body).toBe("");
   });
 
-  it("propagates GitHub API errors when a PR cannot be fetched", async () => {
-    const { recordedFetch } = createRecordedFetch({ statusCode: 404 });
+  it("propagates GitHub API errors when a PR cannot be fetched without calling commits or files", async () => {
+    const { recordedFetch, requests } = createRecordedFetch({ statusCode: 404 });
     const client = new GitHubScmClient({
       token: "test-token-value",
       fetch: recordedFetch,
@@ -155,6 +155,8 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
     await expect(client.getPullRequest({ repo: "example/app", prNumber: 42 })).rejects.toThrow(
       /Not Found/i,
     );
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.url).toContain("/repos/example/app/pulls/42");
   });
 
   it("warns via onWarning when GitHub REST pagination returns fewer commits or files than the PR reports", async () => {

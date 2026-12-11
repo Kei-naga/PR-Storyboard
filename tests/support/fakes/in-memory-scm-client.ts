@@ -6,7 +6,7 @@ export class InMemoryScmClient implements ScmClient {
   readonly requestedPullRequests: Array<PullRequestRef> = [];
 
   private key(repo: string, prNumber: number): string {
-    return `${repo}#${prNumber}`;
+    return `${repo.toLowerCase()}#${prNumber}`;
   }
 
   register(pr: PrData): this {

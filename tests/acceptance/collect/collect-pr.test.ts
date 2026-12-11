@@ -108,4 +108,19 @@ describe("collectPr acceptance flow", () => {
       }),
     ).rejects.toThrow(/mismatch/i);
   });
+
+  it("matches repository slugs case-insensitively in InMemoryScmClient just like GitHub", async () => {
+    const world = createTestWorld();
+    const pr = buildPr().withRepo("Example/App").withNumber(5).withShas("111", "222").build();
+    world.scm.register(pr);
+    const outputBaseDir = createTempOutputDir();
+
+    const result = await collectPr({
+      scm: world.scm,
+      repo: "example/app",
+      prNumber: 5,
+      outputBaseDir,
+    });
+    expect(result.pr.repo).toBe("Example/App");
+  });
 });
