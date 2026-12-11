@@ -2,7 +2,11 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { getNarrativeJsonSchema, type Narrative } from "../../../src/core/index.js";
-import { createMcpHandler, startHttpMcpServer } from "../../../src/mcp/index.js";
+import {
+  createMcpHandler,
+  createStoryboardMcpServer,
+  startHttpMcpServer,
+} from "../../../src/mcp/index.js";
 import { buildPr } from "../../support/builders/index.js";
 import { createTestWorld } from "../../support/world.js";
 
@@ -310,6 +314,52 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
       }),
     );
     expect(badOrigin.status).toBe(403);
+  });
+
+  it("rejects invalid fallback deps.pageSize values outside 1..200", () => {
+    const world = createTestWorld();
+    for (const pageSize of [0, -5, 1.5, Number.NaN, 201]) {
+      expect(() =>
+        createStoryboardMcpServer({
+          scm: world.scm,
+          boardStore: world.boardStore,
+          clock: world.clock,
+          pageSize,
+        }),
+      ).toThrow(RangeError);
+    }
+  });
+
+  it("enforces maxBodyBytes with 413 and rejects disallowed Origin before reading oversized bodies", async () => {
+    const world = createTestWorld();
+    const started = await startHttpMcpServer(
+      {
+        scm: world.scm,
+        boardStore: world.boardStore,
+        clock: world.clock,
+        defaultRepo: "example/app",
+      },
+      { host: "127.0.0.1", port: 0, maxBodyBytes: 64 },
+    );
+
+    try {
+      const largeBody = "x".repeat(256);
+      const tooLargeRes = await fetch(started.url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: largeBody,
+      });
+      expect(tooLargeRes.status).toBe(413);
+
+      const forbiddenFirstRes = await fetch(started.url, {
+        method: "POST",
+        headers: { origin: "https://evil.example", "content-type": "application/json" },
+        body: largeBody,
+      });
+      expect(forbiddenFirstRes.status).toBe(403);
+    } finally {
+      await started.close();
+    }
   });
 
   it("serves real HTTP requests via startHttpMcpServer with 404 handling, DNS-rebinding rejection, and MCP client calls", async () => {

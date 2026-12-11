@@ -15,7 +15,18 @@ import {
 } from "../core/index.js";
 
 const DEFAULT_PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 200;
 const MAX_PATCH_CHARS_PER_FILE = 8_000;
+
+function resolveDefaultPageSize(pageSize: number | undefined): number {
+  if (pageSize === undefined) {
+    return DEFAULT_PAGE_SIZE;
+  }
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+    throw new RangeError(`pageSize must be an integer between 1 and ${MAX_PAGE_SIZE}.`);
+  }
+  return pageSize;
+}
 
 export interface McpServerDependencies {
   scm: ScmClient;
@@ -73,6 +84,7 @@ const BOARD_AUTHORING_INSTRUCTIONS = [
 ].join("\n");
 
 export function createStoryboardMcpServer(deps: McpServerDependencies): McpServer {
+  const defaultPageSize = resolveDefaultPageSize(deps.pageSize);
   const server = new McpServer({
     name: "pr-storyboard",
     version: "0.1.0",
@@ -92,7 +104,7 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
           .number()
           .int()
           .min(1)
-          .max(200)
+          .max(MAX_PAGE_SIZE)
           .optional()
           .describe("Number of files per page (default 50)"),
       },
@@ -106,7 +118,7 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
           ...(deps.gitattributes !== undefined ? { gitattributes: deps.gitattributes } : {}),
         });
 
-        const effectivePageSize = pageSize ?? deps.pageSize ?? DEFAULT_PAGE_SIZE;
+        const effectivePageSize = pageSize ?? defaultPageSize;
         const totalFiles = facts.files.length;
         const totalPages = Math.max(1, Math.ceil(totalFiles / effectivePageSize));
         const currentPage = page ?? 1;

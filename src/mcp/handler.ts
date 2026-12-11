@@ -4,6 +4,14 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { createStoryboardMcpServer, type McpServerDependencies } from "./server.js";
 
 const DEFAULT_ALLOWED_HOSTNAMES: ReadonlyArray<string> = ["localhost", "127.0.0.1", "[::1]", "::1"];
+const DEFAULT_MAX_BODY_BYTES = 4 * 1024 * 1024;
+
+class PayloadTooLargeError extends Error {
+  constructor(maxBytes: number) {
+    super(`Request body exceeds maximum allowed size of ${maxBytes} bytes.`);
+    this.name = "PayloadTooLargeError";
+  }
+}
 
 export interface McpFetchHandler {
   fetch(request: Request): Promise<Response>;
@@ -30,24 +38,25 @@ function extractHostname(hostHeader: string): string | null {
   }
 }
 
-function checkDnsRebinding(
-  request: Request,
+function checkDnsRebindingHeaders(
+  headers: Headers,
+  requestUrl: string | URL,
   allowedHostnames: ReadonlySet<string>,
 ): string | undefined {
-  const hostHeader = request.headers.get("host");
+  const hostHeader = headers.get("host");
   if (hostHeader !== null) {
     const hostname = extractHostname(hostHeader);
     if (hostname === null || !allowedHostnames.has(hostname)) {
       return `Disallowed Host header: ${hostHeader}`;
     }
   } else {
-    const urlHostname = new URL(request.url).hostname.toLowerCase();
+    const urlHostname = new URL(requestUrl).hostname.toLowerCase();
     if (!allowedHostnames.has(urlHostname)) {
       return `Disallowed request host: ${urlHostname}`;
     }
   }
 
-  const originHeader = request.headers.get("origin");
+  const originHeader = headers.get("origin");
   if (originHeader !== null) {
     try {
       const originUrl = new URL(originHeader);
@@ -77,7 +86,7 @@ export function createMcpHandler(
     async fetch(request: Request): Promise<Response> {
       // Enforce Host/Origin allowlist directly rather than the deprecated SDK option so
       // localhost-bound HTTP MCP servers reject DNS-rebinding and cross-origin browser attacks.
-      const rejection = checkDnsRebinding(request, allowedHostnames);
+      const rejection = checkDnsRebindingHeaders(request.headers, request.url, allowedHostnames);
       if (rejection !== undefined) {
         return new Response(JSON.stringify({ error: "FORBIDDEN", message: rejection }), {
           status: 403,
@@ -109,12 +118,26 @@ export async function startStdioMcpServer(deps: McpServerDependencies): Promise<
 export interface HttpMcpServerOptions extends McpHandlerOptions {
   host?: string;
   port?: number;
+  maxBodyBytes?: number;
 }
 
-async function readNodeRequestBody(req: IncomingMessage): Promise<Buffer> {
+async function readNodeRequestBody(req: IncomingMessage, maxBodyBytes: number): Promise<Buffer> {
+  const declaredLength = req.headers["content-length"];
+  if (typeof declaredLength === "string") {
+    const parsedLength = Number(declaredLength);
+    if (Number.isFinite(parsedLength) && parsedLength > maxBodyBytes) {
+      throw new PayloadTooLargeError(maxBodyBytes);
+    }
+  }
   const chunks: Array<Buffer> = [];
+  let totalBytes = 0;
   for await (const chunk of req) {
-    chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+    const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
+    totalBytes += buf.byteLength;
+    if (totalBytes > maxBodyBytes) {
+      throw new PayloadTooLargeError(maxBodyBytes);
+    }
+    chunks.push(buf);
   }
   return Buffer.concat(chunks);
 }
@@ -134,7 +157,12 @@ export async function startHttpMcpServer(
 ): Promise<{ url: string; close: () => Promise<void> }> {
   const host = options.host ?? "127.0.0.1";
   const port = options.port ?? 3100;
+  const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
+  if (!Number.isInteger(maxBodyBytes) || maxBodyBytes < 1) {
+    throw new RangeError("maxBodyBytes must be a positive integer.");
+  }
   const allowedHosts = options.allowedHosts ?? [...DEFAULT_ALLOWED_HOSTNAMES, host];
+  const allowedHostnames = new Set(allowedHosts.map((entry) => entry.toLowerCase()));
   const handler = createMcpHandler(deps, { allowedHosts });
 
   const httpServer = createServer((req, res) => {
@@ -156,9 +184,21 @@ export async function startHttpMcpServer(
           }
         }
 
+        // Check Host/Origin BEFORE reading the body so unauthorized or cross-origin
+        // requests are rejected immediately without buffering request payloads.
+        const rejection = checkDnsRebindingHeaders(headers, reqUrl, allowedHostnames);
+        if (rejection !== undefined) {
+          res.statusCode = 403;
+          res.setHeader("content-type", "application/json");
+          res.end(JSON.stringify({ error: "FORBIDDEN", message: rejection }));
+          return;
+        }
+
         const method = req.method ?? "GET";
         const body =
-          method === "GET" || method === "HEAD" ? undefined : await readNodeRequestBody(req);
+          method === "GET" || method === "HEAD"
+            ? undefined
+            : await readNodeRequestBody(req, maxBodyBytes);
         const webRequest = new Request(reqUrl, {
           method,
           headers,
@@ -167,11 +207,17 @@ export async function startHttpMcpServer(
 
         const webResponse = await handler.fetch(webRequest);
         await writeWebResponse(webResponse, res);
-      } catch {
+      } catch (error) {
         if (!res.headersSent) {
-          res.statusCode = 500;
-          res.setHeader("content-type", "text/plain; charset=utf-8");
-          res.end("Internal Server Error");
+          if (error instanceof PayloadTooLargeError) {
+            res.statusCode = 413;
+            res.setHeader("content-type", "application/json");
+            res.end(JSON.stringify({ error: "PAYLOAD_TOO_LARGE", message: error.message }));
+          } else {
+            res.statusCode = 500;
+            res.setHeader("content-type", "text/plain; charset=utf-8");
+            res.end("Internal Server Error");
+          }
         } else if (!res.writableEnded) {
           res.end();
         }
