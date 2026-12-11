@@ -179,8 +179,15 @@ export async function startHttpMcpServer(
     })();
   });
 
-  await new Promise<void>((resolve) => {
-    httpServer.listen(port, host, () => resolve());
+  await new Promise<void>((resolve, reject) => {
+    const onError = (error: Error): void => {
+      reject(error);
+    };
+    httpServer.once("error", onError);
+    httpServer.listen(port, host, () => {
+      httpServer.off("error", onError);
+      resolve();
+    });
   });
 
   const address = httpServer.address();

@@ -45,6 +45,11 @@ Usage:
   pr-storyboard mcp      [--transport stdio|http] [--port <port>] [--repo <owner/name>] [--out <dir>] [--lang ja|en] [--config <file>] [--gitattributes <file>]
 `;
 
+export function parseGitHubRemoteUrl(remote: string): string | undefined {
+  const match = remote.trim().match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/i);
+  return match?.[1];
+}
+
 function defaultDetectRepo(cwd: string): string | undefined {
   try {
     const remote = execFileSync("git", ["remote", "get-url", "origin"], {
@@ -52,9 +57,8 @@ function defaultDetectRepo(cwd: string): string | undefined {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
       timeout: 3_000,
-    }).trim();
-    const match = remote.match(/github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?$/i);
-    return match?.[1];
+    });
+    return parseGitHubRemoteUrl(remote);
   } catch {
     return undefined;
   }
@@ -247,6 +251,10 @@ export async function runCli(
         if (!values.facts) {
           throw new RangeError("Option --facts <facts.json> is required.");
         }
+        const mode = parseGenerationMode(values.mode);
+        if (mode === "facts-only" && values.narrative !== undefined) {
+          throw new RangeError("Option --narrative cannot be combined with --mode facts-only.");
+        }
         const facts = FactsSchema.parse(
           JSON.parse(await readFile(path.resolve(cwd, values.facts), "utf8")),
         );
@@ -265,7 +273,6 @@ export async function runCli(
 
         const outDir = path.resolve(cwd, values.out ?? ".storyboard");
         const language = parseLanguage(values.lang);
-        const mode = parseGenerationMode(values.mode);
         const saved = await renderAndSaveBoard({
           facts,
           narrative: validatedNarrative,

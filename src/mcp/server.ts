@@ -39,6 +39,15 @@ function resolveRepoArg(repoArg: string | undefined, defaultRepo: string | undef
   return resolved;
 }
 
+function stringifySafeForXmlBoundary(value: unknown): string {
+  // Escape <, >, & as JSON unicode sequences so untrusted PR text containing
+  // `</untrusted_pr_data>` can never close the outer security boundary tag early.
+  return JSON.stringify(value, null, 2)
+    .replaceAll("<", "\\u003c")
+    .replaceAll(">", "\\u003e")
+    .replaceAll("&", "\\u0026");
+}
+
 function truncatePatch(patch: string | undefined): { patch?: string; patchTruncated?: boolean } {
   if (patch === undefined) {
     return {};
@@ -147,7 +156,7 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
           content: [
             {
               type: "text",
-              text: `<untrusted_pr_data>\n${JSON.stringify(payload, null, 2)}\n</untrusted_pr_data>`,
+              text: `<untrusted_pr_data>\n${stringifySafeForXmlBoundary(payload)}\n</untrusted_pr_data>`,
             },
           ],
         };
@@ -252,8 +261,7 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
           validatedNarrative = check.value;
         }
 
-        const effectiveLang =
-          language ?? deps.language ?? (deps.config?.language === "en" ? "en" : "ja");
+        const effectiveLang = language ?? deps.language ?? deps.config?.language ?? "ja";
 
         const saved = await renderAndSaveBoard({
           facts,

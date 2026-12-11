@@ -180,5 +180,19 @@ describe("pr-storyboard CLI acceptance flow", () => {
     expect(degradedRes.code).toBe(0);
     const degradedJson = JSON.parse(degradedRes.stdout);
     expect(degradedJson.degraded).toBe(true);
+
+    const conflictingModeRes = await run([
+      "render",
+      "--facts",
+      analyzeJson.outputPath,
+      "--narrative",
+      goodNarrativePath,
+      "--mode",
+      "facts-only",
+      "--out",
+      degradedOutDir,
+    ]);
+    expect(conflictingModeRes.code).toBe(1);
+    expect(conflictingModeRes.stderr).toContain("--mode facts-only");
   });
 });
