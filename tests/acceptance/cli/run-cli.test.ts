@@ -174,12 +174,23 @@ describe("pr-storyboard CLI acceptance flow", () => {
       "render",
       "--facts",
       analyzeJson.outputPath,
+      "--generator",
+      "   ",
+      "--model",
+      "  ",
       "--out",
       degradedOutDir,
     ]);
     expect(degradedRes.code).toBe(0);
     const degradedJson = JSON.parse(degradedRes.stdout);
     expect(degradedJson.degraded).toBe(true);
+    const degradedBoard = BoardSchema.parse(
+      JSON.parse(readFileSync(degradedJson.boardPath, "utf8")),
+    );
+    expect(degradedBoard.generation).toEqual({
+      mode: "facts-only",
+      generator: "pr-storyboard-cli",
+    });
 
     const conflictingModeRes = await run([
       "render",

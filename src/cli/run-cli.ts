@@ -273,14 +273,16 @@ export async function runCli(
 
         const outDir = path.resolve(cwd, values.out ?? ".storyboard");
         const language = parseLanguage(values.lang);
+        const generator = values.generator?.trim() || "pr-storyboard-cli";
+        const model = values.model?.trim();
         const saved = await renderAndSaveBoard({
           facts,
           narrative: validatedNarrative,
           clock,
           generation: {
             mode,
-            generator: values.generator ?? "pr-storyboard-cli",
-            ...(values.model !== undefined ? { model: values.model } : {}),
+            generator,
+            ...(model ? { model } : {}),
           },
           store: resolveBoardStore(outDir),
           ...(language !== undefined ? { language } : {}),

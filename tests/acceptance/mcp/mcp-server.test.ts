@@ -401,6 +401,36 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     }
   });
 
+  it("brackets IPv6 hosts in the returned URL and serves requests on ::1", async () => {
+    const world = createTestWorld();
+    const started = await startHttpMcpServer(
+      {
+        scm: world.scm,
+        boardStore: world.boardStore,
+        clock: world.clock,
+        defaultRepo: "example/app",
+      },
+      { host: "::1", port: 0 },
+    );
+
+    try {
+      expect(started.url).toMatch(/^http:\/\/\[::1\]:\d+\/mcp$/);
+      const transport = new StreamableHTTPClientTransport(new URL(started.url));
+      const client = new Client({ name: "ipv6-http-test-client", version: "1.0.0" });
+      await client.connect(transport);
+      activeClients.push(client);
+
+      const tools = await client.listTools();
+      expect(tools.tools.map((t) => t.name).sort()).toEqual([
+        "get_board_schema",
+        "get_pr_facts",
+        "render_board",
+      ]);
+    } finally {
+      await started.close();
+    }
+  });
+
   it("serves real HTTP requests via startHttpMcpServer with 404 handling, DNS-rebinding rejection, and MCP client calls", async () => {
     const world = createTestWorld({ initialTime: "2026-07-01T10:00:00.000Z" });
     const pr = buildPr()

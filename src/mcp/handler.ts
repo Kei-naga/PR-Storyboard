@@ -165,17 +165,22 @@ async function writeWebResponse(webRes: Response, res: ServerResponse): Promise<
   res.end(body);
 }
 
+function formatUrlHost(host: string): string {
+  return host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
+}
+
 export async function startHttpMcpServer(
   deps: McpServerDependencies,
   options: HttpMcpServerOptions = {},
 ): Promise<{ url: string; close: () => Promise<void> }> {
   const host = options.host ?? "127.0.0.1";
+  const urlHost = formatUrlHost(host);
   const port = options.port ?? 3100;
   const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
   if (!Number.isInteger(maxBodyBytes) || maxBodyBytes < 1) {
     throw new RangeError("maxBodyBytes must be a positive integer.");
   }
-  const allowedHosts = options.allowedHosts ?? [...DEFAULT_ALLOWED_HOSTNAMES, host];
+  const allowedHosts = options.allowedHosts ?? [...DEFAULT_ALLOWED_HOSTNAMES, host, urlHost];
   const allowedHostnames = new Set(allowedHosts.map((entry) => entry.toLowerCase()));
   const allowedOrigins =
     options.allowedOrigins !== undefined
@@ -190,7 +195,7 @@ export async function startHttpMcpServer(
   const httpServer = createServer((req, res) => {
     void (async () => {
       try {
-        const reqUrl = new URL(req.url ?? "/", `http://${host}:${boundPort}`);
+        const reqUrl = new URL(req.url ?? "/", `http://${urlHost}:${boundPort}`);
         if (reqUrl.pathname !== "/mcp") {
           res.statusCode = 404;
           res.end("Not Found");
@@ -267,7 +272,7 @@ export async function startHttpMcpServer(
   const actualPort = typeof address === "object" && address !== null ? address.port : port;
   boundPort = actualPort;
   return {
-    url: `http://${host}:${actualPort}/mcp`,
+    url: `http://${urlHost}:${actualPort}/mcp`,
     close: () =>
       new Promise<void>((resolve, reject) => {
         httpServer.close((err) => (err ? reject(err) : resolve()));
