@@ -1,0 +1,185 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderBoardHtml deterministic snapshots > matches deterministic snapshot for degraded facts-only English board 1`] = `
+"<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PR-Storyboard: example/app#101 Move session tokens to HttpOnly cookies</title>
+  <style>
+    :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: #cbd5e1; --fact-bg: #dbeafe; --fact-fg: #1e40af; --ai-bg: #f3e8ff; --ai-fg: #6b21a8; --high: #b91c1c; --med: #b45309; --low: #334155; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
+    main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+    header.board-header { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+    header.board-header h1 { margin: 8px 0; font-size: 1.4rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.875rem; color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+    .card h2 { margin-top: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .badge-fact { background: var(--fact-bg); color: var(--fact-fg); }
+    .badge-ai { background: var(--ai-bg); color: var(--ai-fg); }
+    .banner-degraded { background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+    .summary-grid { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; margin: 0; }
+    .summary-grid dt { font-weight: 600; color: var(--muted); }
+    .summary-grid dd { margin: 0; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .evidence { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .file-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 12px; }
+    .file-table td { border-top: 1px solid var(--border); padding: 6px 8px; vertical-align: top; }
+    .risk-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .risk { padding: 10px 12px; border-left: 4px solid var(--border); background: #f8fafc; border-radius: 4px; }
+    .risk-high { border-left-color: var(--high); }
+    .risk-medium { border-left-color: var(--med); }
+    .risk-low { border-left-color: var(--low); }
+    pre.mermaid { background: #f1f5f9; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+    .muted { color: var(--muted); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="board-header" data-source="fact">
+      <div><span class="badge badge-fact" data-source="fact">Fact</span> <code>example/app#101</code></div>
+      <h1><a href="https://github.com/example/app/pull/101" rel="noopener noreferrer">Move session tokens to HttpOnly cookies</a></h1>
+      <div class="meta">
+        <span>Range: <code>aaaa1111…bbbb2222</code></span>
+        <span>Generated: <code>2026-06-15T09:30:00.000Z</code></span>
+        <span>Generator: <code>facts-only / github-action</code></span>
+        <span>+104 / -50 (1/2)</span>
+      </div>
+    </header>
+    <div class="banner-degraded" data-source="fact"><strong>Facts-only (Degraded)</strong>: Changed lines exceeded configured limit.</div>
+    
+    
+    <section class="card" id="change-map">
+  <h2>2. Change Map <span class="badge badge-fact" data-source="fact">Fact</span></h2>
+  <h3>Changed Modules (by directory)</h3>
+  <ul class="module-list"><li><code>src/auth</code></li></ul>
+  
+</section>
+    <section class="card" id="reading-guide">
+  <h2>3. Reading Guide <span class="badge badge-fact" data-source="fact">Fact</span></h2>
+  
+  <h3>Included Files (1)</h3>
+  <table class="file-table"><tbody><tr><td><code>src/auth/session.ts</code></td><td>modified</td><td>+24 / -10</td><td><span class="muted">—</span></td></tr></tbody></table>
+  <details data-source="fact">
+    <summary>Excluded Files (Noise) (1) <span class="badge badge-fact" data-source="fact">Fact</span></summary>
+    <ul><li><code>package-lock.json</code> — <span class="reason">lockfile</span> (+80/-40)</li></ul>
+  </details>
+</section>
+    <section class="card" id="risks">
+  <h2>4. Risk &amp; Side-Effect Signals</h2>
+  <ul class="risk-list"><li class="risk risk-high" data-source="fact"><span class="badge badge-fact" data-source="fact">Fact</span> <span class="severity">[HIGH]</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong><div class="evidence"><span class="evidence-label">Evidence:</span> <code>src/auth/session.ts</code></div></li></ul>
+</section>
+  </main>
+</body>
+</html>
+"
+`;
+
+exports[`renderBoardHtml deterministic snapshots > matches deterministic snapshot for full Japanese board 1`] = `
+"<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PR-Storyboard: example/app#101 Move session tokens to HttpOnly cookies</title>
+  <style>
+    :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: #cbd5e1; --fact-bg: #dbeafe; --fact-fg: #1e40af; --ai-bg: #f3e8ff; --ai-fg: #6b21a8; --high: #b91c1c; --med: #b45309; --low: #334155; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
+    main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+    header.board-header { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+    header.board-header h1 { margin: 8px 0; font-size: 1.4rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.875rem; color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+    .card h2 { margin-top: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .badge-fact { background: var(--fact-bg); color: var(--fact-fg); }
+    .badge-ai { background: var(--ai-bg); color: var(--ai-fg); }
+    .banner-degraded { background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+    .summary-grid { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; margin: 0; }
+    .summary-grid dt { font-weight: 600; color: var(--muted); }
+    .summary-grid dd { margin: 0; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .evidence { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .file-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 12px; }
+    .file-table td { border-top: 1px solid var(--border); padding: 6px 8px; vertical-align: top; }
+    .risk-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .risk { padding: 10px 12px; border-left: 4px solid var(--border); background: #f8fafc; border-radius: 4px; }
+    .risk-high { border-left-color: var(--high); }
+    .risk-medium { border-left-color: var(--med); }
+    .risk-low { border-left-color: var(--low); }
+    pre.mermaid { background: #f1f5f9; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+    .muted { color: var(--muted); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="board-header" data-source="fact">
+      <div><span class="badge badge-fact" data-source="fact">事実</span> <code>example/app#101</code></div>
+      <h1><a href="https://github.com/example/app/pull/101" rel="noopener noreferrer">Move session tokens to HttpOnly cookies</a></h1>
+      <div class="meta">
+        <span>対象範囲: <code>aaaa1111…bbbb2222</code></span>
+        <span>生成日時: <code>2026-06-15T09:30:00.000Z</code></span>
+        <span>生成手段: <code>manual / claude-code (claude-sonnet)</code></span>
+        <span>+104 / -50 (1/2)</span>
+      </div>
+    </header>
+    
+    <section class="card" id="summary" data-source="ai">
+  <h2>1. サマリ <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  <dl class="summary-grid">
+    <dt>Why（背景・目的）</dt><dd>Prevent XSS access to session tokens.</dd>
+    <dt>方針</dt><dd>Store tokens in HttpOnly SameSite=Lax cookies.</dd>
+    <dt>What（変更内容）</dt><dd>Updates src/auth/session.ts to write cookies instead of localStorage.</dd>
+    <dt>利用者・クライアント影響</dt><dd><strong>あり</strong> — Signed-in users must re-authenticate once.</dd>
+  </dl>
+  <div class="evidence"><span class="evidence-label">根拠:</span> <code>src/auth/session.ts:L10-L20</code></div>
+</section>
+    <section class="card" id="discrepancies" data-source="ai">
+  <h2>1b. PR 説明との乖離 <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  <div class="two-col">
+    <div>
+      <h3>本文にない変更</h3>
+      <ul><li>Lockfile updated alongside auth code.<div class="evidence"><span class="evidence-label">根拠:</span> <code>package-lock.json</code></div></li></ul>
+    </div>
+    <div>
+      <h3>本文にあるが未実装の主張</h3>
+      <p class="muted">該当なし</p>
+    </div>
+  </div>
+</section>
+    <section class="card" id="change-map">
+  <h2>2. 変更マップ <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  <h3>変更モジュール（ディレクトリ単位）</h3>
+  <ul class="module-list"><li><code>src/auth</code></li></ul>
+  <div class="flow-diagram" data-source="ai">
+    <h3>処理フロー図 <span class="badge badge-ai" data-source="ai">AI 推定</span></h3>
+    <pre class="mermaid" data-security-level="strict">flowchart LR
+  Login --&gt; CookieStore</pre>
+  </div>
+</section>
+    <section class="card" id="reading-guide">
+  <h2>3. 読むべき箇所 <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  <h3>優先して読むファイル <span class="badge badge-ai" data-source="ai">AI 推定</span></h3>
+  <ol class="must-read"><li data-source="ai"><code>src/auth/session.ts</code> — Core session cookie issuance logic.<div class="evidence"><span class="evidence-label">根拠:</span> <code>src/auth/session.ts:L10-L20</code></div></li></ol>
+  <h3>対象ファイル一覧 (1)</h3>
+  <table class="file-table"><tbody><tr><td><code>src/auth/session.ts</code></td><td>modified</td><td>+24 / -10</td><td><span data-source="ai">Switches session persistence to HttpOnly cookies.</span></td></tr></tbody></table>
+  <details data-source="fact">
+    <summary>除外ファイル（ノイズ） (1) <span class="badge badge-fact" data-source="fact">事実</span></summary>
+    <ul><li><code>package-lock.json</code> — <span class="reason">lockfile</span> (+80/-40)</li></ul>
+  </details>
+</section>
+    <section class="card" id="risks">
+  <h2>4. リスク・副作用シグナル</h2>
+  <ul class="risk-list"><li class="risk risk-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <span class="severity">[HIGH]</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong><div class="evidence"><span class="evidence-label">根拠:</span> <code>src/auth/session.ts</code></div></li><li class="risk risk-medium" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <span class="severity">[MEDIUM]</span> <strong>Existing browser sessions invalidated</strong> — Clients with localStorage tokens will be signed out.<div class="evidence"><span class="evidence-label">根拠:</span> <code>src/auth/session.ts:L10-L20</code></div></li></ul>
+</section>
+  </main>
+</body>
+</html>
+"
+`;
