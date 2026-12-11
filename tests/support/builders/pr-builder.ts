@@ -92,8 +92,8 @@ export class PrBuilder {
       ...(this.author !== undefined ? { author: this.author } : {}),
       baseSha: this.baseSha,
       headSha: this.headSha,
-      commits: this.commits,
-      files: this.files,
+      commits: this.commits.map((commit) => ({ ...commit })),
+      files: this.files.map((file) => ({ ...file })),
     });
   }
 }

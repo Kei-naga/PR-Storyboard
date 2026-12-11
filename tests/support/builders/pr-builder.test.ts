@@ -26,4 +26,16 @@ describe("PrBuilder", () => {
       { path: "package-lock.json", status: "modified", additions: 50, deletions: 20 },
     ]);
   });
+
+  it("returns an immutable snapshot so later builder mutations do not affect earlier builds", () => {
+    const builder = buildPr();
+    const first = builder.build();
+    builder.addFile({ path: "src/extra.ts", status: "added", additions: 3, deletions: 0 });
+    const second = builder.build();
+
+    expect(first.files).toHaveLength(1);
+    expect(second.files).toHaveLength(2);
+    expect(first.commits).not.toBe(second.commits);
+    expect(first.files).not.toBe(second.files);
+  });
 });
