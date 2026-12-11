@@ -85,7 +85,10 @@ const AUTH_PATH_PATTERN =
 const ENV_PATCH_PATTERN = /\b(?:process\.env|import\.meta\.env|os\.Getenv|os\.environ|ENV\[)/;
 const GENERATED_MARKER_PATTERN = /Code generated .*DO NOT EDIT|@generated\b/i;
 const HUNK_HEADER_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm;
-const PKG_DEP_LINE_PATTERN = /^([+-])\s*"([^"]+)"\s*:\s*"[~^>=<]*(\d+)\.\d+/;
+const PKG_DEP_LINE_PATTERN = /^([+-])\s*"([^"]+)"\s*:\s*"([^"]+)"/;
+const PKG_SEMVER_MAJOR_PATTERN = /^[~^>=<]*(\d+)\.(?:\d+|x|\*)/;
+const PKG_NON_SEMVER_SPEC_PATTERN =
+  /^(?:workspace:|github:|git\+|https?:|file:|link:|npm:|catalog:|jsr:|latest$|next$|\*$)/;
 const PKG_SECTION_OPEN_PATTERN = /^[+ ]\s*"([^"]+)"\s*:\s*\{/;
 const PKG_DEP_SECTIONS = new Set([
   "dependencies",
@@ -331,10 +334,17 @@ function detectDependencyRisks(file: PrFile, risks: Array<FactRiskSignal>): void
       }
       const sign = match[1];
       const pkg = match[2] as string;
-      const major = Number(match[3]);
+      const spec = match[3] as string;
       if (pkg === "version") {
         continue;
       }
+      const semverMatch = PKG_SEMVER_MAJOR_PATTERN.exec(spec);
+      if (semverMatch === null && !PKG_NON_SEMVER_SPEC_PATTERN.test(spec)) {
+        continue;
+      }
+      // Store NaN for non-semver specs so removedMajors.get(pkg) !== undefined distinguishes
+      // updates from additions while `newMajor > oldMajor` stays false for non-numeric bumps.
+      const major = semverMatch === null ? Number.NaN : Number(semverMatch[1]);
       if (sign === "-") {
         removedMajors.set(pkg, major);
       } else {

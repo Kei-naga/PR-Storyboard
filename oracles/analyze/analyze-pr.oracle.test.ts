@@ -154,9 +154,13 @@ interface HunkScenarioPlan {
 type RiskScenarioKind =
   | "clean-small-change"
   | "pkg-dependency-new"
+  | "pkg-dependency-new-non-semver"
+  | "pkg-dependency-new-wildcard-semver"
+  | "pkg-dependency-updated-non-semver"
   | "pkg-dependency-major"
   | "pkg-dependency-minor-only"
   | "pkg-version-field-only"
+  | "pkg-top-level-metadata-ignored"
   | "pkg-engines-field-only"
   | "pkg-engines-then-dependency-new"
   | "gomod-dependency-new"
@@ -253,9 +257,13 @@ const hunkScenarioArbitrary: fc.Arbitrary<HunkScenarioPlan> = fc.record({
 const riskScenarioKindArbitrary: fc.Arbitrary<RiskScenarioKind> = fc.constantFrom(
   "clean-small-change" as const,
   "pkg-dependency-new" as const,
+  "pkg-dependency-new-non-semver" as const,
+  "pkg-dependency-new-wildcard-semver" as const,
+  "pkg-dependency-updated-non-semver" as const,
   "pkg-dependency-major" as const,
   "pkg-dependency-minor-only" as const,
   "pkg-version-field-only" as const,
+  "pkg-top-level-metadata-ignored" as const,
   "pkg-engines-field-only" as const,
   "pkg-engines-then-dependency-new" as const,
   "gomod-dependency-new" as const,
@@ -665,6 +673,57 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ],
         forbiddenSecretSubstrings: [],
       };
+    case "pkg-dependency-new-non-semver":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 3,
+            deletions: 0,
+            patch:
+              '@@ -10,2 +10,5 @@\n   "dependencies": {\n+    "@org/shared": "workspace:*",\n+    "custom-lib": "github:org/repo",\n+    "tool": "latest"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-dependency-new-wildcard-semver":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: '@@ -10,2 +10,3 @@\n   "dependencies": {\n+    "lodash": "4.x"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [
+          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+        ],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-dependency-updated-non-semver":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 1,
+            deletions: 1,
+            patch:
+              '@@ -10,3 +10,3 @@\n   "dependencies": {\n-    "@org/shared": "workspace:^"\n+    "@org/shared": "workspace:*"\n   }\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
     case "pkg-dependency-major":
       return {
         pr: makeBasePr([
@@ -706,6 +765,22 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
             additions: 1,
             deletions: 1,
             patch: '@@ -1,4 +1,4 @@\n-  "version": "1.0.0",\n+  "version": "2.0.0",\n',
+          },
+        ]),
+        options: {},
+        expectedRisks: [],
+        forbiddenSecretSubstrings: [],
+      };
+    case "pkg-top-level-metadata-ignored":
+      return {
+        pr: makeBasePr([
+          {
+            path: "package.json",
+            status: "modified",
+            additions: 2,
+            deletions: 1,
+            patch:
+              '@@ -1,4 +1,5 @@\n-  "description": "Old summary",\n+  "description": "New summary",\n+  "license": "MIT",\n',
           },
         ]),
         options: {},
@@ -1787,9 +1862,13 @@ oracleProperty({
     states: [
       "risk-clean-small-change",
       "risk-pkg-dependency-new",
+      "risk-pkg-dependency-new-non-semver",
+      "risk-pkg-dependency-new-wildcard-semver",
+      "risk-pkg-dependency-updated-non-semver",
       "risk-pkg-dependency-major",
       "risk-pkg-dependency-minor-only",
       "risk-pkg-version-field-only",
+      "risk-pkg-top-level-metadata-ignored",
       "risk-pkg-engines-field-only",
       "risk-pkg-engines-then-dependency-new",
       "risk-gomod-dependency-new",
@@ -1824,9 +1903,13 @@ oracleProperty({
       [
         "clean-small-change",
         "pkg-dependency-new",
+        "pkg-dependency-new-non-semver",
+        "pkg-dependency-new-wildcard-semver",
+        "pkg-dependency-updated-non-semver",
         "pkg-dependency-major",
         "pkg-dependency-minor-only",
         "pkg-version-field-only",
+        "pkg-top-level-metadata-ignored",
         "pkg-engines-field-only",
         "pkg-engines-then-dependency-new",
         "gomod-dependency-new",
