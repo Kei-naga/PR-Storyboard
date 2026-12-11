@@ -84,6 +84,7 @@ type AllowedDiagramHeader =
 type MermaidCaseKind =
   | "valid-basic"
   | "valid-with-comment-and-crlf"
+  | "valid-with-data-label"
   | "reject-empty"
   | "reject-header-only"
   | "reject-unsupported-type"
@@ -127,6 +128,7 @@ const allowedHeaderArbitrary: fc.Arbitrary<AllowedDiagramHeader> = fc.constantFr
 const mermaidCaseKindArbitrary: fc.Arbitrary<MermaidCaseKind> = fc.constantFrom(
   "valid-basic" as const,
   "valid-with-comment-and-crlf" as const,
+  "valid-with-data-label" as const,
   "reject-empty" as const,
   "reject-header-only" as const,
   "reject-unsupported-type" as const,
@@ -188,6 +190,10 @@ function materializeMermaid(plan: MermaidPlan): {
       const expectedDiagram = `%% harmless comment\n${plan.header}\n${body}`;
       return { source, expectedOk: true, expectedDiagram };
     }
+    case "valid-with-data-label": {
+      const diagram = `${plan.header}\n  Node${n}["Load data: from cache"] --> Target${n}`;
+      return { source: diagram, expectedOk: true, expectedDiagram: diagram };
+    }
     case "reject-empty":
       return { source: "   \r\n  ", expectedOk: false, expectedDiagram: null };
     case "reject-header-only":
@@ -240,7 +246,10 @@ function materializeMermaid(plan: MermaidPlan): {
       };
     case "reject-data-url":
       return {
-        source: `${plan.header}\n  Node${n}["data:text/html,evil"] --> Target${n}`,
+        source:
+          n % 2 === 0
+            ? `${plan.header}\n  Node${n}["data:text/html,evil"] --> Target${n}`
+            : `${plan.header}\n  Node${n}["data:;base64,PHNjcmlwdD4="] --> Target${n}`,
         expectedOk: false,
         expectedDiagram: null,
       };
@@ -466,6 +475,7 @@ oracleProperty({
     states: [
       "mmd-valid-basic",
       "mmd-valid-with-comment-and-crlf",
+      "mmd-valid-with-data-label",
       "mmd-reject-empty",
       "mmd-reject-header-only",
       "mmd-reject-unsupported-type",
@@ -485,6 +495,7 @@ oracleProperty({
       [
         "valid-basic",
         "valid-with-comment-and-crlf",
+        "valid-with-data-label",
         "reject-empty",
         "reject-header-only",
         "reject-unsupported-type",

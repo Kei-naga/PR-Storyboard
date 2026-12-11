@@ -15,7 +15,9 @@ const FORBIDDEN_MERMAID_PATTERNS: ReadonlyArray<{ pattern: RegExp; reason: strin
   { pattern: /%%\{/, reason: "Mermaid directive overrides (%%{...}%%) are disallowed." },
   { pattern: /(?:^|[\n;])\s*click\b/i, reason: "Mermaid click directives are disallowed." },
   {
-    pattern: /\b(?:javascript|vbscript|data)\s*:/i,
+    // Keep javascript:/vbscript: broad while scoping data: to RFC 2397 data-URI syntax
+    // so prose labels or class fields like `+data: string` are not falsely rejected.
+    pattern: /\b(?:javascript|vbscript)\s*:|\bdata\s*:\s*(?:[a-z0-9.+-]+\/[a-z0-9.+-]+|[;,])/i,
     reason: "Dangerous URL schemes are disallowed.",
   },
   {
