@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "why": "Improve auth security",
+    "approach": "Move to cookies",
+    "what": "Updated session logic",
+    "userImpact": {
+      "hasImpact": false,
+      "description": "No visible change"
+    },
+    "evidence": [
+      { "path": "src/auth/nonexistent.ts", "startLine": 1, "endLine": 10 },
+      { "path": "src/auth/session.ts", "startLine": 200, "endLine": 210 }
+    ]
+  },
+  "discrepancies": {
+    "undocumentedChanges": [],
+    "unimplementedClaims": []
+  },
+  "readingGuide": {
+    "mustRead": [
+      {
+        "path": "package-lock.json",
+        "reason": "Noise file wrongly listed as must-read"
+      }
+    ],
+    "fileSummaries": [{ "path": "src/auth/session.ts", "summary": "Updated session logic" }]
+  },
+  "risks": []
+}

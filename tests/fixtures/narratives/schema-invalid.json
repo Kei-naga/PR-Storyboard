@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 99,
+  "summary": {
+    "why": "   ",
+    "approach": "Cookie migration",
+    "what": "Updated session storage",
+    "userImpact": {
+      "hasImpact": false,
+      "description": "None"
+    },
+    "evidence": []
+  },
+  "discrepancies": {
+    "undocumentedChanges": [],
+    "unimplementedClaims": []
+  },
+  "readingGuide": {
+    "mustRead": [],
+    "fileSummaries": []
+  },
+  "risks": []
+}

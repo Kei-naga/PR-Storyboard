@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "why": "Prevent XSS scripts from reading session tokens stored in localStorage.",
+    "approach": "Issue HttpOnly SameSite=Lax cookies from the session module and verify behavior in tests.",
+    "what": "Replaces localStorage token persistence with cookie serialization and updates session tests.",
+    "userImpact": {
+      "hasImpact": true,
+      "description": "Existing signed-in users must re-authenticate once after deployment."
+    },
+    "evidence": [{ "path": "src/auth/session.ts", "startLine": 15, "endLine": 40 }]
+  },
+  "discrepancies": {
+    "undocumentedChanges": [
+      {
+        "description": "Lockfile dependencies were also updated without mention in the PR description.",
+        "evidence": [{ "path": "package-lock.json" }]
+      }
+    ],
+    "unimplementedClaims": []
+  },
+  "readingGuide": {
+    "mustRead": [
+      {
+        "path": "src/auth/session.ts",
+        "reason": "Core cookie issuance and expiration logic",
+        "evidence": [{ "path": "src/auth/session.ts", "startLine": 12, "endLine": 48 }]
+      }
+    ],
+    "fileSummaries": [
+      {
+        "path": "src/auth/session.ts",
+        "summary": "Switches token storage from localStorage to HttpOnly cookies."
+      },
+      {
+        "path": "src/auth/session.test.ts",
+        "summary": "Adds cookie header assertions for login and logout flows."
+      }
+    ]
+  },
+  "risks": [
+    {
+      "kind": "breaking-change",
+      "severity": "medium",
+      "title": "Existing browser sessions invalidated on rollout",
+      "detail": "Clients holding only localStorage tokens will be signed out.",
+      "evidence": [{ "path": "src/auth/session.ts", "startLine": 20, "endLine": 30 }]
+    }
+  ]
+}
