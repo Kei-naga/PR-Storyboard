@@ -33,8 +33,10 @@ limits:
     });
   });
 
-  it("rejects invalid limit values and unknown keys", () => {
+  it("rejects invalid limit values, unsupported languages, and unknown keys", () => {
     expect(() => parseStoryboardConfig("limits:\n  max_changed_lines: 0\n")).toThrow();
+    expect(() => parseStoryboardConfig("language: EN\n")).toThrow();
+    expect(() => parseStoryboardConfig("language: fr\n")).toThrow();
     expect(() => parseStoryboardConfig("unknown_key: true\n")).toThrow();
   });
 });

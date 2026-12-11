@@ -6,7 +6,7 @@ export const DEFAULT_MAX_CHANGED_LINES = 20_000 as const;
 
 const RawStoryboardConfigSchema = z
   .object({
-    language: NonEmptyStringSchema.optional(),
+    language: z.enum(["ja", "en"]).optional(),
     noise: z
       .object({
         extra: z.array(NonEmptyStringSchema).optional(),
@@ -29,7 +29,7 @@ const RawStoryboardConfigSchema = z
   .strict();
 
 export interface StoryboardConfig {
-  language: string;
+  language: "ja" | "en";
   noise: {
     extra: ReadonlyArray<string>;
   };

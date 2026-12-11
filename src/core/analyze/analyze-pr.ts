@@ -84,7 +84,9 @@ const AUTH_PATH_PATTERN =
   /(?:^|[/._-])(auth|oauth|oidc|session|token|jwt|rbac|acl|permission|security|login)(?:[/._-]|$)/i;
 const ENV_PATCH_PATTERN = /\b(?:process\.env|import\.meta\.env|os\.Getenv|os\.environ|ENV\[)/;
 const GENERATED_MARKER_PATTERN = /Code generated .*DO NOT EDIT|@generated\b/i;
+const GENERATED_MARKER_MAX_HEADER_LINES = 5;
 const HUNK_HEADER_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm;
+const HUNK_LINE_START_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 const PKG_DEP_LINE_PATTERN = /^([+-])\s*"([^"]+)"\s*:\s*"([^"]+)"/;
 const PKG_SEMVER_MAJOR_PATTERN = /^[~^>=<]*(\d+)\.(?:\d+|x|\*)/;
 const PKG_NON_SEMVER_SPEC_PATTERN =
@@ -96,6 +98,7 @@ const PKG_DEP_SECTIONS = new Set([
   "peerDependencies",
   "optionalDependencies",
 ]);
+const CARGO_HUNK_SECTION_PATTERN = /^@@ .* @@\s*\[([^\]]+)\]/;
 const CARGO_SECTION_PATTERN = /^[+ ]\[([^\]]+)\]/;
 const CARGO_DEP_SECTION_PATTERN = /(?:^|\.)(?:dev-|build-)?dependencies$/;
 const CARGO_DEP_LINE_PATTERN = /^([+-])\s*([A-Za-z0-9_-]+)\s*=\s*(?:"|\{)/;
@@ -212,11 +215,23 @@ function detectGeneratedMarkerReason(patch: string | undefined): string | undefi
   if (patch === undefined) {
     return undefined;
   }
+  // Follow Go / linguist convention: only inspect the first few lines of the new file
+  // so hand-written code or tests mentioning `@generated` later in the file are not excluded.
+  let newLine = 0;
   for (const line of patch.split(/\r?\n/)) {
-    if ((line.startsWith("+") && !line.startsWith("+++ ")) || line.startsWith(" ")) {
+    const hunk = HUNK_LINE_START_PATTERN.exec(line);
+    if (hunk !== null) {
+      newLine = Number(hunk[1]);
+      continue;
+    }
+    if (newLine === 0 || newLine > GENERATED_MARKER_MAX_HEADER_LINES) {
+      continue;
+    }
+    if (line.startsWith("+") || line.startsWith(" ")) {
       if (GENERATED_MARKER_PATTERN.test(line.slice(1))) {
         return "generated-marker";
       }
+      newLine += 1;
     }
   }
   return undefined;
@@ -261,17 +276,38 @@ function matchesAnyGlob(filePath: string, patterns: ReadonlyArray<string>): bool
   return patterns.some((pattern) => matchGlob(filePath, pattern));
 }
 
-function extractCargoDependencyLines(lines: ReadonlyArray<string>): Array<string> {
-  const depLines: Array<string> = [];
-  let inDepSection = false;
-  for (const line of lines) {
-    const sectionMatch = CARGO_SECTION_PATTERN.exec(line);
-    if (sectionMatch !== null) {
-      inDepSection = CARGO_DEP_SECTION_PATTERN.test((sectionMatch[1] as string).trim());
-      continue;
+interface PatchHunk {
+  header: string;
+  lines: Array<string>;
+}
+
+function splitPatchHunks(patch: string): Array<PatchHunk> {
+  const hunks: Array<PatchHunk> = [];
+  for (const line of patch.split(/\r?\n/)) {
+    if (line.startsWith("@@ ")) {
+      hunks.push({ header: line, lines: [] });
+    } else {
+      hunks.at(-1)?.lines.push(line);
     }
-    if (inDepSection) {
-      depLines.push(line);
+  }
+  return hunks;
+}
+
+function extractCargoDependencyLines(hunks: ReadonlyArray<PatchHunk>): Array<string> {
+  const depLines: Array<string> = [];
+  for (const hunk of hunks) {
+    const headerSection = CARGO_HUNK_SECTION_PATTERN.exec(hunk.header)?.[1];
+    let inDepSection =
+      headerSection !== undefined && CARGO_DEP_SECTION_PATTERN.test(headerSection.trim());
+    for (const line of hunk.lines) {
+      const sectionMatch = CARGO_SECTION_PATTERN.exec(line);
+      if (sectionMatch !== null) {
+        inDepSection = CARGO_DEP_SECTION_PATTERN.test((sectionMatch[1] as string).trim());
+        continue;
+      }
+      if (inDepSection) {
+        depLines.push(line);
+      }
     }
   }
   return depLines;
@@ -313,42 +349,43 @@ function detectDependencyRisks(file: PrFile, risks: Array<FactRiskSignal>): void
   if (file.patch === undefined) {
     return;
   }
-  const lines = file.patch.split(/\r?\n/);
 
   if (matchGlob(file.path, "package.json")) {
     const removedMajors = new Map<string, number>();
     const addedMajors = new Map<string, number>();
-    let inNonDepSection = false;
-    for (const line of lines) {
-      const sectionMatch = PKG_SECTION_OPEN_PATTERN.exec(line);
-      if (sectionMatch !== null) {
-        inNonDepSection = !PKG_DEP_SECTIONS.has(sectionMatch[1] as string);
-        continue;
-      }
-      if (inNonDepSection) {
-        continue;
-      }
-      const match = PKG_DEP_LINE_PATTERN.exec(line);
-      if (match === null) {
-        continue;
-      }
-      const sign = match[1];
-      const pkg = match[2] as string;
-      const spec = match[3] as string;
-      if (pkg === "version") {
-        continue;
-      }
-      const semverMatch = PKG_SEMVER_MAJOR_PATTERN.exec(spec);
-      if (semverMatch === null && !PKG_NON_SEMVER_SPEC_PATTERN.test(spec)) {
-        continue;
-      }
-      // Store NaN for non-semver specs so removedMajors.get(pkg) !== undefined distinguishes
-      // updates from additions while `newMajor > oldMajor` stays false for non-numeric bumps.
-      const major = semverMatch === null ? Number.NaN : Number(semverMatch[1]);
-      if (sign === "-") {
-        removedMajors.set(pkg, major);
-      } else {
-        addedMajors.set(pkg, major);
+    for (const hunk of splitPatchHunks(file.patch)) {
+      let inNonDepSection = false;
+      for (const line of hunk.lines) {
+        const sectionMatch = PKG_SECTION_OPEN_PATTERN.exec(line);
+        if (sectionMatch !== null) {
+          inNonDepSection = !PKG_DEP_SECTIONS.has(sectionMatch[1] as string);
+          continue;
+        }
+        if (inNonDepSection) {
+          continue;
+        }
+        const match = PKG_DEP_LINE_PATTERN.exec(line);
+        if (match === null) {
+          continue;
+        }
+        const sign = match[1];
+        const pkg = match[2] as string;
+        const spec = match[3] as string;
+        if (pkg === "version") {
+          continue;
+        }
+        const semverMatch = PKG_SEMVER_MAJOR_PATTERN.exec(spec);
+        if (semverMatch === null && !PKG_NON_SEMVER_SPEC_PATTERN.test(spec)) {
+          continue;
+        }
+        // Store NaN for non-semver specs so removedMajors.get(pkg) !== undefined distinguishes
+        // updates from additions while `newMajor > oldMajor` stays false for non-numeric bumps.
+        const major = semverMatch === null ? Number.NaN : Number(semverMatch[1]);
+        if (sign === "-") {
+          removedMajors.set(pkg, major);
+        } else {
+          addedMajors.set(pkg, major);
+        }
       }
     }
 
@@ -387,13 +424,14 @@ function detectDependencyRisks(file: PrFile, risks: Array<FactRiskSignal>): void
   if (matchGlob(file.path, "Cargo.toml")) {
     pushNewDependencyRisk(
       file.path,
-      extractCargoDependencyLines(lines),
+      extractCargoDependencyLines(splitPatchHunks(file.patch)),
       CARGO_DEP_LINE_PATTERN,
       risks,
     );
     return;
   }
 
+  const lines = file.patch.split(/\r?\n/);
   for (const manifest of NON_JS_DEP_PATTERNS) {
     if (!matchGlob(file.path, manifest.pattern)) {
       continue;
