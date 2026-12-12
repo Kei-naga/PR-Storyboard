@@ -189,15 +189,17 @@ export async function withReadOnlyWorktree<T>(
 
     return await fn(handle);
   } finally {
+    let removedCleanly = false;
     if (worktreeAdded) {
       try {
         await runGit(["worktree", "remove", "--force", worktreeDir], resolvedRepoDir);
+        removedCleanly = true;
       } catch {
         // Fallback cleanup removes directory and prunes stale worktree metadata below.
       }
     }
     await rm(tempRoot, { recursive: true, force: true });
-    if (worktreeAdded) {
+    if (worktreeAdded && !removedCleanly) {
       try {
         await runGit(["worktree", "prune"], resolvedRepoDir);
       } catch {
@@ -205,6 +207,24 @@ export async function withReadOnlyWorktree<T>(
       }
     }
   }
+}
+
+export function selectCandidateRepoFiles(
+  trackedFiles: ReadonlyArray<string>,
+  includedChangedPaths: ReadonlySet<string>,
+  maxRepoFiles: number = MAX_REPO_FILES,
+): Array<string> {
+  const changedTracked: Array<string> = [];
+  const extraSources: Array<string> = [];
+  for (const filePath of trackedFiles) {
+    if (includedChangedPaths.has(filePath)) {
+      changedTracked.push(filePath);
+    } else if (SOURCE_FILE_EXTENSIONS.has(path.extname(filePath).toLowerCase())) {
+      extraSources.push(filePath);
+    }
+  }
+  const extraLimit = Math.max(0, maxRepoFiles - changedTracked.length);
+  return [...changedTracked, ...extraSources.slice(0, extraLimit)];
 }
 
 export async function tryLoadRepoAnalysisSnapshotFromGit(
@@ -217,50 +237,49 @@ export async function tryLoadRepoAnalysisSnapshotFromGit(
   }
   const hasBase = await hasGitCommit(repoDir, pr.baseSha);
 
-  return withReadOnlyWorktree(repoDir, pr.headSha, async (wt) => {
-    const trackedFiles = await wt.listFiles();
-    const candidateFiles = trackedFiles
-      .filter((filePath) => {
-        if (includedChangedPaths.has(filePath)) return true;
-        return SOURCE_FILE_EXTENSIONS.has(path.extname(filePath).toLowerCase());
-      })
-      .slice(0, MAX_REPO_FILES);
+  try {
+    return await withReadOnlyWorktree(repoDir, pr.headSha, async (wt) => {
+      const trackedFiles = await wt.listFiles();
+      const candidateFiles = selectCandidateRepoFiles(trackedFiles, includedChangedPaths);
 
-    const repoFiles: Array<RepoFileSnapshot> = [];
-    const headContentByPath = new Map<string, string>();
-    for (const filePath of candidateFiles) {
-      const content = await wt.readFile(filePath);
-      if (content !== undefined) {
-        repoFiles.push({ path: filePath, content });
-        headContentByPath.set(filePath, content);
-      }
-    }
-
-    const changedFilePairs: Array<FileContentPair> = [];
-    for (const file of pr.files) {
-      if (!includedChangedPaths.has(file.path)) {
-        continue;
-      }
-      const headContent =
-        file.status === "deleted"
-          ? ""
-          : (headContentByPath.get(file.path) ?? (await wt.readFile(file.path)));
-      let baseContent: string | undefined;
-      if (file.status === "added") {
-        baseContent = "";
-      } else if (hasBase) {
-        baseContent = await wt.readFileAtRef(pr.baseSha, file.previousPath ?? file.path);
+      const repoFiles: Array<RepoFileSnapshot> = [];
+      const headContentByPath = new Map<string, string>();
+      for (const filePath of candidateFiles) {
+        const content = await wt.readFile(filePath);
+        if (content !== undefined) {
+          repoFiles.push({ path: filePath, content });
+          headContentByPath.set(filePath, content);
+        }
       }
 
-      changedFilePairs.push({
-        path: file.path,
-        status: file.status,
-        ...(baseContent !== undefined ? { baseContent } : {}),
-        ...(headContent !== undefined ? { headContent } : {}),
-        ...(file.patch !== undefined ? { patch: file.patch } : {}),
-      });
-    }
+      const changedFilePairs: Array<FileContentPair> = [];
+      for (const file of pr.files) {
+        if (!includedChangedPaths.has(file.path)) {
+          continue;
+        }
+        const headContent =
+          file.status === "deleted"
+            ? ""
+            : (headContentByPath.get(file.path) ?? (await wt.readFile(file.path)));
+        let baseContent: string | undefined;
+        if (file.status === "added") {
+          baseContent = "";
+        } else if (hasBase) {
+          baseContent = await wt.readFileAtRef(pr.baseSha, file.previousPath ?? file.path);
+        }
 
-    return { repoFiles, changedFilePairs };
-  });
+        changedFilePairs.push({
+          path: file.path,
+          status: file.status,
+          ...(baseContent !== undefined ? { baseContent } : {}),
+          ...(headContent !== undefined ? { headContent } : {}),
+          ...(file.patch !== undefined ? { patch: file.patch } : {}),
+        });
+      }
+
+      return { repoFiles, changedFilePairs };
+    });
+  } catch {
+    return undefined;
+  }
 }

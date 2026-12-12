@@ -84,7 +84,11 @@ export async function analyzePrDeep(
 
   let snapshot: RepoAnalysisSnapshot | undefined = options.repoSnapshot;
   if (snapshot === undefined && options.repoDir !== undefined) {
-    snapshot = await tryLoadRepoAnalysisSnapshotFromGit(options.repoDir, pr, includedPathsSet);
+    try {
+      snapshot = await tryLoadRepoAnalysisSnapshotFromGit(options.repoDir, pr, includedPathsSet);
+    } catch {
+      snapshot = undefined;
+    }
   }
 
   let repoFiles: ReadonlyArray<RepoFileSnapshot>;

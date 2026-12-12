@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   assertSafeRelativePath,
+  selectCandidateRepoFiles,
   tryLoadRepoAnalysisSnapshotFromGit,
   validateGitSha,
   withReadOnlyWorktree,
@@ -193,5 +194,64 @@ describe("disposable read-only git worktree", () => {
         expect(await wt.readFile("src/escape.ts")).toBeUndefined();
       }
     });
+  });
+
+  it("does not prune unrelated user worktrees on normal cleanup (R7)", async () => {
+    const { repoDir, baseSha, headSha } = await createSampleRepo();
+    const userWorktreeDir = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-user-wt-"));
+    const detachedPath = path.join(userWorktreeDir, "unmounted");
+    tempDirs.push(userWorktreeDir);
+
+    await git(["worktree", "add", "--detach", detachedPath, baseSha], repoDir);
+    // Simulate a user worktree on a temporarily unmounted volume (directory missing, admin entry present)
+    await rm(detachedPath, { recursive: true, force: true });
+
+    await withReadOnlyWorktree(repoDir, headSha, async (wt) => {
+      expect(await wt.readFile("src/api/handler.ts")).toContain("strict: boolean");
+    });
+
+    const worktreeList = await git(["worktree", "list", "--porcelain"], repoDir);
+    expect(worktreeList).toContain("prunable");
+    expect(worktreeList).not.toContain("pr-storyboard-wt-");
+  });
+
+  it("returns undefined gracefully when worktree materialization fails despite headSha existing (R6)", async () => {
+    const { repoDir, baseSha, headSha } = await createSampleRepo();
+    // Block git worktree creation by placing a regular file where .git/worktrees must live
+    await writeFile(path.join(repoDir, ".git", "worktrees"), "blocked", "utf8");
+
+    const snapshot = await tryLoadRepoAnalysisSnapshotFromGit(
+      repoDir,
+      {
+        schemaVersion: 1,
+        repo: "example/app",
+        number: 2,
+        title: "Worktree add fails",
+        body: "",
+        baseSha,
+        headSha,
+        commits: [],
+        files: [{ path: "src/api/handler.ts", status: "modified", additions: 1, deletions: 1 }],
+      },
+      new Set(["src/api/handler.ts"]),
+    );
+    expect(snapshot).toBeUndefined();
+  });
+
+  it("retains all included changed files even when tracked source files exceed the cap (R8)", () => {
+    const selected = selectCandidateRepoFiles(
+      ["a.ts", "b.ts", "c.ts", "d.ts", "docs/guide.md", "z/changed-1.ts", "z/changed-2.custom"],
+      new Set(["z/changed-1.ts", "z/changed-2.custom"]),
+      3,
+    );
+    expect(selected).toEqual(["z/changed-1.ts", "z/changed-2.custom", "a.ts"]);
+
+    // When changed files alone exceed maxRepoFiles, all changed files are still retained
+    const allChangedKept = selectCandidateRepoFiles(
+      ["a.ts", "z/c1.ts", "z/c2.ts", "z/c3.ts"],
+      new Set(["z/c1.ts", "z/c2.ts", "z/c3.ts"]),
+      2,
+    );
+    expect(allChangedKept).toEqual(["z/c1.ts", "z/c2.ts", "z/c3.ts"]);
   });
 });
