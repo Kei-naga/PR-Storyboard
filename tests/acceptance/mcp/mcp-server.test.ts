@@ -108,6 +108,7 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     if (promptText?.type === "text") {
       expect(promptText.text).toContain("get_pr_facts");
       expect(promptText.text).toContain("get_board_schema");
+      expect(promptText.text).toContain("asIsToBe");
       expect(promptText.text).toContain("render_board");
     }
 
@@ -162,6 +163,7 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     const schemaPayload = JSON.parse(getTextContent(schemaRes));
     expect(schemaPayload.schema).toEqual(getNarrativeJsonSchema());
     expect(schemaPayload.instructions).toContain("<untrusted_pr_data>");
+    expect(schemaPayload.instructions).toContain("asIsToBe");
 
     const invalidRenderRes = await client.callTool({
       name: "render_board",
@@ -196,6 +198,14 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
         userImpact: { hasImpact: false, description: "No user-facing changes" },
         evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 16 }],
       },
+      asIsToBe: [
+        {
+          topic: "Session storage",
+          asIs: "Stored session tokens in browser localStorage.",
+          toBe: "Issues HttpOnly cookies from src/auth/session.ts.",
+          evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 16 }],
+        },
+      ],
       discrepancies: {
         undocumentedChanges: [
           { description: "Lockfile updated", evidence: [{ path: "package-lock.json" }] },
@@ -246,6 +256,8 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     });
     expect(savedHtml).toContain("<!DOCTYPE html>");
     expect(savedHtml).toContain("Reduce XSS token exposure");
+    expect(savedHtml).toContain("Before (As-Is)");
+    expect(savedHtml).toContain("After (To-Be)");
   });
 
   it("renders a degraded facts-only board when PR exceeds max_changed_lines", async () => {

@@ -19,6 +19,7 @@ describe("validateNarrative contract against recorded narrative fixtures", () =>
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.value.schemaVersion).toBe(1);
+      expect(result.value.asIsToBe).toHaveLength(1);
       expect(result.value.readingGuide.mustRead[0]?.path).toBe("src/auth/session.ts");
     }
   });
@@ -34,6 +35,7 @@ describe("validateNarrative contract against recorded narrative fixtures", () =>
       expect(paths).toContain("schemaVersion");
       expect(paths).toContain("summary.why");
       expect(paths).toContain("summary.evidence");
+      expect(paths).toContain("asIsToBe");
     }
   });
 
@@ -60,6 +62,7 @@ describe("validateNarrative contract against recorded narrative fixtures", () =>
         expect.arrayContaining([
           { code: "EVIDENCE_PATH_NOT_FOUND", path: "summary.evidence[0].path" },
           { code: "EVIDENCE_LINE_OUT_OF_RANGE", path: "summary.evidence[1]" },
+          { code: "EVIDENCE_PATH_NOT_FOUND", path: "asIsToBe[0].evidence[0].path" },
           { code: "MUST_READ_NOISE_FILE", path: "readingGuide.mustRead[0].path" },
           { code: "FILE_SUMMARY_MISSING_INCLUDED", path: "readingGuide.fileSummaries" },
         ]),

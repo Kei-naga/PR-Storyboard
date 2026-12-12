@@ -46,6 +46,8 @@ export {
 export {
   type AiRiskKind,
   AiRiskKindSchema,
+  type AsIsToBeItem,
+  AsIsToBeItemSchema,
   type Discrepancies,
   DiscrepanciesSchema,
   type FileSummary,

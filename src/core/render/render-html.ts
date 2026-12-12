@@ -32,6 +32,9 @@ interface Labels {
   userImpact: string;
   impactYes: string;
   impactNo: string;
+  asIsToBeHeading: string;
+  asIsLabel: string;
+  toBeLabel: string;
   discrepanciesHeading: string;
   undocumentedChanges: string;
   unimplementedClaims: string;
@@ -64,6 +67,9 @@ const LABELS: Record<BoardLanguage, Labels> = {
     userImpact: "利用者・クライアント影響",
     impactYes: "あり",
     impactNo: "なし",
+    asIsToBeHeading: "1a. 変更前後（As-Is → To-Be）",
+    asIsLabel: "変更前（As-Is）",
+    toBeLabel: "変更後（To-Be）",
     discrepanciesHeading: "1b. PR 説明との乖離",
     undocumentedChanges: "本文にない変更",
     unimplementedClaims: "本文にあるが未実装の主張",
@@ -94,6 +100,9 @@ const LABELS: Record<BoardLanguage, Labels> = {
     userImpact: "User / Client Impact",
     impactYes: "Yes",
     impactNo: "No",
+    asIsToBeHeading: "1a. Before & After (As-Is → To-Be)",
+    asIsLabel: "Before (As-Is)",
+    toBeLabel: "After (To-Be)",
     discrepanciesHeading: "1b. Discrepancies with PR Description",
     undocumentedChanges: "Undocumented Changes",
     unimplementedClaims: "Unimplemented Claims",
@@ -183,6 +192,34 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     <dt>${escapeHtml(labels.userImpact)}</dt><dd><strong>${escapeHtml(narrative.summary.userImpact.hasImpact ? labels.impactYes : labels.impactNo)}</strong> — ${escapeHtml(narrative.summary.userImpact.description)}</dd>
   </dl>
   ${renderEvidenceList(narrative.summary.evidence, labels)}
+</section>`;
+
+  const asIsToBeSection =
+    narrative === null
+      ? ""
+      : `<section class="card" id="as-is-to-be" data-source="ai">
+  <h2>${escapeHtml(labels.asIsToBeHeading)} ${badge("ai", labels)}</h2>
+  <div class="comparison-list">
+    ${narrative.asIsToBe
+      .map(
+        (item) => `<article class="comparison-card" data-source="ai">
+      <h3 class="comparison-topic">${escapeHtml(item.topic)}</h3>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">${escapeHtml(labels.asIsLabel)}</div>
+          <p>${escapeHtml(item.asIs)}</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">${escapeHtml(labels.toBeLabel)}</div>
+          <p>${escapeHtml(item.toBe)}</p>
+        </div>
+      </div>
+      ${renderEvidenceList(item.evidence, labels)}
+    </article>`,
+      )
+      .join("\n    ")}
+  </div>
 </section>`;
 
   const discrepanciesSection =
@@ -323,7 +360,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PR-Storyboard: ${escapeHtml(facts.pr.repo)}#${facts.pr.number} ${escapeHtml(facts.pr.title)}</title>
   <style>
-    :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: #cbd5e1; --fact-bg: #dbeafe; --fact-fg: #1e40af; --ai-bg: #f3e8ff; --ai-fg: #6b21a8; --high: #b91c1c; --med: #b45309; --low: #334155; }
+    :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: #cbd5e1; --fact-bg: #dbeafe; --fact-fg: #1e40af; --ai-bg: #f3e8ff; --ai-fg: #6b21a8; --as-is-bg: #fff7ed; --as-is-border: #fdba74; --as-is-fg: #9a3412; --to-be-bg: #ecfdf5; --to-be-border: #6ee7b7; --to-be-fg: #065f46; --high: #b91c1c; --med: #b45309; --low: #334155; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
     main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
@@ -339,6 +376,19 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     .summary-grid { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; margin: 0; }
     .summary-grid dt { font-weight: 600; color: var(--muted); }
     .summary-grid dd { margin: 0; }
+    .comparison-list { display: grid; gap: 12px; }
+    .comparison-card { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: #fbfdff; }
+    .comparison-topic { margin: 0 0 10px; font-size: 0.98rem; color: var(--fg); }
+    .comparison-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+    .comparison-pane { border-radius: 6px; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 4px; }
+    .comparison-pane p { margin: 4px 0 0; }
+    .comparison-pane-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; }
+    .comparison-as-is { background: var(--as-is-bg); border-color: var(--as-is-border); }
+    .comparison-as-is .comparison-pane-label { color: var(--as-is-fg); }
+    .comparison-to-be { background: var(--to-be-bg); border-color: var(--to-be-border); }
+    .comparison-to-be .comparison-pane-label { color: var(--to-be-fg); }
+    .comparison-arrow { display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 700; color: var(--muted); padding: 0 2px; }
+    @media (max-width: 640px) { .comparison-grid { grid-template-columns: 1fr; } .comparison-arrow { transform: rotate(90deg); padding: 2px 0; } }
     .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
     .evidence { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
     .file-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 12px; }
@@ -367,6 +417,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     </header>
     ${degradedBanner}
     ${summarySection}
+    ${asIsToBeSection}
     ${discrepanciesSection}
     ${changeMapSection}
     ${readingGuideSection}

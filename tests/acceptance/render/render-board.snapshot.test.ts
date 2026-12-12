@@ -42,6 +42,14 @@ const sampleNarrative: Narrative = {
     },
     evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
   },
+  asIsToBe: [
+    {
+      topic: "Session token persistence",
+      asIs: "Tokens were stored in localStorage and exposed to browser JavaScript.",
+      toBe: "Tokens are serialized into HttpOnly SameSite=Lax cookies.",
+      evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
+    },
+  ],
   discrepancies: {
     undocumentedChanges: [
       {

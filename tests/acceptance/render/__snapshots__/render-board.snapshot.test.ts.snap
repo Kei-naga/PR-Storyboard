@@ -8,7 +8,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PR-Storyboard: example/app#101 Move session tokens to HttpOnly cookies</title>
   <style>
-    :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: #cbd5e1; --fact-bg: #dbeafe; --fact-fg: #1e40af; --ai-bg: #f3e8ff; --ai-fg: #6b21a8; --high: #b91c1c; --med: #b45309; --low: #334155; }
+    :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: #cbd5e1; --fact-bg: #dbeafe; --fact-fg: #1e40af; --ai-bg: #f3e8ff; --ai-fg: #6b21a8; --as-is-bg: #fff7ed; --as-is-border: #fdba74; --as-is-fg: #9a3412; --to-be-bg: #ecfdf5; --to-be-border: #6ee7b7; --to-be-fg: #065f46; --high: #b91c1c; --med: #b45309; --low: #334155; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
     main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
@@ -24,6 +24,19 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     .summary-grid { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; margin: 0; }
     .summary-grid dt { font-weight: 600; color: var(--muted); }
     .summary-grid dd { margin: 0; }
+    .comparison-list { display: grid; gap: 12px; }
+    .comparison-card { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: #fbfdff; }
+    .comparison-topic { margin: 0 0 10px; font-size: 0.98rem; color: var(--fg); }
+    .comparison-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+    .comparison-pane { border-radius: 6px; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 4px; }
+    .comparison-pane p { margin: 4px 0 0; }
+    .comparison-pane-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; }
+    .comparison-as-is { background: var(--as-is-bg); border-color: var(--as-is-border); }
+    .comparison-as-is .comparison-pane-label { color: var(--as-is-fg); }
+    .comparison-to-be { background: var(--to-be-bg); border-color: var(--to-be-border); }
+    .comparison-to-be .comparison-pane-label { color: var(--to-be-fg); }
+    .comparison-arrow { display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 700; color: var(--muted); padding: 0 2px; }
+    @media (max-width: 640px) { .comparison-grid { grid-template-columns: 1fr; } .comparison-arrow { transform: rotate(90deg); padding: 2px 0; } }
     .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
     .evidence { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
     .file-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 12px; }
@@ -51,6 +64,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       </div>
     </header>
     <div class="banner-degraded" data-source="fact"><strong>Facts-only (Degraded)</strong>: Changed lines exceeded configured limit.</div>
+    
     
     
     <section class="card" id="change-map">
@@ -87,7 +101,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PR-Storyboard: example/app#101 Move session tokens to HttpOnly cookies</title>
   <style>
-    :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: #cbd5e1; --fact-bg: #dbeafe; --fact-fg: #1e40af; --ai-bg: #f3e8ff; --ai-fg: #6b21a8; --high: #b91c1c; --med: #b45309; --low: #334155; }
+    :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: #cbd5e1; --fact-bg: #dbeafe; --fact-fg: #1e40af; --ai-bg: #f3e8ff; --ai-fg: #6b21a8; --as-is-bg: #fff7ed; --as-is-border: #fdba74; --as-is-fg: #9a3412; --to-be-bg: #ecfdf5; --to-be-border: #6ee7b7; --to-be-fg: #065f46; --high: #b91c1c; --med: #b45309; --low: #334155; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
     main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
@@ -103,6 +117,19 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     .summary-grid { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; margin: 0; }
     .summary-grid dt { font-weight: 600; color: var(--muted); }
     .summary-grid dd { margin: 0; }
+    .comparison-list { display: grid; gap: 12px; }
+    .comparison-card { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: #fbfdff; }
+    .comparison-topic { margin: 0 0 10px; font-size: 0.98rem; color: var(--fg); }
+    .comparison-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+    .comparison-pane { border-radius: 6px; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 4px; }
+    .comparison-pane p { margin: 4px 0 0; }
+    .comparison-pane-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; }
+    .comparison-as-is { background: var(--as-is-bg); border-color: var(--as-is-border); }
+    .comparison-as-is .comparison-pane-label { color: var(--as-is-fg); }
+    .comparison-to-be { background: var(--to-be-bg); border-color: var(--to-be-border); }
+    .comparison-to-be .comparison-pane-label { color: var(--to-be-fg); }
+    .comparison-arrow { display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 700; color: var(--muted); padding: 0 2px; }
+    @media (max-width: 640px) { .comparison-grid { grid-template-columns: 1fr; } .comparison-arrow { transform: rotate(90deg); padding: 2px 0; } }
     .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
     .evidence { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
     .file-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 12px; }
@@ -139,6 +166,26 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     <dt>利用者・クライアント影響</dt><dd><strong>あり</strong> — Signed-in users must re-authenticate once.</dd>
   </dl>
   <div class="evidence"><span class="evidence-label">根拠:</span> <code>src/auth/session.ts:L10-L20</code></div>
+</section>
+    <section class="card" id="as-is-to-be" data-source="ai">
+  <h2>1a. 変更前後（As-Is → To-Be） <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  <div class="comparison-list">
+    <article class="comparison-card" data-source="ai">
+      <h3 class="comparison-topic">Session token persistence</h3>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>Tokens were stored in localStorage and exposed to browser JavaScript.</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>Tokens are serialized into HttpOnly SameSite=Lax cookies.</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <code>src/auth/session.ts:L10-L20</code></div>
+    </article>
+  </div>
 </section>
     <section class="card" id="discrepancies" data-source="ai">
   <h2>1b. PR 説明との乖離 <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>

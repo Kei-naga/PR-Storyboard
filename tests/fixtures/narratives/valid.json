@@ -10,6 +10,14 @@
     },
     "evidence": [{ "path": "src/auth/session.ts", "startLine": 15, "endLine": 40 }]
   },
+  "asIsToBe": [
+    {
+      "topic": "Session token storage",
+      "asIs": "Session tokens were stored in browser localStorage and readable from JavaScript.",
+      "toBe": "Session tokens are issued as HttpOnly SameSite=Lax cookies inaccessible to client scripts.",
+      "evidence": [{ "path": "src/auth/session.ts", "startLine": 15, "endLine": 40 }]
+    }
+  ],
   "discrepancies": {
     "undocumentedChanges": [
       {

@@ -25,6 +25,15 @@ export const NarrativeSummarySchema = z
   })
   .strict();
 
+export const AsIsToBeItemSchema = z
+  .object({
+    topic: NonEmptyStringSchema,
+    asIs: NonEmptyStringSchema,
+    toBe: NonEmptyStringSchema,
+    evidence: z.array(EvidenceRefSchema).min(1),
+  })
+  .strict();
+
 export const UndocumentedChangeSchema = z
   .object({
     description: NonEmptyStringSchema,
@@ -91,6 +100,7 @@ export const NarrativeSchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     summary: NarrativeSummarySchema,
+    asIsToBe: z.array(AsIsToBeItemSchema).min(1),
     discrepancies: DiscrepanciesSchema,
     readingGuide: ReadingGuideSchema,
     risks: z.array(NarrativeRiskSchema),
@@ -100,6 +110,7 @@ export const NarrativeSchema = z
 
 export type UserImpact = z.infer<typeof UserImpactSchema>;
 export type NarrativeSummary = z.infer<typeof NarrativeSummarySchema>;
+export type AsIsToBeItem = z.infer<typeof AsIsToBeItemSchema>;
 export type UndocumentedChange = z.infer<typeof UndocumentedChangeSchema>;
 export type UnimplementedClaim = z.infer<typeof UnimplementedClaimSchema>;
 export type Discrepancies = z.infer<typeof DiscrepanciesSchema>;

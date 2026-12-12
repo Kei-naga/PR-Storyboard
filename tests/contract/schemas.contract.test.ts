@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  AsIsToBeItemSchema,
   BoardSchema,
   FactsSchema,
   getBoardJsonSchema,
@@ -36,6 +37,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
       expect.arrayContaining([
         "schemaVersion",
         "summary",
+        "asIsToBe",
         "discrepancies",
         "readingGuide",
         "risks",
@@ -43,6 +45,8 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     );
 
     const props = doc.properties as Record<string, Record<string, unknown>>;
+    const asIsToBe = props.asIsToBe as { minItems: number };
+    expect(asIsToBe.minItems).toBe(1);
     const readingGuide = props.readingGuide as {
       properties: { mustRead: { maxItems: number } };
     };
@@ -110,6 +114,14 @@ describe("Core Zod schemas and JSON Schema generation", () => {
         userImpact: { hasImpact: false, description: "Initial release" },
         evidence: [{ path: "src/index.ts", startLine: 1, endLine: 10 }],
       },
+      asIsToBe: [
+        {
+          topic: "Package entry point",
+          asIs: "No entry point module existed yet.",
+          toBe: "Provides src/index.ts as the package entry point.",
+          evidence: [{ path: "src/index.ts", startLine: 1, endLine: 10 }],
+        },
+      ],
       discrepancies: { undocumentedChanges: [], unimplementedClaims: [] },
       readingGuide: {
         mustRead: [{ path: "src/index.ts", reason: "Entry point" }],
@@ -173,12 +185,20 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     expect(factsWithInvertedRange.success).toBe(false);
   });
 
-  it("re-exports ReadingGuideSchema from the schemas barrel", () => {
+  it("re-exports ReadingGuideSchema and AsIsToBeItemSchema from the schemas barrel", () => {
     const parsed = ReadingGuideSchema.parse({
       mustRead: [{ path: "src/index.ts", reason: "Entry point" }],
       fileSummaries: [{ path: "src/index.ts", summary: "Adds entry point" }],
     });
     expect(parsed.mustRead).toHaveLength(1);
+
+    const contrast = AsIsToBeItemSchema.parse({
+      topic: "Token storage",
+      asIs: "Stored in localStorage",
+      toBe: "Stored in HttpOnly cookie",
+      evidence: [{ path: "src/index.ts" }],
+    });
+    expect(contrast.topic).toBe("Token storage");
   });
 
   it("rejects duplicate file paths in FactsSchema", () => {

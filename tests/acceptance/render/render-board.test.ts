@@ -65,6 +65,14 @@ describe("renderAndSaveBoard acceptance flow", () => {
         userImpact: { hasImpact: true, description: "Existing users re-login once" },
         evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
       },
+      asIsToBe: [
+        {
+          topic: 'Token storage <script>alert("t")</script>',
+          asIs: "Stored raw tokens in localStorage (readable from JS).",
+          toBe: "Issues HttpOnly cookies inaccessible to scripts.",
+          evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
+        },
+      ],
       discrepancies: {
         undocumentedChanges: [
           {
@@ -125,6 +133,12 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(saved.html).toContain('data-source="ai"');
     expect(saved.html).toContain("事実");
     expect(saved.html).toContain("AI 推定");
+    expect(saved.html).toContain('id="as-is-to-be"');
+    expect(saved.html).toContain("変更前（As-Is）");
+    expect(saved.html).toContain("変更後（To-Be）");
+    expect(saved.html).toContain("Token storage &lt;script&gt;alert(&quot;t&quot;)&lt;/script&gt;");
+    expect(saved.html).toContain("Stored raw tokens in localStorage");
+    expect(saved.html).toContain("Issues HttpOnly cookies inaccessible to scripts.");
     expect(saved.html).toContain('<pre class="mermaid">');
     expect(saved.html).not.toContain("data-security-level");
     expect(saved.html).toContain("package-lock.json");
@@ -205,6 +219,14 @@ describe("renderAndSaveBoard acceptance flow", () => {
         userImpact: { hasImpact: false, description: "None" },
         evidence: [{ path: "src/app.ts", startLine: 1, endLine: 4 }],
       },
+      asIsToBe: [
+        {
+          topic: "App status flag",
+          asIs: "src/app.ts did not export an ok status flag.",
+          toBe: "src/app.ts exports ok = true.",
+          evidence: [{ path: "src/app.ts", startLine: 1, endLine: 4 }],
+        },
+      ],
       discrepancies: { undocumentedChanges: [], unimplementedClaims: [] },
       readingGuide: {
         mustRead: [{ path: "src/app.ts", reason: "Main change" }],
