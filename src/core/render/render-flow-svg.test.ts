@@ -81,6 +81,49 @@ describe("renderBehaviorFlowSvg", () => {
     expect(svg).not.toContain("nonexistent");
   });
 
+  it("scales SVG height for multiple backward edges and reserves top padding for self-loops", () => {
+    const flow: BehaviorFlow = {
+      kind: "state",
+      title: "Multi-retry state machine",
+      nodes: [
+        { id: "n1", label: "Start", status: "unchanged" },
+        { id: "n2", label: "Validate", status: "changed" },
+        { id: "n3", label: "Retry", status: "added" },
+        { id: "n4", label: "Confirm", status: "added" },
+      ],
+      edges: [
+        { from: "n1", to: "n2", label: "step 1" },
+        { from: "n2", to: "n3", label: "step 2" },
+        { from: "n3", to: "n4", label: "step 3" },
+        { from: "n1", to: "n1", label: "self" },
+        { from: "n2", to: "n1", label: "back 1" },
+        { from: "n3", to: "n1", label: "back 2" },
+        { from: "n3", to: "n2", label: "back 3" },
+        { from: "n4", to: "n2", label: "back 4" },
+        { from: "n4", to: "n1", label: "back 5" },
+      ],
+    };
+
+    const svg = renderBehaviorFlowSvg(flow);
+    const viewBoxMatch = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
+    expect(viewBoxMatch).not.toBeNull();
+    const svgHeight = Number(viewBoxMatch?.[2]);
+
+    const yValues = [...svg.matchAll(/\by="(-?\d+(?:\.\d+)?)"/g)].map((m) => Number(m[1]));
+    expect(Math.min(...yValues)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...yValues)).toBeLessThan(svgHeight);
+
+    // Every backward-edge curve control point must remain strictly inside the SVG viewBox height.
+    const backPaths = [...svg.matchAll(/data-from="n[234]" data-to="n[12]"[\s\S]*?d="([^"]+)"/g)];
+    expect(backPaths.length).toBeGreaterThanOrEqual(5);
+    for (const match of backPaths) {
+      const nums = (match[1] ?? "").match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+      for (let i = 1; i < nums.length; i += 2) {
+        expect(nums[i]).toBeLessThan(svgHeight);
+      }
+    }
+  });
+
   it("strictly escapes untrusted HTML/SVG payloads in titles, labels, and edge labels", () => {
     const hostile: BehaviorFlow = {
       kind: "flow",

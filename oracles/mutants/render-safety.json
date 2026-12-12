@@ -10,10 +10,18 @@
   {
     "id": "render-safe-url-allows-javascript-scheme",
     "source": "src/core/render/sanitize.ts",
-    "find": "const SAFE_HTTP_URL_PATTERN = /^https?:\\/\\/\\S/i;",
-    "replace": "const SAFE_HTTP_URL_PATTERN = /^(?:https?:\\/\\/|javascript:)\\S/i;",
+    "find": "const SAFE_HTTP_URL_PREFIX = /^https?:\\/\\/[^\\s/?#]/i;",
+    "replace": "const SAFE_HTTP_URL_PREFIX = /^(?:https?:\\/\\/|javascript:)[^\\s/?#]/i;",
     "intent": "allow javascript: URLs in rendered PR header links",
     "author": "issue-26"
+  },
+  {
+    "id": "render-safe-url-allows-hostless-path",
+    "source": "src/core/render/sanitize.ts",
+    "find": "const SAFE_HTTP_URL_PREFIX = /^https?:\\/\\/[^\\s/?#]/i;",
+    "replace": "const SAFE_HTTP_URL_PREFIX = /^https?:\\/\\/\\S/i;",
+    "intent": "accept hostless URLs like https:///path without a real host",
+    "author": "pr-30-review"
   },
   {
     "id": "render-build-board-keeps-narrative-when-truncated",

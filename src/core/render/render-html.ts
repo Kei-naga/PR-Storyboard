@@ -359,7 +359,9 @@ function buildModuleTiles(
     byDir.set(dir, existing);
   }
   return [...byDir.values()].sort(
-    (a, b) => b.additions + b.deletions - (a.additions + a.deletions) || a.dir.localeCompare(b.dir),
+    (a, b) =>
+      b.additions + b.deletions - (a.additions + a.deletions) ||
+      (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0),
   );
 }
 

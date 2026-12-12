@@ -9,10 +9,10 @@
  * // → "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;"
  *
  * isSafeHttpUrl("https://github.com/example/app/pull/42")
- * // → true (accepts only http:// and https:// with non-whitespace host content)
+ * // → true (accepts only http:// and https:// with a valid host)
  *
  * isSafeHttpUrl("javascript:alert(1)")
- * // → false (rejects undefined, dangerous schemes, protocol-relative, and bare schemes)
+ * // → false (rejects undefined, dangerous schemes, protocol-relative, bare, hostless, and malformed URLs)
  *
  * buildBoard({ facts: truncatedFacts, narrative, clock, generation })
  * // → Board { degraded: true, narrative: null, generation: { mode: "facts-only", ... }, generatedAt: clock.now().toISOString() }
@@ -25,10 +25,10 @@
  * degradation guarantee.
  *
  * Three guards govern this boundary: single-pass escaping of `&`, `<`, `>`, `"`, and `'` in
- * `escapeHtml`, strict `http://`/`https://` scheme-plus-non-whitespace validation in
- * `isSafeHttpUrl`, and deterministic `Board` assembly in `buildBoard` using
- * `clock.now().toISOString()` and enforcing `degraded: true` / `narrative: null` /
- * `mode: "facts-only"` whenever `facts.stats.truncated` is true or `narrative` is null.
+ * `escapeHtml`, strict `http://`/`https://` scheme-plus-valid-host validation in `isSafeHttpUrl`,
+ * and deterministic `Board` assembly in `buildBoard` using `clock.now().toISOString()` and
+ * enforcing `degraded: true` / `narrative: null` / `mode: "facts-only"` whenever
+ * `facts.stats.truncated` is true or `narrative` is null.
  *
  * For every arbitrary string, `escapeHtml(text)` replaces every `&`, `<`, `>`, `"`, and `'` with
  * its HTML entity so the output matches the exact entity mapping, never contains unescaped tag
@@ -36,11 +36,13 @@
  * (GitHub Kei-naga), 2026-12-11).
  *
  * For every optional URL candidate, `isSafeHttpUrl(url)` returns `true` iff `url` is a defined
- * string starting with `http://` or `https://` (case-insensitive) immediately followed by a
- * non-whitespace character, rejecting `undefined`, empty strings, bare schemes, leading-whitespace
- * URLs, protocol-relative URLs, and non-HTTP schemes (`javascript:`, `vbscript:`, `data:`, `file:`)
- * deterministically without throwing (docs/DEVELOPMENT.md §3.1; Issue #26; Decision by Kei-naga
- * (GitHub Kei-naga), 2026-12-12).
+ * string starting with `http://` or `https://` (case-insensitive) immediately followed by a valid
+ * host character (not whitespace, `/`, `?`, or `#`) and parseable by the URL parser, rejecting
+ * `undefined`, empty strings, bare schemes, hostless URLs (`https:///path`, `https://?q=1`,
+ * `https://#frag`), malformed hosts (`https://:80/path`, `https://bad host/path`),
+ * leading-whitespace URLs, protocol-relative URLs, and non-HTTP schemes (`javascript:`,
+ * `vbscript:`, `data:`, `file:`) deterministically without throwing (docs/DEVELOPMENT.md §3.1;
+ * Issue #26; PR #30 review; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every valid `Facts`, `Clock`, and optional `Narrative`, `buildBoard(options)` returns a
  * `Board` whose `generatedAt` equals `clock.now().toISOString()`, and whenever
@@ -68,18 +70,24 @@ import { FixedClock } from "../../tests/support/fakes/fixed-clock.js";
 const AUTHORITY_ESCAPE =
   "docs/DEVELOPMENT.md §3.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: escapeHtml deterministically escapes &, <, >, double-quote, and single-quote";
 const AUTHORITY_SAFE_URL =
-  "docs/DEVELOPMENT.md §3.1; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: isSafeHttpUrl accepts only defined http:// or https:// URLs with immediate non-whitespace host content and rejects all other schemes or malformed inputs";
+  "docs/DEVELOPMENT.md §3.1; Issue #26; PR #30 review; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: isSafeHttpUrl accepts only defined http:// or https:// URLs with a real parseable host (rejecting bare, hostless, malformed, leading-whitespace, protocol-relative, and non-HTTP URLs)";
 const AUTHORITY_BUILD_BOARD =
   "docs/DEVELOPMENT.md §3.1 and §4.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: buildBoard timestamps with clock.now().toISOString() and forces facts-only degraded board whenever facts.stats.truncated is true or narrative is null";
 
 type UrlCaseKind =
   | "https-valid"
   | "http-valid"
+  | "ipv6-http-valid"
   | "mixed-case-https"
   | "undefined-url"
   | "empty-url"
   | "bare-scheme"
   | "scheme-space"
+  | "hostless-slash"
+  | "hostless-query"
+  | "hostless-hash"
+  | "malformed-port-only"
+  | "malformed-space-in-host"
   | "leading-space-https"
   | "protocol-relative"
   | "javascript-url"
@@ -104,11 +112,17 @@ interface BuildBoardPlan {
 const urlCaseKindArbitrary: fc.Arbitrary<UrlCaseKind> = fc.constantFrom(
   "https-valid" as const,
   "http-valid" as const,
+  "ipv6-http-valid" as const,
   "mixed-case-https" as const,
   "undefined-url" as const,
   "empty-url" as const,
   "bare-scheme" as const,
   "scheme-space" as const,
+  "hostless-slash" as const,
+  "hostless-query" as const,
+  "hostless-hash" as const,
+  "malformed-port-only" as const,
+  "malformed-space-in-host" as const,
   "leading-space-https" as const,
   "protocol-relative" as const,
   "javascript-url" as const,
@@ -151,6 +165,8 @@ function materializeUrl(plan: UrlPlan): { url: string | undefined; expectedSafe:
       return { url: `https://github.com/example/app/pull/${n}`, expectedSafe: true };
     case "http-valid":
       return { url: `http://storyboard.internal/pr/${n}`, expectedSafe: true };
+    case "ipv6-http-valid":
+      return { url: `http://[::1]:3000/pr/${n}`, expectedSafe: true };
     case "mixed-case-https":
       return { url: `HtTpS://github.com/example/app/pull/${n}`, expectedSafe: true };
     case "undefined-url":
@@ -161,6 +177,16 @@ function materializeUrl(plan: UrlPlan): { url: string | undefined; expectedSafe:
       return { url: "https://", expectedSafe: false };
     case "scheme-space":
       return { url: "https:// example.com", expectedSafe: false };
+    case "hostless-slash":
+      return { url: `https:///path/${n}`, expectedSafe: false };
+    case "hostless-query":
+      return { url: `https://?pr=${n}`, expectedSafe: false };
+    case "hostless-hash":
+      return { url: `https://#pr-${n}`, expectedSafe: false };
+    case "malformed-port-only":
+      return { url: `https://:80/pr/${n}`, expectedSafe: false };
+    case "malformed-space-in-host":
+      return { url: `https://bad host/pr/${n}`, expectedSafe: false };
     case "leading-space-https":
       return { url: ` https://github.com/example/app/pull/${n}`, expectedSafe: false };
     case "protocol-relative":
@@ -373,9 +399,10 @@ oracleProperty({
   owns: ["src/core/render/sanitize.ts"],
   law: {
     statement:
-      "For every optional URL candidate, isSafeHttpUrl(url) returns true iff url is a defined string starting with http:// or https:// (case-insensitive) immediately followed by a non-whitespace character, rejecting undefined, empty strings, bare schemes, leading-whitespace URLs, protocol-relative URLs, and non-HTTP schemes deterministically without throwing.",
+      "For every optional URL candidate, isSafeHttpUrl(url) returns true iff url is a defined string starting with http:// or https:// (case-insensitive) immediately followed by a valid host character (not whitespace, /, ?, or #) and parseable as a URL, rejecting undefined, empty strings, bare schemes, hostless URLs, malformed hosts, leading-whitespace URLs, protocol-relative URLs, and non-HTTP schemes deterministically without throwing.",
     authority: AUTHORITY_SAFE_URL,
-    limits: "Representative safe HTTP(S) URLs and unsafe scheme/malformed URL candidates.",
+    limits:
+      "Representative safe HTTP(S) URLs and unsafe scheme, hostless, or malformed URL candidates.",
   },
   histories: {
     arbitrary: urlPlanArbitrary,
@@ -384,11 +411,17 @@ oracleProperty({
     states: [
       "url-https-valid",
       "url-http-valid",
+      "url-ipv6-http-valid",
       "url-mixed-case-https",
       "url-undefined-url",
       "url-empty-url",
       "url-bare-scheme",
       "url-scheme-space",
+      "url-hostless-slash",
+      "url-hostless-query",
+      "url-hostless-hash",
+      "url-malformed-port-only",
+      "url-malformed-space-in-host",
       "url-leading-space-https",
       "url-protocol-relative",
       "url-javascript-url",
@@ -400,11 +433,17 @@ oracleProperty({
       [
         "https-valid",
         "http-valid",
+        "ipv6-http-valid",
         "mixed-case-https",
         "undefined-url",
         "empty-url",
         "bare-scheme",
         "scheme-space",
+        "hostless-slash",
+        "hostless-query",
+        "hostless-hash",
+        "malformed-port-only",
+        "malformed-space-in-host",
         "leading-space-https",
         "protocol-relative",
         "javascript-url",
@@ -457,6 +496,17 @@ oracleProperty({
       name: "rejects accepting javascript: URL",
       law: "render-safe-http-url",
       history: { constructed: "safe url guard handles javascript-url" },
+      corrupt: (trace) =>
+        trace.map((entry) =>
+          entry.checkpoint === "verdict"
+            ? { ...entry, value: { first: true, second: true } }
+            : entry,
+        ),
+    },
+    {
+      name: "rejects accepting hostless https:///path URL",
+      law: "render-safe-http-url",
+      history: { constructed: "safe url guard handles hostless-slash" },
       corrupt: (trace) =>
         trace.map((entry) =>
           entry.checkpoint === "verdict"

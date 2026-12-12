@@ -313,12 +313,13 @@ function renderLayeredFlowSvg(flow: BehaviorFlow, labels: BehaviorFlowSvgLabels)
   const hasEdgeLabels = flow.edges.some((edge) => edge.label !== undefined);
   const colGap = hasEdgeLabels ? 140 : 76;
   const rowGap = 28;
-  const padX = 28;
-  const padY = 30;
-
   const nodeIds = flow.nodes.map((n) => n.id);
   const nodeMap = new Map<string, BehaviorFlowNode>(flow.nodes.map((n) => [n.id, n]));
-  const layers = assignTopologicalLayers(nodeIds, flow.edges);
+  const validEdges = flow.edges.filter((edge) => nodeMap.has(edge.from) && nodeMap.has(edge.to));
+  const hasSelfLoop = validEdges.some((edge) => edge.from === edge.to);
+  const padX = 28;
+  const padY = hasSelfLoop ? 44 : 30;
+  const layers = assignTopologicalLayers(nodeIds, validEdges);
 
   const columns = new Map<number, Array<BehaviorFlowNode>>();
   for (const node of flow.nodes) {
@@ -349,18 +350,18 @@ function renderLayeredFlowSvg(flow: BehaviorFlow, labels: BehaviorFlowSvgLabels)
     });
   });
 
-  const validEdges = flow.edges.filter((edge) => nodeMap.has(edge.from) && nodeMap.has(edge.to));
-  const hasBackOrSelfEdge = validEdges.some((edge) => {
+  const backEdgeCount = validEdges.filter((edge) => {
     const fromPos = positions.get(edge.from);
     const toPos = positions.get(edge.to);
-    return fromPos !== undefined && toPos !== undefined && fromPos.col >= toPos.col;
-  });
+    return fromPos !== undefined && toPos !== undefined && fromPos.col > toPos.col;
+  }).length;
 
   const svgW = Math.max(
     460,
     padX * 2 + sortedCols.length * nodeW + Math.max(0, sortedCols.length - 1) * colGap,
   );
-  const svgH = padY * 2 + contentH + (hasBackOrSelfEdge ? 44 : 0);
+  const extraBottom = backEdgeCount > 0 ? 14 + backEdgeCount * 20 + 16 : 0;
+  const svgH = padY + contentH + Math.max(padY, extraBottom);
 
   let backEdgeIndex = 0;
   const edgesSvg = validEdges
@@ -404,7 +405,7 @@ function renderLayeredFlowSvg(flow: BehaviorFlow, labels: BehaviorFlowSvgLabels)
         const y1 = fromPos.y + nodeH;
         const x2 = toPos.x + nodeW / 2;
         const y2 = toPos.y + nodeH + 4;
-        const dropY = padY + contentH + 14 + backEdgeIndex * 18;
+        const dropY = padY + contentH + 14 + backEdgeIndex * 20;
         pathD = `M ${x1} ${y1} C ${x1} ${dropY}, ${x2} ${dropY}, ${x2} ${y2}`;
         midX = (x1 + x2) / 2;
         midY = dropY - 6;
