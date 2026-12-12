@@ -131,6 +131,8 @@ function assignTopologicalLayers(
   const remainingIn = new Map(inDegree);
   const queue: Array<string> = [];
 
+  let queueHead = 0;
+
   for (const id of nodeIds) {
     if ((remainingIn.get(id) ?? 0) === 0) {
       layers.set(id, 0);
@@ -138,42 +140,41 @@ function assignTopologicalLayers(
     }
   }
 
-  const processQueue = () => {
-    while (queue.length > 0) {
-      const current = queue.shift() as string;
-      const currentLayer = layers.get(current) ?? 0;
-      for (const next of outgoing.get(current) ?? []) {
-        const candidateLayer = Math.min(maxLayer, currentLayer + 1);
-        const existingLayer = layers.get(next);
-        if (existingLayer === undefined || candidateLayer > existingLayer) {
-          layers.set(next, candidateLayer);
-        }
-        const nextRemaining = (remainingIn.get(next) ?? 1) - 1;
-        remainingIn.set(next, nextRemaining);
-        if (nextRemaining === 0) {
-          queue.push(next);
-        }
+  while (queueHead < queue.length) {
+    const current = queue[queueHead] as string;
+    queueHead += 1;
+    const currentLayer = layers.get(current) ?? 0;
+    for (const next of outgoing.get(current) ?? []) {
+      const candidateLayer = Math.min(maxLayer, currentLayer + 1);
+      const existingLayer = layers.get(next);
+      if (existingLayer === undefined || candidateLayer > existingLayer) {
+        layers.set(next, candidateLayer);
+      }
+      const nextRemaining = (remainingIn.get(next) ?? 1) - 1;
+      remainingIn.set(next, nextRemaining);
+      if (nextRemaining === 0) {
+        queue.push(next);
       }
     }
-  };
-
-  processQueue();
+  }
 
   // Break any remaining cycles deterministically in node declaration order.
   for (const id of nodeIds) {
     if (layers.has(id)) continue;
     layers.set(id, 0);
-    queue.push(id);
+    const cycleQueue: Array<string> = [id];
+    let cycleHead = 0;
     const visited = new Set<string>([id]);
-    while (queue.length > 0) {
-      const current = queue.shift() as string;
+    while (cycleHead < cycleQueue.length) {
+      const current = cycleQueue[cycleHead] as string;
+      cycleHead += 1;
       const currentLayer = layers.get(current) ?? 0;
       for (const next of outgoing.get(current) ?? []) {
         if (visited.has(next)) continue;
         visited.add(next);
         if (!layers.has(next)) {
           layers.set(next, Math.min(maxLayer, currentLayer + 1));
-          queue.push(next);
+          cycleQueue.push(next);
         }
       }
     }

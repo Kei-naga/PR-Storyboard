@@ -153,7 +153,8 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     .kpi-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 
     /* Navigation Tabs */
-    .view-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+    .view-nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 16px; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+    .view-tablist { display: flex; gap: 6px; flex-wrap: wrap; }
     .view-tab { border: 1px solid transparent; background: transparent; padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s ease, color 0.15s ease; }
     .view-tab:hover { color: var(--fg); background: var(--surface); }
     .view-tab.is-active { background: var(--accent); color: #ffffff; }
@@ -351,7 +352,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       .view-tab-all { margin-left: 0; }
     }
     @media print {
-      .view-tabs, .toolbar, .theme-btn { display: none !important; }
+      .view-nav, .toolbar, .theme-btn { display: none !important; }
       html.js-ready .view-panel[hidden] { display: grid !important; }
       .card { box-shadow: none; break-inside: avoid; }
     }
@@ -396,14 +397,16 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   </div>
     </header>
     <div class="banner-degraded" role="status" data-source="fact"><strong>Facts-only (Degraded)</strong>: Changed lines exceeded configured limit.</div>
-    <nav class="view-tabs" role="tablist" aria-label="Board view navigation">
-    <button type="button" role="tab" class="view-tab is-active" aria-selected="true" data-view-tab="overview">Overview</button>
-    <button type="button" role="tab" class="view-tab" aria-selected="false" data-view-tab="flow">Flow &amp; Map</button>
-    <button type="button" role="tab" class="view-tab" aria-selected="false" data-view-tab="reading">Changed Files <span class="tab-count">1</span></button>
-    <button type="button" role="tab" class="view-tab" aria-selected="false" data-view-tab="risks">Risks &amp; Checks <span class="tab-count">1</span></button>
-    <button type="button" role="tab" class="view-tab view-tab-all" aria-selected="false" data-view-tab="all">All Views</button>
+    <nav class="view-nav" aria-label="Board view navigation">
+    <div class="view-tablist" role="tablist" aria-label="Board view navigation">
+      <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">Overview</button>
+      <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">Flow &amp; Map</button>
+      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">Changed Files <span class="tab-count">1</span></button>
+      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">Risks &amp; Checks <span class="tab-count">1</span></button>
+    </div>
+    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-reading panel-risks" data-view-all>All Views</button>
   </nav>
-    <div class="view-panel" data-view-panel="overview" role="tabpanel">
+    <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
       <section class="card card-attention" id="attention-signals">
       <div class="section-head">
         <h2>Signals to Check First</h2>
@@ -415,7 +418,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       
       
     </div>
-    <div class="view-panel" data-view-panel="flow" role="tabpanel">
+    <div class="view-panel" id="panel-flow" data-view-panel="flow" role="tabpanel" aria-labelledby="tab-flow">
       
       <section class="card" id="change-map" data-source="fact">
   <div class="section-head">
@@ -439,7 +442,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       </div>
 </section>
     </div>
-    <div class="view-panel" data-view-panel="reading" role="tabpanel">
+    <div class="view-panel" id="panel-reading" data-view-panel="reading" role="tabpanel" aria-labelledby="tab-reading">
       <section class="card" id="reading-guide">
   <div class="section-head">
     <h2>Changed Files <span class="badge badge-fact" data-source="fact">Fact</span></h2>
@@ -489,7 +492,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   </details>
 </section>
     </div>
-    <div class="view-panel" data-view-panel="risks" role="tabpanel">
+    <div class="view-panel" id="panel-risks" data-view-panel="risks" role="tabpanel" aria-labelledby="tab-risks">
       <section class="card" id="risks">
   <div class="section-head">
     <h2>Risk &amp; Side-Effect Signals (1)</h2>
@@ -528,18 +531,29 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   var root = document.documentElement;
   root.classList.add("js-ready");
 
-  var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-view-tab]"));
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"][data-view-tab]'));
+  var allBtn = document.querySelector("[data-view-all]");
   var panels = Array.prototype.slice.call(document.querySelectorAll("[data-view-panel]"));
+  var currentView = "overview";
+  var lastTabView = "overview";
 
   function activateView(viewId) {
-    tabs.forEach(function (tab) {
-      var active = tab.getAttribute("data-view-tab") === viewId;
+    var isAll = viewId === "all";
+    currentView = viewId;
+    if (!isAll) lastTabView = viewId;
+    tabs.forEach(function (tab, idx) {
+      var active = !isAll && tab.getAttribute("data-view-tab") === viewId;
       tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.setAttribute("tabindex", active || (isAll && idx === 0) ? "0" : "-1");
       tab.classList.toggle("is-active", active);
     });
+    if (allBtn) {
+      allBtn.setAttribute("aria-pressed", isAll ? "true" : "false");
+      allBtn.classList.toggle("is-active", isAll);
+    }
     panels.forEach(function (panel) {
       var panelId = panel.getAttribute("data-view-panel");
-      var show = viewId === "all" || panelId === viewId;
+      var show = isAll || panelId === viewId;
       panel.hidden = !show;
     });
   }
@@ -561,6 +575,12 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       }
     });
   });
+
+  if (allBtn) {
+    allBtn.addEventListener("click", function () {
+      activateView(currentView === "all" ? lastTabView : "all");
+    });
+  }
 
   // Theme toggle
   var themeBtn = document.querySelector("[data-theme-toggle]");
@@ -917,7 +937,8 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     .kpi-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 
     /* Navigation Tabs */
-    .view-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+    .view-nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 16px; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+    .view-tablist { display: flex; gap: 6px; flex-wrap: wrap; }
     .view-tab { border: 1px solid transparent; background: transparent; padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s ease, color 0.15s ease; }
     .view-tab:hover { color: var(--fg); background: var(--surface); }
     .view-tab.is-active { background: var(--accent); color: #ffffff; }
@@ -1115,7 +1136,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       .view-tab-all { margin-left: 0; }
     }
     @media print {
-      .view-tabs, .toolbar, .theme-btn { display: none !important; }
+      .view-nav, .toolbar, .theme-btn { display: none !important; }
       html.js-ready .view-panel[hidden] { display: grid !important; }
       .card { box-shadow: none; break-inside: avoid; }
     }
@@ -1136,7 +1157,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
         <span>生成手段: <code>manual / claude-code (claude-sonnet)</code></span>
         <span>+104 / -50 (1/2)</span>
       </div>
-      <div class="triage-grid" aria-label="Triage summary">
+      <div class="triage-grid" aria-label="トリアージ要約">
     <button type="button" class="kpi-card" data-jump-view="overview">
       <span class="kpi-label">利用者・呼び出し元影響</span>
       <span class="kpi-value kpi-warn">あり</span>
@@ -1160,14 +1181,16 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   </div>
     </header>
     
-    <nav class="view-tabs" role="tablist" aria-label="ボードビュー切替">
-    <button type="button" role="tab" class="view-tab is-active" aria-selected="true" data-view-tab="overview">概要</button>
-    <button type="button" role="tab" class="view-tab" aria-selected="false" data-view-tab="flow">流れと影響 <span class="tab-count">1</span></button>
-    <button type="button" role="tab" class="view-tab" aria-selected="false" data-view-tab="reading">変更ファイル <span class="tab-count">1</span></button>
-    <button type="button" role="tab" class="view-tab" aria-selected="false" data-view-tab="risks">リスクと乖離 <span class="tab-count">3</span></button>
-    <button type="button" role="tab" class="view-tab view-tab-all" aria-selected="false" data-view-tab="all">すべて表示</button>
+    <nav class="view-nav" aria-label="ボードビュー切替">
+    <div class="view-tablist" role="tablist" aria-label="ボードビュー切替">
+      <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">概要</button>
+      <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">流れと影響 <span class="tab-count">1</span></button>
+      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">1</span></button>
+      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">3</span></button>
+    </div>
+    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-reading panel-risks" data-view-all>すべて表示</button>
   </nav>
-    <div class="view-panel" data-view-panel="overview" role="tabpanel">
+    <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
       <section class="card card-attention" id="attention-signals">
       <div class="section-head">
         <h2>最初に確認したいシグナル</h2>
@@ -1243,7 +1266,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   </ol>
 </section>
     </div>
-    <div class="view-panel" data-view-panel="flow" role="tabpanel">
+    <div class="view-panel" id="panel-flow" data-view-panel="flow" role="tabpanel" aria-labelledby="tab-flow">
       <section class="card" id="behavior-flow" data-source="ai">
   <div class="section-head">
     <h2>振る舞い・状態遷移フロー <span class="badge badge-ai" data-source="ai">AI 推定</span> <span class="kind-pill">処理フロー</span></h2>
@@ -1314,7 +1337,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       </div>
 </section>
     </div>
-    <div class="view-panel" data-view-panel="reading" role="tabpanel">
+    <div class="view-panel" id="panel-reading" data-view-panel="reading" role="tabpanel" aria-labelledby="tab-reading">
       <section class="card" id="reading-guide">
   <div class="section-head">
     <h2>変更ファイル <span class="badge badge-fact" data-source="fact">事実</span></h2>
@@ -1375,7 +1398,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   </details>
 </section>
     </div>
-    <div class="view-panel" data-view-panel="risks" role="tabpanel">
+    <div class="view-panel" id="panel-risks" data-view-panel="risks" role="tabpanel" aria-labelledby="tab-risks">
       <section class="card" id="risks">
   <div class="section-head">
     <h2>リスク・副作用シグナル (2)</h2>
@@ -1437,18 +1460,29 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   var root = document.documentElement;
   root.classList.add("js-ready");
 
-  var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-view-tab]"));
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"][data-view-tab]'));
+  var allBtn = document.querySelector("[data-view-all]");
   var panels = Array.prototype.slice.call(document.querySelectorAll("[data-view-panel]"));
+  var currentView = "overview";
+  var lastTabView = "overview";
 
   function activateView(viewId) {
-    tabs.forEach(function (tab) {
-      var active = tab.getAttribute("data-view-tab") === viewId;
+    var isAll = viewId === "all";
+    currentView = viewId;
+    if (!isAll) lastTabView = viewId;
+    tabs.forEach(function (tab, idx) {
+      var active = !isAll && tab.getAttribute("data-view-tab") === viewId;
       tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.setAttribute("tabindex", active || (isAll && idx === 0) ? "0" : "-1");
       tab.classList.toggle("is-active", active);
     });
+    if (allBtn) {
+      allBtn.setAttribute("aria-pressed", isAll ? "true" : "false");
+      allBtn.classList.toggle("is-active", isAll);
+    }
     panels.forEach(function (panel) {
       var panelId = panel.getAttribute("data-view-panel");
-      var show = viewId === "all" || panelId === viewId;
+      var show = isAll || panelId === viewId;
       panel.hidden = !show;
     });
   }
@@ -1470,6 +1504,12 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       }
     });
   });
+
+  if (allBtn) {
+    allBtn.addEventListener("click", function () {
+      activateView(currentView === "all" ? lastTabView : "all");
+    });
+  }
 
   // Theme toggle
   var themeBtn = document.querySelector("[data-theme-toggle]");

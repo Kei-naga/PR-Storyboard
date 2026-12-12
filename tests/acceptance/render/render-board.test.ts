@@ -152,11 +152,22 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(saved.html).toContain('data-source="ai"');
     expect(saved.html).toContain("事実");
     expect(saved.html).toContain("AI 推定");
-    expect(saved.html).toContain('data-view-tab="overview"');
+    expect(saved.html).toContain('aria-label="トリアージ要約"');
+    expect(saved.html).toContain('id="tab-overview" role="tab"');
+    expect(saved.html).toContain('aria-controls="panel-overview"');
+    expect(saved.html).toContain(
+      'id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview"',
+    );
     expect(saved.html).toContain('data-view-tab="flow"');
+    expect(saved.html).toContain(
+      'id="panel-flow" data-view-panel="flow" role="tabpanel" aria-labelledby="tab-flow"',
+    );
     expect(saved.html).toContain('data-view-tab="reading"');
     expect(saved.html).toContain('data-view-tab="risks"');
-    expect(saved.html).toContain('data-view-tab="all"');
+    expect(saved.html).toContain(
+      'aria-pressed="false" aria-controls="panel-overview panel-flow panel-reading panel-risks" data-view-all',
+    );
+    expect(saved.html).not.toContain('role="tab" class="view-tab view-tab-all"');
     expect(saved.html).toContain(
       "Browser sessions switch from localStorage tokens to HttpOnly cookies.",
     );
@@ -277,5 +288,62 @@ describe("renderAndSaveBoard acceptance flow", () => {
 
     expect(saved.html).not.toContain('href="javascript:');
     expect(saved.html).toContain("<h1>Safe title check</h1>");
+    expect(saved.html).toContain('aria-label="Triage summary"');
+  });
+
+  it("matches Flow & Map tab badge count to rendered dependency graphs (ignoring empty graphs)", async () => {
+    const world = createTestWorld({ initialTime: "2026-06-15T09:30:00.000Z" });
+    const pr = buildPr()
+      .withRepo("example/app")
+      .withNumber(79)
+      .withTitle("Dependency graph badge check")
+      .withShas("aaa", "bbb")
+      .withFiles([
+        {
+          path: "src/app.ts",
+          status: "modified",
+          additions: 4,
+          deletions: 1,
+          patch: "@@ -1,2 +1,4 @@\n+export const ok = true;\n",
+        },
+      ])
+      .build();
+
+    const baseFacts = analyzePr(pr);
+
+    const emptyGraphSaved = await renderAndSaveBoard({
+      facts: { ...baseFacts, dependencyGraph: { modules: [], edges: [] } },
+      narrative: null,
+      clock: world.clock,
+      generation: { mode: "manual", generator: "test" },
+      store: world.boardStore,
+      language: "en",
+    });
+
+    expect(emptyGraphSaved.html).toContain('data-view-tab="flow">Flow &amp; Map</button>');
+    expect(emptyGraphSaved.html).not.toContain('class="dep-graph-block"');
+
+    const populatedGraphSaved = await renderAndSaveBoard({
+      facts: {
+        ...baseFacts,
+        dependencyGraph: {
+          modules: [
+            { id: "src", changed: true },
+            { id: "src/util", changed: false },
+          ],
+          edges: [{ from: "src", to: "src/util" }],
+        },
+      },
+      narrative: null,
+      clock: world.clock,
+      generation: { mode: "manual", generator: "test" },
+      store: world.boardStore,
+      language: "en",
+    });
+
+    expect(populatedGraphSaved.html).toContain(
+      'data-view-tab="flow">Flow &amp; Map <span class="tab-count">1</span></button>',
+    );
+    expect(populatedGraphSaved.html).toContain('class="dep-graph-block"');
   });
 });

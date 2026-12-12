@@ -34,6 +34,7 @@ interface Labels {
   generation: string;
   commitsRange: string;
   themeToggle: string;
+  triageAriaLabel: string;
   navAriaLabel: string;
   tabOverview: string;
   tabFlow: string;
@@ -108,6 +109,7 @@ const LABELS: Record<BoardLanguage, Labels> = {
     generation: "生成手段",
     commitsRange: "対象範囲",
     themeToggle: "テーマ切替",
+    triageAriaLabel: "トリアージ要約",
     navAriaLabel: "ボードビュー切替",
     tabOverview: "概要",
     tabFlow: "流れと影響",
@@ -189,6 +191,7 @@ const LABELS: Record<BoardLanguage, Labels> = {
     generation: "Generator",
     commitsRange: "Range",
     themeToggle: "Toggle theme",
+    triageAriaLabel: "Triage summary",
     navAriaLabel: "Board view navigation",
     tabOverview: "Overview",
     tabFlow: "Flow & Map",
@@ -366,18 +369,29 @@ const CLIENT_SCRIPT = `(function () {
   var root = document.documentElement;
   root.classList.add("js-ready");
 
-  var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-view-tab]"));
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"][data-view-tab]'));
+  var allBtn = document.querySelector("[data-view-all]");
   var panels = Array.prototype.slice.call(document.querySelectorAll("[data-view-panel]"));
+  var currentView = "overview";
+  var lastTabView = "overview";
 
   function activateView(viewId) {
-    tabs.forEach(function (tab) {
-      var active = tab.getAttribute("data-view-tab") === viewId;
+    var isAll = viewId === "all";
+    currentView = viewId;
+    if (!isAll) lastTabView = viewId;
+    tabs.forEach(function (tab, idx) {
+      var active = !isAll && tab.getAttribute("data-view-tab") === viewId;
       tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.setAttribute("tabindex", active || (isAll && idx === 0) ? "0" : "-1");
       tab.classList.toggle("is-active", active);
     });
+    if (allBtn) {
+      allBtn.setAttribute("aria-pressed", isAll ? "true" : "false");
+      allBtn.classList.toggle("is-active", isAll);
+    }
     panels.forEach(function (panel) {
       var panelId = panel.getAttribute("data-view-panel");
-      var show = viewId === "all" || panelId === viewId;
+      var show = isAll || panelId === viewId;
       panel.hidden = !show;
     });
   }
@@ -399,6 +413,12 @@ const CLIENT_SCRIPT = `(function () {
       }
     });
   });
+
+  if (allBtn) {
+    allBtn.addEventListener("click", function () {
+      activateView(currentView === "all" ? lastTabView : "all");
+    });
+  }
 
   // Theme toggle
   var themeBtn = document.querySelector("[data-theme-toggle]");
@@ -693,7 +713,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       ? `<span class="kpi-value kpi-muted">${included.length}</span>`
       : `<span class="kpi-value">${narrative.readingGuide.mustRead.length} <span class="kpi-sub">/ ${included.length}</span></span>`;
 
-  const triageBarHtml = `<div class="triage-grid" aria-label="Triage summary">
+  const triageBarHtml = `<div class="triage-grid" aria-label="${escapeHtml(labels.triageAriaLabel)}">
     <button type="button" class="kpi-card" data-jump-view="overview">
       <span class="kpi-label">${escapeHtml(labels.kpiUserImpact)}</span>
       ${impactValueHtml}
@@ -713,14 +733,18 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   </div>`;
 
   // View navigation tabs
+  const hasDependencyGraph =
+    facts.dependencyGraph !== undefined && facts.dependencyGraph.modules.length > 0;
   const flowBadgeCount =
-    (narrative?.behaviorFlow !== undefined ? 1 : 0) + (facts.dependencyGraph !== undefined ? 1 : 0);
-  const viewTabsHtml = `<nav class="view-tabs" role="tablist" aria-label="${escapeHtml(labels.navAriaLabel)}">
-    <button type="button" role="tab" class="view-tab is-active" aria-selected="true" data-view-tab="overview">${escapeHtml(labels.tabOverview)}</button>
-    <button type="button" role="tab" class="view-tab" aria-selected="false" data-view-tab="flow">${escapeHtml(labels.tabFlow)}${flowBadgeCount > 0 ? ` <span class="tab-count">${flowBadgeCount}</span>` : ""}</button>
-    <button type="button" role="tab" class="view-tab" aria-selected="false" data-view-tab="reading">${escapeHtml(labels.tabReading)} <span class="tab-count">${included.length}</span></button>
-    <button type="button" role="tab" class="view-tab" aria-selected="false" data-view-tab="risks">${escapeHtml(labels.tabRisks)} <span class="tab-count">${unifiedRisks.length + discrepancyCount}</span></button>
-    <button type="button" role="tab" class="view-tab view-tab-all" aria-selected="false" data-view-tab="all">${escapeHtml(labels.tabAll)}</button>
+    (narrative?.behaviorFlow !== undefined ? 1 : 0) + (hasDependencyGraph ? 1 : 0);
+  const viewTabsHtml = `<nav class="view-nav" aria-label="${escapeHtml(labels.navAriaLabel)}">
+    <div class="view-tablist" role="tablist" aria-label="${escapeHtml(labels.navAriaLabel)}">
+      <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">${escapeHtml(labels.tabOverview)}</button>
+      <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">${escapeHtml(labels.tabFlow)}${flowBadgeCount > 0 ? ` <span class="tab-count">${flowBadgeCount}</span>` : ""}</button>
+      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">${escapeHtml(labels.tabReading)} <span class="tab-count">${included.length}</span></button>
+      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">${escapeHtml(labels.tabRisks)} <span class="tab-count">${unifiedRisks.length + discrepancyCount}</span></button>
+    </div>
+    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-reading panel-risks" data-view-all>${escapeHtml(labels.tabAll)}</button>
   </nav>`;
 
   // Overview: Attention Callout (elevated high risks + discrepancies)
@@ -903,7 +927,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
 
   // Flow & Map View: Dependency Graph SVG (when available) + Directory Module Heatmap
   const depGraphHtml =
-    facts.dependencyGraph !== undefined && facts.dependencyGraph.modules.length > 0
+    hasDependencyGraph && facts.dependencyGraph !== undefined
       ? `<div class="dep-graph-block" data-source="fact">
       <h3>${escapeHtml(labels.dependencyGraphHeading)} ${badge("fact", labels)}</h3>
       <div class="svg-viewport">${renderDependencyGraphSvg(facts.dependencyGraph, { ariaLabel: labels.dependencyGraphHeading })}</div>
@@ -1286,7 +1310,8 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     .kpi-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 
     /* Navigation Tabs */
-    .view-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+    .view-nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 16px; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+    .view-tablist { display: flex; gap: 6px; flex-wrap: wrap; }
     .view-tab { border: 1px solid transparent; background: transparent; padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s ease, color 0.15s ease; }
     .view-tab:hover { color: var(--fg); background: var(--surface); }
     .view-tab.is-active { background: var(--accent); color: #ffffff; }
@@ -1484,7 +1509,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       .view-tab-all { margin-left: 0; }
     }
     @media print {
-      .view-tabs, .toolbar, .theme-btn { display: none !important; }
+      .view-nav, .toolbar, .theme-btn { display: none !important; }
       html.js-ready .view-panel[hidden] { display: grid !important; }
       .card { box-shadow: none; break-inside: avoid; }
     }
@@ -1509,20 +1534,20 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     </header>
     ${degradedBanner}
     ${viewTabsHtml}
-    <div class="view-panel" data-view-panel="overview" role="tabpanel">
+    <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
       ${attentionHtml}
       ${summarySection}
       ${asIsToBeSection}
       ${mustReadPreviewSection}
     </div>
-    <div class="view-panel" data-view-panel="flow" role="tabpanel">
+    <div class="view-panel" id="panel-flow" data-view-panel="flow" role="tabpanel" aria-labelledby="tab-flow">
       ${behaviorFlowSection}
       ${changeMapSection}
     </div>
-    <div class="view-panel" data-view-panel="reading" role="tabpanel">
+    <div class="view-panel" id="panel-reading" data-view-panel="reading" role="tabpanel" aria-labelledby="tab-reading">
       ${readingGuideSection}
     </div>
-    <div class="view-panel" data-view-panel="risks" role="tabpanel">
+    <div class="view-panel" id="panel-risks" data-view-panel="risks" role="tabpanel" aria-labelledby="tab-risks">
       ${risksSection}
       ${discrepanciesSection}
     </div>
