@@ -54,6 +54,14 @@ function makeNarrative(): Narrative {
       userImpact: { hasImpact: false, description: "Internal check only" },
       evidence: [{ path: "src/validator.ts", startLine: 10, endLine: 20 }],
     },
+    asIsToBe: [
+      {
+        topic: "Narrative validation",
+        asIs: "AI narratives were not checked against PR facts before rendering.",
+        toBe: "validateNarrative verifies schema compliance and evidence grounding against facts.",
+        evidence: [{ path: "src/validator.ts", startLine: 10, endLine: 20 }],
+      },
+    ],
     discrepancies: {
       undocumentedChanges: [],
       unimplementedClaims: [],
@@ -86,6 +94,36 @@ describe("validateNarrative", () => {
           code: "FILE_SUMMARY_MISSING_INCLUDED",
           path: "readingGuide.fileSummaries",
           message: expect.stringContaining("src/validator.ts"),
+        }),
+      ]);
+    }
+  });
+
+  it("reports ungrounded evidence inside asIsToBe with the exact field path", () => {
+    const narrative = makeNarrative();
+    narrative.asIsToBe = [
+      {
+        topic: "Narrative validation",
+        asIs: "Previously unchecked",
+        toBe: "Checked against facts",
+        evidence: [
+          { path: "src/missing.ts" },
+          { path: "src/validator.ts", startLine: 99, endLine: 105 },
+        ],
+      },
+    ];
+
+    const result = validateNarrative(narrative, makeFacts());
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.issues).toEqual([
+        expect.objectContaining({
+          code: "EVIDENCE_PATH_NOT_FOUND",
+          path: "asIsToBe[0].evidence[0].path",
+        }),
+        expect.objectContaining({
+          code: "EVIDENCE_LINE_OUT_OF_RANGE",
+          path: "asIsToBe[0].evidence[1]",
         }),
       ]);
     }

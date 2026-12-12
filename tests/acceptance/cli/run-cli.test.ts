@@ -122,6 +122,14 @@ describe("pr-storyboard CLI acceptance flow", () => {
         userImpact: { hasImpact: false, description: "No visible UI impact" },
         evidence: [{ path: "src/http/cache.ts", startLine: 1, endLine: 10 }],
       },
+      asIsToBe: [
+        {
+          topic: "Static endpoint caching",
+          asIs: "Responses did not include a shared Cache-Control max-age constant.",
+          toBe: "Exports maxAge = 60 from src/http/cache.ts with unit tests.",
+          evidence: [{ path: "src/http/cache.ts", startLine: 1, endLine: 10 }],
+        },
+      ],
       discrepancies: { undocumentedChanges: [], unimplementedClaims: [] },
       readingGuide: {
         mustRead: [
@@ -176,6 +184,9 @@ describe("pr-storyboard CLI acceptance flow", () => {
     const savedHtml = readFileSync(renderJson.htmlPath, "utf8");
     expect(savedHtml).toContain("<!DOCTYPE html>");
     expect(savedHtml).toContain("Reduce origin load");
+    expect(savedHtml).toContain("Static endpoint caching");
+    expect(savedHtml).toContain("Before (As-Is)");
+    expect(savedHtml).toContain("After (To-Be)");
 
     const degradedOutDir = path.join(workDir, ".storyboard-degraded");
     const degradedRes = await run([

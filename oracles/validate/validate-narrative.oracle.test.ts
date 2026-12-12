@@ -25,34 +25,38 @@
  * MCP retry loop that feeds structured errors back to the AI.
  *
  * Three checks govern validation: schema parsing against `NarrativeSchema` (version `1`, required
- * non-empty sections, `mustRead` cap of 5, strict object keys), evidence grounding across all five
- * evidence sites (`summary`, `undocumentedChanges`, `unimplementedClaims`, `mustRead`, `risks`)
- * checking file existence and closed-interval overlap with `changedLineRanges`, and reading-guide
- * integrity (`mustRead` required when included files exist, unique, non-noise; `fileSummaries`
- * existing, unique, covering every included file).
+ * non-empty sections including `asIsToBe`, `mustRead` cap of 5, strict object keys), evidence
+ * grounding across all six evidence sites (`summary`, `asIsToBe`, `undocumentedChanges`,
+ * `unimplementedClaims`, `mustRead`, `risks`) checking file existence and closed-interval overlap
+ * with `changedLineRanges`, and reading-guide integrity (`mustRead` required when included files
+ * exist, unique, non-noise; `fileSummaries` existing, unique, covering every included file).
  *
  * For every unknown input value and every valid `Facts` object, `validateNarrative(input, facts)`
  * returns a structured `{ ok: true, value } | { ok: false, issues }` result without throwing
  * (docs/DEVELOPMENT.md §3.1 and §8.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
  *
- * For every `Narrative` satisfying `NarrativeSchema` whose file and evidence references all resolve
- * to existing files (and overlapping `changedLineRanges` when lines are given), whose `mustRead`
- * selects 1..5 unique included files (or 0 when no included files exist), and whose `fileSummaries`
- * uniquely covers every included file, `validateNarrative(input, facts)` returns `{ ok: true, value }`
- * equal to the input (docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Decision by Kei-naga (GitHub Kei-naga),
- * 2026-12-11).
+ * For every `Narrative` satisfying `NarrativeSchema` (including at least one grounded `asIsToBe`
+ * comparison) whose file and evidence references all resolve to existing files (and overlapping
+ * `changedLineRanges` when lines are given), whose `mustRead` selects 1..5 unique included files
+ * (or 0 when no included files exist), and whose `fileSummaries` uniquely covers every included
+ * file, `validateNarrative(input, facts)` returns `{ ok: true, value }` equal to the input
+ * (docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25; Decision by Kei-naga (GitHub Kei-naga),
+ * 2026-12-12).
  *
  * For every input violating `NarrativeSchema` (non-object, wrong `schemaVersion`, missing required
- * section, whitespace-only required text, empty required evidence array, `mustRead` exceeding 5,
- * extra keys, or non-positive/non-integer lines), `validateNarrative(input, facts)` returns
- * `{ ok: false, issues }` with actionable `SCHEMA_INVALID` issues identifying the failing field path
- * (docs/DEVELOPMENT.md §3.1, §8.1, §8.4; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ * section including `asIsToBe`, empty `asIsToBe`, whitespace-only required text, empty required
+ * evidence array, `mustRead` exceeding 5, extra keys, or non-positive/non-integer lines),
+ * `validateNarrative(input, facts)` returns `{ ok: false, issues }` with actionable
+ * `SCHEMA_INVALID` issues identifying the failing field path (docs/DEVELOPMENT.md §3.1, §8.1,
+ * §8.4; Issue #25; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
- * For every schema-valid `Narrative` with ungrounded evidence paths, invalid or non-overlapping line
- * ranges, invalid or missing `mustRead` entries, or unknown/duplicate/missing `fileSummaries`
- * entries, `validateNarrative(input, facts)` returns `{ ok: false, issues }` reporting every
- * grounding violation with its code and field path (docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1,
- * §8.4; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ * For every schema-valid `Narrative` with ungrounded evidence paths across any of the six evidence
+ * sites (`summary`, `asIsToBe`, `undocumentedChanges`, `unimplementedClaims`, `mustRead`, `risks`),
+ * invalid or non-overlapping line ranges, invalid or missing `mustRead` entries, or
+ * unknown/duplicate/missing `fileSummaries` entries, `validateNarrative(input, facts)` returns
+ * `{ ok: false, issues }` reporting every grounding violation with its code and field path
+ * (docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1, §8.4; Issue #25; Decision by Kei-naga (GitHub
+ * Kei-naga), 2026-12-12).
  *
  * For every input and `Facts`, `validateNarrative(input, facts)` is deterministic across repeated
  * calls, and its `ok` verdict and issue `{ code, path }` multiset are invariant under any
@@ -61,10 +65,11 @@
  *
  * The model derives expected verdicts and exact `{ code, path }` issue lists directly from pure
  * descriptor plans without importing Zod schemas or production validation code. Constructed
- * histories cover every schema defect class, every grounding violation across all five evidence
+ * histories cover every schema defect class, every grounding violation across all six evidence
  * sites, closed-interval line boundaries (`start`, `end`, `start - 1`, `end + 1`, single-line,
- * `endLine` without `startLine`, inverted range, empty `changedLineRanges`), noise-only PRs, and
- * `facts.files` permutations. Drivers record only plain JSON-safe data.
+ * `endLine` without `startLine`, inverted range, empty `changedLineRanges`), noise-only PRs,
+ * multi-topic `asIsToBe` contrasts, and `facts.files` permutations. Drivers record only plain
+ * JSON-safe data.
  *
  * Limits: Valid `Facts` inputs with up to 6 included files and 3 noise files, positive integer line
  * numbers up to 500, and schemaVersion 1. Mermaid diagram syntax validation belongs to `render`.
@@ -72,17 +77,74 @@
 
 import { differs, type Observation, oracleProperty, pass, violation } from "@tanstack/oracles";
 import fc from "fast-check";
-import type { EvidenceRef, FactFile, Facts, Narrative } from "../../src/core/schemas/index.js";
+import type { EvidenceRef, FactFile, Facts } from "../../src/core/schemas/index.js";
 import { validateNarrative } from "../../src/core/validate/validate-narrative.js";
+
+type OracleAsIsToBeItem = {
+  topic: string;
+  asIs: string;
+  toBe: string;
+  evidence: Array<EvidenceRef>;
+};
+
+type OracleNarrative = {
+  schemaVersion: 1;
+  summary: {
+    why: string;
+    approach: string;
+    what: string;
+    userImpact: {
+      hasImpact: boolean;
+      description: string;
+    };
+    evidence: Array<EvidenceRef>;
+  };
+  asIsToBe: Array<OracleAsIsToBeItem>;
+  discrepancies: {
+    undocumentedChanges: Array<{
+      description: string;
+      evidence: Array<EvidenceRef>;
+    }>;
+    unimplementedClaims: Array<{
+      description: string;
+      evidence: Array<EvidenceRef>;
+    }>;
+  };
+  readingGuide: {
+    mustRead: Array<{
+      path: string;
+      reason: string;
+      evidence?: Array<EvidenceRef>;
+    }>;
+    fileSummaries: Array<{
+      path: string;
+      summary: string;
+    }>;
+  };
+  risks: Array<{
+    kind:
+      | "missing-test-for-behavior-change"
+      | "over-engineering"
+      | "breaking-change"
+      | "security"
+      | "performance"
+      | "other";
+    severity: "high" | "medium" | "low";
+    title: string;
+    detail: string;
+    evidence: Array<EvidenceRef>;
+  }>;
+  flowDiagram?: string;
+};
 
 const AUTHORITY_NO_THROW =
   "docs/DEVELOPMENT.md §3.1 and §8.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative never throws on arbitrary untrusted inputs and always returns a structured result";
 const AUTHORITY_VALID =
-  "docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: valid narratives with grounded evidence, 1..5 unique included mustRead files (0 for noise-only PRs), and complete included fileSummaries are accepted losslessly";
+  "docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: valid narratives with grounded evidence across summary, required asIsToBe, discrepancies, mustRead, and risks, 1..5 unique included mustRead files (0 for noise-only PRs), and complete included fileSummaries are accepted losslessly";
 const AUTHORITY_SCHEMA =
-  "docs/DEVELOPMENT.md §3.1, §8.1, §8.4; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: schema violations and missing required sections are rejected with actionable SCHEMA_INVALID issues";
+  "docs/DEVELOPMENT.md §3.1, §8.1, §8.4; Issue #25; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: schema violations and missing required sections (including asIsToBe) are rejected with actionable SCHEMA_INVALID issues";
 const AUTHORITY_GROUNDING =
-  "docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1 and §8.4; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: all evidence refs must point to existing facts files and overlap changedLineRanges when lines are given; mustRead and fileSummaries must satisfy inclusion, uniqueness, and completeness rules";
+  "docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1 and §8.4; Issue #25; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: all evidence refs across all six sites (including asIsToBe) must point to existing facts files and overlap changedLineRanges when lines are given; mustRead and fileSummaries must satisfy inclusion, uniqueness, and completeness rules";
 const AUTHORITY_DETERMINISM =
   "docs/HARNESS.md §1.2 and §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative is deterministic and invariant to facts.files ordering";
 
@@ -106,6 +168,7 @@ interface ValidScenarioPlan {
   includedFiles: ReadonlyArray<FileSpec>;
   noiseFiles: ReadonlyArray<FileSpec>;
   mustReadCount: number;
+  asIsToBeCount: number;
   summaryLinePlacement: LinePlacementKind;
   includeUndocumented: boolean;
   includeUnimplementedEmptyEvidence: boolean;
@@ -137,6 +200,13 @@ type SchemaDefectKind =
   | "non-object-string"
   | "wrong-schema-version"
   | "missing-summary"
+  | "missing-as-is-to-be"
+  | "empty-as-is-to-be"
+  | "whitespace-as-is-to-be-topic"
+  | "whitespace-as-is-to-be-as-is"
+  | "whitespace-as-is-to-be-to-be"
+  | "empty-as-is-to-be-evidence"
+  | "extra-as-is-to-be-field"
   | "missing-discrepancies"
   | "missing-reading-guide"
   | "missing-risks"
@@ -161,6 +231,8 @@ type GroundingDefectKind =
   | "summary-line-inverted"
   | "summary-endline-without-startline"
   | "summary-line-on-empty-ranges"
+  | "as-is-to-be-unknown-path"
+  | "as-is-to-be-line-out-of-range"
   | "undocumented-unknown-path"
   | "undocumented-line-out-of-range"
   | "unimplemented-unknown-path"
@@ -213,6 +285,7 @@ const validScenarioArbitrary: fc.Arbitrary<ValidScenarioPlan> = fc.record({
   includedFiles: fc.array(fileSpecArbitrary, { minLength: 0, maxLength: 6 }),
   noiseFiles: fc.array(fileSpecArbitrary, { minLength: 1, maxLength: 3 }),
   mustReadCount: fc.integer({ min: 1, max: 5 }),
+  asIsToBeCount: fc.integer({ min: 1, max: 3 }),
   summaryLinePlacement: linePlacementArbitrary,
   includeUndocumented: fc.boolean(),
   includeUnimplementedEmptyEvidence: fc.boolean(),
@@ -243,6 +316,13 @@ const schemaDefectKindArbitrary: fc.Arbitrary<SchemaDefectKind> = fc.constantFro
   "non-object-string" as const,
   "wrong-schema-version" as const,
   "missing-summary" as const,
+  "missing-as-is-to-be" as const,
+  "empty-as-is-to-be" as const,
+  "whitespace-as-is-to-be-topic" as const,
+  "whitespace-as-is-to-be-as-is" as const,
+  "whitespace-as-is-to-be-to-be" as const,
+  "empty-as-is-to-be-evidence" as const,
+  "extra-as-is-to-be-field" as const,
   "missing-discrepancies" as const,
   "missing-reading-guide" as const,
   "missing-risks" as const,
@@ -268,6 +348,8 @@ const groundingDefectKindArbitrary: fc.Arbitrary<GroundingDefectKind> = fc.const
   "summary-line-inverted" as const,
   "summary-endline-without-startline" as const,
   "summary-line-on-empty-ranges" as const,
+  "as-is-to-be-unknown-path" as const,
+  "as-is-to-be-line-out-of-range" as const,
   "undocumented-unknown-path" as const,
   "undocumented-line-out-of-range" as const,
   "unimplemented-unknown-path" as const,
@@ -406,7 +488,10 @@ function buildValidEvidenceRef(file: FactFile, placement: LinePlacementKind): Ev
   }
 }
 
-function materializeValidScenario(plan: ValidScenarioPlan): { facts: Facts; narrative: Narrative } {
+function materializeValidScenario(plan: ValidScenarioPlan): {
+  facts: Facts;
+  narrative: OracleNarrative;
+} {
   const files = buildFactFiles(plan.includedFiles, plan.noiseFiles);
   const facts = buildFactsFromFiles(files);
   const included = files.filter((file) => file.classification === "included");
@@ -428,6 +513,20 @@ function materializeValidScenario(plan: ValidScenarioPlan): { facts: Facts; narr
       : baseItem;
   });
 
+  const asIsToBeCount = Math.max(1, plan.asIsToBeCount);
+  const asIsToBe: Array<OracleAsIsToBeItem> = Array.from({ length: asIsToBeCount }, (_, idx) => {
+    const target =
+      included.length > 0 ? (included[idx % included.length] ?? primaryTarget) : primaryTarget;
+    return {
+      topic: `Behavior shift ${idx + 1}`,
+      asIs: `Previous handling in ${target.path}`,
+      toBe: `Updated handling in ${target.path}`,
+      evidence: [
+        buildValidEvidenceRef(target, idx === 0 ? plan.summaryLinePlacement : "single-start-line"),
+      ],
+    };
+  });
+
   const fileSummaries = included.map((file) => ({
     path: file.path,
     summary: `Updated ${file.path}`,
@@ -439,7 +538,7 @@ function materializeValidScenario(plan: ValidScenarioPlan): { facts: Facts; narr
     });
   }
 
-  const unimplementedClaims: Narrative["discrepancies"]["unimplementedClaims"] = [];
+  const unimplementedClaims: OracleNarrative["discrepancies"]["unimplementedClaims"] = [];
   if (plan.includeUnimplementedEmptyEvidence) {
     unimplementedClaims.push({
       description: "Mentioned migration script is not present in diff",
@@ -453,7 +552,7 @@ function materializeValidScenario(plan: ValidScenarioPlan): { facts: Facts; narr
     });
   }
 
-  const narrative: Narrative = {
+  const narrative: OracleNarrative = {
     schemaVersion: 1,
     summary: {
       why: "Improve validation reliability before review",
@@ -465,6 +564,7 @@ function materializeValidScenario(plan: ValidScenarioPlan): { facts: Facts; narr
       },
       evidence: [primaryEvidence],
     },
+    asIsToBe,
     discrepancies: {
       undocumentedChanges: plan.includeUndocumented
         ? [
@@ -521,6 +621,71 @@ function materializeSchemaDefect(plan: SchemaDefectPlan): {
     case "missing-summary": {
       const { summary: _removed, ...rest } = clone;
       return { facts, input: rest, expectedPathPrefix: "summary" };
+    }
+    case "missing-as-is-to-be": {
+      const { asIsToBe: _removed, ...rest } = clone;
+      return { facts, input: rest, expectedPathPrefix: "asIsToBe" };
+    }
+    case "empty-as-is-to-be":
+      return {
+        facts,
+        input: { ...clone, asIsToBe: [] },
+        expectedPathPrefix: "asIsToBe",
+      };
+    case "whitespace-as-is-to-be-topic": {
+      const first = narrative.asIsToBe[0];
+      return {
+        facts,
+        input: {
+          ...clone,
+          asIsToBe: [{ ...first, topic: "  \t  " }],
+        },
+        expectedPathPrefix: "asIsToBe[0].topic",
+      };
+    }
+    case "whitespace-as-is-to-be-as-is": {
+      const first = narrative.asIsToBe[0];
+      return {
+        facts,
+        input: {
+          ...clone,
+          asIsToBe: [{ ...first, asIs: "  \n  " }],
+        },
+        expectedPathPrefix: "asIsToBe[0].asIs",
+      };
+    }
+    case "whitespace-as-is-to-be-to-be": {
+      const first = narrative.asIsToBe[0];
+      return {
+        facts,
+        input: {
+          ...clone,
+          asIsToBe: [{ ...first, toBe: "   " }],
+        },
+        expectedPathPrefix: "asIsToBe[0].toBe",
+      };
+    }
+    case "empty-as-is-to-be-evidence": {
+      const first = narrative.asIsToBe[0];
+      return {
+        facts,
+        input: {
+          ...clone,
+          asIsToBe: [{ ...first, evidence: [] }],
+        },
+        expectedPathPrefix: "asIsToBe[0].evidence",
+      };
+    }
+    case "extra-as-is-to-be-field": {
+      const first = narrative.asIsToBe[0];
+      return {
+        facts,
+        input: {
+          ...clone,
+          asIsToBe: [{ ...first, unexpectedNestedField: true }],
+        },
+        expectedPathPrefix: "asIsToBe[0]",
+      };
     }
     case "missing-discrepancies": {
       const { discrepancies: _removed, ...rest } = clone;
@@ -644,7 +809,7 @@ interface ExpectedIssueKey {
  * Pure reference model for grounding rules: derives the exact expected `{ code, path }`
  * list from `facts` and a schema-valid `narrative` without importing production validation code.
  */
-function predictGroundingIssues(narrative: Narrative, facts: Facts): Array<ExpectedIssueKey> {
+function predictGroundingIssues(narrative: OracleNarrative, facts: Facts): Array<ExpectedIssueKey> {
   const filesByPath = new Map<string, FactFile>();
   for (const file of facts.files) {
     filesByPath.set(file.path, file);
@@ -685,6 +850,13 @@ function predictGroundingIssues(narrative: Narrative, facts: Facts): Array<Expec
   };
 
   checkEvidenceList(narrative.summary.evidence, "summary.evidence");
+
+  for (let i = 0; i < narrative.asIsToBe.length; i += 1) {
+    const item = narrative.asIsToBe[i];
+    if (item) {
+      checkEvidenceList(item.evidence, `asIsToBe[${i}].evidence`);
+    }
+  }
 
   for (let i = 0; i < narrative.discrepancies.undocumentedChanges.length; i += 1) {
     const item = narrative.discrepancies.undocumentedChanges[i];
@@ -769,7 +941,7 @@ function sortIssueKeys(keys: ReadonlyArray<ExpectedIssueKey>): Array<ExpectedIss
 
 function materializeGroundingDefectScenario(plan: GroundingDefectPlan): {
   facts: Facts;
-  narrative: Narrative;
+  narrative: OracleNarrative;
 } {
   // Ensure at least two ranged included files, one empty-range included file, and one noise file
   // so every grounding defect kind can inject its exact failure mode deterministically.
@@ -849,6 +1021,22 @@ function materializeGroundingDefectScenario(plan: GroundingDefectPlan): {
         next.summary.evidence.push({
           path: emptyRangesFile.path,
           startLine: 1,
+        });
+        break;
+      case "as-is-to-be-unknown-path":
+        next.asIsToBe.push({
+          topic: "Hallucinated contrast file",
+          asIs: "Previous behavior",
+          toBe: "Updated behavior",
+          evidence: [{ path: "src/does-not-exist-as-is-to-be.ts" }],
+        });
+        break;
+      case "as-is-to-be-line-out-of-range":
+        next.asIsToBe.push({
+          topic: "Out-of-range contrast line",
+          asIs: "Previous behavior",
+          toBe: "Updated behavior",
+          evidence: [{ path: rangedFile.path, startLine: firstRange.end + 7 }],
         });
         break;
       case "undocumented-unknown-path":
@@ -1137,7 +1325,7 @@ oracleProperty({
   owns: ["src/core/validate/validate-narrative.ts"],
   law: {
     statement:
-      "For every Narrative satisfying NarrativeSchema whose file and evidence references resolve to existing files and overlapping changedLineRanges (when lines are given), whose mustRead selects 1..5 unique included files (or 0 for noise-only PRs), and whose fileSummaries uniquely covers every included file, validateNarrative(input, facts) returns { ok: true, value } equal to the input.",
+      "For every Narrative satisfying NarrativeSchema (including at least one grounded asIsToBe comparison) whose file and evidence references resolve to existing files and overlapping changedLineRanges (when lines are given), whose mustRead selects 1..5 unique included files (or 0 for noise-only PRs), and whose fileSummaries uniquely covers every included file, validateNarrative(input, facts) returns { ok: true, value } equal to the input.",
     authority: AUTHORITY_VALID,
     limits:
       "Up to 6 included files and 3 noise files with schemaVersion 1 and positive integer line numbers.",
@@ -1149,6 +1337,7 @@ oracleProperty({
     states: [
       "noise-only-pr",
       "max-five-must-read",
+      "multiple-as-is-to-be",
       "line-file-only",
       "line-single-start",
       "line-exact-range",
@@ -1184,6 +1373,14 @@ oracleProperty({
             emptyRanges: false,
           })),
           mustReadCount: 5,
+        }),
+      },
+      {
+        name: "multiple asIsToBe comparisons accepted",
+        enters: ["multiple-as-is-to-be"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          asIsToBeCount: 3,
         }),
       },
       {
@@ -1276,6 +1473,9 @@ oracleProperty({
     if (Math.min(plan.includedFiles.length, Math.min(5, plan.mustReadCount)) === 5) {
       states.push("max-five-must-read");
     }
+    if (plan.asIsToBeCount >= 2) {
+      states.push("multiple-as-is-to-be");
+    }
     const primary = plan.includedFiles[0] ?? plan.noiseFiles[0];
     if (plan.summaryLinePlacement === "file-only") {
       states.push("line-file-only");
@@ -1334,7 +1534,7 @@ oracleProperty({
   owns: ["src/core/validate/validate-narrative.ts"],
   law: {
     statement:
-      "For every input violating NarrativeSchema (non-object, wrong schemaVersion, missing required section, whitespace-only required text, empty required evidence array, mustRead exceeding 5, unknown extra keys, or non-positive/non-integer line numbers), validateNarrative(input, facts) returns { ok: false, issues } with actionable SCHEMA_INVALID issues identifying the failing field path.",
+      "For every input violating NarrativeSchema (non-object, wrong schemaVersion, missing required section including asIsToBe, empty asIsToBe, whitespace-only required text, empty required evidence array, mustRead exceeding 5, unknown extra keys, or non-positive/non-integer line numbers), validateNarrative(input, facts) returns { ok: false, issues } with actionable SCHEMA_INVALID issues identifying the failing field path.",
     authority: AUTHORITY_SCHEMA,
     limits:
       "Covers representative schema violations across all top-level and nested required fields.",
@@ -1349,6 +1549,13 @@ oracleProperty({
       "defect-non-object-string",
       "defect-wrong-schema-version",
       "defect-missing-summary",
+      "defect-missing-as-is-to-be",
+      "defect-empty-as-is-to-be",
+      "defect-whitespace-as-is-to-be-topic",
+      "defect-whitespace-as-is-to-be-as-is",
+      "defect-whitespace-as-is-to-be-to-be",
+      "defect-empty-as-is-to-be-evidence",
+      "defect-extra-as-is-to-be-field",
       "defect-missing-discrepancies",
       "defect-missing-reading-guide",
       "defect-missing-risks",
@@ -1368,6 +1575,13 @@ oracleProperty({
         "non-object-string",
         "wrong-schema-version",
         "missing-summary",
+        "missing-as-is-to-be",
+        "empty-as-is-to-be",
+        "whitespace-as-is-to-be-topic",
+        "whitespace-as-is-to-be-as-is",
+        "whitespace-as-is-to-be-to-be",
+        "empty-as-is-to-be-evidence",
+        "extra-as-is-to-be-field",
         "missing-discrepancies",
         "missing-reading-guide",
         "missing-risks",
@@ -1482,7 +1696,7 @@ oracleProperty({
   owns: ["src/core/validate/validate-narrative.ts"],
   law: {
     statement:
-      "For every schema-valid Narrative with ungrounded evidence paths, invalid or non-overlapping line ranges, invalid or missing mustRead entries, or unknown/duplicate/missing fileSummaries entries, validateNarrative(input, facts) returns { ok: false, issues } reporting every grounding violation with its exact code and field path.",
+      "For every schema-valid Narrative with ungrounded evidence paths across any of the six evidence sites (summary, asIsToBe, undocumentedChanges, unimplementedClaims, mustRead, risks), invalid or non-overlapping line ranges, invalid or missing mustRead entries, or unknown/duplicate/missing fileSummaries entries, validateNarrative(input, facts) returns { ok: false, issues } reporting every grounding violation with its exact code and field path.",
     authority: AUTHORITY_GROUNDING,
     limits:
       "Schema-valid narratives mutated with one to three grounding defects across all evidence sites and reading-guide rules.",
@@ -1498,6 +1712,8 @@ oracleProperty({
       "ground-summary-line-inverted",
       "ground-summary-endline-without-startline",
       "ground-summary-line-on-empty-ranges",
+      "ground-as-is-to-be-unknown-path",
+      "ground-as-is-to-be-line-out-of-range",
       "ground-undocumented-unknown-path",
       "ground-undocumented-line-out-of-range",
       "ground-unimplemented-unknown-path",
@@ -1522,6 +1738,8 @@ oracleProperty({
         "summary-line-inverted",
         "summary-endline-without-startline",
         "summary-line-on-empty-ranges",
+        "as-is-to-be-unknown-path",
+        "as-is-to-be-line-out-of-range",
         "undocumented-unknown-path",
         "undocumented-line-out-of-range",
         "unimplemented-unknown-path",
@@ -1621,6 +1839,14 @@ oracleProperty({
       name: "rejects dropped grounding issue",
       law: "validate-narrative-grounds-references",
       history: { constructed: "grounding catches summary-unknown-path" },
+      driver: (_plan, observe) => {
+        observe("result", { ok: true, value: {} });
+      },
+    },
+    {
+      name: "rejects dropped asIsToBe grounding issue",
+      law: "validate-narrative-grounds-references",
+      history: { constructed: "grounding catches as-is-to-be-unknown-path" },
       driver: (_plan, observe) => {
         observe("result", { ok: true, value: {} });
       },

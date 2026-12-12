@@ -30,5 +30,13 @@
     "replace": "void risk; void index;",
     "intent": "skip evidence grounding checks for AI-inferred risks",
     "author": "issue-7"
+  },
+  {
+    "id": "validate-narrative-skips-as-is-to-be-evidence-grounding",
+    "source": "src/core/validate/validate-narrative.ts",
+    "find": "validateEvidenceList(item.evidence, `asIsToBe[${index}].evidence`, filesByPath, issues);",
+    "replace": "void item; void index;",
+    "intent": "skip evidence grounding checks for As-Is / To-Be comparisons",
+    "author": "issue-25"
   }
 ]

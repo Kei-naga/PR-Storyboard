@@ -13,6 +13,14 @@
       { "path": "src/auth/session.ts", "startLine": 200, "endLine": 210 }
     ]
   },
+  "asIsToBe": [
+    {
+      "topic": "Session token storage",
+      "asIs": "Tokens were stored in localStorage.",
+      "toBe": "Tokens are issued as HttpOnly cookies.",
+      "evidence": [{ "path": "src/auth/missing-contrast.ts" }]
+    }
+  ],
   "discrepancies": {
     "undocumentedChanges": [],
     "unimplementedClaims": []

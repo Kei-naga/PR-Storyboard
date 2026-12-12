@@ -323,6 +323,14 @@ function makeSampleNarrative(): Narrative {
       userImpact: { hasImpact: false, description: "New internal board view" },
       evidence: [{ path: "src/render.ts", startLine: 1, endLine: 40 }],
     },
+    asIsToBe: [
+      {
+        topic: "Board rendering",
+        asIs: "No HTML board renderer existed.",
+        toBe: "Renders a self-contained HTML board from facts and narrative.",
+        evidence: [{ path: "src/render.ts", startLine: 1, endLine: 40 }],
+      },
+    ],
     discrepancies: { undocumentedChanges: [], unimplementedClaims: [] },
     readingGuide: {
       mustRead: [{ path: "src/render.ts", reason: "Board template implementation" }],

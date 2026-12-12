@@ -109,6 +109,10 @@ export function validateNarrative(input: unknown, facts: Facts): ValidateNarrati
 
   validateEvidenceList(narrative.summary.evidence, "summary.evidence", filesByPath, issues);
 
+  for (const [index, item] of narrative.asIsToBe.entries()) {
+    validateEvidenceList(item.evidence, `asIsToBe[${index}].evidence`, filesByPath, issues);
+  }
+
   for (const [index, change] of narrative.discrepancies.undocumentedChanges.entries()) {
     validateEvidenceList(
       change.evidence,

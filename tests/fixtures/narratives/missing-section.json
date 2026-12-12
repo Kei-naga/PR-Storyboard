@@ -1,5 +1,13 @@
 {
   "schemaVersion": 1,
+  "asIsToBe": [
+    {
+      "topic": "Session storage",
+      "asIs": "Stored tokens in localStorage.",
+      "toBe": "Stores tokens in HttpOnly cookies.",
+      "evidence": [{ "path": "src/auth/session.ts" }]
+    }
+  ],
   "discrepancies": {
     "undocumentedChanges": [],
     "unimplementedClaims": []
