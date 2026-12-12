@@ -30,7 +30,7 @@ describe("pr-storyboard CLI acceptance flow", () => {
     const outDir = path.join(workDir, ".storyboard");
     const world = createTestWorld({ initialTime: "2026-07-02T12:00:00.000Z" });
     const pr = buildPr()
-      .withRepo("example/app")
+      .withRepo("Example/App")
       .withNumber(12)
       .withTitle("Add cache header")
       .withShas("111aaa", "222bbb")
@@ -79,22 +79,25 @@ describe("pr-storyboard CLI acceptance flow", () => {
     expect(unknownRes.code).toBe(1);
     expect(unknownRes.stderr).toContain("Unknown command");
 
+    const expectedArtifactDir = path.join(outDir, "example", "app", "12-222bbb");
     const collectRes = await run([
       "collect",
       "--pr",
       "12",
       "--repo",
-      "example/app",
+      "Example/App",
       "--out",
       outDir,
     ]);
     expect(collectRes.code).toBe(0);
     const collectJson = JSON.parse(collectRes.stdout);
     expect(collectJson.headSha).toBe("222bbb");
+    expect(collectJson.outputPath).toBe(path.join(expectedArtifactDir, "pr.json"));
 
     const analyzeRes = await run(["analyze", collectJson.outputPath]);
     expect(analyzeRes.code).toBe(0);
     const analyzeJson = JSON.parse(analyzeRes.stdout);
+    expect(analyzeJson.outputPath).toBe(path.join(expectedArtifactDir, "facts.json"));
     const facts = FactsSchema.parse(JSON.parse(readFileSync(analyzeJson.outputPath, "utf8")));
     expect(facts.pr.number).toBe(12);
     expect(facts.stats.includedFiles).toBe(2);
@@ -161,6 +164,11 @@ describe("pr-storyboard CLI acceptance flow", () => {
     expect(renderRes.code).toBe(0);
     const renderJson = JSON.parse(renderRes.stdout);
     expect(renderJson.degraded).toBe(false);
+    expect(renderJson.boardPath).toBe(path.join(expectedArtifactDir, "board.json"));
+    expect(renderJson.htmlPath).toBe(path.join(expectedArtifactDir, "board.html"));
+    expect(path.dirname(collectJson.outputPath)).toBe(path.dirname(analyzeJson.outputPath));
+    expect(path.dirname(collectJson.outputPath)).toBe(path.dirname(renderJson.boardPath));
+    expect(path.dirname(collectJson.outputPath)).toBe(path.dirname(renderJson.htmlPath));
 
     const savedBoard = BoardSchema.parse(JSON.parse(readFileSync(renderJson.boardPath, "utf8")));
     expect(savedBoard.generatedAt).toBe("2026-07-02T12:00:00.000Z");

@@ -1,6 +1,7 @@
 export {
   type BoardKey,
   type BoardStore,
+  resolveArtifactDir,
   type SavedBoardPaths,
   validateBoardKey,
 } from "./board-store.js";

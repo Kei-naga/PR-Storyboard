@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe("collectPr acceptance flow", () => {
-  it("fetches PR metadata, commits, and files via ScmClient and writes <outputBaseDir>/<pr>-<sha>/pr.json", async () => {
+  it("fetches PR metadata, commits, and files via ScmClient and writes <outputBaseDir>/<owner>/<name>/<pr>-<sha>/pr.json", async () => {
     const world = createTestWorld();
     const expectedPr = buildPr()
       .withRepo("example/app")
@@ -53,21 +53,25 @@ describe("collectPr acceptance flow", () => {
     });
 
     expect(world.scm.requestedPullRequests).toEqual([{ repo: "example/app", prNumber: 123 }]);
-    expect(result.outputDir).toBe(path.join(outputBaseDir, "123-bbb2222"));
-    expect(result.outputPath).toBe(path.join(outputBaseDir, "123-bbb2222", "pr.json"));
+    expect(result.outputDir).toBe(path.join(outputBaseDir, "example", "app", "123-bbb2222"));
+    expect(result.outputPath).toBe(
+      path.join(outputBaseDir, "example", "app", "123-bbb2222", "pr.json"),
+    );
     expect(result.pr).toEqual(expectedPr);
 
     const diskJson = JSON.parse(readFileSync(result.outputPath, "utf8")) as unknown;
     expect(PrDataSchema.parse(diskJson)).toEqual(expectedPr);
   });
 
-  it("rejects invalid repository slugs, non-positive PR numbers, and unsafe headSha values before writing", async () => {
+  it("rejects invalid or path-traversal repository slugs, non-positive PR numbers, and unsafe headSha values before writing", async () => {
     const world = createTestWorld();
     const outputBaseDir = createTempOutputDir();
 
-    await expect(
-      collectPr({ scm: world.scm, repo: "invalid-slug", prNumber: 1, outputBaseDir }),
-    ).rejects.toThrow(RangeError);
+    for (const badRepo of ["invalid-slug", "../repo", "owner/..", "owner/.", "a/b/c"]) {
+      await expect(
+        collectPr({ scm: world.scm, repo: badRepo, prNumber: 1, outputBaseDir }),
+      ).rejects.toThrow(RangeError);
+    }
 
     await expect(
       collectPr({ scm: world.scm, repo: "example/app", prNumber: 0, outputBaseDir }),
@@ -82,6 +86,17 @@ describe("collectPr acceptance flow", () => {
 
     await expect(
       collectPr({ scm: world.scm, repo: "example/app", prNumber: 7, outputBaseDir }),
+    ).rejects.toThrow(RangeError);
+
+    // Guard against Unicode case-folding mismatch (e.g. U+212A Kelvin sign lowercasing to "k")
+    const nonAsciiRepoPr = buildPr().withRepo("\u212Ae/app").withNumber(8).build();
+    await expect(
+      collectPr({
+        scm: { getPullRequest: async () => nonAsciiRepoPr },
+        repo: "ke/app",
+        prNumber: 8,
+        outputBaseDir,
+      }),
     ).rejects.toThrow(RangeError);
   });
 
@@ -109,7 +124,7 @@ describe("collectPr acceptance flow", () => {
     ).rejects.toThrow(/mismatch/i);
   });
 
-  it("matches repository slugs case-insensitively in InMemoryScmClient just like GitHub", async () => {
+  it("normalizes mixed-case repository slugs to lowercase paths matching LocalFileBoardStore", async () => {
     const world = createTestWorld();
     const pr = buildPr().withRepo("Example/App").withNumber(5).withShas("111", "222").build();
     world.scm.register(pr);
@@ -122,5 +137,48 @@ describe("collectPr acceptance flow", () => {
       outputBaseDir,
     });
     expect(result.pr.repo).toBe("Example/App");
+    expect(result.outputDir).toBe(path.join(outputBaseDir, "example", "app", "5-222"));
+    expect(result.outputPath).toBe(path.join(outputBaseDir, "example", "app", "5-222", "pr.json"));
+  });
+
+  it("isolates collected PRs from different repositories sharing the same PR number and SHA", async () => {
+    const world = createTestWorld();
+    const prA = buildPr()
+      .withRepo("org-a/service")
+      .withNumber(10)
+      .withTitle("Service A change")
+      .withShas("aaa1111", "sharedsha")
+      .build();
+    const prB = buildPr()
+      .withRepo("org-b/service")
+      .withNumber(10)
+      .withTitle("Service B change")
+      .withShas("aaa1111", "sharedsha")
+      .build();
+    world.scm.register(prA);
+    world.scm.register(prB);
+    const outputBaseDir = createTempOutputDir();
+
+    const resA = await collectPr({
+      scm: world.scm,
+      repo: "org-a/service",
+      prNumber: 10,
+      outputBaseDir,
+    });
+    const resB = await collectPr({
+      scm: world.scm,
+      repo: "org-b/service",
+      prNumber: 10,
+      outputBaseDir,
+    });
+
+    expect(resA.outputDir).toBe(path.join(outputBaseDir, "org-a", "service", "10-sharedsha"));
+    expect(resB.outputDir).toBe(path.join(outputBaseDir, "org-b", "service", "10-sharedsha"));
+    expect(PrDataSchema.parse(JSON.parse(readFileSync(resA.outputPath, "utf8"))).title).toBe(
+      "Service A change",
+    );
+    expect(PrDataSchema.parse(JSON.parse(readFileSync(resB.outputPath, "utf8"))).title).toBe(
+      "Service B change",
+    );
   });
 });

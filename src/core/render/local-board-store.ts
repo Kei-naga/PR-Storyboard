@@ -3,9 +3,8 @@ import path from "node:path";
 import {
   type BoardKey,
   type BoardStore,
-  parseRepoSlug,
+  resolveArtifactDir,
   type SavedBoardPaths,
-  validateBoardKey,
 } from "../ports/index.js";
 import { type Board, BoardSchema } from "../schemas/index.js";
 
@@ -17,16 +16,7 @@ export class LocalFileBoardStore implements BoardStore {
   }
 
   private resolvePaths(key: BoardKey): { dir: string; boardPath: string; htmlPath: string } {
-    validateBoardKey(key);
-    const { owner, name } = parseRepoSlug(key.repo);
-    // Normalize repo segments to lowercase so on-disk paths match InMemoryBoardStore
-    // and GitHub's case-insensitive repository slugs even on case-sensitive filesystems.
-    const dir = path.join(
-      this.baseDir,
-      owner.toLowerCase(),
-      name.toLowerCase(),
-      `${key.prNumber}-${key.sha}`,
-    );
+    const dir = resolveArtifactDir(this.baseDir, key);
     return {
       dir,
       boardPath: path.join(dir, "board.json"),

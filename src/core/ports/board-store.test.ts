@@ -1,5 +1,6 @@
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { validateBoardKey } from "./board-store.js";
+import { resolveArtifactDir, validateBoardKey } from "./board-store.js";
 
 describe("validateBoardKey", () => {
   it("accepts valid repository slugs, positive integer PR numbers, and safe sha values", () => {
@@ -25,5 +26,30 @@ describe("validateBoardKey", () => {
     for (const sha of ["", "../escape", "a/b", "a\\b", "sha with space", "abc.def"]) {
       expect(() => validateBoardKey({ repo: "example/app", prNumber: 1, sha })).toThrow(RangeError);
     }
+  });
+});
+
+describe("resolveArtifactDir", () => {
+  it("resolves <baseDir>/<owner>/<name>/<pr>-<sha> with lowercase repo segments", () => {
+    const baseDir = path.resolve("/tmp/storyboard");
+    expect(
+      resolveArtifactDir(baseDir, {
+        repo: "Kei-naga/PR-Storyboard",
+        prNumber: 24,
+        sha: "abc1234",
+      }),
+    ).toBe(path.join(baseDir, "kei-naga", "pr-storyboard", "24-abc1234"));
+  });
+
+  it("rejects path-traversal repo slugs and unsafe sha values", () => {
+    const baseDir = path.resolve("/tmp/storyboard");
+    for (const repo of ["../repo", "owner/..", "owner/.", "a/b/c", "invalid-slug"]) {
+      expect(() => resolveArtifactDir(baseDir, { repo, prNumber: 1, sha: "abc1234" })).toThrow(
+        RangeError,
+      );
+    }
+    expect(() =>
+      resolveArtifactDir(baseDir, { repo: "example/app", prNumber: 1, sha: "../escape" }),
+    ).toThrow(RangeError);
   });
 });
