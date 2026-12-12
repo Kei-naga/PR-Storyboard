@@ -27,7 +27,7 @@ export function validateBoardKey(key: BoardKey): void {
     throw new RangeError(`Invalid pull request number: ${String(key.prNumber)}`);
   }
   if (!SAFE_SHA_PATTERN.test(key.sha)) {
-    throw new RangeError(`Unsafe board sha "${key.sha}" cannot be used as a storage key.`);
+    throw new RangeError(`Unsafe commit SHA "${key.sha}" cannot be used in storage keys or paths.`);
   }
 }
 

@@ -86,7 +86,9 @@ describe("collectPr acceptance flow", () => {
 
     await expect(
       collectPr({ scm: world.scm, repo: "example/app", prNumber: 7, outputBaseDir }),
-    ).rejects.toThrow(RangeError);
+    ).rejects.toThrow(
+      new RangeError('Unsafe commit SHA "../escape" cannot be used in storage keys or paths.'),
+    );
 
     // Guard against Unicode case-folding mismatch (e.g. U+212A Kelvin sign lowercasing to "k")
     const nonAsciiRepoPr = buildPr().withRepo("\u212Ae/app").withNumber(8).build();

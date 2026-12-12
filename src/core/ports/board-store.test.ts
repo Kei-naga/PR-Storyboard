@@ -50,6 +50,8 @@ describe("resolveArtifactDir", () => {
     }
     expect(() =>
       resolveArtifactDir(baseDir, { repo: "example/app", prNumber: 1, sha: "../escape" }),
-    ).toThrow(RangeError);
+    ).toThrow(
+      new RangeError('Unsafe commit SHA "../escape" cannot be used in storage keys or paths.'),
+    );
   });
 });
