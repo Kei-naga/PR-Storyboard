@@ -662,8 +662,6 @@ export function createRegexCodeParser(): CodeParser {
   };
 }
 
-let cachedParserPromise: Promise<CodeParser> | undefined;
-
 async function initializeTreeSitterParser(): Promise<CodeParser> {
   const require = createRequire(import.meta.url);
   const pkgPath = require.resolve("@vscode/tree-sitter-wasm/package.json");
@@ -727,9 +725,21 @@ async function initializeTreeSitterParser(): Promise<CodeParser> {
   };
 }
 
+export function createCachedAsyncFactory<T>(factory: () => Promise<T>): () => Promise<T> {
+  let cached: Promise<T> | undefined;
+  return () => {
+    if (cached === undefined) {
+      cached = factory().catch((error: unknown) => {
+        cached = undefined;
+        throw error;
+      });
+    }
+    return cached;
+  };
+}
+
+const getCachedTreeSitterParser = createCachedAsyncFactory(initializeTreeSitterParser);
+
 export function createTreeSitterCodeParser(): Promise<CodeParser> {
-  if (cachedParserPromise === undefined) {
-    cachedParserPromise = initializeTreeSitterParser();
-  }
-  return cachedParserPromise;
+  return getCachedTreeSitterParser();
 }

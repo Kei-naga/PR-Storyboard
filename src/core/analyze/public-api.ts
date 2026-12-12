@@ -44,9 +44,15 @@ export function detectPublicApiChanges(
   for (const file of changedFiles) {
     let baseCode: string;
     let headCode: string;
-    if (file.baseContent !== undefined || file.headContent !== undefined) {
-      baseCode = file.baseContent ?? "";
-      headCode = file.headContent ?? "";
+    if (file.baseContent !== undefined && file.headContent !== undefined) {
+      baseCode = file.baseContent;
+      headCode = file.headContent;
+    } else if (file.status === "added" && file.headContent !== undefined) {
+      baseCode = "";
+      headCode = file.headContent;
+    } else if (file.status === "deleted" && file.baseContent !== undefined) {
+      baseCode = file.baseContent;
+      headCode = "";
     } else if (file.patch !== undefined) {
       baseCode = extractPatchSide(file.patch, "-");
       headCode = extractPatchSide(file.patch, "+");

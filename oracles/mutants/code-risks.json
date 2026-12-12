@@ -22,5 +22,21 @@
     "replace": "    if (false && isEntrypointFilePath(normalizedPath)) {\n      continue;\n    }",
     "intent": "falsely flag exports in index.ts/main.ts entrypoint files as unused",
     "author": "issue-13"
+  },
+  {
+    "id": "public-api-fabricates-empty-base-on-modified-head-only",
+    "source": "src/core/analyze/public-api.ts",
+    "find": "    if (file.baseContent !== undefined && file.headContent !== undefined) {",
+    "replace": "    if (file.baseContent !== undefined || file.headContent !== undefined) {\n      baseCode = file.baseContent ?? \"\";\n      headCode = file.headContent ?? \"\";\n    } else if (false) {",
+    "intent": "treat missing snapshot side on modified file as empty string instead of falling back to patch",
+    "author": "pr-31-review"
+  },
+  {
+    "id": "over-engineering-diffs-missing-base-as-empty",
+    "source": "src/core/analyze/over-engineering.ts",
+    "find": "    if (file.status !== \"added\" && file.baseContent === undefined) {\n      continue;\n    }",
+    "replace": "    if (false && file.status !== \"added\" && file.baseContent === undefined) {\n      continue;\n    }",
+    "intent": "falsely treat modified file exports and abstractions as newly added when baseContent is missing",
+    "author": "pr-31-review"
   }
 ]

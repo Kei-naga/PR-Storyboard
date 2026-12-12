@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createRegexCodeParser, createTreeSitterCodeParser } from "./code-parser.js";
+import {
+  createCachedAsyncFactory,
+  createRegexCodeParser,
+  createTreeSitterCodeParser,
+} from "./code-parser.js";
 
 describe("CodeParser (tree-sitter WASM + regex fallback)", () => {
   it("parses TypeScript imports, exports, abstractions, and implementations via tree-sitter", async () => {
@@ -126,5 +130,23 @@ describe("CodeParser (tree-sitter WASM + regex fallback)", () => {
     const regexOnly = createRegexCodeParser();
     expect(() => regexOnly.parse("bad.unknown", "function ((( {{{ ;;;")).not.toThrow();
     expect(() => tsParser.parse("bad.ts", "export function ((( {{{ ;;;")).not.toThrow();
+  });
+
+  it("clears cached async parser init promise on rejection so subsequent calls can recover", async () => {
+    let attempts = 0;
+    const getParser = createCachedAsyncFactory(async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        throw new Error("transient WASM load error");
+      }
+      return { id: attempts };
+    });
+
+    await expect(getParser()).rejects.toThrow("transient WASM load error");
+    const firstSuccess = await getParser();
+    const secondSuccess = await getParser();
+    expect(firstSuccess).toEqual({ id: 2 });
+    expect(secondSuccess).toBe(firstSuccess);
+    expect(attempts).toBe(2);
   });
 });

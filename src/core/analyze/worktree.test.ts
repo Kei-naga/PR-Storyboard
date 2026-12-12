@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -147,5 +147,51 @@ describe("disposable read-only git worktree", () => {
       new Set(["src/api/handler.ts"]),
     );
     expect(snapshot).toBeUndefined();
+  });
+
+  it("skips oversized and binary base blobs in readFileAtRef and skips escaping symlinks in readFile", async () => {
+    const repoDir = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-guards-repo-"));
+    const outsideDir = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-outside-"));
+    tempDirs.push(repoDir, outsideDir);
+
+    await git(["init", "-b", "main"], repoDir);
+    await git(["config", "user.email", "test@example.com"], repoDir);
+    await git(["config", "user.name", "Test User"], repoDir);
+
+    await mkdir(path.join(repoDir, "src"), { recursive: true });
+    await writeFile(path.join(repoDir, "src", "normal.ts"), "export const ok = 1;\n", "utf8");
+    await writeFile(path.join(repoDir, "src", "huge.ts"), "x".repeat(600 * 1024), "utf8");
+    await writeFile(path.join(repoDir, "src", "binary.ts"), Buffer.from([0x61, 0x00, 0x62]));
+    const outsideSecret = path.join(outsideDir, "secret.txt");
+    await writeFile(outsideSecret, "TOP_SECRET", "utf8");
+
+    await git(["add", "."], repoDir);
+    await git(["commit", "-m", "base with huge and binary"], repoDir);
+    const sha = await git(["rev-parse", "HEAD"], repoDir);
+
+    await withReadOnlyWorktree(repoDir, sha, async (wt) => {
+      expect(await wt.readFileAtRef(sha, "src/normal.ts")).toBe("export const ok = 1;\n");
+      expect(await wt.readFileAtRef(sha, "src/huge.ts")).toBeUndefined();
+      expect(await wt.readFileAtRef(sha, "src/binary.ts")).toBeUndefined();
+
+      // Verify escaping symlink returns undefined rather than throwing or leaking outside content
+      let symlinkCreated = false;
+      try {
+        await symlink(outsideSecret, path.join(wt.rootDir, "src", "escape.ts"));
+        symlinkCreated = true;
+      } catch {
+        // Windows without Developer Mode may disallow creating file symlinks; directory junction fallback:
+        try {
+          await symlink(outsideDir, path.join(wt.rootDir, "src", "escape-dir"), "junction");
+          symlinkCreated = true;
+          expect(await wt.readFile("src/escape-dir/secret.txt")).toBeUndefined();
+        } catch {
+          symlinkCreated = false;
+        }
+      }
+      if (symlinkCreated && existsSync(path.join(wt.rootDir, "src", "escape.ts"))) {
+        expect(await wt.readFile("src/escape.ts")).toBeUndefined();
+      }
+    });
   });
 });

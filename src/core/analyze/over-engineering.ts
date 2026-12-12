@@ -90,6 +90,9 @@ export function detectOverEngineeringSignals(
     if (file.headContent === undefined) {
       continue;
     }
+    if (file.status !== "added" && file.baseContent === undefined) {
+      continue;
+    }
     const normalizedPath = normalizeRepoPath(file.path);
     if (isTestFilePath(normalizedPath)) {
       continue;

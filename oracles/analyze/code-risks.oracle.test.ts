@@ -116,6 +116,9 @@ type PublicApiCaseKind =
   | "ts-multi-change-sorted-detail"
   | "ts-head-only-added-file"
   | "ts-base-only-deleted-file"
+  | "ts-modified-head-only-uses-patch"
+  | "ts-modified-base-only-uses-patch"
+  | "ts-modified-one-sided-no-patch-skipped"
   | "ts-body-and-comment-only"
   | "ts-private-only-changed"
   | "python-def-signature-changed"
@@ -136,6 +139,7 @@ type SingleImplCaseKind =
   | "new-interface-two-impls-with-test-fake"
   | "new-dto-interface-zero-impls"
   | "preexisting-interface-one-impl"
+  | "modified-missing-base-content-ignored"
   | "new-rust-trait-one-impl"
   | "empty-repo-snapshot";
 
@@ -154,6 +158,7 @@ type UnusedExportCaseKind =
   | "new-export-in-main-entry-ignored"
   | "new-export-in-test-file-ignored"
   | "preexisting-export-unused-ignored"
+  | "modified-missing-base-content-ignored"
   | "go-same-package-used"
   | "go-unused-export-ignores-other-dir-and-non-go";
 
@@ -178,6 +183,9 @@ const publicApiKindArb: fc.Arbitrary<PublicApiCaseKind> = fc.constantFrom(
   "ts-multi-change-sorted-detail" as const,
   "ts-head-only-added-file" as const,
   "ts-base-only-deleted-file" as const,
+  "ts-modified-head-only-uses-patch" as const,
+  "ts-modified-base-only-uses-patch" as const,
+  "ts-modified-one-sided-no-patch-skipped" as const,
   "ts-body-and-comment-only" as const,
   "ts-private-only-changed" as const,
   "python-def-signature-changed" as const,
@@ -199,6 +207,7 @@ const singleImplKindArb: fc.Arbitrary<SingleImplCaseKind> = fc.constantFrom(
   "new-interface-two-impls-with-test-fake" as const,
   "new-dto-interface-zero-impls" as const,
   "preexisting-interface-one-impl" as const,
+  "modified-missing-base-content-ignored" as const,
   "new-rust-trait-one-impl" as const,
   "empty-repo-snapshot" as const,
 );
@@ -218,6 +227,7 @@ const unusedExportKindArb: fc.Arbitrary<UnusedExportCaseKind> = fc.constantFrom(
   "new-export-in-main-entry-ignored" as const,
   "new-export-in-test-file-ignored" as const,
   "preexisting-export-unused-ignored" as const,
+  "modified-missing-base-content-ignored" as const,
   "go-same-package-used" as const,
   "go-unused-export-ignores-other-dir-and-non-go" as const,
 );
@@ -475,6 +485,75 @@ function materializePublicApiScenario(plan: PublicApiPlan): {
         ],
       };
     }
+    case "ts-modified-head-only-uses-patch": {
+      const path = `src/api/partial-head-${s}.ts`;
+      return {
+        files: [
+          {
+            path,
+            status: "modified",
+            headContent:
+              "export function keep(): number { return 1; }\nexport function addedFn(): void {}\n",
+            patch: [
+              "@@ -1,2 +1,2 @@",
+              " export function keep(): number { return 1; }",
+              "-export function droppedFn(): void {}",
+              "+export function addedFn(): void {}",
+            ].join("\n"),
+          },
+        ],
+        expected: [
+          {
+            kind: "public-api",
+            severity: "high",
+            title: `Public API breaking change in ${path}`,
+            detail: "Removed: droppedFn; Added: addedFn",
+            evidencePaths: [path],
+          },
+        ],
+      };
+    }
+    case "ts-modified-base-only-uses-patch": {
+      const path = `src/api/partial-base-${s}.ts`;
+      return {
+        files: [
+          {
+            path,
+            status: "modified",
+            baseContent:
+              "export function keep(): number { return 1; }\nexport function stable(): void {}\n",
+            patch: [
+              "@@ -1,2 +1,3 @@",
+              " export function keep(): number { return 1; }",
+              " export function stable(): void {}",
+              "+export function extraFn(): void {}",
+            ].join("\n"),
+          },
+        ],
+        expected: [
+          {
+            kind: "public-api",
+            severity: "medium",
+            title: `Public API export added in ${path}`,
+            detail: "Added: extraFn",
+            evidencePaths: [path],
+          },
+        ],
+      };
+    }
+    case "ts-modified-one-sided-no-patch-skipped": {
+      const path = `src/api/partial-nopatch-${s}.ts`;
+      return {
+        files: [
+          {
+            path,
+            status: "modified",
+            headContent: "export function preExisting(): number { return 1; }\n",
+          },
+        ],
+        expected: [],
+      };
+    }
     case "ts-body-and-comment-only": {
       const path = `src/api/body-${s}.ts`;
       return {
@@ -656,8 +735,8 @@ function materializeSingleImplScenario(plan: SingleImplPlan): {
           { path: consumerPath, content: consumerContent },
         ],
         changedFiles: [
-          { path: absPath, status: "added", baseContent: "", headContent: absHead },
-          { path: implPath, status: "added", baseContent: "", headContent: implHead },
+          { path: absPath, status: "added", headContent: absHead },
+          { path: implPath, status: "added", headContent: implHead },
         ],
         expected: [
           {
@@ -684,8 +763,8 @@ function materializeSingleImplScenario(plan: SingleImplPlan): {
           { path: consumerPath, content: consumerContent },
         ],
         changedFiles: [
-          { path: absPath, status: "added", baseContent: "", headContent: absHead },
-          { path: implPath, status: "added", baseContent: "", headContent: implHead },
+          { path: absPath, status: "added", headContent: absHead },
+          { path: implPath, status: "added", headContent: implHead },
         ],
         expected: [
           {
@@ -754,6 +833,26 @@ function materializeSingleImplScenario(plan: SingleImplPlan): {
         expected: [],
       };
     }
+    case "modified-missing-base-content-ignored": {
+      const absPath = `src/ports/nobase_${s}.ts`;
+      const implPath = `src/adapters/nobase_impl_${s}.ts`;
+      const absContent = `export interface UnknownBasePort${s} { run(): void; }\n`;
+      const implContent = `import type { UnknownBasePort${s} } from "../ports/nobase_${s}.js";\nexport class UnknownBaseImpl${s} implements UnknownBasePort${s} { run() {} }\n`;
+      return {
+        repoFiles: [
+          { path: absPath, content: absContent },
+          { path: implPath, content: implContent },
+        ],
+        changedFiles: [
+          {
+            path: absPath,
+            status: "modified",
+            headContent: absContent,
+          },
+        ],
+        expected: [],
+      };
+    }
     case "new-rust-trait-one-impl": {
       const traitPath = `src/store_${s}.rs`;
       const mainPath = "src/main.rs";
@@ -809,7 +908,7 @@ function materializeUnusedExportScenario(plan: UnusedExportPlan): {
           { path: filePath, content: head },
           { path: "src/app/main.ts", content: "export const app = 1;\n" },
         ],
-        changedFiles: [{ path: filePath, status: "added", baseContent: "", headContent: head }],
+        changedFiles: [{ path: filePath, status: "added", headContent: head }],
         expected: [
           {
             kind: "over-engineering",
@@ -934,6 +1033,15 @@ function materializeUnusedExportScenario(plan: UnusedExportPlan): {
         expected: [],
       };
     }
+    case "modified-missing-base-content-ignored": {
+      const filePath = `src/util/nobase_${s}.ts`;
+      const head = `export function unknownBaseExport${s}(): number { return 2; }\n`;
+      return {
+        repoFiles: [{ path: filePath, content: head }],
+        changedFiles: [{ path: filePath, status: "modified", headContent: head }],
+        expected: [],
+      };
+    }
     case "go-same-package-used": {
       const filePath = `internal/pkg/new_${s}.go`;
       const head = `package pkg\nfunc Helper${s}() int { return 1 }\n`;
@@ -1002,6 +1110,9 @@ oracleProperty({
       "ts-multi-change-sorted-detail",
       "ts-head-only-added-file",
       "ts-base-only-deleted-file",
+      "ts-modified-head-only-uses-patch",
+      "ts-modified-base-only-uses-patch",
+      "ts-modified-one-sided-no-patch-skipped",
       "ts-body-and-comment-only",
       "ts-private-only-changed",
       "python-def-signature-changed",
@@ -1051,6 +1162,24 @@ oracleProperty({
         name: "handles deleted file with baseContent only",
         enters: ["ts-base-only-deleted-file"],
         build: (base): PublicApiPlan => ({ ...base, kind: "ts-base-only-deleted-file" }),
+      },
+      {
+        name: "falls back to patch when modified file has headContent only",
+        enters: ["ts-modified-head-only-uses-patch"],
+        build: (base): PublicApiPlan => ({ ...base, kind: "ts-modified-head-only-uses-patch" }),
+      },
+      {
+        name: "falls back to patch when modified file has baseContent only",
+        enters: ["ts-modified-base-only-uses-patch"],
+        build: (base): PublicApiPlan => ({ ...base, kind: "ts-modified-base-only-uses-patch" }),
+      },
+      {
+        name: "skips modified file with one snapshot side and no patch",
+        enters: ["ts-modified-one-sided-no-patch-skipped"],
+        build: (base): PublicApiPlan => ({
+          ...base,
+          kind: "ts-modified-one-sided-no-patch-skipped",
+        }),
       },
       {
         name: "ignores TS function body and comment edits",
@@ -1193,6 +1322,7 @@ oracleProperty({
       "new-interface-two-impls-with-test-fake",
       "new-dto-interface-zero-impls",
       "preexisting-interface-one-impl",
+      "modified-missing-base-content-ignored",
       "new-rust-trait-one-impl",
       "empty-repo-snapshot",
     ],
@@ -1224,6 +1354,14 @@ oracleProperty({
         name: "does not flag pre-existing abstraction",
         enters: ["preexisting-interface-one-impl"],
         build: (base): SingleImplPlan => ({ ...base, kind: "preexisting-interface-one-impl" }),
+      },
+      {
+        name: "does not flag modified file abstraction when baseContent is missing",
+        enters: ["modified-missing-base-content-ignored"],
+        build: (base): SingleImplPlan => ({
+          ...base,
+          kind: "modified-missing-base-content-ignored",
+        }),
       },
       {
         name: "flags newly added Rust trait with 1 impl via regex fallback",
@@ -1312,6 +1450,7 @@ oracleProperty({
       "new-export-in-main-entry-ignored",
       "new-export-in-test-file-ignored",
       "preexisting-export-unused-ignored",
+      "modified-missing-base-content-ignored",
       "go-same-package-used",
       "go-unused-export-ignores-other-dir-and-non-go",
     ],
@@ -1369,6 +1508,14 @@ oracleProperty({
         name: "does not flag pre-existing unused exports",
         enters: ["preexisting-export-unused-ignored"],
         build: (base): UnusedExportPlan => ({ ...base, kind: "preexisting-export-unused-ignored" }),
+      },
+      {
+        name: "does not flag modified file export when baseContent is missing",
+        enters: ["modified-missing-base-content-ignored"],
+        build: (base): UnusedExportPlan => ({
+          ...base,
+          kind: "modified-missing-base-content-ignored",
+        }),
       },
       {
         name: "does not flag Go exported symbol referenced in sibling package file",

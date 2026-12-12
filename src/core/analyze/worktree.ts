@@ -74,21 +74,34 @@ export function assertSafeRelativePath(rawPath: string): string {
   return normalized;
 }
 
+const SAFE_GIT_CONFIG_ARGS: ReadonlyArray<string> = [
+  "-c",
+  "core.hooksPath=",
+  "-c",
+  "core.fsmonitor=false",
+  "-c",
+  "submodule.recurse=false",
+];
+
 async function runGit(args: ReadonlyArray<string>, cwd: string): Promise<string> {
   // Disable git hooks, fsmonitor, and recursive submodules when inspecting untrusted PR refs.
-  const safeArgs = [
-    "-c",
-    "core.hooksPath=",
-    "-c",
-    "core.fsmonitor=false",
-    "-c",
-    "submodule.recurse=false",
-    ...args,
-  ];
-  const { stdout } = await execFileAsync("git", safeArgs, {
+  const { stdout } = await execFileAsync("git", [...SAFE_GIT_CONFIG_ARGS, ...args], {
     cwd,
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
+  });
+  return stdout;
+}
+
+async function runGitBuffer(
+  args: ReadonlyArray<string>,
+  cwd: string,
+  maxBuffer: number,
+): Promise<Buffer> {
+  const { stdout } = await execFileAsync("git", [...SAFE_GIT_CONFIG_ARGS, ...args], {
+    cwd,
+    encoding: "buffer",
+    maxBuffer,
   });
   return stdout;
 }
@@ -136,7 +149,8 @@ export async function withReadOnlyWorktree<T>(
         }
         const relCheck = path.relative(realWorktreeRoot, realTarget);
         if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
-          throw new RangeError(`Path "${relPath}" escapes the read-only worktree root.`);
+          // Skip symlinks pointing outside the worktree instead of aborting deep analysis.
+          return undefined;
         }
         const info = await stat(realTarget);
         if (!info.isFile() || info.size > MAX_SOURCE_FILE_BYTES) {
@@ -151,8 +165,22 @@ export async function withReadOnlyWorktree<T>(
       async readFileAtRef(refSha: string, relPath: string): Promise<string | undefined> {
         const validRef = validateGitSha(refSha);
         const safeRel = assertSafeRelativePath(relPath);
+        const spec = `${validRef}:${safeRel}`;
         try {
-          return await runGit(["show", `${validRef}:${safeRel}`], resolvedRepoDir);
+          const sizeRaw = await runGit(["cat-file", "-s", spec], resolvedRepoDir);
+          const size = Number(sizeRaw.trim());
+          if (!Number.isFinite(size) || size > MAX_SOURCE_FILE_BYTES) {
+            return undefined;
+          }
+          const buf = await runGitBuffer(
+            ["show", spec],
+            resolvedRepoDir,
+            MAX_SOURCE_FILE_BYTES + 1024,
+          );
+          if (buf.byteLength > MAX_SOURCE_FILE_BYTES || buf.includes(0)) {
+            return undefined;
+          }
+          return buf.toString("utf8");
         } catch {
           return undefined;
         }

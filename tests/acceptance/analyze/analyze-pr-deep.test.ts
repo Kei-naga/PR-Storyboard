@@ -272,4 +272,69 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
       await client.close();
     }
   });
+
+  it("avoids false over-engineering and public-api misclassification when headSha exists locally but baseSha is missing", async () => {
+    const repoDir = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-shallow-accept-"));
+    tempDirs.push(repoDir);
+
+    await git(["init", "-b", "main"], repoDir);
+    await git(["config", "user.email", "test@example.com"], repoDir);
+    await git(["config", "user.name", "Test User"], repoDir);
+
+    await mkdir(path.join(repoDir, "src", "api"), { recursive: true });
+    await mkdir(path.join(repoDir, "src", "auth"), { recursive: true });
+    await writeFile(
+      path.join(repoDir, "src", "auth", "token.ts"),
+      [
+        "export interface PreExistingPort { check(): boolean; }",
+        "export class OnlyImpl implements PreExistingPort { check() { return true; } }",
+        "export function preExistingUnused(): number { return 1; }",
+        "export function keep(): boolean { return true; }",
+      ].join("\n"),
+      "utf8",
+    );
+    await writeFile(
+      path.join(repoDir, "src", "api", "handler.ts"),
+      'import { keep } from "../auth/token.js";\nexport const run = () => keep();\n',
+      "utf8",
+    );
+    await git(["add", "."], repoDir);
+    await git(["commit", "-m", "head only commit"], repoDir);
+    const headSha = await git(["rev-parse", "HEAD"], repoDir);
+
+    const pr = buildPr()
+      .withRepo("example/app")
+      .withNumber(16)
+      .withTitle("Shallow clone with missing baseSha")
+      .withShas("0000000deadbeef", headSha)
+      .withFiles([
+        {
+          path: "src/auth/token.ts",
+          status: "modified",
+          additions: 1,
+          deletions: 1,
+          patch: [
+            "@@ -3,2 +3,2 @@",
+            "-export function removedApi(): void {}",
+            "+export function keep(): boolean { return true; }",
+          ].join("\n"),
+        },
+      ])
+      .build();
+
+    const facts = FactsSchema.parse(await analyzePrDeep(pr, { repoDir }));
+
+    expect(facts.dependencyGraph).toEqual({
+      modules: [
+        { id: "src/api", changed: false },
+        { id: "src/auth", changed: true },
+      ],
+      edges: [{ from: "src/api", to: "src/auth" }],
+    });
+
+    const publicApi = facts.risks.find((r) => r.kind === "public-api");
+    expect(publicApi?.severity).toBe("high");
+    expect(publicApi?.detail).toContain("Removed: removedApi");
+    expect(facts.risks.some((r) => r.kind === "over-engineering")).toBe(false);
+  });
 });
