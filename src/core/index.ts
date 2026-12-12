@@ -9,6 +9,7 @@ export {
   parseRepoSlug,
   RandomIdGenerator,
   type RepoRef,
+  resolveArtifactDir,
   type SavedBoardPaths,
   type ScmClient,
   SystemClock,

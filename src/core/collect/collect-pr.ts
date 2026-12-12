@@ -1,9 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { parseRepoSlug, type ScmClient } from "../ports/index.js";
+import { parseRepoSlug, resolveArtifactDir, type ScmClient } from "../ports/index.js";
 import { type PrData, PrDataSchema } from "../schemas/index.js";
-
-const SAFE_SHA_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 export interface CollectPrOptions {
   scm: ScmClient;
@@ -36,12 +34,12 @@ export async function collectPr(options: CollectPrOptions): Promise<CollectPrRes
     );
   }
 
-  if (!SAFE_SHA_PATTERN.test(pr.headSha)) {
-    throw new RangeError(`Unsafe headSha "${pr.headSha}" cannot be used in output directory name.`);
-  }
-
   const baseDir = options.outputBaseDir ?? path.resolve(".storyboard");
-  const outputDir = path.join(baseDir, `${pr.number}-${pr.headSha}`);
+  const outputDir = resolveArtifactDir(baseDir, {
+    repo: pr.repo,
+    prNumber: pr.number,
+    sha: pr.headSha,
+  });
   const outputPath = path.join(outputDir, "pr.json");
 
   await mkdir(outputDir, { recursive: true });

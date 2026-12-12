@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { Board } from "../schemas/index.js";
 import { parseRepoSlug } from "./scm.js";
 
@@ -26,6 +27,14 @@ export function validateBoardKey(key: BoardKey): void {
     throw new RangeError(`Invalid pull request number: ${String(key.prNumber)}`);
   }
   if (!SAFE_SHA_PATTERN.test(key.sha)) {
-    throw new RangeError(`Unsafe board sha "${key.sha}" cannot be used as a storage key.`);
+    throw new RangeError(`Unsafe commit SHA "${key.sha}" cannot be used in storage keys or paths.`);
   }
+}
+
+export function resolveArtifactDir(baseDir: string, key: BoardKey): string {
+  validateBoardKey(key);
+  const { owner, name } = parseRepoSlug(key.repo);
+  // Normalize repo segments to lowercase so on-disk paths match InMemoryBoardStore
+  // and GitHub's case-insensitive repository slugs even on case-sensitive filesystems.
+  return path.join(baseDir, owner.toLowerCase(), name.toLowerCase(), `${key.prNumber}-${key.sha}`);
 }

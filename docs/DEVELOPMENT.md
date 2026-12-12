@@ -82,10 +82,10 @@
 ### 3.2 CLI（提案）
 
 ```
-pr-storyboard collect  --pr 123 [--repo owner/name]  → .storyboard/<pr>-<sha>/pr.json
-pr-storyboard analyze  → .storyboard/<pr>-<sha>/facts.json
-pr-storyboard validate .storyboard/<pr>-<sha>/narrative.json
-pr-storyboard render   → .storyboard/<pr>-<sha>/board.html（自己完結）
+pr-storyboard collect  --pr 123 [--repo owner/name]  → .storyboard/<owner>/<name>/<pr>-<sha>/pr.json
+pr-storyboard analyze  → .storyboard/<owner>/<name>/<pr>-<sha>/facts.json
+pr-storyboard validate .storyboard/<owner>/<name>/<pr>-<sha>/narrative.json
+pr-storyboard render   → .storyboard/<owner>/<name>/<pr>-<sha>/board.html（自己完結）
 pr-storyboard publish  --server <url>   （アップロードと sticky コメント）
 pr-storyboard mcp      （MCP サーバ。stdio / Streamable HTTP）
 pr-storyboard serve    （チームサーバ）
