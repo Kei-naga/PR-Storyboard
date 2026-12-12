@@ -143,7 +143,7 @@ function extractJsTsClassHeritage(
 function extractJsTsImportNames(importNode: SyntaxNode): Array<string> {
   const clause = importNode.namedChildren.find((c) => c.type === "import_clause");
   if (!clause) {
-    return ["*"];
+    return [];
   }
   const names: Array<string> = [];
   for (const part of clause.namedChildren) {
@@ -162,7 +162,7 @@ function extractJsTsImportNames(importNode: SyntaxNode): Array<string> {
       }
     }
   }
-  return names.length > 0 ? names : ["*"];
+  return names;
 }
 
 function extractJsTsVariableSignature(declarator: SyntaxNode): string {
@@ -514,7 +514,7 @@ function parseWithRegexFallback(filePath: string, content: string): ParsedFileFa
 
   // Generic ESM-style imports/re-exports
   for (const match of content.matchAll(
-    /\b(?:import|export)\s+(?:type\s+)?(?:(\*\s+as\s+[A-Za-z_$][\w$]*|\{[^}]*\}|[A-Za-z_$][\w$]*)\s+from\s+)?["']([^"']+)["']/g,
+    /\b(?:import|export)\s+(?:type\s+)?(?:(\*\s+as\s+[A-Za-z_$][\w$]*|\*|\{[^}]*\}|[A-Za-z_$][\w$]*)\s+from\s+)?["']([^"']+)["']/g,
   )) {
     const clause = match[1]?.trim() ?? "";
     const specifier = match[2]?.trim();
@@ -532,10 +532,8 @@ function parseWithRegexFallback(filePath: string, content: string): ParsedFileFa
       }
     } else if (clause.length > 0) {
       names.push("default");
-    } else {
-      names.push("*");
     }
-    imports.push({ specifier, importedNames: names.length > 0 ? names : ["*"] });
+    imports.push({ specifier, importedNames: names });
   }
 
   // Rust use statements: use crate::a::b; / use crate::a::{X, Y};

@@ -116,6 +116,31 @@ async function hasGitCommit(repoDir: string, sha: string): Promise<boolean> {
   }
 }
 
+export async function removeWorktreeAdminDir(worktreeDir: string, repoDir: string): Promise<void> {
+  // Remove only this disposable worktree's own admin directory under <commonGitDir>/worktrees/
+  // rather than running repo-wide `git worktree prune`, which could drop unrelated user worktrees.
+  try {
+    const dotGitText = await readFile(path.join(worktreeDir, ".git"), "utf8");
+    const match = /^gitdir:\s*(.+)$/m.exec(dotGitText.trim());
+    if (!match?.[1]) {
+      return;
+    }
+    const adminDir = path.resolve(worktreeDir, match[1].trim());
+    const commonDirRaw = await runGit(["rev-parse", "--git-common-dir"], repoDir);
+    const worktreesAdminRoot = await realpath(
+      path.join(path.resolve(repoDir, commonDirRaw.trim()), "worktrees"),
+    );
+    const realAdminDir = await realpath(adminDir);
+    const rel = path.relative(worktreesAdminRoot, realAdminDir);
+    if (rel.length === 0 || rel.startsWith("..") || path.isAbsolute(rel)) {
+      return;
+    }
+    await rm(realAdminDir, { recursive: true, force: true });
+  } catch {
+    // Ignore fallback cleanup errors if admin metadata is already absent.
+  }
+}
+
 export async function withReadOnlyWorktree<T>(
   repoDir: string,
   headSha: string,
@@ -189,23 +214,14 @@ export async function withReadOnlyWorktree<T>(
 
     return await fn(handle);
   } finally {
-    let removedCleanly = false;
     if (worktreeAdded) {
       try {
         await runGit(["worktree", "remove", "--force", worktreeDir], resolvedRepoDir);
-        removedCleanly = true;
       } catch {
-        // Fallback cleanup removes directory and prunes stale worktree metadata below.
+        await removeWorktreeAdminDir(worktreeDir, resolvedRepoDir);
       }
     }
     await rm(tempRoot, { recursive: true, force: true });
-    if (worktreeAdded && !removedCleanly) {
-      try {
-        await runGit(["worktree", "prune"], resolvedRepoDir);
-      } catch {
-        // Ignore prune errors if repoDir is unavailable.
-      }
-    }
   }
 }
 

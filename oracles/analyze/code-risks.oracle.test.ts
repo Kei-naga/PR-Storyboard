@@ -151,6 +151,7 @@ interface SingleImplPlan {
 type UnusedExportCaseKind =
   | "new-export-unused"
   | "partial-named-import-leaves-other-unused"
+  | "side-effect-import-leaves-export-unused"
   | "new-export-used-by-named-import"
   | "new-export-used-by-namespace-import"
   | "new-export-used-by-test-file"
@@ -220,6 +221,7 @@ const singleImplPlanArb: fc.Arbitrary<SingleImplPlan> = fc.record({
 const unusedExportKindArb: fc.Arbitrary<UnusedExportCaseKind> = fc.constantFrom(
   "new-export-unused" as const,
   "partial-named-import-leaves-other-unused" as const,
+  "side-effect-import-leaves-export-unused" as const,
   "new-export-used-by-named-import" as const,
   "new-export-used-by-namespace-import" as const,
   "new-export-used-by-test-file" as const,
@@ -653,7 +655,7 @@ function materializePublicApiScenario(plan: PublicApiPlan): {
       };
     }
     case "patch-only-export-added": {
-      const path = `src/patch/add-${s}.ts`;
+      const path = `src/a/*b/add-${s}.ts`;
       return {
         files: [
           {
@@ -662,9 +664,10 @@ function materializePublicApiScenario(plan: PublicApiPlan): {
             patch: [
               `--- a/${path}`,
               `+++ b/${path}`,
-              "@@ -1,1 +1,2 @@",
+              "@@ -1,1 +1,3 @@",
               " export const a = 1;",
               "+export function addedFromPatch(x: string): void {}",
+              "+/* trailing doc */",
             ].join("\n"),
           },
         ],
@@ -680,7 +683,7 @@ function materializePublicApiScenario(plan: PublicApiPlan): {
       };
     }
     case "patch-only-export-removed": {
-      const path = `src/patch/rem-${s}.ts`;
+      const path = `src/a/*b/rem-${s}.ts`;
       return {
         files: [
           {
@@ -689,8 +692,9 @@ function materializePublicApiScenario(plan: PublicApiPlan): {
             patch: [
               `--- a/${path}`,
               `+++ b/${path}`,
-              "@@ -1,2 +1,1 @@",
+              "@@ -1,3 +1,1 @@",
               "-export function droppedFromPatch(x: number): void {}",
+              "-/* trailing doc */",
               " export const keep = 1;",
             ].join("\n"),
           },
@@ -944,6 +948,29 @@ function materializeUnusedExportScenario(plan: UnusedExportPlan): {
             severity: "low",
             title: `Unused new export in ${filePath}`,
             detail: `Unused exports: alphaUnused${s}, zetaUnused${s}`,
+            evidencePaths: [filePath],
+          },
+        ],
+      };
+    }
+    case "side-effect-import-leaves-export-unused": {
+      const filePath = `src/util/side_${s}.ts`;
+      const head = `export function sideUnused${s}(): number { return 1; }\n`;
+      return {
+        repoFiles: [
+          { path: filePath, content: head },
+          {
+            path: "src/app/boot.ts",
+            content: `import "../util/side_${s}.js";\nimport {} from "../util/side_${s}.js";\nexport const started = true;\n`,
+          },
+        ],
+        changedFiles: [{ path: filePath, status: "added", headContent: head }],
+        expected: [
+          {
+            kind: "over-engineering",
+            severity: "low",
+            title: `Unused new export in ${filePath}`,
+            detail: `Unused exports: sideUnused${s}`,
             evidencePaths: [filePath],
           },
         ],
@@ -1443,6 +1470,7 @@ oracleProperty({
     states: [
       "new-export-unused",
       "partial-named-import-leaves-other-unused",
+      "side-effect-import-leaves-export-unused",
       "new-export-used-by-named-import",
       "new-export-used-by-namespace-import",
       "new-export-used-by-test-file",
@@ -1466,6 +1494,14 @@ oracleProperty({
         build: (base): UnusedExportPlan => ({
           ...base,
           kind: "partial-named-import-leaves-other-unused",
+        }),
+      },
+      {
+        name: "flags unused export when another file only performs a side-effect or empty import",
+        enters: ["side-effect-import-leaves-export-unused"],
+        build: (base): UnusedExportPlan => ({
+          ...base,
+          kind: "side-effect-import-leaves-export-unused",
         }),
       },
       {

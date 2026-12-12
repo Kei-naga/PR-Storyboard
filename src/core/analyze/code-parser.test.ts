@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resolveCodeParser } from "./analyze-pr-deep.js";
 import {
   createCachedAsyncFactory,
   createRegexCodeParser,
@@ -148,5 +149,40 @@ describe("CodeParser (tree-sitter WASM + regex fallback)", () => {
     expect(firstSuccess).toEqual({ id: 2 });
     expect(secondSuccess).toBe(firstSuccess);
     expect(attempts).toBe(2);
+  });
+
+  it("treats side-effect and empty imports as importing no symbols (not wildcard) in both tree-sitter and regex fallback (R10/R11)", async () => {
+    const tsParser = await createTreeSitterCodeParser();
+    const regexParser = createRegexCodeParser();
+
+    const code = [
+      'import "./setup.js";',
+      'import {} from "./empty.js";',
+      'import * as ns from "./ns.js";',
+      'export * from "./barrel.js";',
+    ].join("\n");
+
+    expect(tsParser.parse("src/app.ts", code).imports).toEqual([
+      { specifier: "./setup.js", importedNames: [] },
+      { specifier: "./empty.js", importedNames: [] },
+      { specifier: "./ns.js", importedNames: ["*"] },
+      { specifier: "./barrel.js", importedNames: ["*"] },
+    ]);
+
+    expect(regexParser.parse("src/app.custom", code).imports).toEqual([
+      { specifier: "./setup.js", importedNames: [] },
+      { specifier: "./empty.js", importedNames: [] },
+      { specifier: "./ns.js", importedNames: ["*"] },
+      { specifier: "./barrel.js", importedNames: ["*"] },
+    ]);
+  });
+
+  it("falls back to regex parser when tree-sitter initialization rejects (R9)", async () => {
+    const parser = await resolveCodeParser(undefined, async () => {
+      throw new Error("WASM init failed");
+    });
+    const parsed = parser.parse("src/a.ts", 'import { x } from "./b.js";\nexport const y = x;\n');
+    expect(parsed.language).toBe("fallback");
+    expect(parsed.imports).toEqual([{ specifier: "./b.js", importedNames: ["x"] }]);
   });
 });

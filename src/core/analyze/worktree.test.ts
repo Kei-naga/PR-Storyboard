@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   assertSafeRelativePath,
+  removeWorktreeAdminDir,
   selectCandidateRepoFiles,
   tryLoadRepoAnalysisSnapshotFromGit,
   validateGitSha,
@@ -253,5 +254,26 @@ describe("disposable read-only git worktree", () => {
       2,
     );
     expect(allChangedKept).toEqual(["z/c1.ts", "z/c2.ts", "z/c3.ts"]);
+  });
+
+  it("removes only the targeted worktree admin entry on fallback cleanup without pruning unrelated user worktrees (R13)", async () => {
+    const { repoDir, baseSha, headSha } = await createSampleRepo();
+    const userWorktreeRoot = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-user-wt2-"));
+    const disposableRoot = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-disp-wt2-"));
+    tempDirs.push(userWorktreeRoot, disposableRoot);
+
+    const userWtPath = path.join(userWorktreeRoot, "unmounted");
+    const dispWtPath = path.join(disposableRoot, "head");
+    await git(["worktree", "add", "--detach", userWtPath, baseSha], repoDir);
+    await git(["worktree", "add", "--detach", dispWtPath, headSha], repoDir);
+    // Simulate user worktree on unmounted volume
+    await rm(userWtPath, { recursive: true, force: true });
+
+    await removeWorktreeAdminDir(dispWtPath, repoDir);
+    await rm(dispWtPath, { recursive: true, force: true });
+
+    const worktreeList = await git(["worktree", "list", "--porcelain"], repoDir);
+    expect(worktreeList).toContain("prunable");
+    expect(worktreeList).not.toContain("pr-storyboard-disp-wt2-");
   });
 });

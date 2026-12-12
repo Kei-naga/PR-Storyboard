@@ -1,6 +1,10 @@
 import type { FactRiskSignal, Facts, PrData } from "../schemas/index.js";
 import { type AnalyzePrOptions, analyzePr } from "./analyze-pr.js";
-import { type CodeParser, createTreeSitterCodeParser } from "./code-parser.js";
+import {
+  type CodeParser,
+  createRegexCodeParser,
+  createTreeSitterCodeParser,
+} from "./code-parser.js";
 import { buildDependencyGraph, type RepoFileSnapshot } from "./dependency-graph.js";
 import { detectOverEngineeringSignals } from "./over-engineering.js";
 import { detectPublicApiChanges, type FileContentPair } from "./public-api.js";
@@ -66,6 +70,20 @@ function mergeRisks(
   return [...byTitle.values()].sort((a, b) => compareUtf16(a.title, b.title));
 }
 
+export async function resolveCodeParser(
+  explicitParser?: CodeParser,
+  loadDefaultParser: () => Promise<CodeParser> = createTreeSitterCodeParser,
+): Promise<CodeParser> {
+  if (explicitParser !== undefined) {
+    return explicitParser;
+  }
+  try {
+    return await loadDefaultParser();
+  } catch {
+    return createRegexCodeParser();
+  }
+}
+
 export async function analyzePrDeep(
   pr: PrData,
   options: AnalyzePrDeepOptions = {},
@@ -80,7 +98,7 @@ export async function analyzePrDeep(
     return baseFacts;
   }
 
-  const parser = options.parser ?? (await createTreeSitterCodeParser());
+  const parser = await resolveCodeParser(options.parser);
 
   let snapshot: RepoAnalysisSnapshot | undefined = options.repoSnapshot;
   if (snapshot === undefined && options.repoDir !== undefined) {

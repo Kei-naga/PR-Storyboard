@@ -38,5 +38,13 @@
     "replace": "    if (false && file.status !== \"added\" && file.baseContent === undefined) {\n      continue;\n    }",
     "intent": "falsely treat modified file exports and abstractions as newly added when baseContent is missing",
     "author": "pr-31-review"
+  },
+  {
+    "id": "public-api-leaks-diff-headers-in-patch-mode",
+    "source": "src/core/analyze/public-api.ts",
+    "find": "    .filter((line) => line.startsWith(sign) && !line.startsWith(headerPrefix))",
+    "replace": "    .filter((line) => line.startsWith(sign))",
+    "intent": "leak +++ / --- unified diff headers into patch-only export parsing",
+    "author": "pr-31-review"
   }
 ]

@@ -10,9 +10,10 @@ export interface FileContentPair {
 }
 
 function extractPatchSide(patch: string, sign: "+" | "-"): string {
+  const headerPrefix = sign === "+" ? "+++ " : "--- ";
   return patch
     .split(/\r?\n/)
-    .filter((line) => line.startsWith(sign))
+    .filter((line) => line.startsWith(sign) && !line.startsWith(headerPrefix))
     .map((line) => line.slice(1))
     .join("\n");
 }
