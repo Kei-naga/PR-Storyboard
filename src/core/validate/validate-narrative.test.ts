@@ -48,6 +48,7 @@ function makeNarrative(): Narrative {
   return {
     schemaVersion: 1,
     summary: {
+      headline: "Validate narrative payloads against deterministic PR facts before rendering.",
       why: "Guarantee valid boards",
       approach: "Validate narrative payloads against facts",
       what: "Adds validateNarrative",

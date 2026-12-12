@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe("renderAndSaveBoard acceptance flow", () => {
-  it("renders self-contained HTML distinguishing facts vs AI inferences, escapes XSS, sanitizes Mermaid, and saves via InMemoryBoardStore", async () => {
+  it("renders interactive self-contained HTML with structured SVG flow, escapes XSS, separates facts vs AI, and saves via InMemoryBoardStore", async () => {
     const world = createTestWorld({ initialTime: "2026-06-15T09:30:00.000Z" });
     const pr = buildPr()
       .withRepo("example/app")
@@ -59,6 +59,7 @@ describe("renderAndSaveBoard acceptance flow", () => {
     const narrativeInput: Narrative = {
       schemaVersion: 1,
       summary: {
+        headline: "Browser sessions switch from localStorage tokens to HttpOnly cookies.",
         why: 'Prevent <img src=x onerror="evil()"> XSS token theft',
         approach: "Issue HttpOnly cookies",
         what: "Replaces localStorage with cookie serialization",
@@ -68,6 +69,7 @@ describe("renderAndSaveBoard acceptance flow", () => {
       asIsToBe: [
         {
           topic: 'Token storage <script>alert("t")</script>',
+          actor: "Browser users",
           asIs: "Stored raw tokens in localStorage (readable from JS).",
           toBe: "Issues HttpOnly cookies inaccessible to scripts.",
           evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
@@ -103,7 +105,21 @@ describe("renderAndSaveBoard acceptance flow", () => {
           evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
         },
       ],
-      flowDiagram: "flowchart LR\n  Browser --> SessionModule",
+      behaviorFlow: {
+        kind: "flow",
+        title: 'Auth flow <script>alert("svg")</script>',
+        nodes: [
+          { id: "browser", label: "Browser login", status: "unchanged" },
+          {
+            id: "cookie",
+            label: "Issue HttpOnly Cookie",
+            detail: "Writes Set-Cookie instead of localStorage",
+            status: "added",
+            evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
+          },
+        ],
+        edges: [{ from: "browser", to: "cookie", label: "POST /login", status: "added" }],
+      },
     };
 
     const validated = validateNarrative(narrativeInput, facts);
@@ -126,21 +142,34 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(loadedBoard).toEqual(saved.board);
     expect(loadedHtml).toBe(saved.html);
     expect(saved.html).toContain("<!DOCTYPE html>");
-    expect(saved.html).not.toContain("<script>");
+    // Untrusted script payloads must be escaped everywhere; only the single static client script exists.
+    expect(saved.html.match(/<script>/g)).toHaveLength(1);
     expect(saved.html).not.toContain("<img src=x");
+    expect(saved.html).not.toContain("innerHTML");
     expect(saved.html).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
+    expect(saved.html).toContain("&lt;script&gt;alert(&quot;svg&quot;)&lt;/script&gt;");
     expect(saved.html).toContain('data-source="fact"');
     expect(saved.html).toContain('data-source="ai"');
     expect(saved.html).toContain("事実");
     expect(saved.html).toContain("AI 推定");
+    expect(saved.html).toContain('data-view-tab="overview"');
+    expect(saved.html).toContain('data-view-tab="flow"');
+    expect(saved.html).toContain('data-view-tab="reading"');
+    expect(saved.html).toContain('data-view-tab="risks"');
+    expect(saved.html).toContain('data-view-tab="all"');
+    expect(saved.html).toContain(
+      "Browser sessions switch from localStorage tokens to HttpOnly cookies.",
+    );
     expect(saved.html).toContain('id="as-is-to-be"');
+    expect(saved.html).toContain("対象: Browser users");
     expect(saved.html).toContain("変更前（As-Is）");
     expect(saved.html).toContain("変更後（To-Be）");
     expect(saved.html).toContain("Token storage &lt;script&gt;alert(&quot;t&quot;)&lt;/script&gt;");
     expect(saved.html).toContain("Stored raw tokens in localStorage");
     expect(saved.html).toContain("Issues HttpOnly cookies inaccessible to scripts.");
-    expect(saved.html).toContain('<pre class="mermaid">');
-    expect(saved.html).not.toContain("data-security-level");
+    expect(saved.html).toContain('class="board-svg behavior-flow-svg"');
+    expect(saved.html).not.toContain('<pre class="mermaid">');
+    expect(saved.html).toContain('data-jump-file="src/auth/session.ts"');
     expect(saved.html).toContain("package-lock.json");
     expect(saved.html).toContain("lockfile");
   });
@@ -192,11 +221,12 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(saved.html).toContain("Fact");
   });
 
-  it("omits raw unsafe Mermaid diagrams and renders the fallback safety notice", async () => {
+  it("omits unsafe javascript: PR URLs and renders plain escaped PR title instead", async () => {
     const world = createTestWorld({ initialTime: "2026-06-15T09:30:00.000Z" });
     const pr = buildPr()
       .withRepo("example/app")
       .withNumber(77)
+      .withTitle("Safe title check")
       .withShas("aaa", "bbb")
       .withFiles([
         {
@@ -209,10 +239,11 @@ describe("renderAndSaveBoard acceptance flow", () => {
       ])
       .build();
 
-    const facts = analyzePr(pr);
+    const facts = analyzePr({ ...pr, url: "javascript:alert(1)" });
     const narrative: Narrative = {
       schemaVersion: 1,
       summary: {
+        headline: "App exports an ok status flag for callers.",
         why: "Update app",
         approach: "Edit src/app.ts",
         what: "Exports ok flag",
@@ -233,7 +264,6 @@ describe("renderAndSaveBoard acceptance flow", () => {
         fileSummaries: [{ path: "src/app.ts", summary: "Adds ok constant" }],
       },
       risks: [],
-      flowDiagram: 'flowchart LR\n  A --> B; click A href "https://evil.example"',
     };
 
     const saved = await renderAndSaveBoard({
@@ -245,9 +275,7 @@ describe("renderAndSaveBoard acceptance flow", () => {
       language: "en",
     });
 
-    expect(saved.html).toContain("Mermaid diagram omitted because it failed safety validation");
-    expect(saved.html).toContain("click directives are disallowed");
-    expect(saved.html).not.toContain('<pre class="mermaid">');
-    expect(saved.html).not.toContain("https://evil.example");
+    expect(saved.html).not.toContain('href="javascript:');
+    expect(saved.html).toContain("<h1>Safe title check</h1>");
   });
 });

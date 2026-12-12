@@ -116,6 +116,7 @@ describe("pr-storyboard CLI acceptance flow", () => {
     const validNarrative: Narrative = {
       schemaVersion: 1,
       summary: {
+        headline: "Static endpoints can share a 60-second Cache-Control max-age policy.",
         why: "Reduce origin load for static endpoints",
         approach: "Add Cache-Control max-age helper",
         what: "Adds cache module and unit tests",

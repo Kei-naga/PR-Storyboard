@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "summary": {
+    "headline": "Session tokens move from browser localStorage to HttpOnly SameSite=Lax cookies so client scripts cannot read them.",
     "why": "Prevent XSS scripts from reading session tokens stored in localStorage.",
     "approach": "Issue HttpOnly SameSite=Lax cookies from the session module and verify behavior in tests.",
     "what": "Replaces localStorage token persistence with cookie serialization and updates session tests.",
@@ -13,6 +14,7 @@
   "asIsToBe": [
     {
       "topic": "Session token storage",
+      "actor": "Signed-in browser users",
       "asIs": "Session tokens were stored in browser localStorage and readable from JavaScript.",
       "toBe": "Session tokens are issued as HttpOnly SameSite=Lax cookies inaccessible to client scripts.",
       "evidence": [{ "path": "src/auth/session.ts", "startLine": 15, "endLine": 40 }]

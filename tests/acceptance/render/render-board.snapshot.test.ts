@@ -33,9 +33,10 @@ function createDeterministicPr() {
 const sampleNarrative: Narrative = {
   schemaVersion: 1,
   summary: {
+    headline: "Signed-in sessions move from localStorage tokens to HttpOnly SameSite=Lax cookies.",
     why: "Prevent XSS access to session tokens.",
     approach: "Store tokens in HttpOnly SameSite=Lax cookies.",
-    what: "Updates src/auth/session.ts to write cookies instead of localStorage.",
+    what: "Browser login now issues HttpOnly cookies instead of storing tokens in localStorage (updated in src/auth/session.ts).",
     userImpact: {
       hasImpact: true,
       description: "Signed-in users must re-authenticate once.",
@@ -45,6 +46,7 @@ const sampleNarrative: Narrative = {
   asIsToBe: [
     {
       topic: "Session token persistence",
+      actor: "Signed-in browser users",
       asIs: "Tokens were stored in localStorage and exposed to browser JavaScript.",
       toBe: "Tokens are serialized into HttpOnly SameSite=Lax cookies.",
       evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
@@ -63,7 +65,7 @@ const sampleNarrative: Narrative = {
     mustRead: [
       {
         path: "src/auth/session.ts",
-        reason: "Core session cookie issuance logic.",
+        reason: "Verifies HttpOnly cookie issuance and expiration rules replacing localStorage.",
         evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
       },
     ],
@@ -83,7 +85,21 @@ const sampleNarrative: Narrative = {
       evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
     },
   ],
-  flowDiagram: "flowchart LR\n  Login --> CookieStore",
+  behaviorFlow: {
+    kind: "flow",
+    title: "Login session storage transition",
+    nodes: [
+      { id: "login", label: "User Login", status: "unchanged" },
+      {
+        id: "cookie",
+        label: "Issue HttpOnly Cookie",
+        detail: "Sets HttpOnly SameSite=Lax cookie on response.",
+        status: "added",
+        evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
+      },
+    ],
+    edges: [{ from: "login", to: "cookie", label: "authenticated", status: "added" }],
+  },
 };
 
 describe("renderBoardHtml deterministic snapshots", () => {

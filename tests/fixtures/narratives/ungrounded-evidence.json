@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "summary": {
+    "headline": "Session tokens are issued as HttpOnly cookies instead of localStorage.",
     "why": "Improve auth security",
     "approach": "Move to cookies",
     "what": "Updated session logic",

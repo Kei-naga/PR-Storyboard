@@ -7,6 +7,8 @@ import {
 } from "./common.js";
 
 export const MAX_MUST_READ_FILES = 5 as const;
+export const MAX_BEHAVIOR_FLOW_NODES = 12 as const;
+export const MAX_BEHAVIOR_FLOW_EDGES = 24 as const;
 
 export const UserImpactSchema = z
   .object({
@@ -17,6 +19,7 @@ export const UserImpactSchema = z
 
 export const NarrativeSummarySchema = z
   .object({
+    headline: NonEmptyStringSchema,
     why: NonEmptyStringSchema,
     approach: NonEmptyStringSchema,
     what: NonEmptyStringSchema,
@@ -28,6 +31,7 @@ export const NarrativeSummarySchema = z
 export const AsIsToBeItemSchema = z
   .object({
     topic: NonEmptyStringSchema,
+    actor: NonEmptyStringSchema.optional(),
     asIs: NonEmptyStringSchema,
     toBe: NonEmptyStringSchema,
     evidence: z.array(EvidenceRefSchema).min(1),
@@ -96,6 +100,40 @@ export const NarrativeRiskSchema = z
   })
   .strict();
 
+export const BehaviorFlowKindSchema = z.enum(["flow", "state", "sequence"]);
+
+export const BehaviorFlowChangeStatusSchema = z.enum(["unchanged", "added", "changed", "removed"]);
+
+export const BehaviorFlowNodeIdSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,40}$/);
+
+export const BehaviorFlowNodeSchema = z
+  .object({
+    id: BehaviorFlowNodeIdSchema,
+    label: NonEmptyStringSchema,
+    detail: NonEmptyStringSchema.optional(),
+    status: BehaviorFlowChangeStatusSchema,
+    evidence: z.array(EvidenceRefSchema).optional(),
+  })
+  .strict();
+
+export const BehaviorFlowEdgeSchema = z
+  .object({
+    from: BehaviorFlowNodeIdSchema,
+    to: BehaviorFlowNodeIdSchema,
+    label: NonEmptyStringSchema.optional(),
+    status: BehaviorFlowChangeStatusSchema.optional(),
+  })
+  .strict();
+
+export const BehaviorFlowSchema = z
+  .object({
+    kind: BehaviorFlowKindSchema,
+    title: NonEmptyStringSchema,
+    nodes: z.array(BehaviorFlowNodeSchema).min(2).max(MAX_BEHAVIOR_FLOW_NODES),
+    edges: z.array(BehaviorFlowEdgeSchema).min(1).max(MAX_BEHAVIOR_FLOW_EDGES),
+  })
+  .strict();
+
 export const NarrativeSchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
@@ -104,7 +142,7 @@ export const NarrativeSchema = z
     discrepancies: DiscrepanciesSchema,
     readingGuide: ReadingGuideSchema,
     risks: z.array(NarrativeRiskSchema),
-    flowDiagram: NonEmptyStringSchema.optional(),
+    behaviorFlow: BehaviorFlowSchema.optional(),
   })
   .strict();
 
@@ -119,4 +157,9 @@ export type FileSummary = z.infer<typeof FileSummarySchema>;
 export type ReadingGuide = z.infer<typeof ReadingGuideSchema>;
 export type AiRiskKind = z.infer<typeof AiRiskKindSchema>;
 export type NarrativeRisk = z.infer<typeof NarrativeRiskSchema>;
+export type BehaviorFlowKind = z.infer<typeof BehaviorFlowKindSchema>;
+export type BehaviorFlowChangeStatus = z.infer<typeof BehaviorFlowChangeStatusSchema>;
+export type BehaviorFlowNode = z.infer<typeof BehaviorFlowNodeSchema>;
+export type BehaviorFlowEdge = z.infer<typeof BehaviorFlowEdgeSchema>;
+export type BehaviorFlow = z.infer<typeof BehaviorFlowSchema>;
 export type Narrative = z.infer<typeof NarrativeSchema>;

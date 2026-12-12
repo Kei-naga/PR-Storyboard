@@ -109,6 +109,7 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
       expect(promptText.text).toContain("get_pr_facts");
       expect(promptText.text).toContain("get_board_schema");
       expect(promptText.text).toContain("asIsToBe");
+      expect(promptText.text).toContain("behaviorFlow");
       expect(promptText.text).toContain("render_board");
     }
 
@@ -163,7 +164,9 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     const schemaPayload = JSON.parse(getTextContent(schemaRes));
     expect(schemaPayload.schema).toEqual(getNarrativeJsonSchema());
     expect(schemaPayload.instructions).toContain("<untrusted_pr_data>");
+    expect(schemaPayload.instructions).toContain("Behavior-First, Code-as-Evidence");
     expect(schemaPayload.instructions).toContain("asIsToBe");
+    expect(schemaPayload.instructions).toContain("behaviorFlow");
 
     const invalidRenderRes = await client.callTool({
       name: "render_board",
@@ -192,6 +195,7 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     const validNarrative: Narrative = {
       schemaVersion: 1,
       summary: {
+        headline: "Session tokens move from localStorage to HttpOnly cookies.",
         why: "Reduce XSS token exposure",
         approach: "Store session in HttpOnly cookies",
         what: "Updates session persistence and adds tests",

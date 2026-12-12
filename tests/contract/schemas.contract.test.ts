@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AsIsToBeItemSchema,
+  BehaviorFlowSchema,
   BoardSchema,
   FactsSchema,
   getBoardJsonSchema,
@@ -108,6 +109,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     const narrative = NarrativeSchema.parse({
       schemaVersion: 1,
       summary: {
+        headline: "Initial package entry point is exported from src/index.ts.",
         why: "Bootstrap package",
         approach: "Add entry point",
         what: "Creates src/index.ts",
@@ -185,7 +187,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     expect(factsWithInvertedRange.success).toBe(false);
   });
 
-  it("re-exports ReadingGuideSchema and AsIsToBeItemSchema from the schemas barrel", () => {
+  it("re-exports ReadingGuideSchema, AsIsToBeItemSchema, and BehaviorFlowSchema from the schemas barrel", () => {
     const parsed = ReadingGuideSchema.parse({
       mustRead: [{ path: "src/index.ts", reason: "Entry point" }],
       fileSummaries: [{ path: "src/index.ts", summary: "Adds entry point" }],
@@ -194,11 +196,24 @@ describe("Core Zod schemas and JSON Schema generation", () => {
 
     const contrast = AsIsToBeItemSchema.parse({
       topic: "Token storage",
+      actor: "Browser user",
       asIs: "Stored in localStorage",
       toBe: "Stored in HttpOnly cookie",
       evidence: [{ path: "src/index.ts" }],
     });
     expect(contrast.topic).toBe("Token storage");
+    expect(contrast.actor).toBe("Browser user");
+
+    const flow = BehaviorFlowSchema.parse({
+      kind: "state",
+      title: "Session lifecycle",
+      nodes: [
+        { id: "anon", label: "Anonymous", status: "unchanged" },
+        { id: "cookie", label: "HttpOnly Cookie", status: "added" },
+      ],
+      edges: [{ from: "anon", to: "cookie", label: "login", status: "added" }],
+    });
+    expect(flow.nodes).toHaveLength(2);
   });
 
   it("rejects duplicate file paths in FactsSchema", () => {

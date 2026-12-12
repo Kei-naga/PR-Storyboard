@@ -8,12 +8,12 @@
     "author": "issue-10"
   },
   {
-    "id": "render-mermaid-allows-directive-override",
+    "id": "render-safe-url-allows-javascript-scheme",
     "source": "src/core/render/sanitize.ts",
-    "find": "{ pattern: /%%\\{/, reason: \"Mermaid directive overrides (%%{...}%%) are disallowed.\" },",
-    "replace": "{ pattern: /$^/, reason: \"disabled directive check\" },",
-    "intent": "allow %%{init: {securityLevel: 'loose'}}%% directives in Mermaid diagrams",
-    "author": "issue-10"
+    "find": "const SAFE_HTTP_URL_PATTERN = /^https?:\\/\\/\\S/i;",
+    "replace": "const SAFE_HTTP_URL_PATTERN = /^(?:https?:\\/\\/|javascript:)\\S/i;",
+    "intent": "allow javascript: URLs in rendered PR header links",
+    "author": "issue-26"
   },
   {
     "id": "render-build-board-keeps-narrative-when-truncated",

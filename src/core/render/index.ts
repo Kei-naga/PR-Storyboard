@@ -1,6 +1,12 @@
 export { type BuildBoardOptions, buildBoard } from "./build-board.js";
 export { LocalFileBoardStore } from "./local-board-store.js";
 export {
+  type BehaviorFlowSvgLabels,
+  type DependencyGraphSvgLabels,
+  renderBehaviorFlowSvg,
+  renderDependencyGraphSvg,
+} from "./render-flow-svg.js";
+export {
   type BoardLanguage,
   type RenderAndSaveBoardOptions,
   type RenderAndSaveBoardResult,
@@ -8,8 +14,4 @@ export {
   renderAndSaveBoard,
   renderBoardHtml,
 } from "./render-html.js";
-export {
-  escapeHtml,
-  type SanitizeMermaidResult,
-  sanitizeMermaid,
-} from "./sanitize.js";
+export { escapeHtml, isSafeHttpUrl } from "./sanitize.js";
