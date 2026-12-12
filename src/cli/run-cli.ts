@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import {
-  analyzePr,
+  analyzePrDeep,
   type BoardLanguage,
   type BoardStore,
   type Clock,
@@ -39,7 +39,7 @@ const HELP_TEXT = `pr-storyboard - Understand pull requests before reading the d
 
 Usage:
   pr-storyboard collect  --pr <number> [--repo <owner/name>] [--out <dir>]
-  pr-storyboard analyze  <pr.json> [--config <file>] [--gitattributes <file>] [--out <facts.json>]
+  pr-storyboard analyze  <pr.json> [--config <file>] [--gitattributes <file>] [--repo-dir <dir>] [--out <facts.json>]
   pr-storyboard validate <narrative.json> --facts <facts.json>
   pr-storyboard render   --facts <facts.json> [--narrative <narrative.json>] [--out <dir>] [--lang ja|en] [--mode auto|manual|facts-only] [--generator <name>] [--model <name>]
   pr-storyboard mcp      [--transport stdio|http] [--port <port>] [--repo <owner/name>] [--out <dir>] [--lang ja|en] [--config <file>] [--gitattributes <file>]
@@ -179,6 +179,7 @@ export async function runCli(
           options: {
             config: { type: "string" },
             gitattributes: { type: "string" },
+            "repo-dir": { type: "string" },
             out: { type: "string" },
           },
           allowPositionals: true,
@@ -191,9 +192,12 @@ export async function runCli(
         const prData = PrDataSchema.parse(JSON.parse(await readFile(prPath, "utf8")));
         const config = await loadOptionalConfig(values.config, cwd);
         const gitattributes = await loadOptionalGitattributes(values.gitattributes, cwd);
-        const facts = analyzePr(prData, {
+        const repoDir =
+          values["repo-dir"] !== undefined ? path.resolve(cwd, values["repo-dir"]) : cwd;
+        const facts = await analyzePrDeep(prData, {
           ...(config !== undefined ? { config } : {}),
           ...(gitattributes !== undefined ? { gitattributes } : {}),
+          repoDir,
         });
         const outPath =
           values.out !== undefined
@@ -321,6 +325,7 @@ export async function runCli(
           scm: resolveScm(),
           boardStore: resolveBoardStore(outDir),
           clock,
+          repoDir: cwd,
           ...(defaultRepo !== undefined ? { defaultRepo } : {}),
           ...(config !== undefined ? { config } : {}),
           ...(gitattributes !== undefined ? { gitattributes } : {}),

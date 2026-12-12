@@ -1,0 +1,50 @@
+[
+  {
+    "id": "public-api-treats-removal-as-medium",
+    "source": "src/core/analyze/public-api.ts",
+    "find": "    const isBreaking = removed.length > 0 || changed.length > 0;",
+    "replace": "    const isBreaking = changed.length > 0;",
+    "intent": "downgrade export removal from high breaking severity to medium",
+    "author": "issue-13"
+  },
+  {
+    "id": "over-engineering-flags-two-impl-port",
+    "source": "src/core/analyze/over-engineering.ts",
+    "find": "      if (impls !== undefined && impls.size === 1) {",
+    "replace": "      if (impls !== undefined && impls.size >= 1) {",
+    "intent": "falsely flag abstractions with 2+ implementations (e.g. prod adapter + test fake)",
+    "author": "issue-13"
+  },
+  {
+    "id": "over-engineering-flags-barrel-index",
+    "source": "src/core/analyze/over-engineering.ts",
+    "find": "    if (isEntrypointFilePath(normalizedPath)) {\n      continue;\n    }",
+    "replace": "    if (false && isEntrypointFilePath(normalizedPath)) {\n      continue;\n    }",
+    "intent": "falsely flag exports in index.ts/main.ts entrypoint files as unused",
+    "author": "issue-13"
+  },
+  {
+    "id": "public-api-fabricates-empty-base-on-modified-head-only",
+    "source": "src/core/analyze/public-api.ts",
+    "find": "    if (file.baseContent !== undefined && file.headContent !== undefined) {",
+    "replace": "    if (file.baseContent !== undefined || file.headContent !== undefined) {\n      baseCode = file.baseContent ?? \"\";\n      headCode = file.headContent ?? \"\";\n    } else if (false) {",
+    "intent": "treat missing snapshot side on modified file as empty string instead of falling back to patch",
+    "author": "pr-31-review"
+  },
+  {
+    "id": "over-engineering-diffs-missing-base-as-empty",
+    "source": "src/core/analyze/over-engineering.ts",
+    "find": "    if (file.status !== \"added\" && file.baseContent === undefined) {\n      continue;\n    }",
+    "replace": "    if (false && file.status !== \"added\" && file.baseContent === undefined) {\n      continue;\n    }",
+    "intent": "falsely treat modified file exports and abstractions as newly added when baseContent is missing",
+    "author": "pr-31-review"
+  },
+  {
+    "id": "public-api-leaks-diff-headers-in-patch-mode",
+    "source": "src/core/analyze/public-api.ts",
+    "find": "    .filter((line) => line.startsWith(sign) && !line.startsWith(headerPrefix))",
+    "replace": "    .filter((line) => line.startsWith(sign))",
+    "intent": "leak +++ / --- unified diff headers into patch-only export parsing",
+    "author": "pr-31-review"
+  }
+]
