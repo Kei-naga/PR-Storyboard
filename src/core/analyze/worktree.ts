@@ -1,0 +1,238 @@
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, realpath, rm, stat } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import type { PrData } from "../schemas/index.js";
+import type { RepoFileSnapshot } from "./dependency-graph.js";
+import type { FileContentPair } from "./public-api.js";
+
+const execFileAsync = promisify(execFile);
+
+const GIT_SHA_PATTERN = /^[0-9a-f]{7,40}$/i;
+const MAX_SOURCE_FILE_BYTES = 512 * 1024;
+const MAX_REPO_FILES = 2_000;
+
+const SOURCE_FILE_EXTENSIONS = new Set([
+  ".ts",
+  ".mts",
+  ".cts",
+  ".tsx",
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".jsx",
+  ".py",
+  ".go",
+  ".rs",
+  ".java",
+  ".rb",
+  ".php",
+  ".cs",
+  ".kt",
+  ".swift",
+  ".scala",
+  ".c",
+  ".cc",
+  ".cpp",
+  ".h",
+  ".hpp",
+]);
+
+export interface ReadOnlyWorktreeHandle {
+  readonly rootDir: string;
+  listFiles(): Promise<Array<string>>;
+  readFile(relPath: string): Promise<string | undefined>;
+  readFileAtRef(refSha: string, relPath: string): Promise<string | undefined>;
+}
+
+export interface RepoAnalysisSnapshot {
+  repoFiles: ReadonlyArray<RepoFileSnapshot>;
+  changedFilePairs: ReadonlyArray<FileContentPair>;
+}
+
+export function validateGitSha(sha: string): string {
+  const trimmed = sha.trim();
+  if (!GIT_SHA_PATTERN.test(trimmed)) {
+    throw new RangeError(`Invalid git SHA "${sha}": expected 7-40 hexadecimal characters.`);
+  }
+  return trimmed;
+}
+
+export function assertSafeRelativePath(rawPath: string): string {
+  if (rawPath.includes("\0")) {
+    throw new RangeError(`Invalid relative path containing NUL byte.`);
+  }
+  const normalized = rawPath.replaceAll("\\", "/").replace(/^(?:\.\/)+/, "");
+  if (normalized.length === 0 || normalized.startsWith("/") || /^[A-Za-z]:/.test(normalized)) {
+    throw new RangeError(`Path "${rawPath}" must be relative to the repository root.`);
+  }
+  const segments = normalized.split("/");
+  if (segments.some((seg) => seg === "" || seg === "." || seg === "..")) {
+    throw new RangeError(`Path "${rawPath}" contains forbidden traversal segments.`);
+  }
+  return normalized;
+}
+
+async function runGit(args: ReadonlyArray<string>, cwd: string): Promise<string> {
+  // Disable git hooks, fsmonitor, and recursive submodules when inspecting untrusted PR refs.
+  const safeArgs = [
+    "-c",
+    "core.hooksPath=",
+    "-c",
+    "core.fsmonitor=false",
+    "-c",
+    "submodule.recurse=false",
+    ...args,
+  ];
+  const { stdout } = await execFileAsync("git", safeArgs, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  return stdout;
+}
+
+async function hasGitCommit(repoDir: string, sha: string): Promise<boolean> {
+  try {
+    const validSha = validateGitSha(sha);
+    await runGit(["cat-file", "-e", `${validSha}^{commit}`], repoDir);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function withReadOnlyWorktree<T>(
+  repoDir: string,
+  headSha: string,
+  fn: (handle: ReadOnlyWorktreeHandle) => Promise<T>,
+): Promise<T> {
+  const validHead = validateGitSha(headSha);
+  const resolvedRepoDir = path.resolve(repoDir);
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-wt-"));
+  const worktreeDir = path.join(tempRoot, "head");
+  let worktreeAdded = false;
+
+  try {
+    await runGit(["worktree", "add", "--detach", worktreeDir, validHead], resolvedRepoDir);
+    worktreeAdded = true;
+    const realWorktreeRoot = await realpath(worktreeDir);
+
+    const handle: ReadOnlyWorktreeHandle = {
+      rootDir: realWorktreeRoot,
+      async listFiles(): Promise<Array<string>> {
+        const raw = await runGit(["ls-files", "-z"], realWorktreeRoot);
+        return raw.split("\0").filter((entry) => entry.length > 0);
+      },
+      async readFile(relPath: string): Promise<string | undefined> {
+        const safeRel = assertSafeRelativePath(relPath);
+        const candidate = path.resolve(realWorktreeRoot, safeRel);
+        let realTarget: string;
+        try {
+          realTarget = await realpath(candidate);
+        } catch {
+          return undefined;
+        }
+        const relCheck = path.relative(realWorktreeRoot, realTarget);
+        if (relCheck.startsWith("..") || path.isAbsolute(relCheck)) {
+          throw new RangeError(`Path "${relPath}" escapes the read-only worktree root.`);
+        }
+        const info = await stat(realTarget);
+        if (!info.isFile() || info.size > MAX_SOURCE_FILE_BYTES) {
+          return undefined;
+        }
+        const buf = await readFile(realTarget);
+        if (buf.includes(0)) {
+          return undefined;
+        }
+        return buf.toString("utf8");
+      },
+      async readFileAtRef(refSha: string, relPath: string): Promise<string | undefined> {
+        const validRef = validateGitSha(refSha);
+        const safeRel = assertSafeRelativePath(relPath);
+        try {
+          return await runGit(["show", `${validRef}:${safeRel}`], resolvedRepoDir);
+        } catch {
+          return undefined;
+        }
+      },
+    };
+
+    return await fn(handle);
+  } finally {
+    if (worktreeAdded) {
+      try {
+        await runGit(["worktree", "remove", "--force", worktreeDir], resolvedRepoDir);
+      } catch {
+        // Fallback cleanup removes directory and prunes stale worktree metadata below.
+      }
+    }
+    await rm(tempRoot, { recursive: true, force: true });
+    if (worktreeAdded) {
+      try {
+        await runGit(["worktree", "prune"], resolvedRepoDir);
+      } catch {
+        // Ignore prune errors if repoDir is unavailable.
+      }
+    }
+  }
+}
+
+export async function tryLoadRepoAnalysisSnapshotFromGit(
+  repoDir: string,
+  pr: PrData,
+  includedChangedPaths: ReadonlySet<string>,
+): Promise<RepoAnalysisSnapshot | undefined> {
+  if (!(await hasGitCommit(repoDir, pr.headSha))) {
+    return undefined;
+  }
+  const hasBase = await hasGitCommit(repoDir, pr.baseSha);
+
+  return withReadOnlyWorktree(repoDir, pr.headSha, async (wt) => {
+    const trackedFiles = await wt.listFiles();
+    const candidateFiles = trackedFiles
+      .filter((filePath) => {
+        if (includedChangedPaths.has(filePath)) return true;
+        return SOURCE_FILE_EXTENSIONS.has(path.extname(filePath).toLowerCase());
+      })
+      .slice(0, MAX_REPO_FILES);
+
+    const repoFiles: Array<RepoFileSnapshot> = [];
+    const headContentByPath = new Map<string, string>();
+    for (const filePath of candidateFiles) {
+      const content = await wt.readFile(filePath);
+      if (content !== undefined) {
+        repoFiles.push({ path: filePath, content });
+        headContentByPath.set(filePath, content);
+      }
+    }
+
+    const changedFilePairs: Array<FileContentPair> = [];
+    for (const file of pr.files) {
+      if (!includedChangedPaths.has(file.path)) {
+        continue;
+      }
+      const headContent =
+        file.status === "deleted"
+          ? ""
+          : (headContentByPath.get(file.path) ?? (await wt.readFile(file.path)));
+      let baseContent: string | undefined;
+      if (file.status === "added") {
+        baseContent = "";
+      } else if (hasBase) {
+        baseContent = await wt.readFileAtRef(pr.baseSha, file.previousPath ?? file.path);
+      }
+
+      changedFilePairs.push({
+        path: file.path,
+        status: file.status,
+        ...(baseContent !== undefined ? { baseContent } : {}),
+        ...(headContent !== undefined ? { headContent } : {}),
+        ...(file.patch !== undefined ? { patch: file.patch } : {}),
+      });
+    }
+
+    return { repoFiles, changedFilePairs };
+  });
+}

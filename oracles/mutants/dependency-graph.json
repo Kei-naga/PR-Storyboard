@@ -1,0 +1,18 @@
+[
+  {
+    "id": "dep-graph-keeps-self-loops",
+    "source": "src/core/analyze/dependency-graph.ts",
+    "find": "      if (fromDir === toDir) {\n        continue;\n      }",
+    "replace": "      if (fromDir === \"\") {\n        continue;\n      }",
+    "intent": "emit self-loop edge when sibling files in the same directory import each other",
+    "author": "issue-13"
+  },
+  {
+    "id": "dep-graph-leaks-two-hop-edges",
+    "source": "src/core/analyze/dependency-graph.ts",
+    "find": "      if (!changedDirs.has(fromDir) && !changedDirs.has(toDir)) {\n        continue;\n      }",
+    "replace": "      if (false && !changedDirs.has(fromDir) && !changedDirs.has(toDir)) {\n        continue;\n      }",
+    "intent": "include 2-hop and disconnected unchanged module edges beyond 1-hop impact scope",
+    "author": "issue-13"
+  }
+]

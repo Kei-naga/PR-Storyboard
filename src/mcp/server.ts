@@ -1,13 +1,14 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
-  analyzePr,
+  analyzePrDeep,
   type BoardLanguage,
   type BoardStore,
   type Clock,
   getNarrativeJsonSchema,
   type Narrative,
   parseRepoSlug,
+  type RepoAnalysisSnapshot,
   renderAndSaveBoard,
   type ScmClient,
   type StoryboardConfig,
@@ -35,6 +36,8 @@ export interface McpServerDependencies {
   defaultRepo?: string;
   config?: StoryboardConfig;
   gitattributes?: string;
+  repoDir?: string;
+  repoSnapshot?: RepoAnalysisSnapshot;
   language?: BoardLanguage;
   pageSize?: number;
 }
@@ -118,9 +121,11 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
       try {
         const resolvedRepo = resolveRepoArg(repo, deps.defaultRepo);
         const prData = await deps.scm.getPullRequest({ repo: resolvedRepo, prNumber: pr });
-        const facts = analyzePr(prData, {
+        const facts = await analyzePrDeep(prData, {
           ...(deps.config !== undefined ? { config: deps.config } : {}),
           ...(deps.gitattributes !== undefined ? { gitattributes: deps.gitattributes } : {}),
+          ...(deps.repoDir !== undefined ? { repoDir: deps.repoDir } : {}),
+          ...(deps.repoSnapshot !== undefined ? { repoSnapshot: deps.repoSnapshot } : {}),
         });
 
         const effectivePageSize = pageSize ?? defaultPageSize;
@@ -162,6 +167,9 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
           },
           stats: facts.stats,
           risks: facts.risks,
+          ...(facts.dependencyGraph !== undefined
+            ? { dependencyGraph: facts.dependencyGraph }
+            : {}),
           untrustedPrData: {
             pr: facts.pr,
             commits: prData.commits,
@@ -248,9 +256,11 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
       try {
         const resolvedRepo = resolveRepoArg(repo, deps.defaultRepo);
         const prData = await deps.scm.getPullRequest({ repo: resolvedRepo, prNumber: pr });
-        const facts = analyzePr(prData, {
+        const facts = await analyzePrDeep(prData, {
           ...(deps.config !== undefined ? { config: deps.config } : {}),
           ...(deps.gitattributes !== undefined ? { gitattributes: deps.gitattributes } : {}),
+          ...(deps.repoDir !== undefined ? { repoDir: deps.repoDir } : {}),
+          ...(deps.repoSnapshot !== undefined ? { repoSnapshot: deps.repoSnapshot } : {}),
         });
 
         let validatedNarrative: Narrative | null = null;

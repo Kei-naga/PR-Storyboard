@@ -1,0 +1,26 @@
+[
+  {
+    "id": "public-api-treats-removal-as-medium",
+    "source": "src/core/analyze/public-api.ts",
+    "find": "    const isBreaking = removed.length > 0 || changed.length > 0;",
+    "replace": "    const isBreaking = changed.length > 0;",
+    "intent": "downgrade export removal from high breaking severity to medium",
+    "author": "issue-13"
+  },
+  {
+    "id": "over-engineering-flags-two-impl-port",
+    "source": "src/core/analyze/over-engineering.ts",
+    "find": "      if (impls !== undefined && impls.size === 1) {",
+    "replace": "      if (impls !== undefined && impls.size >= 1) {",
+    "intent": "falsely flag abstractions with 2+ implementations (e.g. prod adapter + test fake)",
+    "author": "issue-13"
+  },
+  {
+    "id": "over-engineering-flags-barrel-index",
+    "source": "src/core/analyze/over-engineering.ts",
+    "find": "    if (isEntrypointFilePath(normalizedPath)) {\n      continue;\n    }",
+    "replace": "    if (false && isEntrypointFilePath(normalizedPath)) {\n      continue;\n    }",
+    "intent": "falsely flag exports in index.ts/main.ts entrypoint files as unused",
+    "author": "issue-13"
+  }
+]
