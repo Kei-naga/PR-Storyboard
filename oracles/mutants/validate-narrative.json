@@ -38,5 +38,21 @@
     "replace": "void item; void index;",
     "intent": "skip evidence grounding checks for As-Is / To-Be comparisons",
     "author": "issue-25"
+  },
+  {
+    "id": "validate-narrative-skips-behavior-flow-node-evidence",
+    "source": "src/core/validate/validate-narrative.ts",
+    "find": "if (node.evidence !== undefined) {",
+    "replace": "if (false && node.evidence !== undefined) {",
+    "intent": "skip evidence grounding checks for structured behaviorFlow nodes",
+    "author": "issue-26"
+  },
+  {
+    "id": "validate-narrative-skips-behavior-flow-edge-target",
+    "source": "src/core/validate/validate-narrative.ts",
+    "find": "if (!seenNodeIds.has(edge.to)) {",
+    "replace": "if (false && !seenNodeIds.has(edge.to)) {",
+    "intent": "allow behaviorFlow edges pointing to undeclared target nodes",
+    "author": "issue-26"
   }
 ]

@@ -16,7 +16,9 @@ export type ValidationIssueCode =
   | "MUST_READ_DUPLICATE_PATH"
   | "FILE_SUMMARY_PATH_NOT_FOUND"
   | "FILE_SUMMARY_DUPLICATE_PATH"
-  | "FILE_SUMMARY_MISSING_INCLUDED";
+  | "FILE_SUMMARY_MISSING_INCLUDED"
+  | "BEHAVIOR_FLOW_DUPLICATE_NODE_ID"
+  | "BEHAVIOR_FLOW_UNKNOWN_EDGE_NODE";
 
 export interface ValidationIssue {
   code: ValidationIssueCode;
@@ -210,6 +212,46 @@ export function validateNarrative(input: unknown, facts: Facts): ValidateNarrati
 
   for (const [index, risk] of narrative.risks.entries()) {
     validateEvidenceList(risk.evidence, `risks[${index}].evidence`, filesByPath, issues);
+  }
+
+  if (narrative.behaviorFlow !== undefined) {
+    const seenNodeIds = new Set<string>();
+    for (const [index, node] of narrative.behaviorFlow.nodes.entries()) {
+      if (seenNodeIds.has(node.id)) {
+        issues.push({
+          code: "BEHAVIOR_FLOW_DUPLICATE_NODE_ID",
+          path: `behaviorFlow.nodes[${index}].id`,
+          message: `Duplicate behaviorFlow node id "${node.id}".`,
+        });
+      } else {
+        seenNodeIds.add(node.id);
+      }
+      if (node.evidence !== undefined) {
+        validateEvidenceList(
+          node.evidence,
+          `behaviorFlow.nodes[${index}].evidence`,
+          filesByPath,
+          issues,
+        );
+      }
+    }
+
+    for (const [index, edge] of narrative.behaviorFlow.edges.entries()) {
+      if (!seenNodeIds.has(edge.from)) {
+        issues.push({
+          code: "BEHAVIOR_FLOW_UNKNOWN_EDGE_NODE",
+          path: `behaviorFlow.edges[${index}].from`,
+          message: `behaviorFlow edge source "${edge.from}" does not match any declared node id.`,
+        });
+      }
+      if (!seenNodeIds.has(edge.to)) {
+        issues.push({
+          code: "BEHAVIOR_FLOW_UNKNOWN_EDGE_NODE",
+          path: `behaviorFlow.edges[${index}].to`,
+          message: `behaviorFlow edge target "${edge.to}" does not match any declared node id.`,
+        });
+      }
+    }
   }
 
   if (issues.length > 0) {

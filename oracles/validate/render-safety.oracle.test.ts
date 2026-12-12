@@ -1,46 +1,48 @@
 /**
- * This oracle owns the rendering safety and board-construction boundary: HTML entity escaping
- * (`escapeHtml`), strict Mermaid diagram validation and sanitization (`sanitizeMermaid`), and
- * deterministic board assembly with forced facts-only degradation (`buildBoard`), checked on their
- * return values. It owns `src/core/render/sanitize.ts` and `src/core/render/build-board.ts`.
+ * This oracle owns the rendering safety and board-construction boundary: HTML/SVG entity escaping
+ * (`escapeHtml`), safe external URL filtering (`isSafeHttpUrl`), and deterministic board assembly
+ * with forced facts-only degradation (`buildBoard`), checked on their return values. It owns
+ * `src/core/render/sanitize.ts` and `src/core/render/build-board.ts`.
  *
  * ```ts
  * escapeHtml('<script>alert("x")</script>')
  * // → "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;"
  *
- * sanitizeMermaid("flowchart LR\n  A --> B")
- * // → { ok: true, diagram: "flowchart LR\n  A --> B" }
+ * isSafeHttpUrl("https://github.com/example/app/pull/42")
+ * // → true (accepts only http:// and https:// with a valid host)
  *
- * sanitizeMermaid("%%{init: {'securityLevel':'loose'}}%%\nflowchart LR\n  A --> B")
- * // → { ok: false, reason: ... } (rejects directive overrides, click handlers, javascript:/data: URLs, HTML tags)
+ * isSafeHttpUrl("javascript:alert(1)")
+ * // → false (rejects undefined, dangerous schemes, protocol-relative, bare, hostless, and malformed URLs)
  *
  * buildBoard({ facts: truncatedFacts, narrative, clock, generation })
  * // → Board { degraded: true, narrative: null, generation: { mode: "facts-only", ... }, generatedAt: clock.now().toISOString() }
  * ```
  *
- * LLM-authored summaries and Mermaid diagrams come from untrusted PR context and model output.
- * Missing a single HTML quote escape enables attribute injection; allowing `%%{init:...}%%`
- * directives or `click` handlers inside Mermaid bypasses `securityLevel: 'strict'`; and letting a
- * truncated PR retain a partial AI narrative violates the facts-only degradation guarantee.
+ * PR metadata and AI-authored narrative text come from untrusted PR context and model output.
+ * Missing a single HTML quote escape enables attribute injection across HTML and inline SVG;
+ * accepting `javascript:`, `data:`, or leading-whitespace URLs enables clickable XSS links on the
+ * PR header; and letting a truncated PR retain a partial AI narrative violates the facts-only
+ * degradation guarantee.
  *
  * Three guards govern this boundary: single-pass escaping of `&`, `<`, `>`, `"`, and `'` in
- * `escapeHtml`, allowlist diagram-type + denylist payload validation in `sanitizeMermaid` (with
- * `\r\n` normalization and multi-line structure requirement), and deterministic `Board` assembly
- * in `buildBoard` using `clock.now().toISOString()` and enforcing `degraded: true` / `narrative: null`
- * / `mode: "facts-only"` whenever `facts.stats.truncated` is true or `narrative` is null.
+ * `escapeHtml`, strict `http://`/`https://` scheme-plus-valid-host validation in `isSafeHttpUrl`,
+ * and deterministic `Board` assembly in `buildBoard` using `clock.now().toISOString()` and
+ * enforcing `degraded: true` / `narrative: null` / `mode: "facts-only"` whenever
+ * `facts.stats.truncated` is true or `narrative` is null.
  *
  * For every arbitrary string, `escapeHtml(text)` replaces every `&`, `<`, `>`, `"`, and `'` with
  * its HTML entity so the output matches the exact entity mapping, never contains unescaped tag
  * delimiters or quotes, and is deterministic (docs/DEVELOPMENT.md §3.1; Decision by Kei-naga
  * (GitHub Kei-naga), 2026-12-11).
  *
- * For every candidate Mermaid string, `sanitizeMermaid(source)` returns `{ ok: true, diagram }`
- * iff the normalized diagram starts (after optional non-directive `%%` comments) with an allowed
- * safe diagram type (`flowchart`, `graph`, `sequenceDiagram`, `stateDiagram`, `stateDiagram-v2`,
- * `classDiagram`, `erDiagram`), contains at least one body line, and contains no `%%{` directive
- * override, `click` handler, `javascript:`/`vbscript:`/`data:` URL, or raw HTML script/iframe/svg/
- * event attribute; otherwise it returns `{ ok: false, reason }` with a non-empty reason without
- * throwing (docs/DEVELOPMENT.md §3.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ * For every optional URL candidate, `isSafeHttpUrl(url)` returns `true` iff `url` is a defined
+ * string starting with `http://` or `https://` (case-insensitive) immediately followed by a valid
+ * host character (not whitespace, `/`, `?`, or `#`) and parseable by the URL parser, rejecting
+ * `undefined`, empty strings, bare schemes, hostless URLs (`https:///path`, `https://?q=1`,
+ * `https://#frag`), malformed hosts (`https://:80/path`, `https://bad host/path`),
+ * leading-whitespace URLs, protocol-relative URLs, and non-HTTP schemes (`javascript:`,
+ * `vbscript:`, `data:`, `file:`) deterministically without throwing (docs/DEVELOPMENT.md §3.1;
+ * Issue #26; PR #30 review; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every valid `Facts`, `Clock`, and optional `Narrative`, `buildBoard(options)` returns a
  * `Board` whose `generatedAt` equals `clock.now().toISOString()`, and whenever
@@ -49,61 +51,53 @@
  * `degraded: false`, preserves `narrative` and `generation`, and omits `degradedReason`
  * (docs/DEVELOPMENT.md §3.1 and §4.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
  *
- * The model computes expected escaped strings, Mermaid acceptance verdicts, and exact `Board`
+ * The model computes expected escaped strings, URL acceptance verdicts, and exact `Board`
  * structures directly from pure plans without calling production helpers. Constructed histories
- * cover every HTML special character, every allowed Mermaid diagram type, CRLF normalization,
- * comments vs `%%{` directives, every forbidden Mermaid payload class, and all `buildBoard`
- * normal/truncated/null-narrative/custom-reason combinations.
+ * cover every HTML special character, every allowed and forbidden URL class (including mixed-case
+ * HTTP schemes, bare schemes, leading spaces, protocol-relative URLs, and dangerous URI schemes),
+ * and all `buildBoard` normal/truncated/null-narrative/custom-reason combinations.
  *
- * Limits: ASCII and Unicode BMP strings for HTML escaping; representative Mermaid diagrams up to
- * 6 lines; valid `Facts` and `Narrative` fixtures for `buildBoard`.
+ * Limits: ASCII and Unicode BMP strings for HTML escaping; representative URL candidates across
+ * safe HTTP(S) and unsafe schemes; valid `Facts` and `Narrative` fixtures for `buildBoard`.
  */
 
 import { differs, type Observation, oracleProperty, pass, violation } from "@tanstack/oracles";
 import fc from "fast-check";
-import { buildBoard, escapeHtml, sanitizeMermaid } from "../../src/core/render/index.js";
+import { buildBoard, escapeHtml, isSafeHttpUrl } from "../../src/core/render/index.js";
 import type { Facts, GenerationInfo, Narrative } from "../../src/core/schemas/index.js";
 import { FixedClock } from "../../tests/support/fakes/fixed-clock.js";
 
 const AUTHORITY_ESCAPE =
   "docs/DEVELOPMENT.md §3.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: escapeHtml deterministically escapes &, <, >, double-quote, and single-quote";
-const AUTHORITY_MERMAID =
-  "docs/DEVELOPMENT.md §3.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: sanitizeMermaid allows only safe diagram types with body content and rejects directive overrides, click handlers, dangerous URLs, and raw HTML script/event payloads without throwing";
+const AUTHORITY_SAFE_URL =
+  "docs/DEVELOPMENT.md §3.1; Issue #26; PR #30 review; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: isSafeHttpUrl accepts only defined http:// or https:// URLs with a real parseable host (rejecting bare, hostless, malformed, leading-whitespace, protocol-relative, and non-HTTP URLs)";
 const AUTHORITY_BUILD_BOARD =
   "docs/DEVELOPMENT.md §3.1 and §4.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: buildBoard timestamps with clock.now().toISOString() and forces facts-only degraded board whenever facts.stats.truncated is true or narrative is null";
 
-type AllowedDiagramHeader =
-  | "flowchart LR"
-  | "graph TD"
-  | "sequenceDiagram"
-  | "stateDiagram"
-  | "stateDiagram-v2"
-  | "classDiagram"
-  | "erDiagram";
+type UrlCaseKind =
+  | "https-valid"
+  | "http-valid"
+  | "ipv6-http-valid"
+  | "mixed-case-https"
+  | "undefined-url"
+  | "empty-url"
+  | "bare-scheme"
+  | "scheme-space"
+  | "hostless-slash"
+  | "hostless-query"
+  | "hostless-hash"
+  | "malformed-port-only"
+  | "malformed-space-in-host"
+  | "leading-space-https"
+  | "protocol-relative"
+  | "javascript-url"
+  | "vbscript-url"
+  | "data-url"
+  | "file-url";
 
-type MermaidCaseKind =
-  | "valid-basic"
-  | "valid-with-comment-and-crlf"
-  | "valid-with-data-label"
-  | "reject-empty"
-  | "reject-header-only"
-  | "reject-unsupported-type"
-  | "reject-directive-override"
-  | "reject-click-handler"
-  | "reject-semicolon-click"
-  | "reject-cr-click"
-  | "reject-javascript-url"
-  | "reject-vbscript-url"
-  | "reject-data-url"
-  | "reject-script-tag"
-  | "reject-iframe-tag"
-  | "reject-svg-tag"
-  | "reject-event-attr";
-
-interface MermaidPlan {
-  kind: MermaidCaseKind;
-  header: AllowedDiagramHeader;
-  nodeId: number;
+interface UrlPlan {
+  kind: UrlCaseKind;
+  prNumber: number;
 }
 
 interface BuildBoardPlan {
@@ -115,40 +109,31 @@ interface BuildBoardPlan {
   epochMs: number;
 }
 
-const allowedHeaderArbitrary: fc.Arbitrary<AllowedDiagramHeader> = fc.constantFrom(
-  "flowchart LR" as const,
-  "graph TD" as const,
-  "sequenceDiagram" as const,
-  "stateDiagram" as const,
-  "stateDiagram-v2" as const,
-  "classDiagram" as const,
-  "erDiagram" as const,
+const urlCaseKindArbitrary: fc.Arbitrary<UrlCaseKind> = fc.constantFrom(
+  "https-valid" as const,
+  "http-valid" as const,
+  "ipv6-http-valid" as const,
+  "mixed-case-https" as const,
+  "undefined-url" as const,
+  "empty-url" as const,
+  "bare-scheme" as const,
+  "scheme-space" as const,
+  "hostless-slash" as const,
+  "hostless-query" as const,
+  "hostless-hash" as const,
+  "malformed-port-only" as const,
+  "malformed-space-in-host" as const,
+  "leading-space-https" as const,
+  "protocol-relative" as const,
+  "javascript-url" as const,
+  "vbscript-url" as const,
+  "data-url" as const,
+  "file-url" as const,
 );
 
-const mermaidCaseKindArbitrary: fc.Arbitrary<MermaidCaseKind> = fc.constantFrom(
-  "valid-basic" as const,
-  "valid-with-comment-and-crlf" as const,
-  "valid-with-data-label" as const,
-  "reject-empty" as const,
-  "reject-header-only" as const,
-  "reject-unsupported-type" as const,
-  "reject-directive-override" as const,
-  "reject-click-handler" as const,
-  "reject-semicolon-click" as const,
-  "reject-cr-click" as const,
-  "reject-javascript-url" as const,
-  "reject-vbscript-url" as const,
-  "reject-data-url" as const,
-  "reject-script-tag" as const,
-  "reject-iframe-tag" as const,
-  "reject-svg-tag" as const,
-  "reject-event-attr" as const,
-);
-
-const mermaidPlanArbitrary: fc.Arbitrary<MermaidPlan> = fc.record({
-  kind: mermaidCaseKindArbitrary,
-  header: allowedHeaderArbitrary,
-  nodeId: fc.integer({ min: 1, max: 50 }),
+const urlPlanArbitrary: fc.Arbitrary<UrlPlan> = fc.record({
+  kind: urlCaseKindArbitrary,
+  prNumber: fc.integer({ min: 1, max: 999 }),
 });
 
 const buildBoardPlanArbitrary: fc.Arbitrary<BuildBoardPlan> = fc.record({
@@ -173,110 +158,47 @@ function referenceEscapeHtml(text: string): string {
   return out;
 }
 
-function materializeMermaid(plan: MermaidPlan): {
-  source: string;
-  expectedOk: boolean;
-  expectedDiagram: string | null;
-} {
-  const n = plan.nodeId;
-  const body = `  Node${n} --> Target${n}`;
+function materializeUrl(plan: UrlPlan): { url: string | undefined; expectedSafe: boolean } {
+  const n = plan.prNumber;
   switch (plan.kind) {
-    case "valid-basic": {
-      const diagram = `${plan.header}\n${body}`;
-      return { source: diagram, expectedOk: true, expectedDiagram: diagram };
-    }
-    case "valid-with-comment-and-crlf": {
-      const source = `  %% harmless comment\r\n${plan.header}\r\n${body}\r\n`;
-      const expectedDiagram = `%% harmless comment\n${plan.header}\n${body}`;
-      return { source, expectedOk: true, expectedDiagram };
-    }
-    case "valid-with-data-label": {
-      const diagram = `${plan.header}\n  Node${n}["Load data: from cache"] --> Target${n}`;
-      return { source: diagram, expectedOk: true, expectedDiagram: diagram };
-    }
-    case "reject-empty":
-      return { source: "   \r\n  ", expectedOk: false, expectedDiagram: null };
-    case "reject-header-only":
-      return {
-        source: `${plan.header}\n\n%% only comment`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-unsupported-type":
-      return {
-        source: `gantt\n  section S${n}\n  Task :a1, 2026-01-01, 1d`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-directive-override":
-      return {
-        source: `%%{init: {'securityLevel': 'loose'}}%%\n${plan.header}\n${body}`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-click-handler":
-      return {
-        source: `${plan.header}\n${body}\n  click Node${n} callback`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-semicolon-click":
-      return {
-        source: `${plan.header}\n${body}; click Node${n} href "https://evil.example"`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-cr-click":
-      return {
-        source: `${plan.header}\r click Node${n} callback\n${body}`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-javascript-url":
-      return {
-        source: `${plan.header}\n  Node${n}["javascript:alert(1)"] --> Target${n}`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-vbscript-url":
-      return {
-        source: `${plan.header}\n  Node${n}["vbscript:msgbox(1)"] --> Target${n}`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-data-url":
-      return {
-        source:
-          n % 2 === 0
-            ? `${plan.header}\n  Node${n}["data:text/html,evil"] --> Target${n}`
-            : `${plan.header}\n  Node${n}["data:;base64,PHNjcmlwdD4="] --> Target${n}`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-script-tag":
-      return {
-        source: `${plan.header}\n  Node${n}["<script>alert(1)</script>"] --> Target${n}`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-iframe-tag":
-      return {
-        source: `${plan.header}\n  Node${n}["<iframe src=x>"] --> Target${n}`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-svg-tag":
-      return {
-        source: `${plan.header}\n  Node${n}["<svg onload=x>"] --> Target${n}`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
-    case "reject-event-attr":
-      return {
-        source: `${plan.header}\n  Node${n}["<img onerror=alert(1)>"] --> Target${n}`,
-        expectedOk: false,
-        expectedDiagram: null,
-      };
+    case "https-valid":
+      return { url: `https://github.com/example/app/pull/${n}`, expectedSafe: true };
+    case "http-valid":
+      return { url: `http://storyboard.internal/pr/${n}`, expectedSafe: true };
+    case "ipv6-http-valid":
+      return { url: `http://[::1]:3000/pr/${n}`, expectedSafe: true };
+    case "mixed-case-https":
+      return { url: `HtTpS://github.com/example/app/pull/${n}`, expectedSafe: true };
+    case "undefined-url":
+      return { url: undefined, expectedSafe: false };
+    case "empty-url":
+      return { url: "", expectedSafe: false };
+    case "bare-scheme":
+      return { url: "https://", expectedSafe: false };
+    case "scheme-space":
+      return { url: "https:// example.com", expectedSafe: false };
+    case "hostless-slash":
+      return { url: `https:///path/${n}`, expectedSafe: false };
+    case "hostless-query":
+      return { url: `https://?pr=${n}`, expectedSafe: false };
+    case "hostless-hash":
+      return { url: `https://#pr-${n}`, expectedSafe: false };
+    case "malformed-port-only":
+      return { url: `https://:80/pr/${n}`, expectedSafe: false };
+    case "malformed-space-in-host":
+      return { url: `https://bad host/pr/${n}`, expectedSafe: false };
+    case "leading-space-https":
+      return { url: ` https://github.com/example/app/pull/${n}`, expectedSafe: false };
+    case "protocol-relative":
+      return { url: `//github.com/example/app/pull/${n}`, expectedSafe: false };
+    case "javascript-url":
+      return { url: `javascript:alert(${n})`, expectedSafe: false };
+    case "vbscript-url":
+      return { url: `vbscript:msgbox(${n})`, expectedSafe: false };
+    case "data-url":
+      return { url: "data:text/html,<script>alert(1)</script>", expectedSafe: false };
+    case "file-url":
+      return { url: "file:///etc/passwd", expectedSafe: false };
   }
 }
 
@@ -317,17 +239,19 @@ function makeSampleNarrative(): Narrative {
   return {
     schemaVersion: 1,
     summary: {
+      headline: "Render an interactive self-contained HTML board from facts and narrative.",
       why: "Provide readable PR overview",
-      approach: "Render self-contained HTML",
-      what: "Adds renderBoardHtml",
+      approach: "Render self-contained HTML with deterministic inline SVG",
+      what: "Produces an interactive board view with behavior-first sections",
       userImpact: { hasImpact: false, description: "New internal board view" },
       evidence: [{ path: "src/render.ts", startLine: 1, endLine: 40 }],
     },
     asIsToBe: [
       {
         topic: "Board rendering",
+        actor: "Reviewer",
         asIs: "No HTML board renderer existed.",
-        toBe: "Renders a self-contained HTML board from facts and narrative.",
+        toBe: "Renders an interactive self-contained HTML board from facts and narrative.",
         evidence: [{ path: "src/render.ts", startLine: 1, endLine: 40 }],
       },
     ],
@@ -450,167 +374,158 @@ oracleProperty({
         "render-escape-html-safety",
         actual.first,
         expected.escaped,
-        "escapeHtml output differed from entity specification",
+        "escaped string differed from exact HTML entity mapping",
       ) ?? pass
     );
   },
   calibrations: [
     {
-      name: "rejects unescaped script tag",
+      name: "rejects unescaped script payload",
       law: "render-escape-html-safety",
       history: { constructed: "escapes script tag and quotes" },
-      driver: (text, observe) => {
-        observe("escaped", { first: text, second: text });
-      },
+      corrupt: (trace) =>
+        trace.map((entry) =>
+          entry.checkpoint === "escaped"
+            ? { ...entry, value: { first: "<script>", second: "<script>" } }
+            : entry,
+        ),
     },
   ],
 });
 
-// Law 2: Mermaid allowlist & dangerous-payload rejection without throwing.
+// Law 2: Strict HTTP(S) external URL guard.
 oracleProperty({
-  id: "render-sanitize-mermaid-safety",
+  id: "render-safe-http-url",
   owns: ["src/core/render/sanitize.ts"],
   law: {
     statement:
-      "For every candidate Mermaid string, sanitizeMermaid(source) accepts only normalized diagrams starting with an allowed safe diagram type and non-empty body that contain no %%{ directive override, click handler, javascript:/vbscript:/data: URL, or raw HTML script/iframe/svg/event payload, and rejects all others with { ok: false, reason } without throwing.",
-    authority: AUTHORITY_MERMAID,
-    limits: "Seven safe diagram types and representative unsafe injection patterns.",
+      "For every optional URL candidate, isSafeHttpUrl(url) returns true iff url is a defined string starting with http:// or https:// (case-insensitive) immediately followed by a valid host character (not whitespace, /, ?, or #) and parseable as a URL, rejecting undefined, empty strings, bare schemes, hostless URLs, malformed hosts, leading-whitespace URLs, protocol-relative URLs, and non-HTTP schemes deterministically without throwing.",
+    authority: AUTHORITY_SAFE_URL,
+    limits:
+      "Representative safe HTTP(S) URLs and unsafe scheme, hostless, or malformed URL candidates.",
   },
   histories: {
-    arbitrary: mermaidPlanArbitrary,
+    arbitrary: urlPlanArbitrary,
     runs: 100,
     fixedSeeds: [42],
     states: [
-      "mmd-valid-basic",
-      "mmd-valid-with-comment-and-crlf",
-      "mmd-valid-with-data-label",
-      "mmd-reject-empty",
-      "mmd-reject-header-only",
-      "mmd-reject-unsupported-type",
-      "mmd-reject-directive-override",
-      "mmd-reject-click-handler",
-      "mmd-reject-semicolon-click",
-      "mmd-reject-cr-click",
-      "mmd-reject-javascript-url",
-      "mmd-reject-vbscript-url",
-      "mmd-reject-data-url",
-      "mmd-reject-script-tag",
-      "mmd-reject-iframe-tag",
-      "mmd-reject-svg-tag",
-      "mmd-reject-event-attr",
+      "url-https-valid",
+      "url-http-valid",
+      "url-ipv6-http-valid",
+      "url-mixed-case-https",
+      "url-undefined-url",
+      "url-empty-url",
+      "url-bare-scheme",
+      "url-scheme-space",
+      "url-hostless-slash",
+      "url-hostless-query",
+      "url-hostless-hash",
+      "url-malformed-port-only",
+      "url-malformed-space-in-host",
+      "url-leading-space-https",
+      "url-protocol-relative",
+      "url-javascript-url",
+      "url-vbscript-url",
+      "url-data-url",
+      "url-file-url",
     ],
     constructed: (
       [
-        "valid-basic",
-        "valid-with-comment-and-crlf",
-        "valid-with-data-label",
-        "reject-empty",
-        "reject-header-only",
-        "reject-unsupported-type",
-        "reject-directive-override",
-        "reject-click-handler",
-        "reject-semicolon-click",
-        "reject-cr-click",
-        "reject-javascript-url",
-        "reject-vbscript-url",
-        "reject-data-url",
-        "reject-script-tag",
-        "reject-iframe-tag",
-        "reject-svg-tag",
-        "reject-event-attr",
+        "https-valid",
+        "http-valid",
+        "ipv6-http-valid",
+        "mixed-case-https",
+        "undefined-url",
+        "empty-url",
+        "bare-scheme",
+        "scheme-space",
+        "hostless-slash",
+        "hostless-query",
+        "hostless-hash",
+        "malformed-port-only",
+        "malformed-space-in-host",
+        "leading-space-https",
+        "protocol-relative",
+        "javascript-url",
+        "vbscript-url",
+        "data-url",
+        "file-url",
       ] as const
     ).map((kind) => ({
-      name: `mermaid handles ${kind}`,
-      enters: [`mmd-${kind}`],
-      build: (base: MermaidPlan): MermaidPlan => ({ ...base, kind }),
+      name: `safe url guard handles ${kind}`,
+      enters: [`url-${kind}`],
+      build: (base: UrlPlan): UrlPlan => ({ ...base, kind }),
     })),
   },
-  model: (plan) => {
-    const materialized = materializeMermaid(plan);
-    return {
-      expectedOk: materialized.expectedOk,
-      expectedDiagram: materialized.expectedDiagram,
-    };
-  },
-  reached: (plan) => [`mmd-${plan.kind}`],
+  model: (plan) => ({ expectedSafe: materializeUrl(plan).expectedSafe }),
+  reached: (plan) => [`url-${plan.kind}`],
   driver: (plan, observe) => {
-    const { source } = materializeMermaid(plan);
+    const { url } = materializeUrl(plan);
     try {
-      observe("result", sanitizeMermaid(source));
+      const first = isSafeHttpUrl(url);
+      const second = isSafeHttpUrl(url);
+      observe("verdict", { first, second });
     } catch (error) {
       observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
     }
   },
   check: (_plan, observations, expected) => {
-    const obs = getObs(observations, "result", "render-sanitize-mermaid-safety");
+    const obs = getObs(observations, "verdict", "render-safe-http-url");
     if (!obs.ok) return obs.result;
-    const raw = obs.value;
-    if (raw === null || typeof raw !== "object") {
-      return violation(
-        "result",
-        "sanitizeMermaid must return a structured result object",
-        "render-sanitize-mermaid-safety",
-        { actual: raw, expected: expected.expectedOk ? { ok: true } : { ok: false } },
-      );
-    }
-    const actual = raw as { ok?: unknown; diagram?: unknown; reason?: unknown };
-    if (expected.expectedOk) {
-      return (
-        differs(
-          "result",
-          "render-sanitize-mermaid-safety",
-          actual,
-          { ok: true, diagram: expected.expectedDiagram },
-          "valid Mermaid diagram was rejected or altered",
-        ) ?? pass
-      );
-    }
-    if (
-      actual.ok !== false ||
-      typeof actual.reason !== "string" ||
-      actual.reason.trim().length === 0
-    ) {
-      return violation(
-        "result",
-        "unsafe or malformed Mermaid diagram was not rejected with non-empty reason",
-        "render-sanitize-mermaid-safety",
-        { actual, expected: { ok: false, reason: "non-empty string" } },
-      );
-    }
-    return pass;
+    const actual = obs.value as { first: unknown; second: unknown };
+    const detDiff = differs(
+      "verdict",
+      "render-safe-http-url",
+      actual.second,
+      actual.first,
+      "isSafeHttpUrl was not deterministic",
+    );
+    if (detDiff !== undefined) return detDiff;
+    return (
+      differs(
+        "verdict",
+        "render-safe-http-url",
+        actual.first,
+        expected.expectedSafe,
+        "isSafeHttpUrl verdict differed from model",
+      ) ?? pass
+    );
   },
   calibrations: [
     {
-      name: "rejects accepting %%{init}%% directive override",
-      law: "render-sanitize-mermaid-safety",
-      history: { constructed: "mermaid handles reject-directive-override" },
-      driver: (_plan, observe) => {
-        observe("result", { ok: true, diagram: "flowchart LR\n A-->B" });
-      },
+      name: "rejects accepting javascript: URL",
+      law: "render-safe-http-url",
+      history: { constructed: "safe url guard handles javascript-url" },
+      corrupt: (trace) =>
+        trace.map((entry) =>
+          entry.checkpoint === "verdict"
+            ? { ...entry, value: { first: true, second: true } }
+            : entry,
+        ),
     },
     {
-      name: "rejects accepting semicolon-delimited click directive",
-      law: "render-sanitize-mermaid-safety",
-      history: { constructed: "mermaid handles reject-semicolon-click" },
-      driver: (_plan, observe) => {
-        observe("result", {
-          ok: true,
-          diagram: 'graph TD\nA-->B; click A href "https://evil.example"',
-        });
-      },
+      name: "rejects accepting hostless https:///path URL",
+      law: "render-safe-http-url",
+      history: { constructed: "safe url guard handles hostless-slash" },
+      corrupt: (trace) =>
+        trace.map((entry) =>
+          entry.checkpoint === "verdict"
+            ? { ...entry, value: { first: true, second: true } }
+            : entry,
+        ),
     },
   ],
 });
 
-// Law 3: Deterministic Board assembly with forced facts-only degradation.
+// Law 3: Deterministic board construction with forced facts-only degradation.
 oracleProperty({
   id: "render-build-board-degradation",
   owns: ["src/core/render/build-board.ts"],
   law: {
     statement:
-      "For every valid Facts, Clock, and optional Narrative, buildBoard(options) stamps generatedAt from clock.now().toISOString(), and whenever facts.stats.truncated is true or narrative is null sets degraded: true, narrative: null, generation.mode: 'facts-only', and a non-empty degradedReason; otherwise sets degraded: false and preserves narrative and generation.",
+      "For every valid Facts, Clock, and optional Narrative, buildBoard(options) sets generatedAt to clock.now().toISOString() and forces degraded: true, narrative: null, mode: 'facts-only', and non-empty degradedReason whenever facts.stats.truncated is true or narrative is null; otherwise it sets degraded: false, preserves narrative and generation, and omits degradedReason.",
     authority: AUTHORITY_BUILD_BOARD,
-    limits: "Valid Facts and Narrative payloads with FixedClock timestamps.",
+    limits: "Valid Facts and Narrative fixtures with auto/manual modes and fixed timestamps.",
   },
   histories: {
     arbitrary: buildBoardPlanArbitrary,
@@ -625,23 +540,25 @@ oracleProperty({
     ],
     constructed: [
       {
-        name: "normal board with narrative and model",
+        name: "normal PR preserves narrative and model",
         enters: ["board-normal-with-model"],
         build: (base): BuildBoardPlan => ({
           ...base,
           truncated: false,
           hasNarrative: true,
           hasModel: true,
+          hasCustomDegradedReason: false,
         }),
       },
       {
-        name: "normal board with narrative and no model",
+        name: "normal PR without model omits model field",
         enters: ["board-normal-without-model"],
         build: (base): BuildBoardPlan => ({
           ...base,
           truncated: false,
           hasNarrative: true,
           hasModel: false,
+          hasCustomDegradedReason: false,
         }),
       },
       {
@@ -651,6 +568,7 @@ oracleProperty({
           ...base,
           truncated: true,
           hasNarrative: true,
+          hasModel: true,
           hasCustomDegradedReason: false,
         }),
       },
@@ -661,11 +579,12 @@ oracleProperty({
           ...base,
           truncated: false,
           hasNarrative: false,
+          hasModel: false,
           hasCustomDegradedReason: false,
         }),
       },
       {
-        name: "custom degradedReason is preserved when degraded",
+        name: "custom degraded reason preserved on degraded board",
         enters: ["board-custom-degraded-reason"],
         build: (base): BuildBoardPlan => ({
           ...base,

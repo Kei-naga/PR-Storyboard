@@ -25,38 +25,44 @@
  * MCP retry loop that feeds structured errors back to the AI.
  *
  * Three checks govern validation: schema parsing against `NarrativeSchema` (version `1`, required
- * non-empty sections including `asIsToBe`, `mustRead` cap of 5, strict object keys), evidence
- * grounding across all six evidence sites (`summary`, `asIsToBe`, `undocumentedChanges`,
- * `unimplementedClaims`, `mustRead`, `risks`) checking file existence and closed-interval overlap
- * with `changedLineRanges`, and reading-guide integrity (`mustRead` required when included files
- * exist, unique, non-noise; `fileSummaries` existing, unique, covering every included file).
+ * non-empty sections including `summary.headline` and `asIsToBe`, optional structured
+ * `behaviorFlow`, `mustRead` cap of 5, strict object keys), evidence grounding across all seven
+ * evidence sites (`summary`, `asIsToBe`, `discrepancies.undocumentedChanges`,
+ * `discrepancies.unimplementedClaims`, `mustRead`, `risks`, `behaviorFlow.nodes`) checking file
+ * existence and closed-interval overlap with `changedLineRanges`, and structural integrity
+ * (`mustRead` required when included files exist, unique, non-noise; `fileSummaries` existing,
+ * unique, covering every included file; `behaviorFlow` node IDs unique and edge endpoints
+ * resolving to declared node IDs).
  *
  * For every unknown input value and every valid `Facts` object, `validateNarrative(input, facts)`
  * returns a structured `{ ok: true, value } | { ok: false, issues }` result without throwing
  * (docs/DEVELOPMENT.md §3.1 and §8.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
  *
- * For every `Narrative` satisfying `NarrativeSchema` (including at least one grounded `asIsToBe`
- * comparison) whose file and evidence references all resolve to existing files (and overlapping
- * `changedLineRanges` when lines are given), whose `mustRead` selects 1..5 unique included files
- * (or 0 when no included files exist), and whose `fileSummaries` uniquely covers every included
- * file, `validateNarrative(input, facts)` returns `{ ok: true, value }` equal to the input
- * (docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25; Decision by Kei-naga (GitHub Kei-naga),
- * 2026-12-12).
+ * For every `Narrative` satisfying `NarrativeSchema` (including `summary.headline`, at least one
+ * grounded `asIsToBe` comparison with optional `actor`, and optional structured `behaviorFlow`
+ * with unique node IDs and valid edge endpoints) whose file and evidence references all resolve to
+ * existing files (and overlapping `changedLineRanges` when lines are given), whose `mustRead`
+ * selects 1..5 unique included files (or 0 when no included files exist), and whose
+ * `fileSummaries` uniquely covers every included file, `validateNarrative(input, facts)` returns
+ * `{ ok: true, value }` equal to the input (docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25;
+ * Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every input violating `NarrativeSchema` (non-object, wrong `schemaVersion`, missing required
- * section including `asIsToBe`, empty `asIsToBe`, whitespace-only required text, empty required
- * evidence array, `mustRead` exceeding 5, extra keys, or non-positive/non-integer lines),
- * `validateNarrative(input, facts)` returns `{ ok: false, issues }` with actionable
+ * section including `summary.headline` or `asIsToBe`, empty `asIsToBe`, whitespace-only required
+ * or optional non-empty text, empty required evidence array, invalid `behaviorFlow` shape or bounds,
+ * `mustRead` exceeding 5, extra keys including legacy `flowDiagram`, or non-positive/non-integer
+ * lines), `validateNarrative(input, facts)` returns `{ ok: false, issues }` with actionable
  * `SCHEMA_INVALID` issues identifying the failing field path (docs/DEVELOPMENT.md §3.1, §8.1,
- * §8.4; Issue #25; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
+ * §8.4; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
- * For every schema-valid `Narrative` with ungrounded evidence paths across any of the six evidence
- * sites (`summary`, `asIsToBe`, `undocumentedChanges`, `unimplementedClaims`, `mustRead`, `risks`),
- * invalid or non-overlapping line ranges, invalid or missing `mustRead` entries, or
- * unknown/duplicate/missing `fileSummaries` entries, `validateNarrative(input, facts)` returns
- * `{ ok: false, issues }` reporting every grounding violation with its code and field path
- * (docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1, §8.4; Issue #25; Decision by Kei-naga (GitHub
- * Kei-naga), 2026-12-12).
+ * For every schema-valid `Narrative` with ungrounded evidence paths across any of the seven
+ * evidence sites (`summary`, `asIsToBe`, `undocumentedChanges`, `unimplementedClaims`, `mustRead`,
+ * `risks`, `behaviorFlow.nodes`), invalid or non-overlapping line ranges, invalid or missing
+ * `mustRead` entries, unknown/duplicate/missing `fileSummaries` entries, or duplicate
+ * `behaviorFlow` node IDs / dangling edge endpoints, `validateNarrative(input, facts)` returns
+ * `{ ok: false, issues }` reporting every grounding or graph-integrity violation with its code and
+ * field path (docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25; Issue #26;
+ * Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every input and `Facts`, `validateNarrative(input, facts)` is deterministic across repeated
  * calls, and its `ok` verdict and issue `{ code, path }` multiset are invariant under any
@@ -65,14 +71,15 @@
  *
  * The model derives expected verdicts and exact `{ code, path }` issue lists directly from pure
  * descriptor plans without importing Zod schemas or production validation code. Constructed
- * histories cover every schema defect class, every grounding violation across all six evidence
- * sites, closed-interval line boundaries (`start`, `end`, `start - 1`, `end + 1`, single-line,
- * `endLine` without `startLine`, inverted range, empty `changedLineRanges`), noise-only PRs,
- * multi-topic `asIsToBe` contrasts, and `facts.files` permutations. Drivers record only plain
- * JSON-safe data.
+ * histories cover every schema defect class, every grounding violation across all seven evidence
+ * sites, `behaviorFlow` duplicate node IDs and unknown edge endpoints, closed-interval line
+ * boundaries (`start`, `end`, `start - 1`, `end + 1`, single-line, `endLine` without `startLine`,
+ * inverted range, empty `changedLineRanges`), noise-only PRs, multi-topic `asIsToBe` contrasts
+ * with optional `actor`, and `facts.files` permutations. Drivers record only plain JSON-safe data.
  *
  * Limits: Valid `Facts` inputs with up to 6 included files and 3 noise files, positive integer line
- * numbers up to 500, and schemaVersion 1. Mermaid diagram syntax validation belongs to `render`.
+ * numbers up to 500, and schemaVersion 1. SVG layout and escaping of `behaviorFlow` belong to
+ * `render`.
  */
 
 import { differs, type Observation, oracleProperty, pass, violation } from "@tanstack/oracles";
@@ -82,14 +89,40 @@ import { validateNarrative } from "../../src/core/validate/validate-narrative.js
 
 type OracleAsIsToBeItem = {
   topic: string;
+  actor?: string;
   asIs: string;
   toBe: string;
   evidence: Array<EvidenceRef>;
 };
 
+type OracleBehaviorFlowStatus = "unchanged" | "added" | "changed" | "removed";
+
+type OracleBehaviorFlowNode = {
+  id: string;
+  label: string;
+  detail?: string;
+  status: OracleBehaviorFlowStatus;
+  evidence?: Array<EvidenceRef>;
+};
+
+type OracleBehaviorFlowEdge = {
+  from: string;
+  to: string;
+  label?: string;
+  status?: OracleBehaviorFlowStatus;
+};
+
+type OracleBehaviorFlow = {
+  kind: "flow" | "state" | "sequence";
+  title: string;
+  nodes: Array<OracleBehaviorFlowNode>;
+  edges: Array<OracleBehaviorFlowEdge>;
+};
+
 type OracleNarrative = {
   schemaVersion: 1;
   summary: {
+    headline: string;
     why: string;
     approach: string;
     what: string;
@@ -134,17 +167,17 @@ type OracleNarrative = {
     detail: string;
     evidence: Array<EvidenceRef>;
   }>;
-  flowDiagram?: string;
+  behaviorFlow?: OracleBehaviorFlow;
 };
 
 const AUTHORITY_NO_THROW =
   "docs/DEVELOPMENT.md §3.1 and §8.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative never throws on arbitrary untrusted inputs and always returns a structured result";
 const AUTHORITY_VALID =
-  "docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: valid narratives with grounded evidence across summary, required asIsToBe, discrepancies, mustRead, and risks, 1..5 unique included mustRead files (0 for noise-only PRs), and complete included fileSummaries are accepted losslessly";
+  "docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: valid narratives with summary.headline, grounded evidence across summary, required asIsToBe (with optional actor), discrepancies, mustRead, risks, and optional structured behaviorFlow (unique node IDs and valid edge endpoints), 1..5 unique included mustRead files (0 for noise-only PRs), and complete included fileSummaries are accepted losslessly";
 const AUTHORITY_SCHEMA =
-  "docs/DEVELOPMENT.md §3.1, §8.1, §8.4; Issue #25; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: schema violations and missing required sections (including asIsToBe) are rejected with actionable SCHEMA_INVALID issues";
+  "docs/DEVELOPMENT.md §3.1, §8.1, §8.4; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: schema violations and missing required sections (including summary.headline, asIsToBe, and invalid behaviorFlow shapes/bounds) are rejected with actionable SCHEMA_INVALID issues";
 const AUTHORITY_GROUNDING =
-  "docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1 and §8.4; Issue #25; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: all evidence refs across all six sites (including asIsToBe) must point to existing facts files and overlap changedLineRanges when lines are given; mustRead and fileSummaries must satisfy inclusion, uniqueness, and completeness rules";
+  "docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: all evidence refs across all seven sites (including asIsToBe and behaviorFlow.nodes) must point to existing facts files and overlap changedLineRanges when lines are given; mustRead, fileSummaries, and behaviorFlow node/edge references must satisfy inclusion, uniqueness, and completeness rules";
 const AUTHORITY_DETERMINISM =
   "docs/HARNESS.md §1.2 and §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative is deterministic and invariant to facts.files ordering";
 
@@ -176,7 +209,8 @@ interface ValidScenarioPlan {
   includeMustReadEvidence: boolean;
   includeRisk: boolean;
   includeNoiseInFileSummaries: boolean;
-  includeFlowDiagram: boolean;
+  includeAsIsToBeActor: boolean;
+  includeBehaviorFlow: boolean;
 }
 
 type UnknownInputKind =
@@ -211,6 +245,13 @@ type SchemaDefectKind =
   | "missing-reading-guide"
   | "missing-risks"
   | "whitespace-why"
+  | "missing-summary-headline"
+  | "whitespace-summary-headline"
+  | "whitespace-as-is-to-be-actor"
+  | "legacy-flow-diagram-field"
+  | "behavior-flow-too-few-nodes"
+  | "behavior-flow-invalid-node-id"
+  | "behavior-flow-empty-edges"
   | "empty-summary-evidence"
   | "empty-undocumented-evidence"
   | "empty-risk-evidence"
@@ -247,7 +288,12 @@ type GroundingDefectKind =
   | "must-read-duplicate-path"
   | "file-summary-unknown-path"
   | "file-summary-duplicate-path"
-  | "file-summary-missing-included";
+  | "file-summary-missing-included"
+  | "behavior-flow-duplicate-node-id"
+  | "behavior-flow-unknown-edge-from"
+  | "behavior-flow-unknown-edge-to"
+  | "behavior-flow-node-evidence-unknown-path"
+  | "behavior-flow-node-evidence-line-out-of-range";
 
 interface GroundingDefectPlan {
   base: ValidScenarioPlan;
@@ -293,7 +339,8 @@ const validScenarioArbitrary: fc.Arbitrary<ValidScenarioPlan> = fc.record({
   includeMustReadEvidence: fc.boolean(),
   includeRisk: fc.boolean(),
   includeNoiseInFileSummaries: fc.boolean(),
-  includeFlowDiagram: fc.boolean(),
+  includeAsIsToBeActor: fc.boolean(),
+  includeBehaviorFlow: fc.boolean(),
 });
 
 const noThrowPlanArbitrary: fc.Arbitrary<NoThrowPlan> = fc.record({
@@ -327,6 +374,13 @@ const schemaDefectKindArbitrary: fc.Arbitrary<SchemaDefectKind> = fc.constantFro
   "missing-reading-guide" as const,
   "missing-risks" as const,
   "whitespace-why" as const,
+  "missing-summary-headline" as const,
+  "whitespace-summary-headline" as const,
+  "whitespace-as-is-to-be-actor" as const,
+  "legacy-flow-diagram-field" as const,
+  "behavior-flow-too-few-nodes" as const,
+  "behavior-flow-invalid-node-id" as const,
+  "behavior-flow-empty-edges" as const,
   "empty-summary-evidence" as const,
   "empty-undocumented-evidence" as const,
   "empty-risk-evidence" as const,
@@ -365,6 +419,11 @@ const groundingDefectKindArbitrary: fc.Arbitrary<GroundingDefectKind> = fc.const
   "file-summary-unknown-path" as const,
   "file-summary-duplicate-path" as const,
   "file-summary-missing-included" as const,
+  "behavior-flow-duplicate-node-id" as const,
+  "behavior-flow-unknown-edge-from" as const,
+  "behavior-flow-unknown-edge-to" as const,
+  "behavior-flow-node-evidence-unknown-path" as const,
+  "behavior-flow-node-evidence-line-out-of-range" as const,
 );
 
 const groundingDefectPlanArbitrary: fc.Arbitrary<GroundingDefectPlan> = fc.record({
@@ -519,6 +578,7 @@ function materializeValidScenario(plan: ValidScenarioPlan): {
       included.length > 0 ? (included[idx % included.length] ?? primaryTarget) : primaryTarget;
     return {
       topic: `Behavior shift ${idx + 1}`,
+      ...(plan.includeAsIsToBeActor ? { actor: `Caller ${idx + 1}` } : {}),
       asIs: `Previous handling in ${target.path}`,
       toBe: `Updated handling in ${target.path}`,
       evidence: [
@@ -555,6 +615,7 @@ function materializeValidScenario(plan: ValidScenarioPlan): {
   const narrative: OracleNarrative = {
     schemaVersion: 1,
     summary: {
+      headline: "Validate narrative payloads against deterministic facts before rendering.",
       why: "Improve validation reliability before review",
       approach: "Validate narrative payloads against deterministic facts",
       what: "Enforce schema and evidence grounding rules",
@@ -591,7 +652,36 @@ function materializeValidScenario(plan: ValidScenarioPlan): {
           },
         ]
       : [],
-    ...(plan.includeFlowDiagram ? { flowDiagram: "flowchart LR\n  A[Facts] --> B[Validate]" } : {}),
+    ...(plan.includeBehaviorFlow
+      ? {
+          behaviorFlow: {
+            kind: "flow" as const,
+            title: "Narrative validation pipeline",
+            nodes: [
+              {
+                id: "input",
+                label: "Draft narrative",
+                status: "unchanged" as const,
+              },
+              {
+                id: "validate",
+                label: "Schema & grounding check",
+                detail: "Checks schema, evidence, and graph integrity",
+                status: "changed" as const,
+                evidence: [primaryEvidence],
+              },
+            ],
+            edges: [
+              {
+                from: "input",
+                to: "validate",
+                label: "validateNarrative",
+                status: "changed" as const,
+              },
+            ],
+          },
+        }
+      : {}),
   };
 
   return { facts, narrative };
@@ -707,6 +797,94 @@ function materializeSchemaDefect(plan: SchemaDefectPlan): {
           summary: { ...narrative.summary, why: "   \t\n  " },
         },
         expectedPathPrefix: "summary.why",
+      };
+    case "missing-summary-headline": {
+      const { headline: _removed, ...restSummary } = narrative.summary;
+      return {
+        facts,
+        input: {
+          ...clone,
+          summary: restSummary,
+        },
+        expectedPathPrefix: "summary.headline",
+      };
+    }
+    case "whitespace-summary-headline":
+      return {
+        facts,
+        input: {
+          ...clone,
+          summary: { ...narrative.summary, headline: "  \n\t " },
+        },
+        expectedPathPrefix: "summary.headline",
+      };
+    case "whitespace-as-is-to-be-actor": {
+      const first = narrative.asIsToBe[0];
+      return {
+        facts,
+        input: {
+          ...clone,
+          asIsToBe: [{ ...first, actor: "   " }],
+        },
+        expectedPathPrefix: "asIsToBe[0].actor",
+      };
+    }
+    case "legacy-flow-diagram-field":
+      return {
+        facts,
+        input: {
+          ...clone,
+          flowDiagram: "flowchart LR\n  A --> B",
+        },
+        expectedPathPrefix: "$",
+      };
+    case "behavior-flow-too-few-nodes":
+      return {
+        facts,
+        input: {
+          ...clone,
+          behaviorFlow: {
+            kind: "flow",
+            title: "Single node flow",
+            nodes: [{ id: "only", label: "Only node", status: "added" }],
+            edges: [{ from: "only", to: "only" }],
+          },
+        },
+        expectedPathPrefix: "behaviorFlow.nodes",
+      };
+    case "behavior-flow-invalid-node-id":
+      return {
+        facts,
+        input: {
+          ...clone,
+          behaviorFlow: {
+            kind: "state",
+            title: "Bad node id flow",
+            nodes: [
+              { id: "bad id!", label: "Invalid id", status: "added" },
+              { id: "ok", label: "Valid id", status: "unchanged" },
+            ],
+            edges: [{ from: "bad id!", to: "ok" }],
+          },
+        },
+        expectedPathPrefix: "behaviorFlow.nodes[0].id",
+      };
+    case "behavior-flow-empty-edges":
+      return {
+        facts,
+        input: {
+          ...clone,
+          behaviorFlow: {
+            kind: "sequence",
+            title: "No edges flow",
+            nodes: [
+              { id: "a", label: "Node A", status: "unchanged" },
+              { id: "b", label: "Node B", status: "added" },
+            ],
+            edges: [],
+          },
+        },
+        expectedPathPrefix: "behaviorFlow.edges",
       };
     case "empty-summary-evidence":
       return {
@@ -926,6 +1104,41 @@ function predictGroundingIssues(narrative: OracleNarrative, facts: Facts): Array
     }
   }
 
+  if (narrative.behaviorFlow !== undefined) {
+    const seenNodeIds = new Set<string>();
+    for (let i = 0; i < narrative.behaviorFlow.nodes.length; i += 1) {
+      const node = narrative.behaviorFlow.nodes[i];
+      if (!node) continue;
+      if (seenNodeIds.has(node.id)) {
+        issues.push({
+          code: "BEHAVIOR_FLOW_DUPLICATE_NODE_ID",
+          path: `behaviorFlow.nodes[${i}].id`,
+        });
+      } else {
+        seenNodeIds.add(node.id);
+      }
+      if (node.evidence !== undefined) {
+        checkEvidenceList(node.evidence, `behaviorFlow.nodes[${i}].evidence`);
+      }
+    }
+    for (let i = 0; i < narrative.behaviorFlow.edges.length; i += 1) {
+      const edge = narrative.behaviorFlow.edges[i];
+      if (!edge) continue;
+      if (!seenNodeIds.has(edge.from)) {
+        issues.push({
+          code: "BEHAVIOR_FLOW_UNKNOWN_EDGE_NODE",
+          path: `behaviorFlow.edges[${i}].from`,
+        });
+      }
+      if (!seenNodeIds.has(edge.to)) {
+        issues.push({
+          code: "BEHAVIOR_FLOW_UNKNOWN_EDGE_NODE",
+          path: `behaviorFlow.edges[${i}].to`,
+        });
+      }
+    }
+  }
+
   return issues;
 }
 
@@ -968,6 +1181,8 @@ function materializeGroundingDefectScenario(plan: GroundingDefectPlan): {
     includeMustReadEvidence: true,
     includeRisk: true,
     includeNoiseInFileSummaries: false,
+    includeAsIsToBeActor: true,
+    includeBehaviorFlow: true,
   });
 
   const rangedFile = facts.files[0];
@@ -1143,6 +1358,43 @@ function materializeGroundingDefectScenario(plan: GroundingDefectPlan): {
         next.readingGuide.fileSummaries = next.readingGuide.fileSummaries.filter(
           (entry) => entry.path !== secondIncluded.path,
         );
+        break;
+      case "behavior-flow-duplicate-node-id":
+        if (next.behaviorFlow !== undefined) {
+          next.behaviorFlow.nodes.push({
+            id: "input",
+            label: "Duplicate input node",
+            status: "added",
+          });
+        }
+        break;
+      case "behavior-flow-unknown-edge-from":
+        if (next.behaviorFlow !== undefined) {
+          next.behaviorFlow.edges.push({
+            from: "missing_source",
+            to: "validate",
+          });
+        }
+        break;
+      case "behavior-flow-unknown-edge-to":
+        if (next.behaviorFlow !== undefined) {
+          next.behaviorFlow.edges.push({
+            from: "input",
+            to: "missing_target",
+          });
+        }
+        break;
+      case "behavior-flow-node-evidence-unknown-path":
+        if (next.behaviorFlow?.nodes[0]) {
+          next.behaviorFlow.nodes[0].evidence = [{ path: "src/does-not-exist-flow-node.ts" }];
+        }
+        break;
+      case "behavior-flow-node-evidence-line-out-of-range":
+        if (next.behaviorFlow?.nodes[1]) {
+          next.behaviorFlow.nodes[1].evidence = [
+            { path: rangedFile.path, startLine: firstRange.end + 8 },
+          ];
+        }
         break;
     }
   }
@@ -1325,7 +1577,7 @@ oracleProperty({
   owns: ["src/core/validate/validate-narrative.ts"],
   law: {
     statement:
-      "For every Narrative satisfying NarrativeSchema (including at least one grounded asIsToBe comparison) whose file and evidence references resolve to existing files and overlapping changedLineRanges (when lines are given), whose mustRead selects 1..5 unique included files (or 0 for noise-only PRs), and whose fileSummaries uniquely covers every included file, validateNarrative(input, facts) returns { ok: true, value } equal to the input.",
+      "For every Narrative satisfying NarrativeSchema (including summary.headline, at least one grounded asIsToBe comparison with optional actor, and optional structured behaviorFlow with unique node IDs and valid edge endpoints) whose file and evidence references resolve to existing files and overlapping changedLineRanges (when lines are given), whose mustRead selects 1..5 unique included files (or 0 for noise-only PRs), and whose fileSummaries uniquely covers every included file, validateNarrative(input, facts) returns { ok: true, value } equal to the input.",
     authority: AUTHORITY_VALID,
     limits:
       "Up to 6 included files and 3 noise files with schemaVersion 1 and positive integer line numbers.",
@@ -1338,6 +1590,7 @@ oracleProperty({
       "noise-only-pr",
       "max-five-must-read",
       "multiple-as-is-to-be",
+      "with-as-is-to-be-actor",
       "line-file-only",
       "line-single-start",
       "line-exact-range",
@@ -1345,7 +1598,7 @@ oracleProperty({
       "line-touch-end",
       "unimplemented-empty-evidence",
       "noise-in-file-summaries",
-      "with-flow-diagram",
+      "with-behavior-flow",
     ],
     constructed: [
       {
@@ -1455,11 +1708,19 @@ oracleProperty({
         }),
       },
       {
-        name: "optional flowDiagram preserved",
-        enters: ["with-flow-diagram"],
+        name: "optional asIsToBe actor preserved",
+        enters: ["with-as-is-to-be-actor"],
         build: (base): ValidScenarioPlan => ({
           ...base,
-          includeFlowDiagram: true,
+          includeAsIsToBeActor: true,
+        }),
+      },
+      {
+        name: "optional structured behaviorFlow preserved",
+        enters: ["with-behavior-flow"],
+        build: (base): ValidScenarioPlan => ({
+          ...base,
+          includeBehaviorFlow: true,
         }),
       },
     ],
@@ -1476,6 +1737,9 @@ oracleProperty({
     if (plan.asIsToBeCount >= 2) {
       states.push("multiple-as-is-to-be");
     }
+    if (plan.includeAsIsToBeActor) {
+      states.push("with-as-is-to-be-actor");
+    }
     const primary = plan.includedFiles[0] ?? plan.noiseFiles[0];
     if (plan.summaryLinePlacement === "file-only") {
       states.push("line-file-only");
@@ -1489,7 +1753,7 @@ oracleProperty({
     if (plan.includeNoiseInFileSummaries && plan.noiseFiles.length > 0) {
       states.push("noise-in-file-summaries");
     }
-    if (plan.includeFlowDiagram) states.push("with-flow-diagram");
+    if (plan.includeBehaviorFlow) states.push("with-behavior-flow");
     return states;
   },
   driver: (plan, observe) => {
@@ -1534,7 +1798,7 @@ oracleProperty({
   owns: ["src/core/validate/validate-narrative.ts"],
   law: {
     statement:
-      "For every input violating NarrativeSchema (non-object, wrong schemaVersion, missing required section including asIsToBe, empty asIsToBe, whitespace-only required text, empty required evidence array, mustRead exceeding 5, unknown extra keys, or non-positive/non-integer line numbers), validateNarrative(input, facts) returns { ok: false, issues } with actionable SCHEMA_INVALID issues identifying the failing field path.",
+      "For every input violating NarrativeSchema (non-object, wrong schemaVersion, missing required section including summary.headline or asIsToBe, empty asIsToBe, whitespace-only required or optional non-empty text, empty required evidence array, invalid behaviorFlow shape or bounds, mustRead exceeding 5, unknown extra keys including legacy flowDiagram, or non-positive/non-integer line numbers), validateNarrative(input, facts) returns { ok: false, issues } with actionable SCHEMA_INVALID issues identifying the failing field path.",
     authority: AUTHORITY_SCHEMA,
     limits:
       "Covers representative schema violations across all top-level and nested required fields.",
@@ -1560,6 +1824,13 @@ oracleProperty({
       "defect-missing-reading-guide",
       "defect-missing-risks",
       "defect-whitespace-why",
+      "defect-missing-summary-headline",
+      "defect-whitespace-summary-headline",
+      "defect-whitespace-as-is-to-be-actor",
+      "defect-legacy-flow-diagram-field",
+      "defect-behavior-flow-too-few-nodes",
+      "defect-behavior-flow-invalid-node-id",
+      "defect-behavior-flow-empty-edges",
       "defect-empty-summary-evidence",
       "defect-empty-undocumented-evidence",
       "defect-empty-risk-evidence",
@@ -1586,6 +1857,13 @@ oracleProperty({
         "missing-reading-guide",
         "missing-risks",
         "whitespace-why",
+        "missing-summary-headline",
+        "whitespace-summary-headline",
+        "whitespace-as-is-to-be-actor",
+        "legacy-flow-diagram-field",
+        "behavior-flow-too-few-nodes",
+        "behavior-flow-invalid-node-id",
+        "behavior-flow-empty-edges",
         "empty-summary-evidence",
         "empty-undocumented-evidence",
         "empty-risk-evidence",
@@ -1696,10 +1974,10 @@ oracleProperty({
   owns: ["src/core/validate/validate-narrative.ts"],
   law: {
     statement:
-      "For every schema-valid Narrative with ungrounded evidence paths across any of the six evidence sites (summary, asIsToBe, undocumentedChanges, unimplementedClaims, mustRead, risks), invalid or non-overlapping line ranges, invalid or missing mustRead entries, or unknown/duplicate/missing fileSummaries entries, validateNarrative(input, facts) returns { ok: false, issues } reporting every grounding violation with its exact code and field path.",
+      "For every schema-valid Narrative with ungrounded evidence paths across any of the seven evidence sites (summary, asIsToBe, undocumentedChanges, unimplementedClaims, mustRead, risks, behaviorFlow.nodes), invalid or non-overlapping line ranges, invalid or missing mustRead entries, unknown/duplicate/missing fileSummaries entries, or duplicate behaviorFlow node IDs / unknown edge endpoints, validateNarrative(input, facts) returns { ok: false, issues } reporting every grounding or graph-integrity violation with its exact code and field path.",
     authority: AUTHORITY_GROUNDING,
     limits:
-      "Schema-valid narratives mutated with one to three grounding defects across all evidence sites and reading-guide rules.",
+      "Schema-valid narratives mutated with one to three grounding or graph-integrity defects across all evidence sites, reading-guide rules, and behaviorFlow structure.",
   },
   histories: {
     arbitrary: groundingDefectPlanArbitrary,
@@ -1729,6 +2007,11 @@ oracleProperty({
       "ground-file-summary-unknown-path",
       "ground-file-summary-duplicate-path",
       "ground-file-summary-missing-included",
+      "ground-behavior-flow-duplicate-node-id",
+      "ground-behavior-flow-unknown-edge-from",
+      "ground-behavior-flow-unknown-edge-to",
+      "ground-behavior-flow-node-evidence-unknown-path",
+      "ground-behavior-flow-node-evidence-line-out-of-range",
     ],
     constructed: (
       [
@@ -1755,6 +2038,11 @@ oracleProperty({
         "file-summary-unknown-path",
         "file-summary-duplicate-path",
         "file-summary-missing-included",
+        "behavior-flow-duplicate-node-id",
+        "behavior-flow-unknown-edge-from",
+        "behavior-flow-unknown-edge-to",
+        "behavior-flow-node-evidence-unknown-path",
+        "behavior-flow-node-evidence-line-out-of-range",
       ] as const
     ).map((defect) => ({
       name: `grounding catches ${defect}`,
@@ -1847,6 +2135,14 @@ oracleProperty({
       name: "rejects dropped asIsToBe grounding issue",
       law: "validate-narrative-grounds-references",
       history: { constructed: "grounding catches as-is-to-be-unknown-path" },
+      driver: (_plan, observe) => {
+        observe("result", { ok: true, value: {} });
+      },
+    },
+    {
+      name: "rejects dropped behaviorFlow unknown edge node issue",
+      law: "validate-narrative-grounds-references",
+      history: { constructed: "grounding catches behavior-flow-unknown-edge-to" },
       driver: (_plan, observe) => {
         observe("result", { ok: true, value: {} });
       },

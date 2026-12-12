@@ -1,7 +1,15 @@
 import type { BoardStore, SavedBoardPaths } from "../ports/index.js";
-import type { Board, EvidenceRef, FactFile } from "../schemas/index.js";
+import type {
+  BehaviorFlowChangeStatus,
+  BehaviorFlowKind,
+  Board,
+  EvidenceRef,
+  FactFile,
+  RiskSeverity,
+} from "../schemas/index.js";
 import { type BuildBoardOptions, buildBoard } from "./build-board.js";
-import { escapeHtml, sanitizeMermaid } from "./sanitize.js";
+import { renderBehaviorFlowSvg, renderDependencyGraphSvg } from "./render-flow-svg.js";
+import { escapeHtml, isSafeHttpUrl } from "./sanitize.js";
 
 export type BoardLanguage = "ja" | "en";
 
@@ -25,31 +33,71 @@ interface Labels {
   generatedAt: string;
   generation: string;
   commitsRange: string;
+  themeToggle: string;
+  triageAriaLabel: string;
+  navAriaLabel: string;
+  tabOverview: string;
+  tabFlow: string;
+  tabReading: string;
+  tabRisks: string;
+  tabAll: string;
+  kpiUserImpact: string;
+  kpiDiscrepancies: string;
+  kpiRisks: string;
+  kpiMustRead: string;
+  impactYes: string;
+  impactNo: string;
+  notAvailable: string;
+  attentionHeading: string;
+  attentionAllClear: string;
+  attentionViewDetails: string;
   summaryHeading: string;
   why: string;
   approach: string;
   what: string;
   userImpact: string;
-  impactYes: string;
-  impactNo: string;
   asIsToBeHeading: string;
   asIsLabel: string;
   toBeLabel: string;
-  discrepanciesHeading: string;
-  undocumentedChanges: string;
-  unimplementedClaims: string;
-  noneFound: string;
+  actorPrefix: string;
+  mustReadPreviewHeading: string;
+  openReadingGuide: string;
+  behaviorFlowHeading: string;
+  behaviorFlowInspectorHint: string;
+  behaviorFlowAllNodes: string;
+  flowKindLabels: Record<BehaviorFlowKind, string>;
+  flowStatusLabels: Record<BehaviorFlowChangeStatus, string>;
   changeMapHeading: string;
+  dependencyGraphHeading: string;
   changedModules: string;
-  flowDiagram: string;
-  unsafeDiagramNotice: string;
+  moduleClickHint: string;
+  moduleFilesUnit: string;
   readingGuideHeading: string;
   mustRead: string;
   includedFiles: string;
   excludedFiles: string;
+  fileSearchPlaceholder: string;
+  filterAll: string;
+  filterMustRead: string;
+  filterWithRisks: string;
+  filterDirPrefix: string;
+  clearFilter: string;
+  colFile: string;
+  colStatus: string;
+  colDiff: string;
+  colSummary: string;
   risksHeading: string;
+  riskFilterSeverity: string;
+  riskFilterSource: string;
   noRisks: string;
+  noMatchingItems: string;
+  discrepanciesHeading: string;
+  undocumentedChanges: string;
+  unimplementedClaims: string;
+  noneFound: string;
   evidence: string;
+  keyFileBadge: string;
+  riskBadgeLabel: string;
 }
 
 const LABELS: Record<BoardLanguage, Labels> = {
@@ -60,31 +108,80 @@ const LABELS: Record<BoardLanguage, Labels> = {
     generatedAt: "生成日時",
     generation: "生成手段",
     commitsRange: "対象範囲",
-    summaryHeading: "1. サマリ",
-    why: "Why（背景・目的）",
-    approach: "方針",
-    what: "What（変更内容）",
-    userImpact: "利用者・クライアント影響",
+    themeToggle: "テーマ切替",
+    triageAriaLabel: "トリアージ要約",
+    navAriaLabel: "ボードビュー切替",
+    tabOverview: "概要",
+    tabFlow: "流れと影響",
+    tabReading: "変更ファイル",
+    tabRisks: "リスクと乖離",
+    tabAll: "すべて表示",
+    kpiUserImpact: "利用者・呼び出し元影響",
+    kpiDiscrepancies: "PR 説明との乖離",
+    kpiRisks: "リスクシグナル",
+    kpiMustRead: "主要ファイル",
     impactYes: "あり",
     impactNo: "なし",
-    asIsToBeHeading: "1a. 変更前後（As-Is → To-Be）",
+    notAvailable: "—",
+    attentionHeading: "最初に確認したいシグナル",
+    attentionAllClear: "高リスクシグナルおよび PR 説明との乖離は検出されませんでした。",
+    attentionViewDetails: "詳細を見る",
+    summaryHeading: "サマリ",
+    why: "Why（背景・課題）",
+    approach: "Approach（方針）",
+    what: "What（振る舞いの変化）",
+    userImpact: "利用者・呼び出し元への影響",
+    asIsToBeHeading: "変更前後（As-Is → To-Be）",
     asIsLabel: "変更前（As-Is）",
     toBeLabel: "変更後（To-Be）",
-    discrepanciesHeading: "1b. PR 説明との乖離",
+    actorPrefix: "対象",
+    mustReadPreviewHeading: "主要ファイル",
+    openReadingGuide: "全ファイルを見る →",
+    behaviorFlowHeading: "振る舞い・状態遷移フロー",
+    behaviorFlowInspectorHint: "ノードにホバーまたはクリックすると詳細と根拠を表示します。",
+    behaviorFlowAllNodes: "全ノードの補足と根拠を開く",
+    flowKindLabels: {
+      flow: "処理フロー",
+      state: "状態遷移",
+      sequence: "シーケンス",
+    },
+    flowStatusLabels: {
+      unchanged: "変更なし",
+      added: "追加",
+      changed: "変更",
+      removed: "削除",
+    },
+    changeMapHeading: "変更マップ",
+    dependencyGraphHeading: "モジュール依存グラフ",
+    changedModules: "変更モジュール（ディレクトリ別）",
+    moduleClickHint: "タイルをクリックすると「変更ファイル」をそのディレクトリで絞り込みます。",
+    moduleFilesUnit: "ファイル",
+    readingGuideHeading: "変更ファイル",
+    mustRead: "主要ファイル",
+    includedFiles: "対象ファイル一覧",
+    excludedFiles: "除外ファイル（ノイズ）",
+    fileSearchPlaceholder: "ファイルパスや要約で絞り込み…",
+    filterAll: "すべて",
+    filterMustRead: "主要のみ",
+    filterWithRisks: "リスク関連",
+    filterDirPrefix: "ディレクトリ",
+    clearFilter: "解除",
+    colFile: "ファイル",
+    colStatus: "種別",
+    colDiff: "差分",
+    colSummary: "振る舞い・役割の要約",
+    risksHeading: "リスク・副作用シグナル",
+    riskFilterSeverity: "深刻度",
+    riskFilterSource: "出所",
+    noRisks: "検出されたリスクシグナルはありません。",
+    noMatchingItems: "条件に一致する項目はありません。",
+    discrepanciesHeading: "PR 説明との乖離",
     undocumentedChanges: "本文にない変更",
     unimplementedClaims: "本文にあるが未実装の主張",
     noneFound: "該当なし",
-    changeMapHeading: "2. 変更マップ",
-    changedModules: "変更モジュール（ディレクトリ単位）",
-    flowDiagram: "処理フロー図",
-    unsafeDiagramNotice: "安全でない Mermaid 図のため表示を省略しました",
-    readingGuideHeading: "3. 読むべき箇所",
-    mustRead: "優先して読むファイル",
-    includedFiles: "対象ファイル一覧",
-    excludedFiles: "除外ファイル（ノイズ）",
-    risksHeading: "4. リスク・副作用シグナル",
-    noRisks: "検出されたリスクシグナルはありません。",
     evidence: "根拠",
+    keyFileBadge: "主要",
+    riskBadgeLabel: "リスクあり",
   },
   en: {
     factBadge: "Fact",
@@ -93,33 +190,111 @@ const LABELS: Record<BoardLanguage, Labels> = {
     generatedAt: "Generated",
     generation: "Generator",
     commitsRange: "Range",
-    summaryHeading: "1. Summary",
-    why: "Why",
-    approach: "Approach",
-    what: "What Changed",
-    userImpact: "User / Client Impact",
+    themeToggle: "Toggle theme",
+    triageAriaLabel: "Triage summary",
+    navAriaLabel: "Board view navigation",
+    tabOverview: "Overview",
+    tabFlow: "Flow & Map",
+    tabReading: "Changed Files",
+    tabRisks: "Risks & Checks",
+    tabAll: "All Views",
+    kpiUserImpact: "User / Caller Impact",
+    kpiDiscrepancies: "Description Discrepancies",
+    kpiRisks: "Risk Signals",
+    kpiMustRead: "Key Files",
     impactYes: "Yes",
     impactNo: "No",
-    asIsToBeHeading: "1a. Before & After (As-Is → To-Be)",
+    notAvailable: "—",
+    attentionHeading: "Signals to Check First",
+    attentionAllClear: "No high-severity risk signals or PR description discrepancies detected.",
+    attentionViewDetails: "View details",
+    summaryHeading: "Summary",
+    why: "Why",
+    approach: "Approach",
+    what: "What Changed (Behavior)",
+    userImpact: "User / Caller Impact",
+    asIsToBeHeading: "Before & After (As-Is → To-Be)",
     asIsLabel: "Before (As-Is)",
     toBeLabel: "After (To-Be)",
-    discrepanciesHeading: "1b. Discrepancies with PR Description",
+    actorPrefix: "Scope",
+    mustReadPreviewHeading: "Key Files",
+    openReadingGuide: "View all files →",
+    behaviorFlowHeading: "Behavior & State Flow",
+    behaviorFlowInspectorHint: "Hover or click a node to inspect its detail and grounded evidence.",
+    behaviorFlowAllNodes: "Show all node details & evidence",
+    flowKindLabels: {
+      flow: "Flow",
+      state: "State Transition",
+      sequence: "Sequence",
+    },
+    flowStatusLabels: {
+      unchanged: "Unchanged",
+      added: "Added",
+      changed: "Changed",
+      removed: "Removed",
+    },
+    changeMapHeading: "Change Map",
+    dependencyGraphHeading: "Module Dependency Graph",
+    changedModules: "Changed Modules (by directory)",
+    moduleClickHint: "Click a module tile to filter Changed Files to that directory.",
+    moduleFilesUnit: "files",
+    readingGuideHeading: "Changed Files",
+    mustRead: "Key Files",
+    includedFiles: "Included Files",
+    excludedFiles: "Excluded Files (Noise)",
+    fileSearchPlaceholder: "Filter by file path or summary…",
+    filterAll: "All",
+    filterMustRead: "Key",
+    filterWithRisks: "Has Risks",
+    filterDirPrefix: "Directory",
+    clearFilter: "Clear",
+    colFile: "File",
+    colStatus: "Status",
+    colDiff: "Diff",
+    colSummary: "Behavior & Role Summary",
+    risksHeading: "Risk & Side-Effect Signals",
+    riskFilterSeverity: "Severity",
+    riskFilterSource: "Source",
+    noRisks: "No risk signals detected.",
+    noMatchingItems: "No items match the active filter.",
+    discrepanciesHeading: "Discrepancies with PR Description",
     undocumentedChanges: "Undocumented Changes",
     unimplementedClaims: "Unimplemented Claims",
     noneFound: "None",
-    changeMapHeading: "2. Change Map",
-    changedModules: "Changed Modules (by directory)",
-    flowDiagram: "Flow Diagram",
-    unsafeDiagramNotice: "Mermaid diagram omitted because it failed safety validation",
-    readingGuideHeading: "3. Reading Guide",
-    mustRead: "Must-Read Files",
-    includedFiles: "Included Files",
-    excludedFiles: "Excluded Files (Noise)",
-    risksHeading: "4. Risk & Side-Effect Signals",
-    noRisks: "No risk signals detected.",
     evidence: "Evidence",
+    keyFileBadge: "Key",
+    riskBadgeLabel: "Has risk",
   },
 };
+
+interface ModuleTile {
+  dir: string;
+  fileCount: number;
+  additions: number;
+  deletions: number;
+  hasRisk: boolean;
+  mustReadCount: number;
+}
+
+interface UnifiedRiskItem {
+  source: "fact" | "ai";
+  severity: RiskSeverity;
+  kind: string;
+  title: string;
+  detail?: string;
+  evidence: ReadonlyArray<EvidenceRef>;
+}
+
+const SEVERITY_ORDER: Record<RiskSeverity, number> = {
+  high: 0,
+  medium: 1,
+  low: 2,
+};
+
+function getDirectory(filePath: string): string {
+  const slash = filePath.lastIndexOf("/");
+  return slash === -1 ? "." : filePath.slice(0, slash);
+}
 
 function badge(source: "fact" | "ai", labels: Labels): string {
   const text = source === "fact" ? labels.factBadge : labels.aiBadge;
@@ -141,23 +316,309 @@ function renderEvidenceList(refs: ReadonlyArray<EvidenceRef>, labels: Labels): s
   if (refs.length === 0) {
     return "";
   }
-  const items = refs.map((ref) => `<code>${escapeHtml(formatEvidenceRef(ref))}</code>`).join(", ");
+  const items = refs
+    .map(
+      (ref) =>
+        `<button type="button" class="evidence-chip" data-jump-file="${escapeHtml(ref.path)}"><code>${escapeHtml(formatEvidenceRef(ref))}</code></button>`,
+    )
+    .join(" ");
   return `<div class="evidence"><span class="evidence-label">${escapeHtml(labels.evidence)}:</span> ${items}</div>`;
 }
 
-function extractModules(files: ReadonlyArray<FactFile>): Array<string> {
-  const dirs = new Set<string>();
-  for (const file of files) {
-    if (file.classification !== "included") continue;
-    const slash = file.path.lastIndexOf("/");
-    dirs.add(slash === -1 ? "." : file.path.slice(0, slash));
+function renderDiffBar(additions: number, deletions: number): string {
+  const total = additions + deletions;
+  if (total === 0) {
+    return `<span class="diff-stat"><span class="diff-zero">0</span></span>`;
   }
-  return [...dirs].sort();
+  const addPct = Math.round((additions / total) * 100);
+  const delPct = 100 - addPct;
+  return `<span class="diff-stat"><span class="diff-add">+${additions}</span><span class="diff-del">-${deletions}</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:${addPct}%"></span><span class="diff-bar-del" style="width:${delPct}%"></span></span></span>`;
 }
 
-function isSafeHttpUrl(url: string | undefined): url is string {
-  return url !== undefined && /^https?:\/\//i.test(url);
+function buildModuleTiles(
+  included: ReadonlyArray<FactFile>,
+  mustReadPaths: ReadonlySet<string>,
+  riskPaths: ReadonlySet<string>,
+): Array<ModuleTile> {
+  const byDir = new Map<string, ModuleTile>();
+  for (const file of included) {
+    const dir = getDirectory(file.path);
+    const existing = byDir.get(dir) ?? {
+      dir,
+      fileCount: 0,
+      additions: 0,
+      deletions: 0,
+      hasRisk: false,
+      mustReadCount: 0,
+    };
+    existing.fileCount += 1;
+    existing.additions += file.additions;
+    existing.deletions += file.deletions;
+    if (riskPaths.has(file.path)) existing.hasRisk = true;
+    if (mustReadPaths.has(file.path)) existing.mustReadCount += 1;
+    byDir.set(dir, existing);
+  }
+  return [...byDir.values()].sort(
+    (a, b) =>
+      b.additions + b.deletions - (a.additions + a.deletions) ||
+      (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0),
+  );
 }
+
+// Static, zero-interpolation client script: manipulates only DOM attributes and classLists.
+// Never uses innerHTML/outerHTML/insertAdjacentHTML/eval so untrusted board text cannot execute.
+const CLIENT_SCRIPT = `(function () {
+  var root = document.documentElement;
+  root.classList.add("js-ready");
+
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"][data-view-tab]'));
+  var allBtn = document.querySelector("[data-view-all]");
+  var panels = Array.prototype.slice.call(document.querySelectorAll("[data-view-panel]"));
+  var currentView = "overview";
+  var lastTabView = "overview";
+
+  function activateView(viewId) {
+    var isAll = viewId === "all";
+    currentView = viewId;
+    if (!isAll) lastTabView = viewId;
+    tabs.forEach(function (tab, idx) {
+      var active = !isAll && tab.getAttribute("data-view-tab") === viewId;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.setAttribute("tabindex", active || (isAll && idx === 0) ? "0" : "-1");
+      tab.classList.toggle("is-active", active);
+    });
+    if (allBtn) {
+      allBtn.setAttribute("aria-pressed", isAll ? "true" : "false");
+      allBtn.classList.toggle("is-active", isAll);
+    }
+    panels.forEach(function (panel) {
+      var panelId = panel.getAttribute("data-view-panel");
+      var show = isAll || panelId === viewId;
+      panel.hidden = !show;
+    });
+  }
+
+  tabs.forEach(function (tab, idx) {
+    tab.addEventListener("click", function () {
+      var target = tab.getAttribute("data-view-tab");
+      if (target) activateView(target);
+    });
+    tab.addEventListener("keydown", function (ev) {
+      if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+      ev.preventDefault();
+      var nextIdx = (idx + (ev.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      var nextTab = tabs[nextIdx];
+      if (nextTab) {
+        nextTab.focus();
+        var target = nextTab.getAttribute("data-view-tab");
+        if (target) activateView(target);
+      }
+    });
+  });
+
+  if (allBtn) {
+    allBtn.addEventListener("click", function () {
+      activateView(currentView === "all" ? lastTabView : "all");
+    });
+  }
+
+  // Theme toggle
+  var themeBtn = document.querySelector("[data-theme-toggle]");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var current = root.getAttribute("data-theme");
+      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var next = current === "dark" ? "light" : current === "light" ? "dark" : prefersDark ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+    });
+  }
+
+  // File search & filters
+  var fileRows = Array.prototype.slice.call(document.querySelectorAll("[data-file-row]"));
+  var fileSearch = document.querySelector("[data-file-search]");
+  var fileFilterBtns = Array.prototype.slice.call(document.querySelectorAll("[data-file-filter]"));
+  var fileEmptyNotice = document.querySelector("[data-file-empty]");
+  var activeDirBanner = document.querySelector("[data-active-dir-banner]");
+  var activeDirLabel = document.querySelector("[data-active-dir-label]");
+  var clearDirBtn = document.querySelector("[data-clear-dir]");
+  var fileFilterState = { mode: "all", query: "", dir: "" };
+
+  function applyFileFilters() {
+    var visible = 0;
+    var q = fileFilterState.query.trim().toLowerCase();
+    fileRows.forEach(function (row) {
+      var path = (row.getAttribute("data-file-path") || "").toLowerCase();
+      var dir = row.getAttribute("data-file-dir") || "";
+      var summary = (row.getAttribute("data-file-summary") || "").toLowerCase();
+      var isMustRead = row.getAttribute("data-must-read") === "true";
+      var hasRisk = row.getAttribute("data-has-risk") === "true";
+      var ok = true;
+      if (fileFilterState.mode === "must-read" && !isMustRead) ok = false;
+      if (fileFilterState.mode === "risk" && !hasRisk) ok = false;
+      if (fileFilterState.dir && dir !== fileFilterState.dir) ok = false;
+      if (q && path.indexOf(q) === -1 && summary.indexOf(q) === -1) ok = false;
+      row.hidden = !ok;
+      if (ok) visible += 1;
+    });
+    if (fileEmptyNotice) fileEmptyNotice.hidden = visible > 0 || fileRows.length === 0;
+    if (activeDirBanner && activeDirLabel) {
+      activeDirBanner.hidden = !fileFilterState.dir;
+      activeDirLabel.textContent = fileFilterState.dir;
+    }
+    fileFilterBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-file-filter") === fileFilterState.mode);
+    });
+  }
+
+  fileFilterBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      fileFilterState.mode = btn.getAttribute("data-file-filter") || "all";
+      applyFileFilters();
+    });
+  });
+
+  if (fileSearch) {
+    fileSearch.addEventListener("input", function () {
+      fileFilterState.query = fileSearch.value || "";
+      applyFileFilters();
+    });
+  }
+
+  if (clearDirBtn) {
+    clearDirBtn.addEventListener("click", function () {
+      fileFilterState.dir = "";
+      applyFileFilters();
+    });
+  }
+
+  // Risk filters
+  var riskItems = Array.prototype.slice.call(document.querySelectorAll("[data-risk-item]"));
+  var sevBtns = Array.prototype.slice.call(document.querySelectorAll("[data-risk-severity-filter]"));
+  var srcBtns = Array.prototype.slice.call(document.querySelectorAll("[data-risk-source-filter]"));
+  var riskEmptyNotice = document.querySelector("[data-risk-empty]");
+  var riskState = { severity: "all", source: "all" };
+
+  function applyRiskFilters() {
+    var visible = 0;
+    riskItems.forEach(function (item) {
+      var sev = item.getAttribute("data-severity");
+      var src = item.getAttribute("data-source");
+      var ok = (riskState.severity === "all" || sev === riskState.severity) &&
+               (riskState.source === "all" || src === riskState.source);
+      item.hidden = !ok;
+      if (ok) visible += 1;
+    });
+    if (riskEmptyNotice) riskEmptyNotice.hidden = visible > 0 || riskItems.length === 0;
+    sevBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-risk-severity-filter") === riskState.severity);
+    });
+    srcBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-risk-source-filter") === riskState.source);
+    });
+  }
+
+  sevBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      riskState.severity = btn.getAttribute("data-risk-severity-filter") || "all";
+      applyRiskFilters();
+    });
+  });
+
+  srcBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      riskState.source = btn.getAttribute("data-risk-source-filter") || "all";
+      applyRiskFilters();
+    });
+  });
+
+  // Jump helpers (view jump, file jump with pulse highlight, directory filter jump)
+  function jumpToFile(targetPath) {
+    activateView("reading");
+    fileFilterState.mode = "all";
+    fileFilterState.dir = "";
+    fileFilterState.query = "";
+    if (fileSearch) fileSearch.value = "";
+    applyFileFilters();
+    var matched = fileRows.find(function (row) {
+      return row.getAttribute("data-file-path") === targetPath;
+    });
+    if (matched) {
+      matched.classList.remove("is-highlighted");
+      void matched.offsetWidth;
+      matched.classList.add("is-highlighted");
+      matched.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  document.addEventListener("click", function (ev) {
+    var el = ev.target;
+    if (!(el instanceof Element)) return;
+    var jumpFileBtn = el.closest("[data-jump-file]");
+    if (jumpFileBtn) {
+      var targetPath = jumpFileBtn.getAttribute("data-jump-file");
+      if (targetPath) jumpToFile(targetPath);
+      return;
+    }
+    var dirBtn = el.closest("[data-filter-dir]");
+    if (dirBtn) {
+      var dir = dirBtn.getAttribute("data-filter-dir");
+      if (dir) {
+        activateView("reading");
+        fileFilterState.mode = "all";
+        fileFilterState.dir = dir;
+        applyFileFilters();
+      }
+      return;
+    }
+    var jumpViewBtn = el.closest("[data-jump-view]");
+    if (jumpViewBtn) {
+      var targetView = jumpViewBtn.getAttribute("data-jump-view");
+      if (targetView) activateView(targetView);
+    }
+  });
+
+  // SVG behaviorFlow node hover/focus/click inspector
+  var flowNodes = Array.prototype.slice.call(document.querySelectorAll(".behavior-flow-svg .flow-node"));
+  var flowEdges = Array.prototype.slice.call(document.querySelectorAll(".behavior-flow-svg .flow-edge"));
+  var nodeCards = Array.prototype.slice.call(document.querySelectorAll("[data-node-detail-card]"));
+  var flowHint = document.querySelector("[data-flow-inspector-hint]");
+
+  function focusFlowNode(nodeId) {
+    flowNodes.forEach(function (node) {
+      var id = node.getAttribute("data-node-id");
+      node.classList.toggle("is-active", id === nodeId);
+      node.classList.toggle("is-dimmed", Boolean(nodeId) && id !== nodeId);
+    });
+    flowEdges.forEach(function (edge) {
+      var linked = Boolean(nodeId) && (edge.getAttribute("data-from") === nodeId || edge.getAttribute("data-to") === nodeId);
+      edge.classList.toggle("is-active", linked);
+      edge.classList.toggle("is-dimmed", Boolean(nodeId) && !linked);
+    });
+    nodeCards.forEach(function (card) {
+      card.hidden = card.getAttribute("data-node-detail-card") !== nodeId;
+    });
+    if (flowHint) flowHint.hidden = Boolean(nodeId);
+  }
+
+  flowNodes.forEach(function (node) {
+    var id = node.getAttribute("data-node-id");
+    if (!id) return;
+    node.addEventListener("mouseenter", function () { focusFlowNode(id); });
+    node.addEventListener("focus", function () { focusFlowNode(id); });
+    node.addEventListener("click", function () { focusFlowNode(id); });
+    node.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        focusFlowNode(id);
+      }
+    });
+  });
+
+  // Initialize default view
+  activateView("overview");
+  applyFileFilters();
+  applyRiskFilters();
+})();`;
 
 export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = {}): string {
   const lang: BoardLanguage = options.language ?? "ja";
@@ -165,7 +626,47 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   const { facts, narrative } = board;
   const included = facts.files.filter((file) => file.classification === "included");
   const excluded = facts.files.filter((file) => file.classification === "noise");
-  const modules = extractModules(facts.files);
+  const fileByPath = new Map(facts.files.map((file) => [file.path, file]));
+
+  const unifiedRisks: Array<UnifiedRiskItem> = [
+    ...facts.risks.map((risk) => ({
+      source: "fact" as const,
+      severity: risk.severity,
+      kind: risk.kind,
+      title: risk.title,
+      ...(risk.detail !== undefined ? { detail: risk.detail } : {}),
+      evidence: risk.evidence,
+    })),
+    ...(narrative?.risks ?? []).map((risk) => ({
+      source: "ai" as const,
+      severity: risk.severity,
+      kind: risk.kind,
+      title: risk.title,
+      detail: risk.detail,
+      evidence: risk.evidence,
+    })),
+  ].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+
+  const highRisks = unifiedRisks.filter((r) => r.severity === "high");
+  const mediumRisks = unifiedRisks.filter((r) => r.severity === "medium");
+  const lowRisks = unifiedRisks.filter((r) => r.severity === "low");
+
+  const riskPaths = new Set<string>();
+  for (const risk of unifiedRisks) {
+    for (const ref of risk.evidence) {
+      riskPaths.add(ref.path);
+    }
+  }
+
+  const mustReadPaths = new Set((narrative?.readingGuide.mustRead ?? []).map((item) => item.path));
+  const moduleTiles = buildModuleTiles(included, mustReadPaths, riskPaths);
+  const maxModuleChurn = Math.max(1, ...moduleTiles.map((tile) => tile.additions + tile.deletions));
+
+  const discrepancyCount =
+    narrative === null
+      ? 0
+      : narrative.discrepancies.undocumentedChanges.length +
+        narrative.discrepancies.unimplementedClaims.length;
 
   const generationText =
     board.generation.model !== undefined
@@ -176,34 +677,156 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     ? `<a href="${escapeHtml(facts.pr.url)}" rel="noopener noreferrer">${escapeHtml(facts.pr.title)}</a>`
     : escapeHtml(facts.pr.title);
 
+  const headlineHtml =
+    narrative !== null
+      ? `<p class="board-headline" data-source="ai">${badge("ai", labels)} <span>${escapeHtml(narrative.summary.headline)}</span></p>`
+      : "";
+
   const degradedBanner = board.degraded
-    ? `<div class="banner-degraded" data-source="fact"><strong>${escapeHtml(labels.degradedBannerTitle)}</strong>: ${escapeHtml(board.degradedReason ?? "")}</div>`
+    ? `<div class="banner-degraded" role="status" data-source="fact"><strong>${escapeHtml(labels.degradedBannerTitle)}</strong>: ${escapeHtml(board.degradedReason ?? "")}</div>`
     : "";
 
+  // Triage KPI bar (always visible above tabs)
+  const impactValueHtml =
+    narrative === null
+      ? `<span class="kpi-value kpi-muted">${escapeHtml(labels.notAvailable)}</span>`
+      : narrative.summary.userImpact.hasImpact
+        ? `<span class="kpi-value kpi-warn">${escapeHtml(labels.impactYes)}</span>`
+        : `<span class="kpi-value kpi-ok">${escapeHtml(labels.impactNo)}</span>`;
+
+  const discrepancyValueHtml =
+    narrative === null
+      ? `<span class="kpi-value kpi-muted">${escapeHtml(labels.notAvailable)}</span>`
+      : discrepancyCount > 0
+        ? `<span class="kpi-value kpi-warn">${discrepancyCount}</span>`
+        : `<span class="kpi-value kpi-ok">0</span>`;
+
+  const riskPillsHtml =
+    unifiedRisks.length === 0
+      ? `<span class="kpi-value kpi-ok">0</span>`
+      : `<span class="kpi-pills">
+          ${highRisks.length > 0 ? `<span class="sev-pill sev-high">H ${highRisks.length}</span>` : ""}
+          ${mediumRisks.length > 0 ? `<span class="sev-pill sev-medium">M ${mediumRisks.length}</span>` : ""}
+          ${lowRisks.length > 0 ? `<span class="sev-pill sev-low">L ${lowRisks.length}</span>` : ""}
+        </span>`;
+
+  const mustReadValueHtml =
+    narrative === null
+      ? `<span class="kpi-value kpi-muted">${included.length}</span>`
+      : `<span class="kpi-value">${narrative.readingGuide.mustRead.length} <span class="kpi-sub">/ ${included.length}</span></span>`;
+
+  const triageBarHtml = `<div class="triage-grid" aria-label="${escapeHtml(labels.triageAriaLabel)}">
+    <button type="button" class="kpi-card" data-jump-view="overview">
+      <span class="kpi-label">${escapeHtml(labels.kpiUserImpact)}</span>
+      ${impactValueHtml}
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="risks">
+      <span class="kpi-label">${escapeHtml(labels.kpiDiscrepancies)}</span>
+      ${discrepancyValueHtml}
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="risks">
+      <span class="kpi-label">${escapeHtml(labels.kpiRisks)}</span>
+      ${riskPillsHtml}
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="reading">
+      <span class="kpi-label">${escapeHtml(labels.kpiMustRead)}</span>
+      ${mustReadValueHtml}
+    </button>
+  </div>`;
+
+  // View navigation tabs
+  const hasDependencyGraph =
+    facts.dependencyGraph !== undefined && facts.dependencyGraph.modules.length > 0;
+  const flowBadgeCount =
+    (narrative?.behaviorFlow !== undefined ? 1 : 0) + (hasDependencyGraph ? 1 : 0);
+  const viewTabsHtml = `<nav class="view-nav" aria-label="${escapeHtml(labels.navAriaLabel)}">
+    <div class="view-tablist" role="tablist" aria-label="${escapeHtml(labels.navAriaLabel)}">
+      <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">${escapeHtml(labels.tabOverview)}</button>
+      <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">${escapeHtml(labels.tabFlow)}${flowBadgeCount > 0 ? ` <span class="tab-count">${flowBadgeCount}</span>` : ""}</button>
+      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">${escapeHtml(labels.tabReading)} <span class="tab-count">${included.length}</span></button>
+      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">${escapeHtml(labels.tabRisks)} <span class="tab-count">${unifiedRisks.length + discrepancyCount}</span></button>
+    </div>
+    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-reading panel-risks" data-view-all>${escapeHtml(labels.tabAll)}</button>
+  </nav>`;
+
+  // Overview: Attention Callout (elevated high risks + discrepancies)
+  let attentionHtml = "";
+  if (highRisks.length > 0 || discrepancyCount > 0) {
+    const highList = highRisks
+      .map(
+        (risk) =>
+          `<li class="attention-item attention-high" data-source="${risk.source}">${badge(risk.source, labels)} <strong>${escapeHtml(risk.title)}</strong>${risk.detail !== undefined ? ` — ${escapeHtml(risk.detail)}` : ""}</li>`,
+      )
+      .join("");
+    const discList =
+      narrative === null
+        ? ""
+        : [
+            ...narrative.discrepancies.undocumentedChanges.map(
+              (c) =>
+                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.undocumentedChanges)}:</strong> ${escapeHtml(c.description)}</li>`,
+            ),
+            ...narrative.discrepancies.unimplementedClaims.map(
+              (c) =>
+                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.unimplementedClaims)}:</strong> ${escapeHtml(c.description)}</li>`,
+            ),
+          ].join("");
+    attentionHtml = `<section class="card card-attention" id="attention-signals">
+      <div class="section-head">
+        <h2>${escapeHtml(labels.attentionHeading)}</h2>
+        <button type="button" class="link-btn" data-jump-view="risks">${escapeHtml(labels.attentionViewDetails)} →</button>
+      </div>
+      <ul class="attention-list">${highList}${discList}</ul>
+    </section>`;
+  } else {
+    attentionHtml = `<div class="calm-strip" role="status">${escapeHtml(labels.attentionAllClear)}</div>`;
+  }
+
+  // Overview: Behavior Summary
   const summarySection =
     narrative === null
       ? ""
       : `<section class="card" id="summary" data-source="ai">
-  <h2>${escapeHtml(labels.summaryHeading)} ${badge("ai", labels)}</h2>
-  <dl class="summary-grid">
-    <dt>${escapeHtml(labels.why)}</dt><dd>${escapeHtml(narrative.summary.why)}</dd>
-    <dt>${escapeHtml(labels.approach)}</dt><dd>${escapeHtml(narrative.summary.approach)}</dd>
-    <dt>${escapeHtml(labels.what)}</dt><dd>${escapeHtml(narrative.summary.what)}</dd>
-    <dt>${escapeHtml(labels.userImpact)}</dt><dd><strong>${escapeHtml(narrative.summary.userImpact.hasImpact ? labels.impactYes : labels.impactNo)}</strong> — ${escapeHtml(narrative.summary.userImpact.description)}</dd>
-  </dl>
+  <div class="section-head">
+    <h2>${escapeHtml(labels.summaryHeading)} ${badge("ai", labels)}</h2>
+  </div>
+  <div class="summary-cards">
+    <div class="summary-block">
+      <div class="summary-label">${escapeHtml(labels.why)}</div>
+      <p>${escapeHtml(narrative.summary.why)}</p>
+    </div>
+    <div class="summary-block">
+      <div class="summary-label">${escapeHtml(labels.approach)}</div>
+      <p>${escapeHtml(narrative.summary.approach)}</p>
+    </div>
+    <div class="summary-block summary-block-emphasis">
+      <div class="summary-label">${escapeHtml(labels.what)}</div>
+      <p>${escapeHtml(narrative.summary.what)}</p>
+    </div>
+    <div class="summary-block">
+      <div class="summary-label">${escapeHtml(labels.userImpact)}</div>
+      <p><strong class="impact-tag ${narrative.summary.userImpact.hasImpact ? "impact-yes" : "impact-no"}">${escapeHtml(narrative.summary.userImpact.hasImpact ? labels.impactYes : labels.impactNo)}</strong> ${escapeHtml(narrative.summary.userImpact.description)}</p>
+    </div>
+  </div>
   ${renderEvidenceList(narrative.summary.evidence, labels)}
 </section>`;
 
+  // Overview: As-Is -> To-Be Behavior Contrasts
   const asIsToBeSection =
     narrative === null
       ? ""
       : `<section class="card" id="as-is-to-be" data-source="ai">
-  <h2>${escapeHtml(labels.asIsToBeHeading)} ${badge("ai", labels)}</h2>
+  <div class="section-head">
+    <h2>${escapeHtml(labels.asIsToBeHeading)} ${badge("ai", labels)}</h2>
+  </div>
   <div class="comparison-list">
     ${narrative.asIsToBe
       .map(
         (item) => `<article class="comparison-card" data-source="ai">
-      <h3 class="comparison-topic">${escapeHtml(item.topic)}</h3>
+      <div class="comparison-head">
+        <h3 class="comparison-topic">${escapeHtml(item.topic)}</h3>
+        ${item.actor !== undefined ? `<span class="actor-pill">${escapeHtml(labels.actorPrefix)}: ${escapeHtml(item.actor)}</span>` : ""}
+      </div>
       <div class="comparison-grid">
         <div class="comparison-pane comparison-as-is">
           <div class="comparison-pane-label">${escapeHtml(labels.asIsLabel)}</div>
@@ -222,18 +845,296 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   </div>
 </section>`;
 
+  // Overview: Must-Read Quick Preview
+  const mustReadPreviewSection =
+    narrative === null || narrative.readingGuide.mustRead.length === 0
+      ? ""
+      : `<section class="card" id="must-read-preview" data-source="ai">
+  <div class="section-head">
+    <h2>${escapeHtml(labels.mustReadPreviewHeading)} ${badge("ai", labels)}</h2>
+    <button type="button" class="link-btn" data-jump-view="reading">${escapeHtml(labels.openReadingGuide)}</button>
+  </div>
+  <ol class="must-read-preview-list">
+    ${narrative.readingGuide.mustRead
+      .map((item, idx) => {
+        const meta = fileByPath.get(item.path);
+        const diffHtml = meta ? renderDiffBar(meta.additions, meta.deletions) : "";
+        return `<li class="must-read-preview-item">
+      <span class="must-read-rank">${idx + 1}</span>
+      <div class="must-read-body">
+        <div class="must-read-top">
+          <button type="button" class="file-link-btn" data-jump-file="${escapeHtml(item.path)}"><code>${escapeHtml(item.path)}</code></button>
+          ${diffHtml}
+        </div>
+        <p class="must-read-reason">${escapeHtml(item.reason)}</p>
+      </div>
+    </li>`;
+      })
+      .join("")}
+  </ol>
+</section>`;
+
+  // Flow & Map View: Structured BehaviorFlow SVG + Interactive Inspector
+  let behaviorFlowSection = "";
+  if (narrative?.behaviorFlow !== undefined) {
+    const flow = narrative.behaviorFlow;
+    const svgHtml = renderBehaviorFlowSvg(flow, {
+      ariaLabel: `${labels.behaviorFlowHeading}: ${flow.title}`,
+      statusLabels: labels.flowStatusLabels,
+    });
+    const legendHtml = (["unchanged", "added", "changed", "removed"] as const)
+      .map(
+        (status) =>
+          `<span class="legend-item"><span class="legend-swatch swatch-${status}"></span>${escapeHtml(labels.flowStatusLabels[status])}</span>`,
+      )
+      .join("");
+    const inspectorCards = flow.nodes
+      .map(
+        (
+          node,
+        ) => `<div class="flow-detail-card" data-node-detail-card="${escapeHtml(node.id)}" hidden>
+        <div class="flow-detail-head">
+          <strong>${escapeHtml(node.label)}</strong>
+          <span class="status-pill status-pill-${node.status}">${escapeHtml(labels.flowStatusLabels[node.status])}</span>
+        </div>
+        ${node.detail !== undefined ? `<p>${escapeHtml(node.detail)}</p>` : ""}
+        ${renderEvidenceList(node.evidence ?? [], labels)}
+      </div>`,
+      )
+      .join("");
+    const fallbackList = `<details class="flow-fallback-list">
+      <summary>${escapeHtml(labels.behaviorFlowAllNodes)} (${flow.nodes.length})</summary>
+      <ul>${flow.nodes
+        .map(
+          (node) =>
+            `<li><strong>${escapeHtml(node.label)}</strong> <span class="status-pill status-pill-${node.status}">${escapeHtml(labels.flowStatusLabels[node.status])}</span>${node.detail !== undefined ? ` — ${escapeHtml(node.detail)}` : ""}${renderEvidenceList(node.evidence ?? [], labels)}</li>`,
+        )
+        .join("")}</ul>
+    </details>`;
+
+    behaviorFlowSection = `<section class="card" id="behavior-flow" data-source="ai">
+  <div class="section-head">
+    <h2>${escapeHtml(labels.behaviorFlowHeading)} ${badge("ai", labels)} <span class="kind-pill">${escapeHtml(labels.flowKindLabels[flow.kind])}</span></h2>
+  </div>
+  <h3 class="flow-title">${escapeHtml(flow.title)}</h3>
+  <div class="flow-legend">${legendHtml}</div>
+  <div class="svg-viewport">${svgHtml}</div>
+  <div class="flow-inspector">
+    <p class="muted" data-flow-inspector-hint>${escapeHtml(labels.behaviorFlowInspectorHint)}</p>
+    ${inspectorCards}
+  </div>
+  ${fallbackList}
+</section>`;
+  }
+
+  // Flow & Map View: Dependency Graph SVG (when available) + Directory Module Heatmap
+  const depGraphHtml =
+    hasDependencyGraph && facts.dependencyGraph !== undefined
+      ? `<div class="dep-graph-block" data-source="fact">
+      <h3>${escapeHtml(labels.dependencyGraphHeading)} ${badge("fact", labels)}</h3>
+      <div class="svg-viewport">${renderDependencyGraphSvg(facts.dependencyGraph, { ariaLabel: labels.dependencyGraphHeading })}</div>
+    </div>`
+      : "";
+
+  const moduleGridHtml =
+    moduleTiles.length === 0
+      ? `<p class="muted">${escapeHtml(labels.noneFound)}</p>`
+      : `<p class="muted hint-text">${escapeHtml(labels.moduleClickHint)}</p>
+      <div class="module-grid">
+        ${moduleTiles
+          .map((tile) => {
+            const churn = tile.additions + tile.deletions;
+            const pct = Math.max(8, Math.round((churn / maxModuleChurn) * 100));
+            return `<button type="button" class="module-tile${tile.hasRisk ? " module-tile-risk" : ""}" data-filter-dir="${escapeHtml(tile.dir)}">
+          <div class="module-tile-top">
+            <code>${escapeHtml(tile.dir)}</code>
+            ${tile.hasRisk ? `<span class="mini-pill mini-pill-risk">${escapeHtml(labels.riskBadgeLabel)}</span>` : ""}
+          </div>
+          <div class="module-tile-meta">
+            <span>${tile.fileCount} ${escapeHtml(labels.moduleFilesUnit)}</span>
+            <span>+${tile.additions} / -${tile.deletions}</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:${pct}%"></div></div>
+        </button>`;
+          })
+          .join("")}
+      </div>`;
+
+  const changeMapSection = `<section class="card" id="change-map" data-source="fact">
+  <div class="section-head">
+    <h2>${escapeHtml(labels.changeMapHeading)} ${badge("fact", labels)}</h2>
+  </div>
+  ${depGraphHtml}
+  <h3>${escapeHtml(labels.changedModules)}</h3>
+  ${moduleGridHtml}
+</section>`;
+
+  // Reading Guide View
+  const summaryByPath = new Map(
+    (narrative?.readingGuide.fileSummaries ?? []).map((entry) => [entry.path, entry.summary]),
+  );
+
+  const mustReadFullHtml =
+    narrative === null
+      ? ""
+      : `<div class="subsection" id="must-read" data-source="ai">
+  <h3>${escapeHtml(labels.mustRead)} ${badge("ai", labels)}</h3>
+  ${
+    narrative.readingGuide.mustRead.length === 0
+      ? `<p class="muted">${escapeHtml(labels.noneFound)}</p>`
+      : `<ol class="must-read-cards">${narrative.readingGuide.mustRead
+          .map((item, idx) => {
+            const meta = fileByPath.get(item.path);
+            const diffHtml = meta ? renderDiffBar(meta.additions, meta.deletions) : "";
+            return `<li class="must-read-card" data-source="ai">
+              <div class="must-read-card-head">
+                <span class="must-read-rank">${idx + 1}</span>
+                <button type="button" class="file-link-btn" data-jump-file="${escapeHtml(item.path)}"><code>${escapeHtml(item.path)}</code></button>
+                ${diffHtml}
+              </div>
+              <p class="must-read-reason">${escapeHtml(item.reason)}</p>
+              ${renderEvidenceList(item.evidence ?? [], labels)}
+            </li>`;
+          })
+          .join("")}</ol>`
+  }
+</div>`;
+
+  const includedRows = included
+    .map((file) => {
+      const aiSummary = summaryByPath.get(file.path);
+      const isMustRead = mustReadPaths.has(file.path);
+      const hasRisk = riskPaths.has(file.path);
+      const dir = getDirectory(file.path);
+      const summaryCell =
+        aiSummary !== undefined
+          ? `<span data-source="ai">${escapeHtml(aiSummary)}</span>`
+          : `<span class="muted">—</span>`;
+      return `<tr data-file-row data-file-path="${escapeHtml(file.path)}" data-file-dir="${escapeHtml(dir)}" data-file-summary="${escapeHtml(aiSummary ?? "")}" data-must-read="${isMustRead ? "true" : "false"}" data-has-risk="${hasRisk ? "true" : "false"}">
+        <td>
+          <code>${escapeHtml(file.path)}</code>
+          ${isMustRead ? `<span class="mini-pill mini-pill-priority">${escapeHtml(labels.keyFileBadge)}</span>` : ""}
+          ${hasRisk ? `<span class="mini-pill mini-pill-risk">${escapeHtml(labels.riskBadgeLabel)}</span>` : ""}
+        </td>
+        <td><span class="file-status file-status-${escapeHtml(file.status)}">${escapeHtml(file.status)}</span></td>
+        <td>${renderDiffBar(file.additions, file.deletions)}</td>
+        <td>${summaryCell}</td>
+      </tr>`;
+    })
+    .join("");
+
+  const excludedHtml =
+    excluded.length === 0
+      ? `<p class="muted">${escapeHtml(labels.excludedFiles)}: 0</p>`
+      : `<details class="excluded-drawer" id="excluded-files" data-source="fact">
+    <summary>${escapeHtml(labels.excludedFiles)} (${excluded.length}) ${badge("fact", labels)}</summary>
+    <ul class="excluded-list">${excluded
+      .map(
+        (file) =>
+          `<li><code>${escapeHtml(file.path)}</code> <span class="reason-pill">${escapeHtml(file.exclusionReason ?? "noise")}</span> <span class="muted">(+${file.additions}/-${file.deletions})</span></li>`,
+      )
+      .join("")}</ul>
+  </details>`;
+
+  const readingGuideSection = `<section class="card" id="reading-guide">
+  <div class="section-head">
+    <h2>${escapeHtml(labels.readingGuideHeading)} ${badge("fact", labels)}</h2>
+  </div>
+  ${mustReadFullHtml}
+  <div class="subsection" id="included-files">
+    <h3>${escapeHtml(labels.includedFiles)} (${included.length})</h3>
+    ${
+      included.length === 0
+        ? `<p class="muted">${escapeHtml(labels.noneFound)}</p>`
+        : `<div class="toolbar">
+      <input type="search" class="search-input" data-file-search placeholder="${escapeHtml(labels.fileSearchPlaceholder)}" aria-label="${escapeHtml(labels.fileSearchPlaceholder)}">
+      <div class="filter-group" role="group">
+        <button type="button" class="filter-btn is-active" data-file-filter="all">${escapeHtml(labels.filterAll)}</button>
+        <button type="button" class="filter-btn" data-file-filter="must-read">${escapeHtml(labels.filterMustRead)}</button>
+        <button type="button" class="filter-btn" data-file-filter="risk">${escapeHtml(labels.filterWithRisks)}</button>
+      </div>
+      <div class="active-dir-chip" data-active-dir-banner hidden>
+        <span>${escapeHtml(labels.filterDirPrefix)}: <code data-active-dir-label></code></span>
+        <button type="button" class="chip-clear" data-clear-dir>${escapeHtml(labels.clearFilter)} ×</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="file-table">
+        <thead>
+          <tr>
+            <th>${escapeHtml(labels.colFile)}</th>
+            <th>${escapeHtml(labels.colStatus)}</th>
+            <th>${escapeHtml(labels.colDiff)}</th>
+            <th>${escapeHtml(labels.colSummary)}</th>
+          </tr>
+        </thead>
+        <tbody>${includedRows}</tbody>
+      </table>
+      <p class="muted empty-notice" data-file-empty hidden>${escapeHtml(labels.noMatchingItems)}</p>
+    </div>`
+    }
+  </div>
+  ${excludedHtml}
+</section>`;
+
+  // Risks & Discrepancies View
+  const riskListItems = unifiedRisks
+    .map(
+      (risk) =>
+        `<li class="risk risk-${escapeHtml(risk.severity)}" data-risk-item data-severity="${escapeHtml(risk.severity)}" data-source="${risk.source}">
+          <div class="risk-head">
+            ${badge(risk.source, labels)}
+            <span class="sev-pill sev-${escapeHtml(risk.severity)}">${escapeHtml(risk.severity.toUpperCase())}</span>
+            <span class="kind-pill">${escapeHtml(risk.kind)}</span>
+            <strong>${escapeHtml(risk.title)}</strong>
+          </div>
+          ${risk.detail !== undefined ? `<p class="risk-detail">${escapeHtml(risk.detail)}</p>` : ""}
+          ${renderEvidenceList(risk.evidence, labels)}
+        </li>`,
+    )
+    .join("");
+
+  const risksSection = `<section class="card" id="risks">
+  <div class="section-head">
+    <h2>${escapeHtml(labels.risksHeading)} (${unifiedRisks.length})</h2>
+  </div>
+  ${
+    unifiedRisks.length === 0
+      ? `<p class="muted">${escapeHtml(labels.noRisks)}</p>`
+      : `<div class="toolbar">
+    <div class="filter-group" role="group" aria-label="${escapeHtml(labels.riskFilterSeverity)}">
+      <span class="filter-label">${escapeHtml(labels.riskFilterSeverity)}:</span>
+      <button type="button" class="filter-btn is-active" data-risk-severity-filter="all">${escapeHtml(labels.filterAll)}</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="high">High (${highRisks.length})</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="medium">Medium (${mediumRisks.length})</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="low">Low (${lowRisks.length})</button>
+    </div>
+    <div class="filter-group" role="group" aria-label="${escapeHtml(labels.riskFilterSource)}">
+      <span class="filter-label">${escapeHtml(labels.riskFilterSource)}:</span>
+      <button type="button" class="filter-btn is-active" data-risk-source-filter="all">${escapeHtml(labels.filterAll)}</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="fact">${escapeHtml(labels.factBadge)} (${facts.risks.length})</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="ai">${escapeHtml(labels.aiBadge)} (${narrative?.risks.length ?? 0})</button>
+    </div>
+  </div>
+  <ul class="risk-list">${riskListItems}</ul>
+  <p class="muted empty-notice" data-risk-empty hidden>${escapeHtml(labels.noMatchingItems)}</p>`
+  }
+</section>`;
+
   const discrepanciesSection =
     narrative === null
       ? ""
       : `<section class="card" id="discrepancies" data-source="ai">
-  <h2>${escapeHtml(labels.discrepanciesHeading)} ${badge("ai", labels)}</h2>
+  <div class="section-head">
+    <h2>${escapeHtml(labels.discrepanciesHeading)} ${badge("ai", labels)}</h2>
+  </div>
   <div class="two-col">
-    <div>
-      <h3>${escapeHtml(labels.undocumentedChanges)}</h3>
+    <div class="discrepancy-col">
+      <h3>${escapeHtml(labels.undocumentedChanges)} (${narrative.discrepancies.undocumentedChanges.length})</h3>
       ${
         narrative.discrepancies.undocumentedChanges.length === 0
           ? `<p class="muted">${escapeHtml(labels.noneFound)}</p>`
-          : `<ul>${narrative.discrepancies.undocumentedChanges
+          : `<ul class="discrepancy-list">${narrative.discrepancies.undocumentedChanges
               .map(
                 (item) =>
                   `<li>${escapeHtml(item.description)}${renderEvidenceList(item.evidence, labels)}</li>`,
@@ -241,12 +1142,12 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
               .join("")}</ul>`
       }
     </div>
-    <div>
-      <h3>${escapeHtml(labels.unimplementedClaims)}</h3>
+    <div class="discrepancy-col">
+      <h3>${escapeHtml(labels.unimplementedClaims)} (${narrative.discrepancies.unimplementedClaims.length})</h3>
       ${
         narrative.discrepancies.unimplementedClaims.length === 0
           ? `<p class="muted">${escapeHtml(labels.noneFound)}</p>`
-          : `<ul>${narrative.discrepancies.unimplementedClaims
+          : `<ul class="discrepancy-list">${narrative.discrepancies.unimplementedClaims
               .map(
                 (item) =>
                   `<li>${escapeHtml(item.description)}${renderEvidenceList(item.evidence, labels)}</li>`,
@@ -257,172 +1158,403 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   </div>
 </section>`;
 
-  let flowDiagramHtml = "";
-  if (narrative?.flowDiagram !== undefined) {
-    const sanitized = sanitizeMermaid(narrative.flowDiagram);
-    flowDiagramHtml = sanitized.ok
-      ? `<div class="flow-diagram" data-source="ai">
-    <h3>${escapeHtml(labels.flowDiagram)} ${badge("ai", labels)}</h3>
-    <pre class="mermaid">${escapeHtml(sanitized.diagram)}</pre>
-  </div>`
-      : `<div class="flow-diagram muted" data-source="fact">${escapeHtml(labels.unsafeDiagramNotice)}: ${escapeHtml(sanitized.reason)}</div>`;
-  }
-
-  const changeMapSection = `<section class="card" id="change-map">
-  <h2>${escapeHtml(labels.changeMapHeading)} ${badge("fact", labels)}</h2>
-  <h3>${escapeHtml(labels.changedModules)}</h3>
-  ${
-    modules.length === 0
-      ? `<p class="muted">${escapeHtml(labels.noneFound)}</p>`
-      : `<ul class="module-list">${modules.map((mod) => `<li><code>${escapeHtml(mod)}</code></li>`).join("")}</ul>`
-  }
-  ${flowDiagramHtml}
-</section>`;
-
-  const summaryByPath = new Map(
-    (narrative?.readingGuide.fileSummaries ?? []).map((entry) => [entry.path, entry.summary]),
-  );
-
-  const mustReadHtml =
-    narrative === null
-      ? ""
-      : `<h3>${escapeHtml(labels.mustRead)} ${badge("ai", labels)}</h3>
-  ${
-    narrative.readingGuide.mustRead.length === 0
-      ? `<p class="muted">${escapeHtml(labels.noneFound)}</p>`
-      : `<ol class="must-read">${narrative.readingGuide.mustRead
-          .map(
-            (item) =>
-              `<li data-source="ai"><code>${escapeHtml(item.path)}</code> — ${escapeHtml(item.reason)}${renderEvidenceList(item.evidence ?? [], labels)}</li>`,
-          )
-          .join("")}</ol>`
-  }`;
-
-  const includedRows = included
-    .map((file) => {
-      const aiSummary = summaryByPath.get(file.path);
-      const summaryCell =
-        aiSummary !== undefined
-          ? `<span data-source="ai">${escapeHtml(aiSummary)}</span>`
-          : `<span class="muted">—</span>`;
-      return `<tr><td><code>${escapeHtml(file.path)}</code></td><td>${escapeHtml(file.status)}</td><td>+${file.additions} / -${file.deletions}</td><td>${summaryCell}</td></tr>`;
-    })
-    .join("");
-
-  const excludedHtml =
-    excluded.length === 0
-      ? `<p class="muted">${escapeHtml(labels.excludedFiles)}: 0</p>`
-      : `<details data-source="fact">
-    <summary>${escapeHtml(labels.excludedFiles)} (${excluded.length}) ${badge("fact", labels)}</summary>
-    <ul>${excluded
-      .map(
-        (file) =>
-          `<li><code>${escapeHtml(file.path)}</code> — <span class="reason">${escapeHtml(file.exclusionReason ?? "noise")}</span> (+${file.additions}/-${file.deletions})</li>`,
-      )
-      .join("")}</ul>
-  </details>`;
-
-  const readingGuideSection = `<section class="card" id="reading-guide">
-  <h2>${escapeHtml(labels.readingGuideHeading)} ${badge("fact", labels)}</h2>
-  ${mustReadHtml}
-  <h3>${escapeHtml(labels.includedFiles)} (${included.length})</h3>
-  ${
-    included.length === 0
-      ? `<p class="muted">${escapeHtml(labels.noneFound)}</p>`
-      : `<table class="file-table"><tbody>${includedRows}</tbody></table>`
-  }
-  ${excludedHtml}
-</section>`;
-
-  const factRiskItems = facts.risks.map(
-    (risk) =>
-      `<li class="risk risk-${escapeHtml(risk.severity)}" data-source="fact">${badge("fact", labels)} <span class="severity">[${escapeHtml(risk.severity.toUpperCase())}]</span> <strong>${escapeHtml(risk.title)}</strong>${risk.detail !== undefined ? ` — ${escapeHtml(risk.detail)}` : ""}${renderEvidenceList(risk.evidence, labels)}</li>`,
-  );
-  const aiRiskItems = (narrative?.risks ?? []).map(
-    (risk) =>
-      `<li class="risk risk-${escapeHtml(risk.severity)}" data-source="ai">${badge("ai", labels)} <span class="severity">[${escapeHtml(risk.severity.toUpperCase())}]</span> <strong>${escapeHtml(risk.title)}</strong> — ${escapeHtml(risk.detail)}${renderEvidenceList(risk.evidence, labels)}</li>`,
-  );
-  const allRiskItems = [...factRiskItems, ...aiRiskItems];
-
-  const risksSection = `<section class="card" id="risks">
-  <h2>${escapeHtml(labels.risksHeading)}</h2>
-  ${
-    allRiskItems.length === 0
-      ? `<p class="muted">${escapeHtml(labels.noRisks)}</p>`
-      : `<ul class="risk-list">${allRiskItems.join("")}</ul>`
-  }
-</section>`;
+  const pageTitle = `PR-Storyboard: ${facts.pr.repo}#${facts.pr.number} — ${facts.pr.title}`;
 
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PR-Storyboard: ${escapeHtml(facts.pr.repo)}#${facts.pr.number} ${escapeHtml(facts.pr.title)}</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escapeHtml(pageTitle)}</title>
   <style>
-    :root { --bg: #f8fafc; --card: #ffffff; --fg: #0f172a; --muted: #475569; --border: #cbd5e1; --fact-bg: #dbeafe; --fact-fg: #1e40af; --ai-bg: #f3e8ff; --ai-fg: #6b21a8; --as-is-bg: #fff7ed; --as-is-border: #fdba74; --as-is-fg: #9a3412; --to-be-bg: #ecfdf5; --to-be-border: #6ee7b7; --to-be-fg: #065f46; --high: #b91c1c; --med: #b45309; --low: #334155; }
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --fg: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --fact-bg: #dbeafe;
+      --fact-fg: #1e40af;
+      --ai-bg: #ede9fe;
+      --ai-fg: #5b21b6;
+      --high: #dc2626;
+      --high-bg: #fef2f2;
+      --med: #d97706;
+      --med-bg: #fffbeb;
+      --low: #0284c7;
+      --low-bg: #f0f9ff;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --as-is-bg: #fff5f5;
+      --as-is-border: #fecaca;
+      --as-is-fg: #991b1b;
+      --to-be-bg: #f0fdf4;
+      --to-be-border: #bbf7d0;
+      --to-be-fg: #166534;
+      --flow-unchanged-fill: #f8fafc;
+      --flow-unchanged-stroke: #94a3b8;
+      --flow-added-fill: #ecfdf5;
+      --flow-added-stroke: #10b981;
+      --flow-changed-fill: #fffbeb;
+      --flow-changed-stroke: #f59e0b;
+      --flow-removed-fill: #fef2f2;
+      --flow-removed-stroke: #ef4444;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120;
+        --card: #111827;
+        --surface: #1e293b;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #263247;
+        --border-strong: #3b4b66;
+        --accent: #60a5fa;
+        --accent-soft: #172554;
+        --fact-bg: #1e3a8a;
+        --fact-fg: #bfdbfe;
+        --ai-bg: #3b0764;
+        --ai-fg: #e9d5ff;
+        --high: #f87171;
+        --high-bg: #450a0a;
+        --med: #fbbf24;
+        --med-bg: #451a03;
+        --low: #38bdf8;
+        --low-bg: #082f49;
+        --ok: #34d399;
+        --ok-bg: #022c22;
+        --as-is-bg: #2a1215;
+        --as-is-border: #7f1d1d;
+        --as-is-fg: #fca5a5;
+        --to-be-bg: #0c261c;
+        --to-be-border: #14532d;
+        --to-be-fg: #86efac;
+        --flow-unchanged-fill: #1e293b;
+        --flow-unchanged-stroke: #64748b;
+        --flow-added-fill: #052e16;
+        --flow-added-stroke: #34d399;
+        --flow-changed-fill: #422006;
+        --flow-changed-stroke: #fbbf24;
+        --flow-removed-fill: #450a0a;
+        --flow-removed-stroke: #f87171;
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --surface: #1e293b;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263247;
+      --border-strong: #3b4b66;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+      --fact-bg: #1e3a8a;
+      --fact-fg: #bfdbfe;
+      --ai-bg: #3b0764;
+      --ai-fg: #e9d5ff;
+      --high: #f87171;
+      --high-bg: #450a0a;
+      --med: #fbbf24;
+      --med-bg: #451a03;
+      --low: #38bdf8;
+      --low-bg: #082f49;
+      --ok: #34d399;
+      --ok-bg: #022c22;
+      --as-is-bg: #2a1215;
+      --as-is-border: #7f1d1d;
+      --as-is-fg: #fca5a5;
+      --to-be-bg: #0c261c;
+      --to-be-border: #14532d;
+      --to-be-fg: #86efac;
+      --flow-unchanged-fill: #1e293b;
+      --flow-unchanged-stroke: #64748b;
+      --flow-added-fill: #052e16;
+      --flow-added-stroke: #34d399;
+      --flow-changed-fill: #422006;
+      --flow-changed-stroke: #fbbf24;
+      --flow-removed-fill: #450a0a;
+      --flow-removed-stroke: #f87171;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
-    main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
-    header.board-header { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
-    header.board-header h1 { margin: 8px 0; font-size: 1.4rem; }
-    .meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.875rem; color: var(--muted); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
-    .card h2 { margin-top: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif; background: var(--bg); color: var(--fg); line-height: 1.55; }
+    main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 56px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.87em; }
+    button { font: inherit; color: inherit; }
+
+    /* Header & Triage */
+    header.board-header { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 14px; box-shadow: var(--shadow); }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .repo-ref { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .theme-btn { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; }
+    .theme-btn:hover { border-color: var(--border-strong); }
+    header.board-header h1 { margin: 8px 0 6px; font-size: 1.45rem; letter-spacing: -0.01em; line-height: 1.3; }
+    .board-headline { margin: 6px 0 12px; font-size: 1rem; color: var(--fg); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; background: var(--surface); border-left: 3px solid var(--ai-fg); padding: 8px 12px; border-radius: 6px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.83rem; color: var(--muted); }
+    .triage-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .kpi-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .kpi-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.15rem; font-weight: 700; }
+    .kpi-sub { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+    .kpi-ok { color: var(--ok); }
+    .kpi-warn { color: var(--med); }
+    .kpi-muted { color: var(--muted); }
+    .kpi-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Navigation Tabs */
+    .view-nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 16px; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+    .view-tablist { display: flex; gap: 6px; flex-wrap: wrap; }
+    .view-tab { border: 1px solid transparent; background: transparent; padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s ease, color 0.15s ease; }
+    .view-tab:hover { color: var(--fg); background: var(--surface); }
+    .view-tab.is-active { background: var(--accent); color: #ffffff; }
+    .view-tab.is-active .tab-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+    .view-tab-all { margin-left: auto; }
+    .tab-count { font-size: 0.75rem; padding: 1px 6px; border-radius: 999px; background: var(--surface); color: var(--muted); }
+    .view-panel { display: grid; gap: 14px; animation: fadeIn 0.16s ease; }
+    html.js-ready .view-panel[hidden] { display: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .view-panel { animation: none; } .kpi-card { transition: none; } }
+
+    /* Cards & Badges */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); }
+    .card-attention { border-color: var(--med); background: linear-gradient(180deg, var(--med-bg), var(--card) 90px); }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .section-head h2 { margin: 0; font-size: 1.08rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card h3 { margin: 14px 0 8px; font-size: 0.96rem; display: flex; align-items: center; gap: 6px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; }
     .badge-fact { background: var(--fact-bg); color: var(--fact-fg); }
     .badge-ai { background: var(--ai-bg); color: var(--ai-fg); }
-    .banner-degraded { background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
-    .summary-grid { display: grid; grid-template-columns: 180px 1fr; gap: 8px 16px; margin: 0; }
-    .summary-grid dt { font-weight: 600; color: var(--muted); }
-    .summary-grid dd { margin: 0; }
+    .sev-pill { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.73rem; font-weight: 700; }
+    .sev-high { background: var(--high-bg); color: var(--high); border: 1px solid var(--high); }
+    .sev-medium { background: var(--med-bg); color: var(--med); border: 1px solid var(--med); }
+    .sev-low { background: var(--low-bg); color: var(--low); border: 1px solid var(--low); }
+    .kind-pill, .actor-pill, .status-pill, .reason-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+    .actor-pill { background: var(--accent-soft); border-color: var(--border-strong); color: var(--accent); }
+    .mini-pill { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.69rem; font-weight: 700; }
+    .mini-pill-priority { background: var(--accent-soft); color: var(--accent); }
+    .mini-pill-risk { background: var(--high-bg); color: var(--high); }
+    .banner-degraded { background: var(--med-bg); border: 1px solid var(--med); color: var(--fg); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
+    .calm-strip { background: var(--ok-bg); border: 1px solid var(--ok); color: var(--ok); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; font-weight: 600; }
+    .link-btn { border: none; background: transparent; color: var(--accent); font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 2px 4px; }
+    .link-btn:hover { text-decoration: underline; }
+    .file-link-btn { border: none; background: transparent; color: var(--accent); cursor: pointer; padding: 0; text-align: left; }
+    .file-link-btn:hover { text-decoration: underline; }
+
+    /* Attention List */
+    .attention-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .attention-item { padding: 8px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); font-size: 0.9rem; }
+    .attention-high { border-left: 4px solid var(--high); }
+    .attention-discrepancy { border-left: 4px solid var(--med); }
+
+    /* Summary Grid */
+    .summary-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .summary-block { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .summary-block-emphasis { border-color: var(--accent); background: var(--accent-soft); }
+    .summary-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .summary-block p { margin: 0; font-size: 0.93rem; }
+    .impact-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; margin-right: 6px; }
+    .impact-yes { background: var(--med-bg); color: var(--med); }
+    .impact-no { background: var(--ok-bg); color: var(--ok); }
+
+    /* As-Is -> To-Be */
     .comparison-list { display: grid; gap: 12px; }
-    .comparison-card { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: #fbfdff; }
-    .comparison-topic { margin: 0 0 10px; font-size: 0.98rem; color: var(--fg); }
+    .comparison-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+    .comparison-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .comparison-topic { margin: 0; font-size: 0.98rem; color: var(--fg); }
     .comparison-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
-    .comparison-pane { border-radius: 6px; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 4px; }
-    .comparison-pane p { margin: 4px 0 0; }
-    .comparison-pane-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; }
+    .comparison-pane { border-radius: 8px; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 4px; }
+    .comparison-pane p { margin: 4px 0 0; font-size: 0.92rem; }
+    .comparison-pane-label { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.02em; }
     .comparison-as-is { background: var(--as-is-bg); border-color: var(--as-is-border); }
     .comparison-as-is .comparison-pane-label { color: var(--as-is-fg); }
     .comparison-to-be { background: var(--to-be-bg); border-color: var(--to-be-border); }
     .comparison-to-be .comparison-pane-label { color: var(--to-be-fg); }
     .comparison-arrow { display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 700; color: var(--muted); padding: 0 2px; }
-    @media (max-width: 640px) { .comparison-grid { grid-template-columns: 1fr; } .comparison-arrow { transform: rotate(90deg); padding: 2px 0; } }
-    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-    .evidence { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
-    .file-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 12px; }
-    .file-table td { border-top: 1px solid var(--border); padding: 6px 8px; vertical-align: top; }
+
+    /* Evidence Chips */
+    .evidence { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+    .evidence-label { font-weight: 600; }
+    .evidence-chip { border: 1px solid var(--border); background: var(--card); border-radius: 6px; padding: 2px 7px; cursor: pointer; font-size: 0.78rem; color: var(--accent); transition: border-color 0.12s ease, background 0.12s ease; }
+    .evidence-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Must-Read */
+    .must-read-preview-list, .must-read-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .must-read-preview-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .must-read-rank { flex: 0 0 24px; height: 24px; border-radius: 999px; background: var(--accent); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; }
+    .must-read-body { flex: 1; min-width: 0; }
+    .must-read-top, .must-read-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .must-read-reason { margin: 4px 0 0; font-size: 0.91rem; }
+    .must-read-card { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+
+    /* SVG Flow & Dependency Graph */
+    .flow-title { margin: 0 0 8px; font-size: 0.98rem; }
+    .flow-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 3px; border: 2px solid; display: inline-block; }
+    .swatch-unchanged { background: var(--flow-unchanged-fill); border-color: var(--flow-unchanged-stroke); }
+    .swatch-added { background: var(--flow-added-fill); border-color: var(--flow-added-stroke); }
+    .swatch-changed { background: var(--flow-changed-fill); border-color: var(--flow-changed-stroke); }
+    .swatch-removed { background: var(--flow-removed-fill); border-color: var(--flow-removed-stroke); }
+    .svg-viewport { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 8px; }
+    .board-svg { display: block; width: 100%; height: auto; max-height: 460px; }
+    .flow-node { cursor: pointer; transition: opacity 0.15s ease; }
+    .flow-node.is-dimmed, .flow-edge.is-dimmed { opacity: 0.28; }
+    .flow-node.is-active .flow-node-rect { stroke-width: 3px; }
+    .flow-node-rect { stroke-width: 1.8px; }
+    .flow-status-unchanged { fill: var(--flow-unchanged-fill); stroke: var(--flow-unchanged-stroke); }
+    .flow-status-added { fill: var(--flow-added-fill); stroke: var(--flow-added-stroke); }
+    .flow-status-changed { fill: var(--flow-changed-fill); stroke: var(--flow-changed-stroke); }
+    .flow-status-removed { fill: var(--flow-removed-fill); stroke: var(--flow-removed-stroke); }
+    .flow-node-status { font-size: 10px; font-weight: 700; stroke: none; fill: var(--muted); }
+    .flow-node-status.flow-status-added { fill: var(--ok); }
+    .flow-node-status.flow-status-changed { fill: var(--med); }
+    .flow-node-status.flow-status-removed { fill: var(--high); }
+    .flow-node-evidence-count { font-size: 10px; fill: var(--accent); font-weight: 600; }
+    .flow-node-label { font-size: 12.5px; font-weight: 600; fill: var(--fg); }
+    .flow-edge-path { fill: none; stroke-width: 2px; transition: opacity 0.15s ease, stroke-width 0.15s ease; }
+    .flow-edge.is-active .flow-edge-path { stroke-width: 3px; }
+    .flow-edge-unchanged { stroke: var(--flow-unchanged-stroke); }
+    .flow-edge-added { stroke: var(--flow-added-stroke); }
+    .flow-edge-changed { stroke: var(--flow-changed-stroke); }
+    .flow-edge-removed { stroke: var(--flow-removed-stroke); stroke-dasharray: 5 3; }
+    .flow-arrow-unchanged { fill: var(--flow-unchanged-stroke); }
+    .flow-arrow-added { fill: var(--flow-added-stroke); }
+    .flow-arrow-changed { fill: var(--flow-changed-stroke); }
+    .flow-arrow-removed { fill: var(--flow-removed-stroke); }
+    .flow-edge-pill { fill: var(--card); stroke: var(--border); stroke-width: 1px; }
+    .flow-edge-label { font-size: 11px; fill: var(--muted); font-weight: 600; }
+    .seq-lifeline { stroke: var(--border-strong); stroke-width: 1.5px; stroke-dasharray: 5 4; }
+    .flow-inspector { margin-top: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .flow-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .flow-detail-card p { margin: 6px 0 0; font-size: 0.9rem; }
+    .status-pill-added { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+    .status-pill-changed { color: var(--med); border-color: var(--med); background: var(--med-bg); }
+    .status-pill-removed { color: var(--high); border-color: var(--high); background: var(--high-bg); }
+    .flow-fallback-list { margin-top: 10px; font-size: 0.86rem; }
+    .dep-node { cursor: pointer; }
+    .dep-node-rect { stroke-width: 1.6px; }
+    .dep-node-changed .dep-node-rect { fill: var(--accent-soft); stroke: var(--accent); }
+    .dep-node-unchanged .dep-node-rect { fill: var(--surface); stroke: var(--border-strong); }
+    .dep-node-label { font-size: 12px; fill: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .dep-edge-path { fill: none; stroke: var(--border-strong); stroke-width: 1.6px; }
+
+    /* Module Impact Grid */
+    .hint-text { font-size: 0.83rem; margin: 0 0 10px; }
+    .module-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .module-tile { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; text-align: left; transition: border-color 0.15s ease; }
+    .module-tile:hover { border-color: var(--accent); }
+    .module-tile-risk { border-left: 4px solid var(--high); }
+    .module-tile-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; }
+    .module-tile-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); width: 100%; }
+    .module-churn-track { width: 100%; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .module-churn-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+    /* Filters, Tables & Diff Bars */
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .search-input { flex: 1 1 220px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--fg); font-size: 0.88rem; }
+    .filter-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .filter-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-right: 2px; }
+    .filter-btn { border: 1px solid var(--border); background: var(--surface); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; cursor: pointer; color: var(--muted); }
+    .filter-btn.is-active { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 600; }
+    .active-dir-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent); font-size: 0.8rem; }
+    .chip-clear { border: none; background: transparent; color: var(--accent); cursor: pointer; font-weight: 700; padding: 0; }
+    .table-wrap { overflow-x: auto; }
+    .file-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .file-table th { text-align: left; font-size: 0.76rem; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--border-strong); }
+    .file-table td { border-top: 1px solid var(--border); padding: 8px; vertical-align: top; }
+    .file-table tr.is-highlighted { animation: rowPulse 1.8s ease; }
+    @keyframes rowPulse { 0% { background: var(--accent-soft); } 70% { background: var(--accent-soft); } 100% { background: transparent; } }
+    .file-status { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); }
+    .file-status-added { color: var(--ok); border-color: var(--ok); }
+    .file-status-deleted { color: var(--high); border-color: var(--high); }
+    .diff-stat { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; white-space: nowrap; }
+    .diff-add { color: var(--ok); font-weight: 600; }
+    .diff-del { color: var(--high); font-weight: 600; }
+    .diff-zero { color: var(--muted); }
+    .diff-bar { display: inline-flex; width: 42px; height: 6px; border-radius: 999px; overflow: hidden; background: var(--border); }
+    .diff-bar-add { background: var(--ok); height: 100%; }
+    .diff-bar-del { background: var(--high); height: 100%; }
+    .excluded-drawer { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .excluded-drawer summary { cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+    .excluded-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.85rem; }
+
+    /* Risks & Discrepancies */
     .risk-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-    .risk { padding: 10px 12px; border-left: 4px solid var(--border); background: #f8fafc; border-radius: 4px; }
+    .risk { padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--border); background: var(--surface); border-radius: 8px; }
     .risk-high { border-left-color: var(--high); }
     .risk-medium { border-left-color: var(--med); }
     .risk-low { border-left-color: var(--low); }
-    pre.mermaid { background: #f1f5f9; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+    .risk-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .risk-detail { margin: 6px 0 0; font-size: 0.9rem; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .discrepancy-col { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .discrepancy-col h3 { margin-top: 0; }
+    .discrepancy-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 0.9rem; }
     .muted { color: var(--muted); }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; }
+    .empty-notice { padding: 12px; text-align: center; }
+
+    @media (max-width: 760px) {
+      .triage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary-cards { grid-template-columns: 1fr; }
+      .comparison-grid { grid-template-columns: 1fr; }
+      .comparison-arrow { transform: rotate(90deg); padding: 2px 0; }
+      .view-tab-all { margin-left: 0; }
+    }
+    @media print {
+      .view-nav, .toolbar, .theme-btn { display: none !important; }
+      html.js-ready .view-panel[hidden] { display: grid !important; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
   </style>
 </head>
 <body>
   <main>
     <header class="board-header" data-source="fact">
-      <div>${badge("fact", labels)} <code>${escapeHtml(facts.pr.repo)}#${facts.pr.number}</code></div>
+      <div class="header-top">
+        <div class="repo-ref">${badge("fact", labels)} <code>${escapeHtml(facts.pr.repo)}#${facts.pr.number}</code></div>
+        <button type="button" class="theme-btn" data-theme-toggle>${escapeHtml(labels.themeToggle)}</button>
+      </div>
       <h1>${prTitleHtml}</h1>
+      ${headlineHtml}
       <div class="meta">
         <span>${escapeHtml(labels.commitsRange)}: <code>${escapeHtml(facts.pr.baseSha)}…${escapeHtml(facts.pr.headSha)}</code></span>
         <span>${escapeHtml(labels.generatedAt)}: <code>${escapeHtml(board.generatedAt)}</code></span>
         <span>${escapeHtml(labels.generation)}: <code>${escapeHtml(generationText)}</code></span>
         <span>+${facts.stats.totalAdditions} / -${facts.stats.totalDeletions} (${facts.stats.includedFiles}/${facts.stats.totalFiles})</span>
       </div>
+      ${triageBarHtml}
     </header>
     ${degradedBanner}
-    ${summarySection}
-    ${asIsToBeSection}
-    ${discrepanciesSection}
-    ${changeMapSection}
-    ${readingGuideSection}
-    ${risksSection}
+    ${viewTabsHtml}
+    <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
+      ${attentionHtml}
+      ${summarySection}
+      ${asIsToBeSection}
+      ${mustReadPreviewSection}
+    </div>
+    <div class="view-panel" id="panel-flow" data-view-panel="flow" role="tabpanel" aria-labelledby="tab-flow">
+      ${behaviorFlowSection}
+      ${changeMapSection}
+    </div>
+    <div class="view-panel" id="panel-reading" data-view-panel="reading" role="tabpanel" aria-labelledby="tab-reading">
+      ${readingGuideSection}
+    </div>
+    <div class="view-panel" id="panel-risks" data-view-panel="risks" role="tabpanel" aria-labelledby="tab-risks">
+      ${risksSection}
+      ${discrepanciesSection}
+    </div>
   </main>
+  <script>${CLIENT_SCRIPT}</script>
 </body>
 </html>
 `;
