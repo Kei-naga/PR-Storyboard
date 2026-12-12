@@ -30,5 +30,21 @@
     "replace": "detail: `${secretLabel}: ${addedLines.join(' ')}`,",
     "intent": "leak matched raw secret value into Facts.risks detail",
     "author": "issue-9"
+  },
+  {
+    "id": "analyze-pr-generated-marker-matches-non-comment",
+    "source": "src/core/analyze/analyze-pr.ts",
+    "find": "GENERATED_MARKER_COMMENT_LINE_PATTERN.test(content) &&\n        GENERATED_MARKER_PATTERN.test(content)",
+    "replace": "GENERATED_MARKER_PATTERN.test(content)",
+    "intent": "classify non-comment code lines containing generated marker as noise",
+    "author": "issue-23"
+  },
+  {
+    "id": "analyze-pr-config-env-triggers-on-test-patch",
+    "source": "src/core/analyze/analyze-pr.ts",
+    "find": "(!isTestFile && addedLines.some((line) => ENV_PATCH_PATTERN.test(line)))",
+    "replace": "addedLines.some((line) => ENV_PATCH_PATTERN.test(line))",
+    "intent": "trigger config-env risk signal from env-var patch strings in test files",
+    "author": "issue-23"
   }
 ]

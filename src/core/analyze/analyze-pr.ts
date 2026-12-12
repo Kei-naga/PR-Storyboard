@@ -83,6 +83,7 @@ const TEST_FILE_PATTERNS: ReadonlyArray<string> = [
 const AUTH_PATH_PATTERN =
   /(?:^|[/._-])(auth|oauth|oidc|session|token|jwt|rbac|acl|permission|security|login)(?:[/._-]|$)/i;
 const ENV_PATCH_PATTERN = /\b(?:process\.env|import\.meta\.env|os\.Getenv|os\.environ|ENV\[)/;
+const GENERATED_MARKER_COMMENT_LINE_PATTERN = /^\s*(?:\/\/|#|\/\*|\*|--|<!--)/;
 const GENERATED_MARKER_PATTERN = /Code generated .*DO NOT EDIT|@generated\b/i;
 const GENERATED_MARKER_MAX_HEADER_LINES = 5;
 const HUNK_HEADER_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm;
@@ -224,8 +225,8 @@ function detectGeneratedMarkerReason(patch: string | undefined): string | undefi
   if (patch === undefined) {
     return undefined;
   }
-  // Follow Go / linguist convention: only inspect the first few lines of the new file
-  // so hand-written code or tests mentioning `@generated` later in the file are not excluded.
+  // Follow Go / linguist convention: only inspect comment lines in the first few lines of
+  // the new file so hand-written code or tests mentioning `@generated` are not excluded.
   let newLine = 0;
   for (const line of patch.split(/\r?\n/)) {
     const hunk = HUNK_LINE_START_PATTERN.exec(line);
@@ -237,7 +238,11 @@ function detectGeneratedMarkerReason(patch: string | undefined): string | undefi
       continue;
     }
     if (line.startsWith("+") || line.startsWith(" ")) {
-      if (GENERATED_MARKER_PATTERN.test(line.slice(1))) {
+      const content = line.slice(1);
+      if (
+        GENERATED_MARKER_COMMENT_LINE_PATTERN.test(content) &&
+        GENERATED_MARKER_PATTERN.test(content)
+      ) {
         return "generated-marker";
       }
       newLine += 1;
@@ -466,10 +471,11 @@ function detectFileRisks(
     });
   }
 
+  const isTestFile = matchesAnyGlob(file.path, TEST_FILE_PATTERNS);
   const addedLines = getAddedPatchLines(file.patch);
   if (
     matchesAnyGlob(file.path, CONFIG_ENV_PATTERNS) ||
-    addedLines.some((line) => ENV_PATCH_PATTERN.test(line))
+    (!isTestFile && addedLines.some((line) => ENV_PATCH_PATTERN.test(line)))
   ) {
     risks.push({
       kind: "config-env",
@@ -497,7 +503,7 @@ function detectFileRisks(
     });
   }
 
-  if (matchesAnyGlob(file.path, TEST_FILE_PATTERNS) && file.status === "deleted") {
+  if (isTestFile && file.status === "deleted") {
     risks.push({
       kind: "test-deletion",
       severity: "high",
