@@ -8,6 +8,14 @@ import {
   SCHEMA_VERSION,
 } from "../schemas/index.js";
 import { DEFAULT_STORYBOARD_CONFIG, type StoryboardConfig } from "./config.js";
+import {
+  COMMENT_LINE_PATTERN,
+  fileSubject,
+  isCodePath,
+  isCommentOnlyPatch,
+  isDocPath,
+  isTestPath,
+} from "./file-roles.js";
 import { matchGlob } from "./glob.js";
 
 export interface AnalyzePrOptions {
@@ -70,20 +78,12 @@ const CI_DEPLOY_PATTERNS: ReadonlyArray<string> = [
   "**/deploy/**",
 ];
 
-const CONFIG_ENV_PATTERNS: ReadonlyArray<string> = [".env", ".env.*", "**/config/**"];
-
-const TEST_FILE_PATTERNS: ReadonlyArray<string> = [
-  "*.test.*",
-  "*.spec.*",
-  "*_test.*",
-  "**/__tests__/**",
-  "**/tests/**",
-];
+const DOTENV_PATTERNS: ReadonlyArray<string> = [".env", ".env.*"];
+const CONFIG_DIR_PATTERN = "**/config/**";
 
 const AUTH_PATH_PATTERN =
   /(?:^|[/._-])(auth|oauth|oidc|session|token|jwt|rbac|acl|permission|security|login)(?:[/._-]|$)/i;
 const ENV_PATCH_PATTERN = /\b(?:process\.env|import\.meta\.env|os\.Getenv|os\.environ|ENV\[)/;
-const GENERATED_MARKER_COMMENT_LINE_PATTERN = /^\s*(?:\/\/|#|\/\*|\*|--|<!--)/;
 const GENERATED_MARKER_PATTERN = /Code generated .*DO NOT EDIT|@generated\b/i;
 const GENERATED_MARKER_MAX_HEADER_LINES = 5;
 const HUNK_HEADER_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm;
@@ -239,10 +239,7 @@ function detectGeneratedMarkerReason(patch: string | undefined): string | undefi
     }
     if (line.startsWith("+") || line.startsWith(" ")) {
       const content = line.slice(1);
-      if (
-        GENERATED_MARKER_COMMENT_LINE_PATTERN.test(content) &&
-        GENERATED_MARKER_PATTERN.test(content)
-      ) {
+      if (COMMENT_LINE_PATTERN.test(content) && GENERATED_MARKER_PATTERN.test(content)) {
         return "generated-marker";
       }
       newLine += 1;
@@ -458,11 +455,15 @@ function detectDependencyRisks(file: PrFile, risks: Array<FactRiskSignal>): void
 function detectFileRisks(
   file: PrFile,
   authPaths: ReadonlyArray<string>,
+  deletedImplementationsBySubject: ReadonlyMap<string, ReadonlyArray<string>>,
   risks: Array<FactRiskSignal>,
 ): void {
   detectDependencyRisks(file, risks);
 
-  if (matchesAnyGlob(file.path, DB_MIGRATION_PATTERNS)) {
+  const isTestFile = isTestPath(file.path);
+  const isPlainFile = !isTestFile && !isDocPath(file.path);
+
+  if (isPlainFile && matchesAnyGlob(file.path, DB_MIGRATION_PATTERNS)) {
     risks.push({
       kind: "db-migration",
       severity: "high",
@@ -471,11 +472,12 @@ function detectFileRisks(
     });
   }
 
-  const isTestFile = matchesAnyGlob(file.path, TEST_FILE_PATTERNS);
   const addedLines = getAddedPatchLines(file.patch);
   if (
-    matchesAnyGlob(file.path, CONFIG_ENV_PATTERNS) ||
-    (!isTestFile && addedLines.some((line) => ENV_PATCH_PATTERN.test(line)))
+    matchesAnyGlob(file.path, DOTENV_PATTERNS) ||
+    (isPlainFile &&
+      (matchGlob(file.path, CONFIG_DIR_PATTERN) ||
+        addedLines.some((line) => ENV_PATCH_PATTERN.test(line))))
   ) {
     risks.push({
       kind: "config-env",
@@ -494,7 +496,10 @@ function detectFileRisks(
     });
   }
 
-  if (AUTH_PATH_PATTERN.test(file.path) || matchesAnyGlob(file.path, authPaths)) {
+  if (
+    matchesAnyGlob(file.path, authPaths) ||
+    (isPlainFile && AUTH_PATH_PATTERN.test(file.path) && !isCommentOnlyPatch(file.patch))
+  ) {
     risks.push({
       kind: "auth-permission",
       severity: "high",
@@ -504,10 +509,14 @@ function detectFileRisks(
   }
 
   if (isTestFile && file.status === "deleted") {
+    const implementations = deletedImplementationsBySubject.get(fileSubject(file.path));
     risks.push({
       kind: "test-deletion",
-      severity: "high",
+      severity: implementations === undefined ? "high" : "low",
       title: `Test file deleted: ${file.path}`,
+      ...(implementations === undefined
+        ? {}
+        : { detail: `Implementation also deleted: ${implementations.join(", ")}` }),
       evidence: [{ path: file.path }],
     });
   }
@@ -526,6 +535,21 @@ function detectFileRisks(
   }
 }
 
+function collectDeletedImplementations(files: ReadonlyArray<PrFile>): Map<string, Array<string>> {
+  const bySubject = new Map<string, Array<string>>();
+  for (const file of files) {
+    if (file.status !== "deleted" || isTestPath(file.path) || isDocPath(file.path)) {
+      continue;
+    }
+    const subject = fileSubject(file.path);
+    bySubject.set(subject, [...(bySubject.get(subject) ?? []), file.path]);
+  }
+  for (const paths of bySubject.values()) {
+    paths.sort();
+  }
+  return bySubject;
+}
+
 export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
   const config = options.config ?? DEFAULT_STORYBOARD_CONFIG;
   const gitattributesRules = parseGitattributes(options.gitattributes);
@@ -538,8 +562,10 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
   let totalAdditions = 0;
   let totalDeletions = 0;
   let includedChangedLines = 0;
+  let includedCodeLines = 0;
   let hasChangedTestFile = false;
-  const includedPaths: Array<string> = [];
+  const includedCodePaths: Array<string> = [];
+  const deletedImplementationsBySubject = collectDeletedImplementations(pr.files);
 
   for (const file of pr.files) {
     const exclusionReason = detectNoiseReason(file, gitattributesRules, config.noise.extra);
@@ -563,23 +589,25 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     if (classification === "included") {
       includedFiles += 1;
       includedChangedLines += file.additions + file.deletions;
-      includedPaths.push(file.path);
-      if (matchesAnyGlob(file.path, TEST_FILE_PATTERNS)) {
+      if (isTestPath(file.path)) {
         hasChangedTestFile = true;
+      } else if (isCodePath(file.path)) {
+        includedCodeLines += file.additions + file.deletions;
+        includedCodePaths.push(file.path);
       }
     } else {
       excludedFiles += 1;
     }
 
-    detectFileRisks(file, config.risk.authPaths, risks);
+    detectFileRisks(file, config.risk.authPaths, deletedImplementationsBySubject, risks);
   }
 
-  if (includedChangedLines >= TEST_INSUFFICIENT_LINE_THRESHOLD && !hasChangedTestFile) {
+  if (includedCodeLines >= TEST_INSUFFICIENT_LINE_THRESHOLD && !hasChangedTestFile) {
     risks.push({
       kind: "test-insufficient",
       severity: "medium",
-      title: `Large code change (${includedChangedLines} lines) without test updates`,
-      evidence: includedPaths.sort().map((filePath) => ({ path: filePath })),
+      title: `Large code change (${includedCodeLines} lines) without test updates`,
+      evidence: includedCodePaths.sort().map((filePath) => ({ path: filePath })),
     });
   }
 

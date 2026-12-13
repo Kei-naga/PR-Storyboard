@@ -6,22 +6,10 @@ import {
   resolveImportToFilePath,
   toModuleDir,
 } from "./dependency-graph.js";
-import { matchGlob } from "./glob.js";
+import { isTestPath } from "./file-roles.js";
 import type { FileContentPair } from "./public-api.js";
 
-const TEST_FILE_PATTERNS: ReadonlyArray<string> = [
-  "*.test.*",
-  "*.spec.*",
-  "*_test.*",
-  "**/__tests__/**",
-  "**/tests/**",
-];
-
 const ENTRYPOINT_BASENAME_PATTERN = /^(?:index|main|bin|mod|lib)\.[^.]+$/i;
-
-function isTestFilePath(normalizedPath: string): boolean {
-  return TEST_FILE_PATTERNS.some((pattern) => matchGlob(normalizedPath, pattern));
-}
 
 function isEntrypointFilePath(normalizedPath: string): boolean {
   const slashIdx = normalizedPath.lastIndexOf("/");
@@ -94,7 +82,7 @@ export function detectOverEngineeringSignals(
       continue;
     }
     const normalizedPath = normalizeRepoPath(file.path);
-    if (isTestFilePath(normalizedPath)) {
+    if (isTestPath(normalizedPath)) {
       continue;
     }
 
