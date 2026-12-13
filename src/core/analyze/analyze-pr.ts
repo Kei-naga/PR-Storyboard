@@ -14,6 +14,8 @@ import {
   isCodePath,
   isCommentOnlyPatch,
   isDocPath,
+  isDotenvPath,
+  isTestCodePath,
   isTestPath,
 } from "./file-roles.js";
 import { matchGlob } from "./glob.js";
@@ -78,7 +80,6 @@ const CI_DEPLOY_PATTERNS: ReadonlyArray<string> = [
   "**/deploy/**",
 ];
 
-const DOTENV_PATTERNS: ReadonlyArray<string> = [".env", ".env.*"];
 const CONFIG_DIR_PATTERN = "**/config/**";
 
 const AUTH_PATH_PATTERN =
@@ -460,8 +461,7 @@ function detectFileRisks(
 ): void {
   detectDependencyRisks(file, risks);
 
-  const isTestFile = isTestPath(file.path);
-  const isPlainFile = !isTestFile && !isDocPath(file.path);
+  const isPlainFile = !isTestPath(file.path) && !isDocPath(file.path);
 
   if (isPlainFile && matchesAnyGlob(file.path, DB_MIGRATION_PATTERNS)) {
     risks.push({
@@ -474,7 +474,7 @@ function detectFileRisks(
 
   const addedLines = getAddedPatchLines(file.patch);
   if (
-    matchesAnyGlob(file.path, DOTENV_PATTERNS) ||
+    isDotenvPath(file.path) ||
     (isPlainFile &&
       (matchGlob(file.path, CONFIG_DIR_PATTERN) ||
         addedLines.some((line) => ENV_PATCH_PATTERN.test(line))))
@@ -498,7 +498,9 @@ function detectFileRisks(
 
   if (
     matchesAnyGlob(file.path, authPaths) ||
-    (isPlainFile && AUTH_PATH_PATTERN.test(file.path) && !isCommentOnlyPatch(file.patch))
+    (isPlainFile &&
+      AUTH_PATH_PATTERN.test(file.path.replaceAll("\\", "/")) &&
+      !isCommentOnlyPatch(file.path, file.patch))
   ) {
     risks.push({
       kind: "auth-permission",
@@ -508,7 +510,7 @@ function detectFileRisks(
     });
   }
 
-  if (isTestFile && file.status === "deleted") {
+  if (file.status === "deleted" && isTestCodePath(file.path)) {
     const implementations = deletedImplementationsBySubject.get(fileSubject(file.path));
     risks.push({
       kind: "test-deletion",
@@ -535,14 +537,26 @@ function detectFileRisks(
   }
 }
 
-function collectDeletedImplementations(files: ReadonlyArray<PrFile>): Map<string, Array<string>> {
+interface ClassifiedFile {
+  file: PrFile;
+  exclusionReason: string | undefined;
+}
+
+function collectDeletedImplementations(
+  classified: ReadonlyArray<ClassifiedFile>,
+): Map<string, Array<string>> {
   const bySubject = new Map<string, Array<string>>();
-  for (const file of files) {
-    if (file.status !== "deleted" || isTestPath(file.path) || isDocPath(file.path)) {
+  for (const { file, exclusionReason } of classified) {
+    if (file.status !== "deleted" || exclusionReason !== undefined || !isCodePath(file.path)) {
       continue;
     }
     const subject = fileSubject(file.path);
-    bySubject.set(subject, [...(bySubject.get(subject) ?? []), file.path]);
+    const paths = bySubject.get(subject);
+    if (paths === undefined) {
+      bySubject.set(subject, [file.path]);
+    } else {
+      paths.push(file.path);
+    }
   }
   for (const paths of bySubject.values()) {
     paths.sort();
@@ -565,10 +579,13 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
   let includedCodeLines = 0;
   let hasChangedTestFile = false;
   const includedCodePaths: Array<string> = [];
-  const deletedImplementationsBySubject = collectDeletedImplementations(pr.files);
+  const classified: Array<ClassifiedFile> = pr.files.map((file) => ({
+    file,
+    exclusionReason: detectNoiseReason(file, gitattributesRules, config.noise.extra),
+  }));
+  const deletedImplementationsBySubject = collectDeletedImplementations(classified);
 
-  for (const file of pr.files) {
-    const exclusionReason = detectNoiseReason(file, gitattributesRules, config.noise.extra);
+  for (const { file, exclusionReason } of classified) {
     const classification = exclusionReason === undefined ? "included" : "noise";
     const changedLineRanges = extractChangedLineRanges(file.patch);
 
@@ -589,7 +606,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     if (classification === "included") {
       includedFiles += 1;
       includedChangedLines += file.additions + file.deletions;
-      if (isTestPath(file.path)) {
+      if (isTestCodePath(file.path)) {
         hasChangedTestFile = true;
       } else if (isCodePath(file.path)) {
         includedCodeLines += file.additions + file.deletions;

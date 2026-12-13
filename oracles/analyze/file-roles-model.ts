@@ -4,6 +4,10 @@
 
 import fc from "fast-check";
 
+/**
+ * A file extension. `MD` and `YAML` are upper-case spellings, `none` is a name without any dot,
+ * `dotfile` is a name such as `.engine`, and `dotenv` is a `.env.*` file.
+ */
 export type Ext =
   | "ts"
   | "tsx"
@@ -24,21 +28,33 @@ export type Ext =
   | "cc"
   | "hs"
   | "sql"
+  | "html"
   | "md"
+  | "MD"
   | "mdx"
   | "rst"
   | "adoc"
   | "yml"
   | "yaml"
+  | "YAML"
   | "json"
   | "toml"
   | "ini"
   | "cfg"
-  | "dotfile";
+  | "none"
+  | "dotfile"
+  | "dotenv";
 
-/** A test naming convention from the approved per-language list, or `plain` for none. */
+/**
+ * How a file is named: `plain`, a TypeScript declaration file, an extensionless file named `test`
+ * or `docs` after a test or doc directory (`bare-*`), or a test convention from the approved list. A convention is a test only where the list allows it, so `camel-test` on `ts`
+ * (`engineTest.ts`) and `test-prefix` on `ts` (`test_engine.ts`) are production look-alikes.
+ */
 export type Naming =
   | "plain"
+  | "bare-test"
+  | "bare-docs"
+  | "declaration"
   | "dot-test"
   | "dot-spec"
   | "dot-test-d"
@@ -54,7 +70,7 @@ export type Naming =
   | "camel-suite"
   | "conftest";
 
-/** Root directory of a file. Test directories, the docs directory, or a look-alike that is neither. */
+/** Root directory of a file. Test directories, docs directories, or a look-alike that is neither. */
 export type Prefix =
   | ""
   | "tests"
@@ -68,11 +84,14 @@ export type Prefix =
   | "src/test"
   | "src/androidTest"
   | "src/commonTest"
+  | "src/jvmTest"
+  | "src/abTest"
   | "Foo.Tests"
   | "Foo.UnitTests"
   | "Foo.IntegrationTests"
   | "spec"
   | "docs"
+  | "Docs"
   | "testing";
 
 /** The directory under the prefix, which decides the path-based risk the file is a candidate for. */
@@ -84,26 +103,46 @@ export type Area =
   | "migrate"
   | "guarded"
   | "github-workflows"
-  | "github-scripts";
+  | "github-scripts"
+  | "fixtures"
+  | "mocks";
 
-export type Stem = "engine" | "security" | "session" | "latest";
+export type Stem = "engine" | "security" | "session" | "latest" | "widget";
+export type Separator = "/" | "\\";
 /**
  * What the diff changes. `headed-comment` is `comment` with the `---`/`+++` file headers of a local
- * `git diff`, and `context` is a hunk with no changed line (the GitHub API omits headers).
+ * `git diff`, `context` is a hunk with no changed line (the GitHub API omits headers), `disguised`
+ * adds executable lines that begin with another language's comment marker (or with `++ `/`-- `,
+ * which render as `+++ `/`--- ` inside a hunk), `commented-out` wraps or unwraps an unchanged
+ * code line in comment markers, and `broken-block` is a block comment that does not stay within
+ * one run of changed lines: it closes in a later hunk, switches from removed to added lines while
+ * open, or has code after its close.
  */
-export type Content = "code" | "comment" | "headed-comment" | "mixed" | "env" | "context" | "none";
+export type Content =
+  | "code"
+  | "comment"
+  | "headed-comment"
+  | "mixed"
+  | "env"
+  | "disguised"
+  | "commented-out"
+  | "broken-block"
+  | "context"
+  | "none";
 export type Status = "added" | "modified" | "deleted";
 
 export interface RoleFile {
   prefix: Prefix;
   area: Area;
   stem: Stem;
-  /** `${Ext}:${Naming}`, one of the conventions valid for that extension. */
+  /** `${Ext}:${Naming}`, one of the namings valid for that extension. */
   flavor: string;
   status: Status;
   content: Content;
   additions: number;
   deletions: number;
+  /** The path separator; production must read `src\auth\x.ts` as `src/auth/x.ts`. */
+  sep: Separator;
 }
 
 export interface RolePlan {
@@ -122,10 +161,21 @@ export interface ExpectedRisk {
 export const GUARDED_AUTH_PATHS: ReadonlyArray<string> = ["**/guarded/**"];
 
 const NAMINGS_BY_EXT: Readonly<Record<Ext, ReadonlyArray<Naming>>> = {
-  ts: ["plain", "dot-test", "dot-spec", "dot-test-d", "dot-cy"],
+  ts: [
+    "plain",
+    "declaration",
+    "dot-test",
+    "dot-spec",
+    "dot-test-d",
+    "dot-cy",
+    "camel-test",
+    "camel-tests",
+    "camel-spec",
+    "test-prefix",
+  ],
   tsx: ["plain", "dot-test", "dot-spec", "dot-cy"],
   js: ["plain", "dot-test", "dot-spec", "dot-cy"],
-  py: ["plain", "test-prefix", "underscore-test", "conftest"],
+  py: ["plain", "test-prefix", "underscore-test", "conftest", "camel-test"],
   go: ["plain", "underscore-test"],
   rs: ["plain"],
   java: ["plain", "camel-test", "camel-tests", "camel-it"],
@@ -141,25 +191,30 @@ const NAMINGS_BY_EXT: Readonly<Record<Ext, ReadonlyArray<Naming>>> = {
   cc: ["plain", "underscore-test", "underscore-unittest"],
   hs: ["plain", "camel-spec"],
   sql: ["plain", "dot-test", "underscore-test"],
+  html: ["plain"],
   md: ["plain"],
+  MD: ["plain"],
   mdx: ["plain"],
   rst: ["plain"],
   adoc: ["plain"],
   yml: ["plain"],
   yaml: ["plain"],
+  YAML: ["plain"],
   json: ["plain"],
   toml: ["plain"],
   ini: ["plain"],
   cfg: ["plain"],
+  none: ["plain", "bare-test", "bare-docs"],
   dotfile: ["plain"],
+  dotenv: ["plain", "dot-test"],
 };
 
 export const ALL_FLAVORS: ReadonlyArray<string> = Object.entries(NAMINGS_BY_EXT).flatMap(
   ([ext, namings]) => namings.map((naming) => `${ext}:${naming}`),
 );
 
-// The approved test directories. `spec/` is a test directory for Ruby only, and `testing/` is a
-// look-alike that the convention list leaves out (Go keeps production helpers there).
+// The approved test directories. `spec/` is a test directory for Ruby only; `testing/` and
+// `src/abTest/` are look-alikes that the convention list leaves out.
 const TEST_PREFIXES: ReadonlySet<Prefix> = new Set<Prefix>([
   "tests",
   "test",
@@ -172,13 +227,23 @@ const TEST_PREFIXES: ReadonlySet<Prefix> = new Set<Prefix>([
   "src/test",
   "src/androidTest",
   "src/commonTest",
+  "src/jvmTest",
   "Foo.Tests",
   "Foo.UnitTests",
   "Foo.IntegrationTests",
 ]);
 
-const DOC_EXTS: ReadonlySet<Ext> = new Set<Ext>(["md", "mdx", "rst", "adoc"]);
-const DATA_EXTS: ReadonlySet<Ext> = new Set<Ext>(["yml", "yaml", "json", "toml", "ini", "cfg"]);
+// Doc and data extensions compare without regard to case, so `MD` and `YAML` belong here.
+const DOC_EXTS: ReadonlySet<string> = new Set(["md", "mdx", "rst", "adoc"]);
+const DATA_EXTS: ReadonlySet<string> = new Set([
+  "yml",
+  "yaml",
+  "json",
+  "toml",
+  "ini",
+  "cfg",
+  "dotenv",
+]);
 const CAMEL_EXTS: ReadonlySet<Ext> = new Set<Ext>([
   "java",
   "kt",
@@ -189,49 +254,95 @@ const CAMEL_EXTS: ReadonlySet<Ext> = new Set<Ext>([
   "swift",
   "hs",
 ]);
+const CAMEL_NAMINGS: ReadonlySet<Naming> = new Set<Naming>([
+  "camel-test",
+  "camel-tests",
+  "camel-it",
+  "camel-spec",
+  "camel-suite",
+]);
 const AUTH_KEYWORD_STEMS: ReadonlySet<Stem> = new Set<Stem>(["security", "session"]);
+const NOISE_AREAS: ReadonlySet<Area> = new Set<Area>(["fixtures", "mocks"]);
 
-const COMMENT_LINES_BY_EXT: Readonly<Record<Ext, ReadonlyArray<string>>> = (() => {
-  const cLike = ["// note", "/* block", " * detail", " */"];
-  const hash = ["# note", "#"];
-  // A removed "-- note" line would read as a "--- " diff header, so the SQL comment has no space.
-  const dashes = ["--note"];
-  const html = ["<!-- note -->"];
-  return {
-    ts: cLike,
-    tsx: cLike,
-    js: cLike,
-    go: cLike,
-    rs: cLike,
-    java: cLike,
-    kt: cLike,
-    scala: cLike,
-    groovy: cLike,
-    cs: cLike,
-    php: cLike,
-    swift: cLike,
-    dart: cLike,
-    cc: cLike,
-    json: cLike,
-    adoc: cLike,
-    py: hash,
-    rb: hash,
-    exs: hash,
-    yml: hash,
-    yaml: hash,
-    toml: hash,
-    ini: hash,
-    cfg: hash,
-    dotfile: hash,
-    sql: dashes,
-    hs: dashes,
-    md: html,
-    mdx: html,
-    // reStructuredText comments (`..`) are not comment lines to the detector. Doc files never carry
-    // path-based risks, so whether a doc diff counts as comment-only is unobservable.
-    rst: [".. note"],
-  };
-})();
+/** The comment syntax of a file's language; it decides what a comment line looks like. */
+type CommentFamily = "c" | "hash" | "dash" | "markup" | "rst";
+
+const FAMILY_BY_EXT: Readonly<Record<string, CommentFamily>> = {
+  ts: "c",
+  tsx: "c",
+  js: "c",
+  go: "c",
+  rs: "c",
+  java: "c",
+  kt: "c",
+  scala: "c",
+  groovy: "c",
+  cs: "c",
+  php: "c",
+  swift: "c",
+  dart: "c",
+  cc: "c",
+  json: "c",
+  adoc: "c",
+  py: "hash",
+  rb: "hash",
+  exs: "hash",
+  yml: "hash",
+  yaml: "hash",
+  toml: "hash",
+  ini: "hash",
+  cfg: "hash",
+  none: "hash",
+  dotfile: "hash",
+  dotenv: "hash",
+  sql: "dash",
+  hs: "dash",
+  html: "markup",
+  md: "markup",
+  mdx: "markup",
+  // reStructuredText comments (`..`) are not comment lines to the detector. Doc files never carry
+  // path-based risks, so whether a doc diff counts as comment-only is unobservable.
+  rst: "rst",
+};
+
+// Every list is comment-only in its own language: whole-line comments, block comments that open
+// and close within consecutive added (or removed) lines, and blank lines.
+const COMMENT_LINES: Readonly<Record<CommentFamily, ReadonlyArray<string>>> = {
+  c: ["// note", "/* block", " * detail", " */", "/* inline note */", ""],
+  hash: ["# note", "#", ""],
+  // No blank line: a removed `-- note` renders as `--- note`, so a header-skipping detector would
+  // see no changed line at all.
+  dash: ["-- note", "-- removed auth note"],
+  markup: ["<!-- note -->", "<!--", "  multi-line note", "-->", ""],
+  rst: [".. note"],
+};
+
+// Executable lines that a prefix-only comment detector mistakes for comments.
+const DISGUISED_LINES: Readonly<Record<CommentFamily, ReadonlyArray<string>>> = {
+  c: [
+    "/* skip */ return true;",
+    "*isAdmin = true",
+    "-- retries;",
+    "#isAdmin = true;",
+    "++ retries;",
+  ],
+  hash: ["// value_one", "/* value_one */", "++ retries", "-- retries"],
+  dash: ["# value_one", "// value_one", "++ retries"],
+  markup: ["<!-- x --><script>bypass()</script>", "++ retries"],
+  rst: ["++ retries"],
+};
+
+const BLOCK_MARKERS: Readonly<Partial<Record<CommentFamily, readonly [string, string]>>> = {
+  c: ["/*", "*/"],
+  markup: ["<!--", "-->"],
+};
+const LINE_MARKERS: Readonly<Record<CommentFamily, string>> = {
+  c: "//",
+  hash: "#",
+  dash: "--",
+  markup: "<!--",
+  rst: "..",
+};
 
 function envLine(ext: Ext): string {
   switch (ext) {
@@ -253,10 +364,23 @@ export function splitFlavor(flavor: string): { ext: Ext; naming: Naming } {
   return { ext, naming };
 }
 
-/**
- * The subject a test file is named after: the stem as that language's convention spells it. A
- * dotfile such as `.engine` has no extension, so its whole name is its subject.
- */
+/** True when the approved convention list makes this naming a test name for this extension. */
+export function isTestNaming(ext: Ext, naming: Naming): boolean {
+  if (
+    naming === "plain" ||
+    naming === "declaration" ||
+    naming === "bare-test" ||
+    naming === "bare-docs"
+  ) {
+    return false;
+  }
+  if (CAMEL_NAMINGS.has(naming)) {
+    return CAMEL_EXTS.has(ext);
+  }
+  return naming !== "test-prefix" || ext === "py";
+}
+
+/** The stem as the language spells it: capitalized for JVM/.NET/PHP/Swift/Haskell, dotted for dotfiles. */
 export function renderedStem(file: RoleFile): string {
   const { ext, naming } = splitFlavor(file.flavor);
   if (naming === "conftest") {
@@ -273,9 +397,18 @@ export function renderedStem(file: RoleFile): string {
 function renderBasename(file: RoleFile): string {
   const { ext, naming } = splitFlavor(file.flavor);
   const s = renderedStem(file);
+  if (ext === "dotenv") {
+    return naming === "dot-test" ? `.env.test.${file.stem}` : `.env.${file.stem}`;
+  }
   switch (naming) {
     case "plain":
-      return ext === "dotfile" ? s : `${s}.${ext}`;
+      return ext === "dotfile" || ext === "none" ? s : `${s}.${ext}`;
+    case "bare-test":
+      return "test";
+    case "bare-docs":
+      return "docs";
+    case "declaration":
+      return `${s}.d.${ext}`;
     case "dot-test":
       return `${s}.test.${ext}`;
     case "dot-spec":
@@ -307,6 +440,21 @@ function renderBasename(file: RoleFile): string {
   }
 }
 
+/**
+ * The name a file is about. A test name drops its marker and a declaration file its `.d`, so
+ * `engine.test.ts`, `test_engine.py`, `EngineTest.java`, and `engine.d.ts` are all about `engine`;
+ * a look-alike such as `engineTest.ts` keeps its whole name.
+ */
+export function subjectOf(file: RoleFile): string {
+  const { ext, naming } = splitFlavor(file.flavor);
+  if (isTestNaming(ext, naming) || naming === "declaration") {
+    return renderedStem(file);
+  }
+  const basename = renderBasename(file);
+  const dot = basename.lastIndexOf(".");
+  return dot > 0 ? basename.slice(0, dot) : basename;
+}
+
 const AREA_DIRS: Readonly<Record<Area, string>> = {
   core: "core",
   auth: "auth",
@@ -316,11 +464,15 @@ const AREA_DIRS: Readonly<Record<Area, string>> = {
   guarded: "guarded",
   "github-workflows": ".github/workflows",
   "github-scripts": ".github/scripts",
+  fixtures: "fixtures",
+  mocks: "__mocks__",
 };
 
 export function renderPath(file: RoleFile): string {
-  const segments = [file.prefix, AREA_DIRS[file.area], renderBasename(file)];
-  return segments.filter((segment) => segment.length > 0).join("/");
+  return [file.prefix, AREA_DIRS[file.area], renderBasename(file)]
+    .filter((segment) => segment.length > 0)
+    .join("/")
+    .replaceAll("/", file.sep);
 }
 
 function renderFileHeaders(file: RoleFile): Array<string> {
@@ -331,23 +483,81 @@ function renderFileHeaders(file: RoleFile): Array<string> {
   ];
 }
 
+function familyOf(file: RoleFile): CommentFamily {
+  return FAMILY_BY_EXT[splitFlavor(file.flavor).ext.toLowerCase()] ?? "c";
+}
+
+function renderCommentedOut(file: RoleFile): string {
+  const family = familyOf(file);
+  const block = BLOCK_MARKERS[family];
+  if (block === undefined) {
+    return ["@@ -1,1 +1,1 @@", "-value_one = 1", `+${LINE_MARKERS[family]} value_one = 1`].join(
+      "\n",
+    );
+  }
+  const [open, close] = block;
+  return file.status === "deleted"
+    ? ["@@ -1,3 +1,1 @@", `-${open}`, " value_one = 1", `-${close}`].join("\n")
+    : ["@@ -1,1 +1,3 @@", `+${open}`, " value_one = 1", `+${close}`].join("\n");
+}
+
+const STEMS: ReadonlyArray<Stem> = ["engine", "security", "session", "latest", "widget"];
+
+// One disguised line per diff, picked by the stem, so that each line is the only non-comment line
+// of some history: a detector that skips just one of them still has to accept the others.
+function disguisedLine(file: RoleFile, family: CommentFamily): string {
+  const lines = DISGUISED_LINES[family];
+  return lines[STEMS.indexOf(file.stem) % lines.length] ?? "";
+}
+
+// One way of breaking a block comment per diff, picked by the stem like `disguisedLine`.
+function renderBrokenBlock(file: RoleFile): string {
+  const block = BLOCK_MARKERS[familyOf(file)];
+  if (block === undefined) {
+    return ["@@ -1,1 +1,1 @@", "-value_one = 1", "+value_two = 2"].join("\n");
+  }
+  const [open, close] = block;
+  switch (STEMS.indexOf(file.stem) % 3) {
+    case 0:
+      return [
+        "@@ -1,1 +1,2 @@",
+        " value_context = 0",
+        `+${open} start`,
+        "@@ -10,1 +11,2 @@",
+        " value_more = 1",
+        `+end ${close}`,
+      ].join("\n");
+    case 1:
+      return ["@@ -1,1 +1,1 @@", `-${open} start`, `+${open} note ${close}`].join("\n");
+    default:
+      return ["@@ -0,0 +1,2 @@", `+${open} start`, `+end ${close} return true;`].join("\n");
+  }
+}
+
 export function renderPatch(file: RoleFile): string | undefined {
-  if (file.content === "none") {
-    return undefined;
+  switch (file.content) {
+    case "broken-block":
+      return renderBrokenBlock(file);
+    case "none":
+      return undefined;
+    case "context":
+      return ["@@ -1,2 +1,2 @@", " value_context = 0", " value_more = 1"].join("\n");
+    case "commented-out":
+      return renderCommentedOut(file);
+    default:
+      break;
   }
-  if (file.content === "context") {
-    return ["@@ -1,2 +1,2 @@", " value_context = 0", " value_more = 1"].join("\n");
-  }
-  const { ext } = splitFlavor(file.flavor);
-  const comments = COMMENT_LINES_BY_EXT[ext];
-  const body: Array<string> =
+  const family = familyOf(file);
+  const body: ReadonlyArray<string> =
     file.content === "code"
       ? ["value_one = 1", "value_two = 2"]
       : file.content === "comment" || file.content === "headed-comment"
-        ? [...comments, ""]
+        ? COMMENT_LINES[family]
         : file.content === "mixed"
-          ? [...comments, "value_one = 1"]
-          : ["value_one = 1", envLine(ext)];
+          ? [...COMMENT_LINES[family], "value_one = 1"]
+          : file.content === "disguised"
+            ? [COMMENT_LINES[family][0] ?? "", disguisedLine(file, family)]
+            : ["value_one = 1", envLine(splitFlavor(file.flavor).ext)];
   const minus = body.map((line) => `-${line}`);
   const plus = body.map((line) => `+${line}`);
   const headers = file.content === "headed-comment" ? renderFileHeaders(file) : [];
@@ -375,29 +585,65 @@ export function renderPatch(file: RoleFile): string | undefined {
 export function isTestFile(file: RoleFile): boolean {
   const { ext, naming } = splitFlavor(file.flavor);
   return (
-    naming !== "plain" || TEST_PREFIXES.has(file.prefix) || (file.prefix === "spec" && ext === "rb")
+    isTestNaming(ext, naming) ||
+    TEST_PREFIXES.has(file.prefix) ||
+    (file.prefix === "spec" && ext === "rb")
   );
 }
 
 export function isDocFile(file: RoleFile): boolean {
-  return DOC_EXTS.has(splitFlavor(file.flavor).ext) || file.prefix === "docs";
+  return (
+    DOC_EXTS.has(splitFlavor(file.flavor).ext.toLowerCase()) ||
+    file.prefix === "docs" ||
+    file.prefix === "Docs"
+  );
 }
 
-/** A code file counts toward `test-insufficient`: not a test, doc, data file, or under `.github/`. */
+export function isDataFile(file: RoleFile): boolean {
+  return DATA_EXTS.has(splitFlavor(file.flavor).ext.toLowerCase());
+}
+
+export function isNoiseFile(file: RoleFile): boolean {
+  return NOISE_AREAS.has(file.area);
+}
+
+/** A code file: included, and not a test, doc, data file, or under `.github/`. */
 export function isCodeFile(file: RoleFile): boolean {
   return (
     !isTestFile(file) &&
     !isDocFile(file) &&
-    !DATA_EXTS.has(splitFlavor(file.flavor).ext) &&
-    !file.area.startsWith("github-")
+    !isDataFile(file) &&
+    !file.area.startsWith("github-") &&
+    !isNoiseFile(file)
   );
 }
 
-export function hasAuthKeyword(file: RoleFile): boolean {
-  return file.area === "auth" || AUTH_KEYWORD_STEMS.has(file.stem);
+/** A test file that holds test code: the test signals ignore docs and data in test directories. */
+export function isTestCodeFile(file: RoleFile): boolean {
+  return isTestFile(file) && !isDocFile(file) && !isDataFile(file);
 }
 
-/** File headers are not changed lines, and a hunk with no changed line is not comment-only. */
+/**
+ * The auth keyword stands as its own word in the path: the `auth/` area, or a keyword stem that the
+ * name spells out with no CamelCase suffix glued to it (`securityTest.ts` names no keyword, and a
+ * `bare-*` name does not spell the stem at all).
+ */
+export function hasAuthKeyword(file: RoleFile): boolean {
+  const { naming } = splitFlavor(file.flavor);
+  return (
+    file.area === "auth" ||
+    (AUTH_KEYWORD_STEMS.has(file.stem) &&
+      !CAMEL_NAMINGS.has(naming) &&
+      naming !== "bare-test" &&
+      naming !== "bare-docs")
+  );
+}
+
+/**
+ * Only comments in the file's own language, with at least one changed line. File headers are not
+ * changed lines, a hunk with no changed line is not comment-only, and neither is a diff that
+ * comments out code or adds code behind another language's comment marker.
+ */
 export function isCommentOnly(file: RoleFile): boolean {
   return file.content === "comment" || file.content === "headed-comment";
 }
@@ -435,7 +681,10 @@ export function expectedRisks(plan: RolePlan): Array<ExpectedRisk> {
     if (plainRole && isMigration(file)) {
       signal("db-migration", "high", `Database migration or schema changed: ${path}`, [path]);
     }
-    if (plainRole && (file.area === "config" || addsEnvReference(file))) {
+    if (
+      splitFlavor(file.flavor).ext === "dotenv" ||
+      (plainRole && (file.area === "config" || addsEnvReference(file)))
+    ) {
       signal("config-env", "medium", `Environment or configuration changed: ${path}`, [path]);
     }
     if (file.area === "guarded" || (plainRole && hasAuthKeyword(file) && !isCommentOnly(file))) {
@@ -443,15 +692,12 @@ export function expectedRisks(plan: RolePlan): Array<ExpectedRisk> {
         path,
       ]);
     }
-    if (isTestFile(file) && file.status === "deleted") {
-      const subject = renderedStem(file);
+    if (isTestCodeFile(file) && file.status === "deleted") {
+      const subject = subjectOf(file);
       const implementations = plan.files
         .filter(
           (other) =>
-            other.status === "deleted" &&
-            !isTestFile(other) &&
-            !isDocFile(other) &&
-            renderedStem(other) === subject,
+            other.status === "deleted" && isCodeFile(other) && subjectOf(other) === subject,
         )
         .map(renderPath)
         .sort(compareUtf16);
@@ -471,7 +717,8 @@ export function expectedRisks(plan: RolePlan): Array<ExpectedRisk> {
 
   const codeFiles = plan.files.filter(isCodeFile);
   const codeLines = codeFiles.reduce((sum, file) => sum + file.additions + file.deletions, 0);
-  if (codeLines >= 50 && !plan.files.some(isTestFile)) {
+  const testChanged = plan.files.some((file) => isTestCodeFile(file) && !isNoiseFile(file));
+  if (codeLines >= 50 && !testChanged) {
     signal(
       "test-insufficient",
       "medium",
@@ -500,19 +747,17 @@ const prefixArb: fc.Arbitrary<Prefix> = fc.constantFrom<Prefix>(
   "src/test",
   "src/androidTest",
   "src/commonTest",
+  "src/jvmTest",
+  "src/abTest",
   "Foo.Tests",
   "Foo.UnitTests",
   "Foo.IntegrationTests",
   "spec",
   "docs",
+  "Docs",
   "testing",
 );
-const stemArb: fc.Arbitrary<Stem> = fc.constantFrom<Stem>(
-  "engine",
-  "security",
-  "session",
-  "latest",
-);
+const stemArb: fc.Arbitrary<Stem> = fc.constantFrom<Stem>(...STEMS);
 const flavorArb: fc.Arbitrary<string> = fc.constantFrom(...ALL_FLAVORS);
 const statusArb: fc.Arbitrary<Status> = fc.constantFrom<Status>("added", "modified", "deleted");
 const contentArb: fc.Arbitrary<Content> = fc.constantFrom<Content>(
@@ -521,38 +766,63 @@ const contentArb: fc.Arbitrary<Content> = fc.constantFrom<Content>(
   "headed-comment",
   "mixed",
   "env",
+  "disguised",
+  "commented-out",
+  "broken-block",
   "context",
   "none",
 );
+const sepArb: fc.Arbitrary<Separator> = fc.constantFrom<Separator>("/", "\\");
 
 const sharedFields = {
   stem: stemArb,
-  flavor: flavorArb,
   status: statusArb,
   content: contentArb,
   additions: fc.integer({ min: 0, max: 40 }),
   deletions: fc.integer({ min: 0, max: 20 }),
+  sep: sepArb,
 };
 
-// `.github/` only exists at the repository root, so its areas take no prefix.
+/** Flavors whose naming is not a test name, the only ones the noise areas use. */
+export const NON_TEST_FLAVORS: ReadonlyArray<string> = ALL_FLAVORS.filter((flavor) => {
+  const { ext, naming } = splitFlavor(flavor);
+  return !isTestNaming(ext, naming);
+});
+
+// `.github/` only exists at the repository root, so its areas take no prefix. The noise areas
+// (`fixtures/`, `__mocks__/`) also sit at the root and never hold a test name, so a file is never
+// noise and a test at once.
 export const roleFileArbitrary: fc.Arbitrary<RoleFile> = fc.oneof(
   fc.record({
     prefix: prefixArb,
     area: fc.constantFrom<Area>("core", "auth", "config", "migrations", "migrate", "guarded"),
+    flavor: flavorArb,
     ...sharedFields,
   }),
   fc.record({
     prefix: fc.constant<Prefix>(""),
     area: fc.constantFrom<Area>("github-workflows", "github-scripts"),
+    flavor: flavorArb,
+    ...sharedFields,
+  }),
+  fc.record({
+    prefix: fc.constant<Prefix>(""),
+    area: fc.constantFrom<Area>("fixtures", "mocks"),
+    flavor: fc.constantFrom(...NON_TEST_FLAVORS),
     ...sharedFields,
   }),
 );
 
+/** Two files are the same file when their paths agree after `\` becomes `/`. */
+export const pathKey = (file: RoleFile): string => renderPath(file).replaceAll("\\", "/");
+
+export const MAX_FILES = 5;
+
 export const rolePlanArbitrary: fc.Arbitrary<RolePlan> = fc.record({
   files: fc.uniqueArray(roleFileArbitrary, {
     minLength: 1,
-    maxLength: 5,
-    selector: renderPath,
+    maxLength: MAX_FILES,
+    selector: pathKey,
   }),
 });
 
@@ -567,34 +837,78 @@ export function roleFile(overrides: Partial<RoleFile>): RoleFile {
     content: "code",
     additions: 5,
     deletions: 1,
+    sep: "/",
     ...overrides,
   };
 }
 
 // ---------------------------------------------------------------------------------------------
-// Export-bearing files for the public-api and unused-export laws: one added file per history.
+// Export-bearing files for the public-api and over-engineering laws: one changed file per history.
 // ---------------------------------------------------------------------------------------------
 
-const EXPORT_EXTS: ReadonlySet<Ext> = new Set<Ext>(["ts", "tsx", "js", "py", "go", "rs"]);
-export const EXPORT_FLAVORS: ReadonlyArray<string> = ALL_FLAVORS.filter((flavor) =>
-  EXPORT_EXTS.has(splitFlavor(flavor).ext),
-);
+/**
+ * How the file changed: added, modified with both snapshots, deleted, or modified with only a
+ * patch. The `abstraction` shape declares a TypeScript interface and its one implementation
+ * instead of an export; other languages render the export.
+ */
+export type ExportChange = "added" | "modified" | "deleted" | "patch-only";
+export type ExportShape = "export" | "abstraction";
 
-export const exportFileArbitrary: fc.Arbitrary<RoleFile> = fc.record({
-  prefix: prefixArb,
-  area: fc.constant<Area>("core"),
-  stem: stemArb,
-  flavor: fc.constantFrom(...EXPORT_FLAVORS),
-  status: fc.constant<Status>("added"),
-  content: fc.constant<Content>("code"),
-  additions: fc.constant(3),
-  deletions: fc.constant(0),
+export interface ExportPlan {
+  file: RoleFile;
+  change: ExportChange;
+  shape: ExportShape;
+}
+
+const EXPORT_EXTS: ReadonlySet<Ext> = new Set<Ext>(["ts", "tsx", "js", "py", "go", "rs"]);
+export const EXPORT_FLAVORS: ReadonlyArray<string> = ALL_FLAVORS.filter((flavor) => {
+  const { ext, naming } = splitFlavor(flavor);
+  // A declaration file holds no implementation code, so it never declares exports here.
+  return EXPORT_EXTS.has(ext) && naming !== "declaration";
 });
 
-/** The source of an added file that declares one exported symbol, and that symbol. */
-export function renderExportSource(file: RoleFile): { content: string; name: string } {
+export const exportPlanArbitrary: fc.Arbitrary<ExportPlan> = fc.record({
+  file: fc.record({
+    prefix: prefixArb,
+    area: fc.constant<Area>("core"),
+    stem: stemArb,
+    flavor: fc.constantFrom(...EXPORT_FLAVORS),
+    status: fc.constant<Status>("added"),
+    content: fc.constant<Content>("code"),
+    additions: fc.constant(3),
+    deletions: fc.constant(0),
+    sep: fc.constant<Separator>("/"),
+  }),
+  change: fc.constantFrom<ExportChange>("added", "modified", "deleted", "patch-only"),
+  shape: fc.constantFrom<ExportShape>("export", "abstraction"),
+});
+
+const capitalized = (stem: string): string => `${stem.charAt(0).toUpperCase()}${stem.slice(1)}`;
+
+/** Whether the file declares an abstraction: only the TypeScript extensions render one. */
+export function declaresAbstraction(plan: ExportPlan): boolean {
+  const { ext } = splitFlavor(plan.file.flavor);
+  return plan.shape === "abstraction" && (ext === "ts" || ext === "tsx");
+}
+
+/** The source of a file that declares one exported symbol (or one abstraction), and its name. */
+export function renderExportSource(plan: ExportPlan): { content: string; name: string } {
+  const { file } = plan;
   const { ext } = splitFlavor(file.flavor);
-  const capital = `${file.stem.charAt(0).toUpperCase()}${file.stem.slice(1)}Api`;
+  const capital = `${capitalized(file.stem)}Api`;
+  if (declaresAbstraction(plan)) {
+    const name = `${capitalized(file.stem)}Contract`;
+    return {
+      content: `interface ${name} {
+  run(): void;
+}
+class ${capitalized(file.stem)}Impl implements ${name} {
+  run(): void {}
+}
+`,
+      name,
+    };
+  }
   switch (ext) {
     case "py":
       return {

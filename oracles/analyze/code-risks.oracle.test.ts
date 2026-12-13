@@ -36,7 +36,8 @@
  * and unused-export scanning (flagging newly added exports in non-test, non-entrypoint files that
  * no other repository file imports or references within the same Go package).
  *
- * For every changed non-noise source file, `detectPublicApiChanges` emits a `public-api` signal
+ * For every changed non-noise source file that is not a test file (test files are owned by
+ * risk-file-roles.oracle.test.ts), `detectPublicApiChanges` emits a `public-api` signal
  * iff exported symbol names, kinds, or normalized signatures changed between base and head (or
  * patch sides when snapshots are absent), and emits no signal when only internal declarations,
  * comments, whitespace, or function bodies change (docs/DEVELOPMENT.md §4.2; Decision by Kei-naga
@@ -89,7 +90,7 @@ import type { FactRiskSignal } from "../../src/core/schemas/index.js";
 const parser = await createTreeSitterCodeParser();
 
 const AUTHORITY_PUBLIC_API =
-  "docs/DEVELOPMENT.md §4.2; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: detectPublicApiChanges emits public-api iff exports are added, removed, or change signature/kind; body-only and non-exported edits emit nothing";
+  "docs/DEVELOPMENT.md §4.2; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: for files that are not tests (issue #32), detectPublicApiChanges emits public-api iff exports are added, removed, or change signature/kind; body-only and non-exported edits emit nothing";
 const AUTHORITY_PUBLIC_API_SEVERITY =
   "docs/DEVELOPMENT.md §4.2; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: export removal or signature change has severity high, addition-only has severity medium, detail lists sorted symbol changes, and evidence cites only the changed file path";
 const AUTHORITY_SINGLE_IMPL =
@@ -1120,7 +1121,7 @@ oracleProperty({
   owns: ["src/core/analyze/public-api.ts"],
   law: {
     statement:
-      "For every changed non-noise source file, detectPublicApiChanges emits a public-api signal iff exported symbol names, kinds, or normalized signatures changed, with severity high for removals or signature/kind changes and medium for additions only, sorted symbol breakdown in detail, citing only the changed file.",
+      "For every changed non-noise source file that is not a test file, detectPublicApiChanges emits a public-api signal iff exported symbol names, kinds, or normalized signatures changed, with severity high for removals or signature/kind changes and medium for additions only, sorted symbol breakdown in detail, citing only the changed file.",
     authority: `${AUTHORITY_PUBLIC_API}; ${AUTHORITY_PUBLIC_API_SEVERITY}`,
     limits: "Shallow syntactic export extraction without full type-checker resolution.",
   },

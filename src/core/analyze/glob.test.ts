@@ -45,6 +45,19 @@ describe("createGlobMatcher", () => {
     }
   });
 
+  it("matches a trailing dir/** only inside the directory, never a file named like it", () => {
+    expect(matchGlob("bin/test", "**/test/**")).toBe(false);
+    expect(matchGlob("bin/test/run.sh", "**/test/**")).toBe(true);
+    expect(matchGlob("src/a/b", "src/**/b")).toBe(true);
+    expect(createGlobMatcher(["**/docs/**"])("scripts/docs")).toBe(false);
+  });
+
+  it("ignores case only when asked", () => {
+    expect(createGlobMatcher(["*.md"])("README.MD")).toBe(false);
+    expect(createGlobMatcher(["*.md"], { ignoreCase: true })("README.MD")).toBe(true);
+    expect(createGlobMatcher(["**/docs/**"], { ignoreCase: true })("Docs/guide.txt")).toBe(true);
+  });
+
   it("matches nothing for an empty or blank pattern list", () => {
     expect(createGlobMatcher([])("src/foo.ts")).toBe(false);
     expect(createGlobMatcher(["", "  "])("src/foo.ts")).toBe(false);

@@ -38,7 +38,19 @@ const TEST_PATH_PATTERNS: ReadonlyArray<string> = [
   "**/testdata/**",
   "**/integration_test/**",
   "**/test_driver/**",
-  "**/src/*Test/**",
+  // Gradle and Kotlin Multiplatform test source sets, named one by one: `src/*Test/` would also
+  // take production directories such as `src/abTest/`.
+  "**/src/androidTest/**",
+  "**/src/androidUnitTest/**",
+  "**/src/androidInstrumentedTest/**",
+  "**/src/commonTest/**",
+  "**/src/jvmTest/**",
+  "**/src/jsTest/**",
+  "**/src/iosTest/**",
+  "**/src/nativeTest/**",
+  "**/src/unitTest/**",
+  "**/src/integrationTest/**",
+  "**/src/functionalTest/**",
   "**/*.Tests/**",
   "**/*.UnitTests/**",
   "**/*.IntegrationTests/**",
@@ -48,6 +60,8 @@ const TEST_PATH_PATTERNS: ReadonlyArray<string> = [
 
 const DOC_PATH_PATTERNS: ReadonlyArray<string> = ["*.md", "*.mdx", "*.rst", "*.adoc", "**/docs/**"];
 
+const DOTENV_PATH_PATTERNS: ReadonlyArray<string> = [".env", ".env.*"];
+
 const DATA_PATH_PATTERNS: ReadonlyArray<string> = [
   "*.yml",
   "*.yaml",
@@ -55,51 +69,187 @@ const DATA_PATH_PATTERNS: ReadonlyArray<string> = [
   "*.toml",
   "*.ini",
   "*.cfg",
-  ".github/**",
+  ...DOTENV_PATH_PATTERNS,
 ];
 
-const TEST_SUBJECT_MARKER_PATTERN =
-  /^test_|(?:\.test|\.spec|\.test-d|\.cy|_test|_spec|_unittest|Tests?|IT|Spec|Suite)$/;
+const CI_METADATA_PATH_PATTERNS: ReadonlyArray<string> = [".github/**"];
 
+const TEST_MARKER_SUFFIX = /(?:\.test|\.spec|\.test-d|\.cy|_test|_spec|_unittest)$/;
+const CAMEL_TEST_MARKER_SUFFIX =
+  /(?:\.test|\.spec|\.test-d|\.cy|_test|_spec|_unittest|Tests?|IT|Spec|Suite)$/;
+const CAMEL_TEST_EXTENSIONS: ReadonlySet<string> = new Set([
+  "java",
+  "kt",
+  "scala",
+  "groovy",
+  "cs",
+  "php",
+  "swift",
+  "hs",
+]);
+const DECLARATION_STEM = /^(.+)\.d$/;
+const DECLARATION_EXTENSIONS: ReadonlySet<string> = new Set(["ts", "mts", "cts"]);
+
+/** Generated-code markers sit in comment lines of any common syntax. */
 export const COMMENT_LINE_PATTERN = /^\s*(?:\/\/|#|\/\*|\*|--|<!--)/;
 
 export const isTestPath = createGlobMatcher(TEST_PATH_PATTERNS);
 
-export const isDocPath = createGlobMatcher(DOC_PATH_PATTERNS);
+export const isDocPath = createGlobMatcher(DOC_PATH_PATTERNS, { ignoreCase: true });
 
-const isDataPath = createGlobMatcher(DATA_PATH_PATTERNS);
+export const isDotenvPath = createGlobMatcher(DOTENV_PATH_PATTERNS);
+
+const isDataPath = createGlobMatcher(DATA_PATH_PATTERNS, { ignoreCase: true });
+
+const isCiMetadataPath = createGlobMatcher(CI_METADATA_PATH_PATTERNS);
 
 /** Code that a test is expected to accompany: not a test, a doc, CI metadata, or a data file. */
 export function isCodePath(filePath: string): boolean {
-  return !isTestPath(filePath) && !isDocPath(filePath) && !isDataPath(filePath);
+  return (
+    !isTestPath(filePath) &&
+    !isDocPath(filePath) &&
+    !isDataPath(filePath) &&
+    !isCiMetadataPath(filePath)
+  );
 }
 
-/** The name a file is about: its base name without the extension and, for tests, the test marker. */
-export function fileSubject(filePath: string): string {
-  const baseName = filePath.slice(filePath.lastIndexOf("/") + 1);
+/**
+ * A test file that holds test code, not a doc or data file kept among the tests. A test of CI
+ * scripts under `.github/` is still test code.
+ */
+export function isTestCodePath(filePath: string): boolean {
+  return isTestPath(filePath) && !isDocPath(filePath) && !isDataPath(filePath);
+}
+
+function splitFileName(filePath: string): { baseName: string; stem: string; extension: string } {
+  const normalized = filePath.replaceAll("\\", "/");
+  const baseName = normalized.slice(normalized.lastIndexOf("/") + 1);
   const dot = baseName.lastIndexOf(".");
-  const stem = dot > 0 ? baseName.slice(0, dot) : baseName;
-  return isTestPath(filePath) ? stem.replace(TEST_SUBJECT_MARKER_PATTERN, "") : stem;
+  return dot > 0
+    ? { baseName, stem: baseName.slice(0, dot), extension: baseName.slice(dot + 1).toLowerCase() }
+    : { baseName, stem: baseName, extension: "" };
 }
 
-/** True when the patch changes at least one line and every changed line is blank or a comment. */
-export function isCommentOnlyPatch(patch: string | undefined): boolean {
-  if (patch === undefined) {
+/**
+ * The name a file is about: its base name without the extension, a TypeScript declaration's `.d`,
+ * and, for tests, the marker its language's convention adds.
+ */
+export function fileSubject(filePath: string): string {
+  const { stem: rawStem, extension } = splitFileName(filePath);
+  const stem = DECLARATION_EXTENSIONS.has(extension)
+    ? rawStem.replace(DECLARATION_STEM, "$1")
+    : rawStem;
+  if (!isTestPath(filePath)) {
+    return stem;
+  }
+  if (extension === "py" && stem.startsWith("test_")) {
+    return stem.slice("test_".length);
+  }
+  return stem.replace(
+    CAMEL_TEST_EXTENSIONS.has(extension) ? CAMEL_TEST_MARKER_SUFFIX : TEST_MARKER_SUFFIX,
+    "",
+  );
+}
+
+interface CommentSyntax {
+  line?: string;
+  block?: readonly [open: string, close: string];
+}
+
+const C_STYLE: CommentSyntax = { line: "//", block: ["/*", "*/"] };
+const HASH_STYLE: CommentSyntax = { line: "#" };
+const DASH_STYLE: CommentSyntax = { line: "--" };
+const MARKUP_STYLE: CommentSyntax = { block: ["<!--", "-->"] };
+
+const C_STYLE_EXTENSIONS: ReadonlySet<string> = new Set([
+  ...["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "go", "rs", "java", "kt", "kts"],
+  ...["scala", "groovy", "gradle", "cs", "php", "swift", "dart", "c", "h", "cc", "cpp", "cxx"],
+  ...["hh", "hpp", "m", "mm", "json", "jsonc", "json5", "css", "scss", "less", "proto", "zig"],
+]);
+const HASH_STYLE_EXTENSIONS: ReadonlySet<string> = new Set([
+  ...["py", "pyi", "rb", "rake", "sh", "bash", "zsh", "fish", "ps1", "pl", "pm", "r", "ex"],
+  ...["exs", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "tf", "cmake", "mk"],
+  ...["nix", "jl", "coffee"],
+]);
+const DASH_STYLE_EXTENSIONS: ReadonlySet<string> = new Set(["sql", "hs", "lua", "elm"]);
+const MARKUP_STYLE_EXTENSIONS: ReadonlySet<string> = new Set([
+  ...["html", "htm", "xml", "svg", "vue", "svelte", "md", "mdx"],
+]);
+
+// Extensionless names (`Dockerfile`, `.gitignore`) and `.env` files are shell-style configuration.
+// An unknown extension has no syntax, so no diff to it counts as comment-only.
+function commentSyntaxOf(filePath: string): CommentSyntax | undefined {
+  const { extension } = splitFileName(filePath);
+  if (extension === "" || isDotenvPath(filePath) || HASH_STYLE_EXTENSIONS.has(extension)) {
+    return HASH_STYLE;
+  }
+  if (C_STYLE_EXTENSIONS.has(extension)) {
+    return C_STYLE;
+  }
+  if (DASH_STYLE_EXTENSIONS.has(extension)) {
+    return DASH_STYLE;
+  }
+  return MARKUP_STYLE_EXTENSIONS.has(extension) ? MARKUP_STYLE : undefined;
+}
+
+/**
+ * True when the patch changes at least one line inside a hunk and every changed line is blank or a
+ * whole comment in the file's own syntax. A block comment counts only when it opens and closes
+ * within consecutive changed lines of one sign with nothing after its close, so wrapping unchanged
+ * code in comment markers (or unwrapping it) is not comment-only. `---`/`+++` lines are file
+ * headers only before the first hunk.
+ */
+export function isCommentOnlyPatch(filePath: string, patch: string | undefined): boolean {
+  const syntax = commentSyntaxOf(filePath);
+  if (patch === undefined || syntax === undefined) {
     return false;
   }
+  let inHunk = false;
   let changed = 0;
+  let openBlock: { sign: string; close: string } | undefined;
   for (const line of patch.split(/\r?\n/)) {
-    if (line.startsWith("+++ ") || line.startsWith("--- ")) {
+    if (line.startsWith("@@")) {
+      if (openBlock !== undefined) {
+        return false;
+      }
+      inHunk = true;
       continue;
     }
-    if (!line.startsWith("+") && !line.startsWith("-")) {
+    const sign = line.charAt(0);
+    if (!inHunk || (sign !== "+" && sign !== "-")) {
+      if (inHunk && openBlock !== undefined && sign !== "\\") {
+        return false;
+      }
       continue;
     }
-    const content = line.slice(1);
-    if (content.trim().length > 0 && !COMMENT_LINE_PATTERN.test(content)) {
+    if (openBlock !== undefined && sign !== openBlock.sign) {
       return false;
     }
     changed += 1;
+    const content = line.slice(1).trim();
+    if (openBlock !== undefined) {
+      const end = content.indexOf(openBlock.close);
+      if (end !== -1) {
+        if (content.slice(end + openBlock.close.length).trim().length > 0) {
+          return false;
+        }
+        openBlock = undefined;
+      }
+      continue;
+    }
+    if (content.length === 0 || (syntax.line !== undefined && content.startsWith(syntax.line))) {
+      continue;
+    }
+    if (syntax.block === undefined || !content.startsWith(syntax.block[0])) {
+      return false;
+    }
+    const [open, close] = syntax.block;
+    const end = content.indexOf(close, open.length);
+    if (end === -1) {
+      openBlock = { sign, close };
+    } else if (content.slice(end + close.length).trim().length > 0) {
+      return false;
+    }
   }
-  return changed > 0;
+  return openBlock === undefined && changed > 0;
 }

@@ -42,8 +42,8 @@
   {
     "id": "analyze-pr-config-env-triggers-on-test-patch",
     "source": "src/core/analyze/analyze-pr.ts",
-    "find": "    matchesAnyGlob(file.path, DOTENV_PATTERNS) ||\n",
-    "replace": "    matchesAnyGlob(file.path, DOTENV_PATTERNS) ||\n    addedLines.some((line) => ENV_PATCH_PATTERN.test(line)) ||\n",
+    "find": "    isDotenvPath(file.path) ||\n",
+    "replace": "    isDotenvPath(file.path) ||\n    addedLines.some((line) => ENV_PATCH_PATTERN.test(line)) ||\n",
     "intent": "trigger config-env risk signal from env-var patch strings in test files",
     "author": "issue-23"
   }
