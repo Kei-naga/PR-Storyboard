@@ -1,4 +1,4 @@
-import { matchGlob } from "./glob.js";
+import { createGlobMatcher } from "./glob.js";
 
 const TEST_PATH_PATTERNS: ReadonlyArray<string> = [
   // JavaScript / TypeScript, including Vitest type tests and Cypress
@@ -63,21 +63,15 @@ const TEST_SUBJECT_MARKER_PATTERN =
 
 export const COMMENT_LINE_PATTERN = /^\s*(?:\/\/|#|\/\*|\*|--|<!--)/;
 
-function matchesAny(filePath: string, patterns: ReadonlyArray<string>): boolean {
-  return patterns.some((pattern) => matchGlob(filePath, pattern));
-}
+export const isTestPath = createGlobMatcher(TEST_PATH_PATTERNS);
 
-export function isTestPath(filePath: string): boolean {
-  return matchesAny(filePath, TEST_PATH_PATTERNS);
-}
+export const isDocPath = createGlobMatcher(DOC_PATH_PATTERNS);
 
-export function isDocPath(filePath: string): boolean {
-  return matchesAny(filePath, DOC_PATH_PATTERNS);
-}
+const isDataPath = createGlobMatcher(DATA_PATH_PATTERNS);
 
 /** Code that a test is expected to accompany: not a test, a doc, CI metadata, or a data file. */
 export function isCodePath(filePath: string): boolean {
-  return !isTestPath(filePath) && !isDocPath(filePath) && !matchesAny(filePath, DATA_PATH_PATTERNS);
+  return !isTestPath(filePath) && !isDocPath(filePath) && !isDataPath(filePath);
 }
 
 /** The name a file is about: its base name without the extension and, for tests, the test marker. */
