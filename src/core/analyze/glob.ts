@@ -16,7 +16,8 @@ function compileGlob(pattern: string): RegExp {
       continue;
     }
     if (pattern.startsWith("/**", i)) {
-      regex += "(?:/.*)?";
+      // A trailing `dir/**` matches what is inside `dir`, never a file named `dir`.
+      regex += i + 3 === pattern.length ? "/.*" : "(?:/.*)?";
       i += 3;
       continue;
     }
@@ -40,6 +41,10 @@ function compileGlob(pattern: string): RegExp {
   return new RegExp(regex);
 }
 
+function baseNameOf(normalizedPath: string): string {
+  return normalizedPath.slice(normalizedPath.lastIndexOf("/") + 1) || normalizedPath;
+}
+
 export function matchGlob(filePath: string, rawPattern: string): boolean {
   const normalizedPath = normalizePath(filePath);
   const normalizedPattern = normalizePath(rawPattern.trim());
@@ -47,8 +52,42 @@ export function matchGlob(filePath: string, rawPattern: string): boolean {
     return false;
   }
   const hasSlash = normalizedPattern.includes("/");
-  const target = hasSlash
-    ? normalizedPath
-    : normalizedPath.slice(normalizedPath.lastIndexOf("/") + 1) || normalizedPath;
+  const target = hasSlash ? normalizedPath : baseNameOf(normalizedPath);
   return compileGlob(normalizedPattern).test(target);
+}
+
+function compileAlternation(patterns: ReadonlyArray<string>, flags: string): RegExp | undefined {
+  return patterns.length === 0
+    ? undefined
+    : new RegExp(patterns.map((pattern) => compileGlob(pattern).source).join("|"), flags);
+}
+
+/**
+ * Matches like `patterns.some((pattern) => matchGlob(path, pattern))`, compiled once into two
+ * regular expressions (full-path and base-name patterns) for sets checked on every changed file.
+ * `ignoreCase` is for sets such as file extensions, where `README.MD` means the same as `README.md`.
+ */
+export function createGlobMatcher(
+  patterns: ReadonlyArray<string>,
+  { ignoreCase = false }: { ignoreCase?: boolean } = {},
+): (filePath: string) => boolean {
+  const flags = ignoreCase ? "i" : "";
+  const normalized = patterns
+    .map((pattern) => normalizePath(pattern.trim()))
+    .filter((pattern) => pattern.length > 0);
+  const pathPattern = compileAlternation(
+    normalized.filter((pattern) => pattern.includes("/")),
+    flags,
+  );
+  const baseNamePattern = compileAlternation(
+    normalized.filter((pattern) => !pattern.includes("/")),
+    flags,
+  );
+  return (filePath) => {
+    const normalizedPath = normalizePath(filePath);
+    return (
+      pathPattern?.test(normalizedPath) === true ||
+      baseNamePattern?.test(baseNameOf(normalizedPath)) === true
+    );
+  };
 }
