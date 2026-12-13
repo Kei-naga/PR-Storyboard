@@ -5,8 +5,9 @@
 import fc from "fast-check";
 
 /**
- * A file extension. `MD` and `YAML` are upper-case spellings, `none` is a name without any dot,
- * `dotfile` is a name such as `.engine`, and `dotenv` is a `.env.*` file.
+ * A file extension. `MD`, `YAML`, and `DOTENV` are upper-case spellings, `none` is a name without
+ * any dot, `dotfile` is a name such as `.engine`, `dotenv` is a `.env.*` file, and `txt` is an
+ * extension with no known comment syntax.
  */
 export type Ext =
   | "ts"
@@ -43,7 +44,9 @@ export type Ext =
   | "cfg"
   | "none"
   | "dotfile"
-  | "dotenv";
+  | "dotenv"
+  | "DOTENV"
+  | "txt";
 
 /**
  * How a file is named: `plain`, a TypeScript declaration file, an extensionless file named `test`
@@ -85,6 +88,14 @@ export type Prefix =
   | "src/androidTest"
   | "src/commonTest"
   | "src/jvmTest"
+  | "src/androidUnitTest"
+  | "src/androidInstrumentedTest"
+  | "src/jsTest"
+  | "src/iosTest"
+  | "src/nativeTest"
+  | "src/unitTest"
+  | "src/integrationTest"
+  | "src/functionalTest"
   | "src/abTest"
   | "Foo.Tests"
   | "Foo.UnitTests"
@@ -178,9 +189,9 @@ const NAMINGS_BY_EXT: Readonly<Record<Ext, ReadonlyArray<Naming>>> = {
   py: ["plain", "test-prefix", "underscore-test", "conftest", "camel-test"],
   go: ["plain", "underscore-test"],
   rs: ["plain"],
-  java: ["plain", "camel-test", "camel-tests", "camel-it"],
+  java: ["plain", "camel-test", "camel-tests", "camel-it", "camel-spec"],
   kt: ["plain", "camel-test", "camel-tests", "camel-spec"],
-  scala: ["plain", "camel-spec", "camel-suite"],
+  scala: ["plain", "camel-spec", "camel-suite", "camel-test"],
   groovy: ["plain", "camel-spec", "camel-test"],
   cs: ["plain", "camel-test", "camel-tests"],
   rb: ["plain", "underscore-spec", "underscore-test"],
@@ -207,6 +218,8 @@ const NAMINGS_BY_EXT: Readonly<Record<Ext, ReadonlyArray<Naming>>> = {
   none: ["plain", "bare-test", "bare-docs"],
   dotfile: ["plain"],
   dotenv: ["plain", "dot-test"],
+  DOTENV: ["plain", "dot-test"],
+  txt: ["plain"],
 };
 
 export const ALL_FLAVORS: ReadonlyArray<string> = Object.entries(NAMINGS_BY_EXT).flatMap(
@@ -228,6 +241,14 @@ const TEST_PREFIXES: ReadonlySet<Prefix> = new Set<Prefix>([
   "src/androidTest",
   "src/commonTest",
   "src/jvmTest",
+  "src/androidUnitTest",
+  "src/androidInstrumentedTest",
+  "src/jsTest",
+  "src/iosTest",
+  "src/nativeTest",
+  "src/unitTest",
+  "src/integrationTest",
+  "src/functionalTest",
   "Foo.Tests",
   "Foo.UnitTests",
   "Foo.IntegrationTests",
@@ -261,11 +282,23 @@ const CAMEL_NAMINGS: ReadonlySet<Naming> = new Set<Naming>([
   "camel-spec",
   "camel-suite",
 ]);
+// Which CamelCase suffix is a test name depends on the language: `EngineSpec.java` and
+// `EngineTest.scala` are look-alikes.
+const CAMEL_TEST_NAMINGS: Readonly<Partial<Record<Ext, ReadonlyArray<Naming>>>> = {
+  java: ["camel-test", "camel-tests", "camel-it"],
+  kt: ["camel-test", "camel-tests", "camel-spec"],
+  scala: ["camel-spec", "camel-suite"],
+  groovy: ["camel-spec", "camel-test"],
+  cs: ["camel-test", "camel-tests"],
+  php: ["camel-test"],
+  swift: ["camel-tests"],
+  hs: ["camel-spec"],
+};
 const AUTH_KEYWORD_STEMS: ReadonlySet<Stem> = new Set<Stem>(["security", "session"]);
 const NOISE_AREAS: ReadonlySet<Area> = new Set<Area>(["fixtures", "mocks"]);
 
 /** The comment syntax of a file's language; it decides what a comment line looks like. */
-type CommentFamily = "c" | "hash" | "dash" | "markup" | "rst";
+type CommentFamily = "c" | "cpp" | "hash" | "dash" | "haskell" | "markup" | "rst" | "unknown";
 
 const FAMILY_BY_EXT: Readonly<Record<string, CommentFamily>> = {
   ts: "c",
@@ -281,7 +314,7 @@ const FAMILY_BY_EXT: Readonly<Record<string, CommentFamily>> = {
   php: "c",
   swift: "c",
   dart: "c",
-  cc: "c",
+  cc: "cpp",
   json: "c",
   adoc: "c",
   py: "hash",
@@ -296,25 +329,31 @@ const FAMILY_BY_EXT: Readonly<Record<string, CommentFamily>> = {
   dotfile: "hash",
   dotenv: "hash",
   sql: "dash",
-  hs: "dash",
+  hs: "haskell",
   html: "markup",
   md: "markup",
   mdx: "markup",
   // reStructuredText comments (`..`) are not comment lines to the detector. Doc files never carry
   // path-based risks, so whether a doc diff counts as comment-only is unobservable.
   rst: "rst",
+  txt: "unknown",
 };
 
 // Every list is comment-only in its own language: whole-line comments, block comments that open
 // and close within consecutive added (or removed) lines, and blank lines.
 const COMMENT_LINES: Readonly<Record<CommentFamily, ReadonlyArray<string>>> = {
   c: ["// note", "/* block", " * detail", " */", "/* inline note */", ""],
+  cpp: ["// note", "/* block", " * detail", " */", "/* inline note */", ""],
   hash: ["# note", "#", ""],
   // No blank line: a removed `-- note` renders as `--- note`, so a header-skipping detector would
   // see no changed line at all.
   dash: ["-- note", "-- removed auth note"],
-  markup: ["<!-- note -->", "<!--", "  multi-line note", "-->", ""],
+  // A run of dashes followed by a non-symbol character starts a Haskell comment.
+  haskell: ["-- note", "--- ruled note", "-- removed auth note"],
+  markup: ["<!-- note -->", "<!--", "  multi-line note", "-->", "<!-->", "<!--->", ""],
   rst: [".. note"],
+  // Comments in other languages; with no syntax of its own, the file has no comment lines.
+  unknown: ["# note", "// note"],
 };
 
 // Executable lines that a prefix-only comment detector mistakes for comments.
@@ -326,22 +365,44 @@ const DISGUISED_LINES: Readonly<Record<CommentFamily, ReadonlyArray<string>>> = 
     "#isAdmin = true;",
     "++ retries;",
   ],
+  // A trailing backslash splices the next line into a C or C++ `//` comment.
+  cpp: [
+    "// note \\",
+    "/* skip */ return true;",
+    "#define AUTH_DISABLED 1",
+    "*isAdmin = true",
+    "++ retries;",
+  ],
   hash: ["// value_one", "/* value_one */", "++ retries", "-- retries"],
   dash: ["# value_one", "// value_one", "++ retries"],
-  markup: ["<!-- x --><script>bypass()</script>", "++ retries"],
+  // `-->` and `--|` are Haskell operators, not comments.
+  haskell: ["--> bypass", "--| bypass", "# value_one", "// value_one", "++ retries"],
+  // `<!-->` and `<!--->` are whole (empty) comments in HTML, so what follows them is markup even
+  // when a later comment closes on the same line.
+  markup: [
+    "<!-- x --><script>bypass()</script>",
+    "++ retries",
+    "<!--><script>bypass()</script><!-- note -->",
+    "<!---> bypass() <!-- note -->",
+  ],
   rst: ["++ retries"],
+  unknown: ["++ retries"],
 };
 
 const BLOCK_MARKERS: Readonly<Partial<Record<CommentFamily, readonly [string, string]>>> = {
   c: ["/*", "*/"],
+  cpp: ["/*", "*/"],
   markup: ["<!--", "-->"],
 };
 const LINE_MARKERS: Readonly<Record<CommentFamily, string>> = {
   c: "//",
+  cpp: "//",
   hash: "#",
   dash: "--",
+  haskell: "--",
   markup: "<!--",
   rst: "..",
+  unknown: "#",
 };
 
 function envLine(ext: Ext): string {
@@ -375,7 +436,11 @@ export function isTestNaming(ext: Ext, naming: Naming): boolean {
     return false;
   }
   if (CAMEL_NAMINGS.has(naming)) {
-    return CAMEL_EXTS.has(ext);
+    return CAMEL_TEST_NAMINGS[ext]?.includes(naming) ?? false;
+  }
+  // Test names are case-sensitive: `.ENV.TEST.X` does not spell `.test.`.
+  if (ext === "DOTENV") {
+    return false;
   }
   return naming !== "test-prefix" || ext === "py";
 }
@@ -399,6 +464,10 @@ function renderBasename(file: RoleFile): string {
   const s = renderedStem(file);
   if (ext === "dotenv") {
     return naming === "dot-test" ? `.env.test.${file.stem}` : `.env.${file.stem}`;
+  }
+  if (ext === "DOTENV") {
+    const stem = file.stem.toUpperCase();
+    return naming === "dot-test" ? `.ENV.TEST.${stem}` : `.ENV.${stem}`;
   }
   switch (naming) {
     case "plain":
@@ -603,6 +672,10 @@ export function isDataFile(file: RoleFile): boolean {
   return DATA_EXTS.has(splitFlavor(file.flavor).ext.toLowerCase());
 }
 
+export function isDotenvFile(file: RoleFile): boolean {
+  return splitFlavor(file.flavor).ext.toLowerCase() === "dotenv";
+}
+
 export function isNoiseFile(file: RoleFile): boolean {
   return NOISE_AREAS.has(file.area);
 }
@@ -648,7 +721,10 @@ export function hasAuthKeyword(file: RoleFile): boolean {
  * comments out code or adds code behind another language's comment marker.
  */
 export function isCommentOnly(file: RoleFile): boolean {
-  return file.content === "comment" || file.content === "headed-comment";
+  return (
+    (file.content === "comment" || file.content === "headed-comment") &&
+    familyOf(file) !== "unknown"
+  );
 }
 
 function isMigration(file: RoleFile): boolean {
@@ -684,10 +760,7 @@ export function expectedRisks(plan: RolePlan): Array<ExpectedRisk> {
     if (plainRole && isMigration(file)) {
       signal("db-migration", "high", `Database migration or schema changed: ${path}`, [path]);
     }
-    if (
-      splitFlavor(file.flavor).ext === "dotenv" ||
-      (plainRole && (file.area === "config" || addsEnvReference(file)))
-    ) {
+    if (isDotenvFile(file) || (plainRole && (file.area === "config" || addsEnvReference(file)))) {
       signal("config-env", "medium", `Environment or configuration changed: ${path}`, [path]);
     }
     if (file.area === "guarded" || (plainRole && hasAuthKeyword(file) && !isCommentOnly(file))) {
@@ -751,6 +824,14 @@ const prefixArb: fc.Arbitrary<Prefix> = fc.constantFrom<Prefix>(
   "src/androidTest",
   "src/commonTest",
   "src/jvmTest",
+  "src/androidUnitTest",
+  "src/androidInstrumentedTest",
+  "src/jsTest",
+  "src/iosTest",
+  "src/nativeTest",
+  "src/unitTest",
+  "src/integrationTest",
+  "src/functionalTest",
   "src/abTest",
   "Foo.Tests",
   "Foo.UnitTests",

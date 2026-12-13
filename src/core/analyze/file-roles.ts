@@ -78,17 +78,17 @@ const CI_METADATA_PATH_PATTERNS: ReadonlyArray<string> = [".github/**"];
 const TEST_INPUT_PATH_PATTERNS: ReadonlyArray<string> = ["**/testdata/**"];
 
 const TEST_MARKER_SUFFIX = /(?:\.test|\.spec|\.test-d|\.cy|_test|_spec|_unittest)$/;
-const CAMEL_TEST_MARKER_SUFFIX =
-  /(?:\.test|\.spec|\.test-d|\.cy|_test|_spec|_unittest|Tests?|IT|Spec|Suite)$/;
-const CAMEL_TEST_EXTENSIONS: ReadonlySet<string> = new Set([
-  "java",
-  "kt",
-  "scala",
-  "groovy",
-  "cs",
-  "php",
-  "swift",
-  "hs",
+// Each language strips only the CamelCase suffixes its convention lists above, so a look-alike such
+// as `tests/RequestSpec.java` keeps its whole name.
+const CAMEL_TEST_MARKER_SUFFIXES: ReadonlyMap<string, RegExp> = new Map([
+  ["java", /(?:Tests?|IT)$/],
+  ["kt", /(?:Tests?|Spec)$/],
+  ["scala", /(?:Spec|Suite)$/],
+  ["groovy", /(?:Spec|Test)$/],
+  ["cs", /Tests?$/],
+  ["php", /Test$/],
+  ["swift", /Tests$/],
+  ["hs", /Spec$/],
 ]);
 const DECLARATION_STEM = /^(.+)\.d$/;
 const DECLARATION_EXTENSIONS: ReadonlySet<string> = new Set(["ts", "mts", "cts"]);
@@ -100,7 +100,7 @@ export const isTestPath = createGlobMatcher(TEST_PATH_PATTERNS);
 
 export const isDocPath = createGlobMatcher(DOC_PATH_PATTERNS, { ignoreCase: true });
 
-export const isDotenvPath = createGlobMatcher(DOTENV_PATH_PATTERNS);
+export const isDotenvPath = createGlobMatcher(DOTENV_PATH_PATTERNS, { ignoreCase: true });
 
 const isDataPath = createGlobMatcher(DATA_PATH_PATTERNS, { ignoreCase: true });
 
@@ -155,33 +155,41 @@ export function fileSubject(filePath: string): string {
   if (extension === "py" && stem.startsWith("test_")) {
     return stem.slice("test_".length);
   }
-  return stem.replace(
-    CAMEL_TEST_EXTENSIONS.has(extension) ? CAMEL_TEST_MARKER_SUFFIX : TEST_MARKER_SUFFIX,
-    "",
-  );
+  const subject = stem.replace(TEST_MARKER_SUFFIX, "");
+  const camelMarker = CAMEL_TEST_MARKER_SUFFIXES.get(extension);
+  return subject !== stem || camelMarker === undefined ? subject : stem.replace(camelMarker, "");
 }
 
 interface CommentSyntax {
-  line?: string;
+  lineComment?: RegExp;
   block?: readonly [open: string, close: string];
+  /** A block comment that closes where it opens, such as HTML's `<!-->`. */
+  emptyBlock?: RegExp;
 }
 
-const C_STYLE: CommentSyntax = { line: "//", block: ["/*", "*/"] };
-const HASH_STYLE: CommentSyntax = { line: "#" };
-const DASH_STYLE: CommentSyntax = { line: "--" };
-const MARKUP_STYLE: CommentSyntax = { block: ["<!--", "-->"] };
+const C_STYLE: CommentSyntax = { lineComment: /^\/\//, block: ["/*", "*/"] };
+// The C preprocessor splices a line ending in `\` into the next one, comment or not.
+const C_PREPROCESSED_STYLE: CommentSyntax = { lineComment: /^\/\/(?!.*\\$)/, block: ["/*", "*/"] };
+const HASH_STYLE: CommentSyntax = { lineComment: /^#/ };
+const DASH_STYLE: CommentSyntax = { lineComment: /^--/ };
+// In Haskell, dashes followed by a symbol character (`-->`, `--|`) form an operator.
+const HASKELL_STYLE: CommentSyntax = { lineComment: /^--+(?![-!#$%&*+./<=>?@\\^|~:])/ };
+const MARKUP_STYLE: CommentSyntax = { block: ["<!--", "-->"], emptyBlock: /^<!---?>/ };
 
 const C_STYLE_EXTENSIONS: ReadonlySet<string> = new Set([
   ...["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "go", "rs", "java", "kt", "kts"],
-  ...["scala", "groovy", "gradle", "cs", "php", "swift", "dart", "c", "h", "cc", "cpp", "cxx"],
-  ...["hh", "hpp", "m", "mm", "json", "jsonc", "json5", "css", "scss", "less", "proto", "zig"],
+  ...["scala", "groovy", "gradle", "cs", "php", "swift", "dart", "json", "jsonc", "json5"],
+  ...["css", "scss", "less", "proto", "zig"],
+]);
+const C_PREPROCESSED_EXTENSIONS: ReadonlySet<string> = new Set([
+  ...["c", "h", "cc", "cpp", "cxx", "hh", "hpp", "m", "mm"],
 ]);
 const HASH_STYLE_EXTENSIONS: ReadonlySet<string> = new Set([
   ...["py", "pyi", "rb", "rake", "sh", "bash", "zsh", "fish", "ps1", "pl", "pm", "r", "ex"],
   ...["exs", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "tf", "cmake", "mk"],
   ...["nix", "jl", "coffee"],
 ]);
-const DASH_STYLE_EXTENSIONS: ReadonlySet<string> = new Set(["sql", "hs", "lua", "elm"]);
+const DASH_STYLE_EXTENSIONS: ReadonlySet<string> = new Set(["sql", "lua", "elm"]);
 const MARKUP_STYLE_EXTENSIONS: ReadonlySet<string> = new Set([
   ...["html", "htm", "xml", "svg", "vue", "svelte", "md", "mdx"],
 ]);
@@ -196,8 +204,14 @@ function commentSyntaxOf(filePath: string): CommentSyntax | undefined {
   if (C_STYLE_EXTENSIONS.has(extension)) {
     return C_STYLE;
   }
+  if (C_PREPROCESSED_EXTENSIONS.has(extension)) {
+    return C_PREPROCESSED_STYLE;
+  }
   if (DASH_STYLE_EXTENSIONS.has(extension)) {
     return DASH_STYLE;
+  }
+  if (extension === "hs") {
+    return HASKELL_STYLE;
   }
   return MARKUP_STYLE_EXTENSIONS.has(extension) ? MARKUP_STYLE : undefined;
 }
@@ -247,7 +261,14 @@ export function isCommentOnlyPatch(filePath: string, patch: string | undefined):
       }
       continue;
     }
-    if (content.length === 0 || (syntax.line !== undefined && content.startsWith(syntax.line))) {
+    if (content.length === 0 || syntax.lineComment?.test(content) === true) {
+      continue;
+    }
+    const empty = syntax.emptyBlock?.exec(content);
+    if (empty) {
+      if (content.slice(empty[0].length).trim().length > 0) {
+        return false;
+      }
       continue;
     }
     if (syntax.block === undefined || !content.startsWith(syntax.block[0])) {
