@@ -11,6 +11,7 @@
  * analyzePr(prCommentingOutCode("src/auth/verify.ts")) // → auth-permission: not comment-only
  * analyzePr(prDeleting("src/foo.ts", "src/foo.test.ts")) // → test-deletion "low", detail names src/foo.ts
  * detectPublicApiChanges([changedFile("tests/test_testing.py")], parser) // → []
+ * detectPublicApiChanges([changedFile("docs/examples/client.ts")], parser) // → []
  * ```
  *
  * Why does `api/spec/openapi.yaml` keep its signals while `spec/models/user_spec.rb` loses them,
@@ -30,7 +31,7 @@
  * Ruby's `spec/`). A doc file is `*.md`, `*.mdx`, `*.rst`, `*.adoc`, or under `docs/`, and a data
  * file is yml/yaml/json/toml/ini/cfg or a `.env` file; both compare without regard to case. Paths
  * read `\` as `/`. A test that is also a doc or data file (`tests/README.md`, `testdata/*.json`,
- * `.env.test.local`) holds no test code. A comment-only diff has a changed line inside a hunk, and
+ * `.env.test.local`) holds no test code, and neither does anything under `testdata/`. A comment-only diff has a changed line inside a hunk, and
  * every changed line is blank or a whole comment in the file's language: `//` lines and
  * slash-star blocks for C-family files, `#` for hash languages and extensionless names, `--` for
  * SQL and Haskell, and `<!--` blocks for markup. A block comment must open and close within consecutive added (or
@@ -46,10 +47,10 @@
  * `.github/**`, or noise), fires at 50 such lines when no included test-code file changed, and
  * cites only code files. For every deleted test-code file, `test-deletion` is `low` and names the
  * implementations when an included code file with the same subject is deleted in the same PR, and
- * `high` otherwise. The subject is the name without its extension, a TypeScript `.d`, and the test
+ * `high` otherwise; a noise file (a snapshot, mock, or fixture) raises none. The subject is the name without its extension, a TypeScript `.d`, and the test
  * marker its language uses: CamelCase suffixes only for JVM/.NET/PHP/Swift/Haskell and `test_`
  * only for Python. For every changed file, `detectPublicApiChanges` and
- * `detectOverEngineeringSignals` emit nothing for a test file. All of these rest on
+ * `detectOverEngineeringSignals` emit nothing for a test or doc file. All of these rest on
  * docs/DEVELOPMENT.md §4.2 and the decision recorded in each law's authority. A break shows up as
  * a high-severity signal on a test or doc, or as a missing signal on production code.
  *
@@ -65,9 +66,7 @@
  *
  * Limits: roles come from paths and diff lines only, so Rust inline `#[cfg(test)]` modules are not
  * tests here; `test-deletion` pairs by file name, so a test named after a different subject stays
- * `high`. The public-api and over-engineering rules skip test files only, so code under `docs/`
- * is still judged, and the generator never gives a noise file a test name. Rendered paths use five
- * stems and up to five files per PR.
+ * `high`. Rendered paths use five stems and up to five files per PR.
  */
 
 import { differs, type Observation, oracleProperty, pass, violation } from "@tanstack/oracles";
@@ -119,10 +118,10 @@ const DECISION =
 const AUTHORITY_AUTH = `${DECISION}: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires`;
 const AUTHORITY_CONFIG = `${DECISION}: config-env from config/ paths and added environment references skips test and doc files; .env files always raise config-env`;
 const AUTHORITY_DB = `${DECISION}: db-migration skips test and doc files and still fires on comment-only edits`;
-const AUTHORITY_INSUFFICIENT = `${DECISION}: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only test files holding test code silence it`;
-const AUTHORITY_DELETION = `${DECISION}: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs and data files in test directories raise no test-deletion`;
-const AUTHORITY_API = `${DECISION}: public-api skips test files for every kind of change`;
-const AUTHORITY_OVER = `${DECISION}: detectOverEngineeringSignals skips test files, under the same test-file conventions as analyzePr`;
+const AUTHORITY_INSUFFICIENT = `${DECISION}: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it`;
+const AUTHORITY_DELETION = `${DECISION}: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion`;
+const AUTHORITY_API = `${DECISION}: public-api skips test and doc files for every kind of change`;
+const AUTHORITY_OVER = `${DECISION}: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr`;
 const ROLE_LIMITS =
   "Paths come from 21 root directories, 10 areas, 5 stems, both separators, and the approved naming conventions (with look-alikes) of 35 extensions; up to 5 files per PR.";
 
@@ -860,7 +859,9 @@ const INSUFFICIENT_CASES: ReadonlyArray<Construction> = [
     [
       ["doc in test dir", { prefix: "tests", flavor: "md:plain" }],
       ["data in testdata dir", { prefix: "testdata", flavor: "json:plain" }],
+      ["code in testdata dir", { prefix: "testdata", flavor: "go:plain" }],
       ["dotenv test name", { flavor: "dotenv:dot-test" }],
+      ["noise test name", { area: "fixtures", flavor: "ts:dot-test" }],
     ] as const
   ).map(([label, file]) => ({
     state: `${label} does not silence`,
@@ -903,7 +904,8 @@ const INSUFFICIENT_PREDICATES: Predicates = {
   "code at 49 silent": (plan) => noTests(plan) && codeLines(plan) === 49,
   "test file silences": (plan) => !noTests(plan) && codeLines(plan) >= 50,
   "backslash test dir silences": (plan) =>
-    codeLines(plan) >= 50 && plan.files.some((f) => isTestCodeFile(f) && f.sep === "\\"),
+    codeLines(plan) >= 50 &&
+    plan.files.some((f) => isTestCodeFile(f) && !isNoiseFile(f) && f.sep === "\\"),
   ...Object.fromEntries(
     [...DOC_EXTS, ...DATA_EXTS].map((ext) => [
       `non-code ext ${ext} not counted`,
@@ -927,6 +929,10 @@ const INSUFFICIENT_PREDICATES: Predicates = {
     firesWith(plan, (f) => isTestFile(f) && isDocFile(f)),
   "data in testdata dir does not silence": (plan) =>
     firesWith(plan, (f) => isTestFile(f) && isDataFile(f) && f.prefix === "testdata"),
+  "code in testdata dir does not silence": (plan) =>
+    firesWith(plan, (f) => f.prefix === "testdata" && !isDataFile(f) && !isDocFile(f)),
+  "noise test name does not silence": (plan) =>
+    firesWith(plan, (f) => isNoiseFile(f) && isTestFile(f)),
   "dotenv test name does not silence": (plan) =>
     firesWith(plan, (f) => isDotenv(f) && flavorOf(f).naming === "dot-test"),
   "extensionless file named test counted as code": (plan) =>
@@ -945,7 +951,7 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts", "src/core/analyze/file-roles.ts"],
   law: {
     statement:
-      "For every PR, test-insufficient fires iff the included code files (not tests, docs, data files including .env, .github/**, or noise) change at least 50 lines and no included test file holding test code changed, and it cites only those code files.",
+      "For every PR, test-insufficient fires iff the included code files (not tests, docs, data files including .env, .github/**, or noise) change at least 50 lines and no included test file holding test code (not a doc, a data file, or under testdata/) changed, and it cites only those code files.",
     authority: AUTHORITY_INSUFFICIENT,
     limits: ROLE_LIMITS,
   },
@@ -1073,7 +1079,9 @@ const DELETION_CASES: ReadonlyArray<Construction> = [
     [
       ["doc in test dir", { prefix: "tests", flavor: "md:plain" }],
       ["data in testdata dir", { prefix: "testdata", flavor: "json:plain" }],
+      ["code in testdata dir", { prefix: "testdata", flavor: "go:plain" }],
       ["dotenv test name", { flavor: "dotenv:dot-test" }],
+      ["noise test name", { area: "fixtures", flavor: "ts:dot-test" }],
     ] as const
   ).map(([label, file]) => ({
     state: `${label} deletion silent`,
@@ -1082,7 +1090,7 @@ const DELETION_CASES: ReadonlyArray<Construction> = [
 ];
 
 const deletedTests = (plan: RolePlan): Array<RoleFile> =>
-  plan.files.filter((f) => isTestCodeFile(f) && f.status === "deleted");
+  plan.files.filter((f) => isTestCodeFile(f) && !isNoiseFile(f) && f.status === "deleted");
 const namesakes = (
   plan: RolePlan,
   test: RoleFile,
@@ -1098,7 +1106,10 @@ const keepsHighBeside = (plan: RolePlan, other: (f: RoleFile) => boolean): boole
     (t) => pairedImpls(plan, t).length === 0 && namesakes(plan, t, other).length > 0,
   );
 const silentDeletion = (plan: RolePlan, test: (f: RoleFile) => boolean): boolean =>
-  plan.files.some((f) => f.status === "deleted" && isTestFile(f) && !isTestCodeFile(f) && test(f));
+  plan.files.some(
+    (f) =>
+      f.status === "deleted" && isTestFile(f) && (!isTestCodeFile(f) || isNoiseFile(f)) && test(f),
+  );
 
 const DELETION_PREDICATES: Predicates = {
   "lone test deletion high": (plan) =>
@@ -1200,6 +1211,9 @@ const DELETION_PREDICATES: Predicates = {
   "data in testdata dir deletion silent": (plan) =>
     silentDeletion(plan, (f) => isDataFile(f) && f.prefix === "testdata"),
   "dotenv test name deletion silent": (plan) => silentDeletion(plan, isDotenv),
+  "code in testdata dir deletion silent": (plan) =>
+    silentDeletion(plan, (f) => f.prefix === "testdata" && !isDataFile(f) && !isDocFile(f)),
+  "noise test name deletion silent": (plan) => silentDeletion(plan, isNoiseFile),
 };
 
 oracleProperty({
@@ -1207,7 +1221,7 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts", "src/core/analyze/file-roles.ts"],
   law: {
     statement:
-      "For every deleted test file holding test code (not a doc or data file), test-deletion is low and names the deleted implementations when an included code file with the same subject is deleted in the same PR, and high without detail otherwise.",
+      "For every deleted, included test file holding test code (not a doc, a data file, or under testdata/), test-deletion is low and names the deleted implementations when an included code file with the same subject is deleted in the same PR, and high without detail otherwise.",
     authority: AUTHORITY_DELETION,
     limits: `${ROLE_LIMITS} Pairing is by file name only.`,
   },
@@ -1282,7 +1296,10 @@ const EXPORT_CASES: ReadonlyArray<ExportCase> = [
   },
   { state: "export flagged in plain file", set: { prefix: "", flavor: "go:plain" } },
   { state: "export flagged in non-ruby spec dir", set: { prefix: "spec", flavor: "ts:plain" } },
-  { state: "export flagged in docs dir", set: { prefix: "docs", flavor: "rs:plain" } },
+  ...(["docs", "Docs"] as const).map((prefix) => ({
+    state: `export skipped in docs dir ${prefix}`,
+    set: { prefix, flavor: "ts:plain" },
+  })),
   { state: "export flagged in src/abTest dir", set: { prefix: "src/abTest", flavor: "js:plain" } },
   ...LOOK_ALIKE_FLAVORS.map((flavor) => ({
     state: `export flagged for look-alike ${flavor}`,
@@ -1292,10 +1309,13 @@ const EXPORT_CASES: ReadonlyArray<ExportCase> = [
 
 function exportReached(plan: ExportPlan): Array<string> {
   const { file, change } = plan;
-  const test = isTestFile(file);
+  const test = isTestFile(file) || isDocFile(file);
   const states: Array<string> = [];
   if (isTestFlavor(file.flavor)) states.push(`export skipped for test naming ${file.flavor}`);
   if (TEST_PREFIXES.includes(file.prefix)) states.push(`export skipped in test dir ${file.prefix}`);
+  if (file.prefix === "docs" || file.prefix === "Docs") {
+    states.push(`export skipped in docs dir ${file.prefix}`);
+  }
   states.push(test ? `test file skipped when ${change}` : `plain file judged when ${change}`);
   if (declaresAbstraction(plan) && (change === "added" || change === "modified")) {
     states.push(test ? "abstraction skipped in test file" : "abstraction judged in plain file");
@@ -1303,7 +1323,6 @@ function exportReached(plan: ExportPlan): Array<string> {
   if (!test) {
     if (file.prefix === "") states.push("export flagged in plain file");
     if (file.prefix === "spec") states.push("export flagged in non-ruby spec dir");
-    if (file.prefix === "docs") states.push("export flagged in docs dir");
     if (file.prefix === "src/abTest") states.push("export flagged in src/abTest dir");
     if (LOOK_ALIKE_FLAVORS.some((flavor) => flavor === file.flavor)) {
       states.push(`export flagged for look-alike ${file.flavor}`);
@@ -1368,7 +1387,7 @@ function exportExpected(
   plan: ExportPlan,
   kind: "public-api" | "over-engineering",
 ): Array<ExpectedRisk> {
-  return isTestFile(plan.file) ? [] : exportSignals(plan, kind);
+  return isTestFile(plan.file) || isDocFile(plan.file) ? [] : exportSignals(plan, kind);
 }
 
 function changedFile(plan: ExportPlan, path: string, content: string) {
@@ -1450,7 +1469,7 @@ oracleProperty({
   owns: ["src/core/analyze/public-api.ts", "src/core/analyze/file-roles.ts"],
   law: {
     statement:
-      "For every changed file (added, modified, deleted, or patch-only), detectPublicApiChanges emits the public-api signal for its export change iff the file is not a test file.",
+      "For every changed file (added, modified, deleted, or patch-only), detectPublicApiChanges emits the public-api signal for its export change iff the file is neither a test nor a doc file.",
     authority: AUTHORITY_API,
     limits: EXPORT_LIMITS,
   },
@@ -1480,7 +1499,7 @@ oracleProperty({
   owns: ["src/core/analyze/over-engineering.ts", "src/core/analyze/file-roles.ts"],
   law: {
     statement:
-      "For every changed file with head content, detectOverEngineeringSignals emits no over-engineering signal for a test file, and for any other file emits the unused-export signal for a new export nothing references or the single-implementation signal for a new abstraction with one implementation.",
+      "For every changed file with head content, detectOverEngineeringSignals emits no over-engineering signal for a test or doc file, and for any other file emits the unused-export signal for a new export nothing references or the single-implementation signal for a new abstraction with one implementation.",
     authority: AUTHORITY_OVER,
     limits: EXPORT_LIMITS,
   },

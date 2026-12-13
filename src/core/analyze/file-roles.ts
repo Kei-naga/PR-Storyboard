@@ -74,6 +74,9 @@ const DATA_PATH_PATTERNS: ReadonlyArray<string> = [
 
 const CI_METADATA_PATH_PATTERNS: ReadonlyArray<string> = [".github/**"];
 
+// Go's `testdata/` (and its look-alikes elsewhere) holds test inputs, not tests.
+const TEST_INPUT_PATH_PATTERNS: ReadonlyArray<string> = ["**/testdata/**"];
+
 const TEST_MARKER_SUFFIX = /(?:\.test|\.spec|\.test-d|\.cy|_test|_spec|_unittest)$/;
 const CAMEL_TEST_MARKER_SUFFIX =
   /(?:\.test|\.spec|\.test-d|\.cy|_test|_spec|_unittest|Tests?|IT|Spec|Suite)$/;
@@ -103,6 +106,8 @@ const isDataPath = createGlobMatcher(DATA_PATH_PATTERNS, { ignoreCase: true });
 
 const isCiMetadataPath = createGlobMatcher(CI_METADATA_PATH_PATTERNS);
 
+const isTestInputPath = createGlobMatcher(TEST_INPUT_PATH_PATTERNS);
+
 /** Code that a test is expected to accompany: not a test, a doc, CI metadata, or a data file. */
 export function isCodePath(filePath: string): boolean {
   return (
@@ -114,11 +119,16 @@ export function isCodePath(filePath: string): boolean {
 }
 
 /**
- * A test file that holds test code, not a doc or data file kept among the tests. A test of CI
- * scripts under `.github/` is still test code.
+ * A test file that holds test code, not a doc, a data file, or a test input under `testdata/`. A
+ * test of CI scripts under `.github/` is still test code.
  */
 export function isTestCodePath(filePath: string): boolean {
-  return isTestPath(filePath) && !isDocPath(filePath) && !isDataPath(filePath);
+  return (
+    isTestPath(filePath) &&
+    !isDocPath(filePath) &&
+    !isDataPath(filePath) &&
+    !isTestInputPath(filePath)
+  );
 }
 
 function splitFileName(filePath: string): { baseName: string; stem: string; extension: string } {

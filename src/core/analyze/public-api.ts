@@ -1,6 +1,6 @@
 import type { FactRiskSignal, PrFileStatus } from "../schemas/index.js";
 import type { CodeParser, ParsedExport } from "./code-parser.js";
-import { isTestPath } from "./file-roles.js";
+import { isDocPath, isTestPath } from "./file-roles.js";
 
 export interface FileContentPair {
   path: string;
@@ -44,7 +44,7 @@ export function detectPublicApiChanges(
   const byTitle = new Map<string, FactRiskSignal>();
 
   for (const file of changedFiles) {
-    if (isTestPath(file.path)) {
+    if (isTestPath(file.path) || isDocPath(file.path)) {
       continue;
     }
     let baseCode: string;

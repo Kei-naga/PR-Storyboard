@@ -455,6 +455,7 @@ function detectDependencyRisks(file: PrFile, risks: Array<FactRiskSignal>): void
 
 function detectFileRisks(
   file: PrFile,
+  isIncluded: boolean,
   authPaths: ReadonlyArray<string>,
   deletedImplementationsBySubject: ReadonlyMap<string, ReadonlyArray<string>>,
   risks: Array<FactRiskSignal>,
@@ -510,7 +511,7 @@ function detectFileRisks(
     });
   }
 
-  if (file.status === "deleted" && isTestCodePath(file.path)) {
+  if (isIncluded && file.status === "deleted" && isTestCodePath(file.path)) {
     const implementations = deletedImplementationsBySubject.get(fileSubject(file.path));
     risks.push({
       kind: "test-deletion",
@@ -616,7 +617,13 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
       excludedFiles += 1;
     }
 
-    detectFileRisks(file, config.risk.authPaths, deletedImplementationsBySubject, risks);
+    detectFileRisks(
+      file,
+      classification === "included",
+      config.risk.authPaths,
+      deletedImplementationsBySubject,
+      risks,
+    );
   }
 
   if (includedCodeLines >= TEST_INSUFFICIENT_LINE_THRESHOLD && !hasChangedTestFile) {

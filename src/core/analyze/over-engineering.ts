@@ -6,7 +6,7 @@ import {
   resolveImportToFilePath,
   toModuleDir,
 } from "./dependency-graph.js";
-import { isTestPath } from "./file-roles.js";
+import { isDocPath, isTestPath } from "./file-roles.js";
 import type { FileContentPair } from "./public-api.js";
 
 const ENTRYPOINT_BASENAME_PATTERN = /^(?:index|main|bin|mod|lib)\.[^.]+$/i;
@@ -82,7 +82,7 @@ export function detectOverEngineeringSignals(
       continue;
     }
     const normalizedPath = normalizeRepoPath(file.path);
-    if (isTestPath(normalizedPath)) {
+    if (isTestPath(normalizedPath) || isDocPath(normalizedPath)) {
       continue;
     }
 

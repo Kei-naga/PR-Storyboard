@@ -618,9 +618,12 @@ export function isCodeFile(file: RoleFile): boolean {
   );
 }
 
-/** A test file that holds test code: the test signals ignore docs and data in test directories. */
+/**
+ * A test file that holds test code: the test signals ignore docs and data in test directories, and
+ * everything under `testdata/`, which holds test inputs rather than tests.
+ */
 export function isTestCodeFile(file: RoleFile): boolean {
-  return isTestFile(file) && !isDocFile(file) && !isDataFile(file);
+  return isTestFile(file) && !isDocFile(file) && !isDataFile(file) && file.prefix !== "testdata";
 }
 
 /**
@@ -692,7 +695,7 @@ export function expectedRisks(plan: RolePlan): Array<ExpectedRisk> {
         path,
       ]);
     }
-    if (isTestCodeFile(file) && file.status === "deleted") {
+    if (isTestCodeFile(file) && !isNoiseFile(file) && file.status === "deleted") {
       const subject = subjectOf(file);
       const implementations = plan.files
         .filter(
@@ -783,15 +786,9 @@ const sharedFields = {
   sep: sepArb,
 };
 
-/** Flavors whose naming is not a test name, the only ones the noise areas use. */
-export const NON_TEST_FLAVORS: ReadonlyArray<string> = ALL_FLAVORS.filter((flavor) => {
-  const { ext, naming } = splitFlavor(flavor);
-  return !isTestNaming(ext, naming);
-});
-
-// `.github/` only exists at the repository root, so its areas take no prefix. The noise areas
-// (`fixtures/`, `__mocks__/`) also sit at the root and never hold a test name, so a file is never
-// noise and a test at once.
+// `.github/` only exists at the repository root, so its areas take no prefix, and neither do the
+// noise areas (`fixtures/`, `__mocks__/`). A noise file may carry a test name, like a snapshot of a
+// test.
 export const roleFileArbitrary: fc.Arbitrary<RoleFile> = fc.oneof(
   fc.record({
     prefix: prefixArb,
@@ -808,7 +805,7 @@ export const roleFileArbitrary: fc.Arbitrary<RoleFile> = fc.oneof(
   fc.record({
     prefix: fc.constant<Prefix>(""),
     area: fc.constantFrom<Area>("fixtures", "mocks"),
-    flavor: fc.constantFrom(...NON_TEST_FLAVORS),
+    flavor: flavorArb,
     ...sharedFields,
   }),
 );
