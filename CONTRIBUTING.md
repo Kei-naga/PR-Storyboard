@@ -6,7 +6,7 @@ Thank you for your interest in PR-Storyboard. This guide explains how we work an
 
 ## What PR-Storyboard is
 
-PR-Storyboard turns every pull request into a one-page board that explains why the change was made, how it approaches the problem, what changed, what it affects and what looks risky, so reviewers understand a pull request before they read the code.
+PR-Storyboard turns every pull request into a one-page board for quickly checking whether the behavior it introduces serves its purpose. The board pairs what the change is for with how observable behavior changed, shows which of those changes automated checks back and which they do not, and points out spec and constraint changes and hard-to-revert changes as the places that need human judgment. Correctness rests on mechanical verification, not on reading summarized diffs.
 
 - Concept (what we want to achieve): [`docs/CONCEPT.md`](docs/CONCEPT.md)
 - Development plan and schedule: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)
