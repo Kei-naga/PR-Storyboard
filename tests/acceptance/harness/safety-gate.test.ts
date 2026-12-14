@@ -94,6 +94,11 @@ describe("safety gate (PreToolUse hook)", () => {
       ["Bash", "git clean -fdx"],
       ["Bash", "git checkout ."],
       ["Bash", "git checkout main -- ."],
+      ["Bash", "git checkout -f ."],
+      ["Bash", "git checkout --force ."],
+      ["Bash", "sudo -u root git push --force"],
+      ["Bash", "env -i git push --force"],
+      ["Bash", "FOO=1 sudo --user root env -u HOME git push --force"],
       ["Bash", "git restore ."],
       ["Bash", "rm -rf ."],
       ["Bash", "rm -rf ./*"],
@@ -239,10 +244,13 @@ describe("safety gate (PreToolUse hook)", () => {
     }
   });
 
-  it("tells the user, without blocking, when it cannot read the hook input", () => {
-    const { status, output, systemMessage } = runGate("not json");
-    expect(status).toBe(0);
-    expect(output).toBeUndefined();
-    expect(systemMessage).toMatch(/cannot read the hook input.*nothing was checked/);
-  });
+  it.each(["not json", "null", "[]"])(
+    "tells the user, without blocking, when it cannot handle the input %s",
+    (stdin) => {
+      const { status, output, systemMessage } = runGate(stdin);
+      expect(status).toBe(0);
+      expect(output).toBeUndefined();
+      expect(systemMessage).toMatch(/^safety-gate: .*nothing was checked\.$/);
+    },
+  );
 });

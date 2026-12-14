@@ -9,7 +9,15 @@ const ORACLE_ADR = "docs/adr/0011-oracle-first-development.md";
 
 const FILE_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
 const SHELL_TOOLS = { Bash: "bash", PowerShell: "powershell" };
-const COMMAND_PREFIXES = new Set(["sudo", "env", "command", "exec", "nohup", "time"]);
+// Wrappers that run the command after them, with the flags of theirs that take a value.
+const COMMAND_PREFIXES = {
+  sudo: ["-u", "-g", "-C", "-h", "-p", "-r", "-t", "-U", "-D", "--user", "--group", "--chdir"],
+  env: ["-u", "-C", "--unset", "--chdir"],
+  exec: ["-a"],
+  command: [],
+  nohup: [],
+  time: [],
+};
 const NULL_SINKS = new Set(["/dev/null", "$null", "nul"]);
 
 function blocked(problem, fix, see = HARNESS_ADR) {
@@ -257,11 +265,18 @@ function segments(tokens) {
   return result
     .map(({ words, redirects }) => {
       let start = 0;
-      while (
-        start < words.length &&
-        (COMMAND_PREFIXES.has(words[start]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[start]))
-      ) {
+      while (start < words.length) {
+        const word = words[start];
+        if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(word)) {
+          start++;
+          continue;
+        }
+        const valueFlags = Object.hasOwn(COMMAND_PREFIXES, word) ? COMMAND_PREFIXES[word] : null;
+        if (valueFlags === null) break;
         start++;
+        while (start < words.length && isOption(words[start])) {
+          start += valueFlags.includes(words[start]) ? 2 : 1;
+        }
       }
       return { words: words.slice(start), redirects };
     })
@@ -370,11 +385,7 @@ function gitVerdict(args, ctx) {
     (rest.includes("--staged") || shortFlags(rest, "s").has("S")) &&
     !rest.includes("--worktree") &&
     !shortFlags(rest, "s").has("W");
-  if (
-    discardsAll &&
-    ((sub === "checkout" && (dashDash !== -1 || pathspecs.length === rest.length)) ||
-      (sub === "restore" && !stagedOnly))
-  ) {
+  if (discardsAll && (sub === "checkout" || (sub === "restore" && !stagedOnly))) {
     return blocked(
       "this discards every uncommitted change in the working tree.",
       "Restore only the files you changed.",
@@ -572,18 +583,18 @@ function main() {
   let verdict;
   try {
     const input = JSON.parse(readFileSync(0, "utf8"));
+    if (typeof input !== "object" || input === null || Array.isArray(input)) {
+      throw new Error("the hook input is not a JSON object");
+    }
     verdict = decide(input, {
       projectDir: process.env.CLAUDE_PROJECT_DIR ?? input.cwd ?? process.cwd(),
       homeDir: os.homedir(),
       warn: (message) => warnings.push(message),
     });
   } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
-    // Why not fail closed: a payload this hook cannot read would then block every tool call and
-    // lock the session; the Stop hook and CI still run the checks.
-    warnings.push(
-      `safety-gate: cannot read the hook input (${error.message}); nothing was checked.`,
-    );
+    // Why not fail closed: an input or a bug this hook cannot handle would then block every tool
+    // call and lock the session; the Stop hook and CI still run the checks.
+    warnings.push(`safety-gate: ${error.message}; nothing was checked.`);
   }
   const output = {};
   // stderr from a hook that exits 0 reaches no one, so warnings go to the user as systemMessage.
