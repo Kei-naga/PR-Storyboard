@@ -36,5 +36,5 @@
 
 ## 結果
 
-- 検出するシグナルの種類と判定条件の正本は、`src/core/analyze/` と `oracles/analyze/` である。
+- この ADR は方針だけを決める。検出するシグナルの種類と判定条件は、`oracles/analyze/` の各 Law の authority に、メンテナの決定（決定者・日付・規則）として記録する。`src/core/analyze/` の振る舞いは証拠であって、根拠ではない。
 - 精度の改善と対応言語の追加は、Issues で追う。
