@@ -3,7 +3,7 @@ import tsParser from "@typescript-eslint/parser";
 
 export default [
   {
-    ignores: ["dist/**", "coverage/**", "node_modules/**"],
+    ignores: ["dist/**", "coverage/**", "node_modules/**", ".oracle-gaps-*/**"],
   },
   {
     files: ["**/*oracle*.ts", "**/*oracle*.tsx", "src/**/*.ts", "src/**/*.tsx"],

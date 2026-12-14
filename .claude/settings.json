@@ -25,7 +25,12 @@
       "Edit(/biome.jsonc)",
       "Edit(/.prettierrc*)",
       "Edit(/prettier.config.*)",
-      "Edit(/.github/workflows/**)"
+      "Edit(/tsconfig*.json)",
+      "Edit(/package.json)",
+      "Edit(/scripts/**)",
+      "Edit(/.gitignore)",
+      "Edit(/.github/workflows/**)",
+      "Edit(/.github/pull_request_template.md)"
     ]
   },
   "hooks": {
