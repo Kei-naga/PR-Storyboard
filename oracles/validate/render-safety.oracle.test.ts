@@ -32,7 +32,7 @@
  *
  * For every arbitrary string, `escapeHtml(text)` replaces every `&`, `<`, `>`, `"`, and `'` with
  * its HTML entity so the output matches the exact entity mapping, never contains unescaped tag
- * delimiters or quotes, and is deterministic (docs/DEVELOPMENT.md §3.1; Decision by Kei-naga
+ * delimiters or quotes, and is deterministic (docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga
  * (GitHub Kei-naga), 2026-12-11).
  *
  * For every optional URL candidate, `isSafeHttpUrl(url)` returns `true` iff `url` is a defined
@@ -41,7 +41,7 @@
  * `undefined`, empty strings, bare schemes, hostless URLs (`https:///path`, `https://?q=1`,
  * `https://#frag`), malformed hosts (`https://:80/path`, `https://bad host/path`),
  * leading-whitespace URLs, protocol-relative URLs, and non-HTTP schemes (`javascript:`,
- * `vbscript:`, `data:`, `file:`) deterministically without throwing (docs/DEVELOPMENT.md §3.1;
+ * `vbscript:`, `data:`, `file:`) deterministically without throwing (docs/adr/0003-untrusted-ai-output.md;
  * Issue #26; PR #30 review; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every valid `Facts`, `Clock`, and optional `Narrative`, `buildBoard(options)` returns a
@@ -49,7 +49,7 @@
  * `facts.stats.truncated` is true or `narrative` is null, sets `degraded: true`, `narrative: null`,
  * `generation: { mode: "facts-only", generator }`, and a non-empty `degradedReason`; otherwise sets
  * `degraded: false`, preserves `narrative` and `generation`, and omits `degradedReason`
- * (docs/DEVELOPMENT.md §3.1 and §4.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ * (docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
  *
  * The model computes expected escaped strings, URL acceptance verdicts, and exact `Board`
  * structures directly from pure plans without calling production helpers. Constructed histories
@@ -68,11 +68,11 @@ import type { Facts, GenerationInfo, Narrative } from "../../src/core/schemas/in
 import { FixedClock } from "../../tests/support/fakes/fixed-clock.js";
 
 const AUTHORITY_ESCAPE =
-  "docs/DEVELOPMENT.md §3.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: escapeHtml deterministically escapes &, <, >, double-quote, and single-quote";
+  "docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: escapeHtml deterministically escapes &, <, >, double-quote, and single-quote";
 const AUTHORITY_SAFE_URL =
-  "docs/DEVELOPMENT.md §3.1; Issue #26; PR #30 review; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: isSafeHttpUrl accepts only defined http:// or https:// URLs with a real parseable host (rejecting bare, hostless, malformed, leading-whitespace, protocol-relative, and non-HTTP URLs)";
+  "docs/adr/0003-untrusted-ai-output.md; Issue #26; PR #30 review; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: isSafeHttpUrl accepts only defined http:// or https:// URLs with a real parseable host (rejecting bare, hostless, malformed, leading-whitespace, protocol-relative, and non-HTTP URLs)";
 const AUTHORITY_BUILD_BOARD =
-  "docs/DEVELOPMENT.md §3.1 and §4.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: buildBoard timestamps with clock.now().toISOString() and forces facts-only degraded board whenever facts.stats.truncated is true or narrative is null";
+  "docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: buildBoard timestamps with clock.now().toISOString() and forces facts-only degraded board whenever facts.stats.truncated is true or narrative is null";
 
 type UrlCaseKind =
   | "https-valid"

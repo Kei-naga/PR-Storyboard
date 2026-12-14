@@ -36,7 +36,7 @@
  *
  * For every unknown input value and every valid `Facts` object, `validateNarrative(input, facts)`
  * returns a structured `{ ok: true, value } | { ok: false, issues }` result without throwing
- * (docs/DEVELOPMENT.md §3.1 and §8.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ * (docs/adr/0003-untrusted-ai-output.md; docs/adr/0008-manual-generation-via-mcp.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
  *
  * For every `Narrative` satisfying `NarrativeSchema` (including `summary.headline`, at least one
  * grounded `asIsToBe` comparison with optional `actor`, and optional structured `behaviorFlow`
@@ -44,7 +44,7 @@
  * existing files (and overlapping `changedLineRanges` when lines are given), whose `mustRead`
  * selects 1..5 unique included files (or 0 when no included files exist), and whose
  * `fileSummaries` uniquely covers every included file, `validateNarrative(input, facts)` returns
- * `{ ok: true, value }` equal to the input (docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25;
+ * `{ ok: true, value }` equal to the input (docs/adr/0002-board-checks-behavior-against-purpose.md; docs/adr/0003-untrusted-ai-output.md; docs/adr/0008-manual-generation-via-mcp.md; Issue #25;
  * Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every input violating `NarrativeSchema` (non-object, wrong `schemaVersion`, missing required
@@ -52,8 +52,8 @@
  * or optional non-empty text, empty required evidence array, invalid `behaviorFlow` shape or bounds,
  * `mustRead` exceeding 5, extra keys including legacy `flowDiagram`, or non-positive/non-integer
  * lines), `validateNarrative(input, facts)` returns `{ ok: false, issues }` with actionable
- * `SCHEMA_INVALID` issues identifying the failing field path (docs/DEVELOPMENT.md §3.1, §8.1,
- * §8.4; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
+ * `SCHEMA_INVALID` issues identifying the failing field path (docs/adr/0003-untrusted-ai-output.md;
+ * docs/adr/0008-manual-generation-via-mcp.md; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every schema-valid `Narrative` with ungrounded evidence paths across any of the seven
  * evidence sites (`summary`, `asIsToBe`, `undocumentedChanges`, `unimplementedClaims`, `mustRead`,
@@ -61,12 +61,12 @@
  * `mustRead` entries, unknown/duplicate/missing `fileSummaries` entries, or duplicate
  * `behaviorFlow` node IDs / dangling edge endpoints, `validateNarrative(input, facts)` returns
  * `{ ok: false, issues }` reporting every grounding or graph-integrity violation with its code and
- * field path (docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25; Issue #26;
+ * field path (docs/CONCEPT.md §5.2; docs/adr/0002-board-checks-behavior-against-purpose.md; docs/adr/0003-untrusted-ai-output.md; docs/adr/0008-manual-generation-via-mcp.md; Issue #25; Issue #26;
  * Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every input and `Facts`, `validateNarrative(input, facts)` is deterministic across repeated
  * calls, and its `ok` verdict and issue `{ code, path }` multiset are invariant under any
- * permutation of `facts.files` (docs/HARNESS.md §1.2 and §2.6; Decision by Kei-naga (GitHub
+ * permutation of `facts.files` (docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub
  * Kei-naga), 2026-12-11).
  *
  * The model derives expected verdicts and exact `{ code, path }` issue lists directly from pure
@@ -171,15 +171,15 @@ type OracleNarrative = {
 };
 
 const AUTHORITY_NO_THROW =
-  "docs/DEVELOPMENT.md §3.1 and §8.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative never throws on arbitrary untrusted inputs and always returns a structured result";
+  "docs/adr/0003-untrusted-ai-output.md; docs/adr/0008-manual-generation-via-mcp.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative never throws on arbitrary untrusted inputs and always returns a structured result";
 const AUTHORITY_VALID =
-  "docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: valid narratives with summary.headline, grounded evidence across summary, required asIsToBe (with optional actor), discrepancies, mustRead, risks, and optional structured behaviorFlow (unique node IDs and valid edge endpoints), 1..5 unique included mustRead files (0 for noise-only PRs), and complete included fileSummaries are accepted losslessly";
+  "docs/adr/0002-board-checks-behavior-against-purpose.md; docs/adr/0003-untrusted-ai-output.md; docs/adr/0008-manual-generation-via-mcp.md; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: valid narratives with summary.headline, grounded evidence across summary, required asIsToBe (with optional actor), discrepancies, mustRead, risks, and optional structured behaviorFlow (unique node IDs and valid edge endpoints), 1..5 unique included mustRead files (0 for noise-only PRs), and complete included fileSummaries are accepted losslessly";
 const AUTHORITY_SCHEMA =
-  "docs/DEVELOPMENT.md §3.1, §8.1, §8.4; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: schema violations and missing required sections (including summary.headline, asIsToBe, and invalid behaviorFlow shapes/bounds) are rejected with actionable SCHEMA_INVALID issues";
+  "docs/adr/0003-untrusted-ai-output.md; docs/adr/0008-manual-generation-via-mcp.md; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: schema violations and missing required sections (including summary.headline, asIsToBe, and invalid behaviorFlow shapes/bounds) are rejected with actionable SCHEMA_INVALID issues";
 const AUTHORITY_GROUNDING =
-  "docs/CONCEPT.md §5.2; docs/DEVELOPMENT.md §3.1, §4.1, §8.4; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: all evidence refs across all seven sites (including asIsToBe and behaviorFlow.nodes) must point to existing facts files and overlap changedLineRanges when lines are given; mustRead, fileSummaries, and behaviorFlow node/edge references must satisfy inclusion, uniqueness, and completeness rules";
+  "docs/CONCEPT.md §5.2; docs/adr/0002-board-checks-behavior-against-purpose.md; docs/adr/0003-untrusted-ai-output.md; docs/adr/0008-manual-generation-via-mcp.md; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: all evidence refs across all seven sites (including asIsToBe and behaviorFlow.nodes) must point to existing facts files and overlap changedLineRanges when lines are given; mustRead, fileSummaries, and behaviorFlow node/edge references must satisfy inclusion, uniqueness, and completeness rules";
 const AUTHORITY_DETERMINISM =
-  "docs/HARNESS.md §1.2 and §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative is deterministic and invariant to facts.files ordering";
+  "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative is deterministic and invariant to facts.files ordering";
 
 type LinePlacementKind =
   | "file-only"
