@@ -19,17 +19,25 @@ type HookOutput = {
   additionalContext?: string;
 };
 
-function runGate(stdin: string): { status: number | null; output: HookOutput | undefined } {
+function runGate(
+  stdin: string,
+  projectDir = REPO_ROOT,
+): { status: number | null; output: HookOutput | undefined; stderr: string } {
   const result = spawnSync(process.execPath, [GATE], {
     input: stdin,
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_PROJECT_DIR: REPO_ROOT, HOME: FAKE_HOME, USERPROFILE: FAKE_HOME },
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: projectDir,
+      HOME: FAKE_HOME,
+      USERPROFILE: FAKE_HOME,
+    },
   });
   const output =
     result.stdout.trim() === ""
       ? undefined
       : (JSON.parse(result.stdout) as { hookSpecificOutput: HookOutput }).hookSpecificOutput;
-  return { status: result.status, output };
+  return { status: result.status, output, stderr: result.stderr };
 }
 
 function decide(toolName: string, toolInput: Record<string, string>): HookOutput | undefined {
@@ -173,6 +181,24 @@ describe("safety gate (PreToolUse hook)", () => {
     const output = decide("Edit", { file_path: inRepo("biome.json") });
     expect(output?.permissionDecisionReason).toContain("Fix the code, not the config");
     expect(output?.additionalContext).toBe(output?.permissionDecisionReason);
+  });
+
+  it("warns when the protected list is unreadable and still blocks what does not depend on it", () => {
+    const bareProject = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-gate-bare-"));
+    try {
+      const run = (command: string) =>
+        runGate(
+          JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd: bareProject }),
+          bareProject,
+        );
+      const protectedWrite = run("echo '{}' > biome.json");
+      expect(protectedWrite.status).toBe(0);
+      expect(protectedWrite.output).toBeUndefined();
+      expect(protectedWrite.stderr).toMatch(/settings\.json.*protected paths are not enforced/);
+      expect(run("git push --force").output?.permissionDecision).toBe("deny");
+    } finally {
+      rmSync(bareProject, { recursive: true, force: true });
+    }
   });
 
   it("makes no decision when it cannot read the hook input", () => {

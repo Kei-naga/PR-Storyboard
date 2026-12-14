@@ -47,11 +47,15 @@ function globToRegExp(glob) {
 }
 
 function loadProtectedPaths(projectDir) {
+  const settingsPath = path.join(projectDir, ".claude", "settings.json");
   let ask = [];
   try {
-    ask = JSON.parse(readFileSync(path.join(projectDir, ".claude", "settings.json"), "utf8"))
-      .permissions?.ask;
-  } catch {
+    ask = JSON.parse(readFileSync(settingsPath, "utf8")).permissions?.ask;
+  } catch (error) {
+    // Losing the protected list must be visible: otherwise every protected file silently opens up.
+    process.stderr.write(
+      `safety-gate: cannot read ${settingsPath} (${error}); protected paths are not enforced.\n`,
+    );
     return [];
   }
   return (Array.isArray(ask) ? ask : []).flatMap((rule) => {
@@ -108,12 +112,16 @@ function toProjectRelative(absPath, projectDir) {
   return rel.split(path.sep).join("/");
 }
 
+// Git Bash writes C:\x as /c/x; Node on Windows would read that as C:\c\x.
+function fromMsysPath(p) {
+  return process.platform === "win32" ? p.replace(/^\/([a-zA-Z])(?=$|\/)/, "$1:") : p;
+}
+
 function resolveShellPath(word, ctx) {
-  let p = word
+  const p = word
     .replace(/^~(?=$|[\\/])/, ctx.homeDir)
     .replace(/^(\$HOME|\$\{HOME\}|\$env:USERPROFILE|\$env:HOME)(?=$|[\\/])/i, ctx.homeDir);
-  if (process.platform === "win32") p = p.replace(/^\/([a-zA-Z])(?=$|\/)/, "$1:");
-  return path.resolve(ctx.cwd, p);
+  return path.resolve(ctx.cwd, fromMsysPath(p));
 }
 
 function isAncestorOrSelf(dir, target) {
@@ -494,11 +502,11 @@ function segmentVerdict({ words, redirects }, ctx) {
 // ---------- entry ----------
 
 function decide(input, env) {
-  const projectDir = path.resolve(env.projectDir);
+  const projectDir = path.resolve(fromMsysPath(env.projectDir));
   const ctx = {
     projectDir,
     homeDir: path.resolve(env.homeDir),
-    cwd: path.resolve(projectDir, input.cwd ?? "."),
+    cwd: path.resolve(projectDir, fromMsysPath(input.cwd ?? ".")),
     protectedPaths: loadProtectedPaths(projectDir),
     shell: SHELL_TOOLS[input.tool_name],
   };
