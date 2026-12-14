@@ -1,5 +1,5 @@
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -22,7 +22,7 @@ type HookOutput = {
 function runGate(
   stdin: string,
   projectDir = REPO_ROOT,
-): { status: number | null; output: HookOutput | undefined; stderr: string } {
+): { status: number | null; output: HookOutput | undefined; systemMessage: string | undefined } {
   const result = spawnSync(process.execPath, [GATE], {
     input: stdin,
     encoding: "utf8",
@@ -33,11 +33,22 @@ function runGate(
       USERPROFILE: FAKE_HOME,
     },
   });
-  const output =
-    result.stdout.trim() === ""
-      ? undefined
-      : (JSON.parse(result.stdout) as { hookSpecificOutput: HookOutput }).hookSpecificOutput;
-  return { status: result.status, output, stderr: result.stderr };
+  const parsed = (result.stdout.trim() === "" ? {} : JSON.parse(result.stdout)) as {
+    hookSpecificOutput?: HookOutput;
+    systemMessage?: string;
+  };
+  return {
+    status: result.status,
+    output: parsed.hookSpecificOutput,
+    systemMessage: parsed.systemMessage,
+  };
+}
+
+function git(cwd: string, ...args: string[]): void {
+  execFileSync("git", ["-c", "user.name=gate", "-c", "user.email=gate@example.com", ...args], {
+    cwd,
+    stdio: "ignore",
+  });
 }
 
 function decide(toolName: string, toolInput: Record<string, string>): HookOutput | undefined {
@@ -80,7 +91,6 @@ describe("safety gate (PreToolUse hook)", () => {
       ["Bash", "git push --force origin main"],
       ["Bash", "git push -uf origin feat/x"],
       ["Bash", "git push origin +feat/x"],
-      ["Bash", "git reset --hard HEAD~1"],
       ["Bash", "git clean -fdx"],
       ["Bash", "git checkout ."],
       ["Bash", "git checkout main -- ."],
@@ -93,6 +103,10 @@ describe("safety gate (PreToolUse hook)", () => {
       ["Bash", "rm -rf /"],
       ["Bash", "npm run lint && git commit --no-verify -m wip"],
       ["Bash", "git commit -F - <<'EOF'\nmessage\nEOF\ngit push --force"],
+      ["Bash", `bash -c "git push --force"`],
+      ["Bash", "sh -lc 'rm -rf .'"],
+      ["Bash", "eval git push --force"],
+      ["Bash", `pwsh -Command "Remove-Item -Recurse -Force ."`],
       ["PowerShell", "Remove-Item -Recurse -Force ."],
       ["PowerShell", "git push --force origin main"],
     ])("%s: %s", (tool, command) => {
@@ -128,6 +142,7 @@ describe("safety gate (PreToolUse hook)", () => {
       ["Bash", { command: "rm -rf oracles" }],
       ["Bash", { command: "rm -rf .github" }],
       ["Bash", { command: "cat x | tee .claude/settings.json" }],
+      ["Bash", { command: `bash -c "echo '{}' > biome.json"` }],
       ["PowerShell", { command: "Set-Content -Path biome.json -Value '{}'" }],
       ["PowerShell", { command: "'{}' | Out-File biome.json" }],
     ])("%s: %j", (tool, input) => {
@@ -151,6 +166,7 @@ describe("safety gate (PreToolUse hook)", () => {
       ["Bash", { command: "cp .env.example /tmp/env-template" }],
       ["Bash", { command: "cat biome.json > /tmp/biome-copy.json 2>&1" }],
       ["Bash", { command: "npm run check > /dev/null" }],
+      ["Bash", { command: `bash -c "npm run check"` }],
       ["Bash", { command: "git commit -F - <<'EOF'\nrm -rf /\necho x > biome.json\nEOF" }],
       ["PowerShell", { command: "git commit -m @'\nrm -rf /\n'@" }],
       ["PowerShell", { command: "Remove-Item -Recurse -Force dist" }],
@@ -183,7 +199,27 @@ describe("safety gate (PreToolUse hook)", () => {
     expect(output?.additionalContext).toBe(output?.permissionDecisionReason);
   });
 
-  it("warns when the protected list is unreadable and still blocks what does not depend on it", () => {
+  it("blocks `git reset --hard` only when it would discard uncommitted changes", () => {
+    const repo = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-gate-repo-"));
+    try {
+      git(repo, "init", "-q");
+      writeFileSync(path.join(repo, "a.txt"), "one\n");
+      git(repo, "add", "a.txt");
+      git(repo, "commit", "-q", "-m", "init");
+      const reset = () =>
+        decide("Bash", { command: `git -C "${repo}" reset --hard HEAD` })?.permissionDecision;
+
+      expect(reset()).toBeUndefined();
+      writeFileSync(path.join(repo, "untracked.txt"), "kept by reset\n");
+      expect(reset()).toBeUndefined();
+      writeFileSync(path.join(repo, "a.txt"), "two\n");
+      expect(reset()).toBe("deny");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it("tells the user when the protected list is unreadable and still blocks what does not depend on it", () => {
     const bareProject = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-gate-bare-"));
     try {
       const run = (command: string) =>
@@ -194,16 +230,19 @@ describe("safety gate (PreToolUse hook)", () => {
       const protectedWrite = run("echo '{}' > biome.json");
       expect(protectedWrite.status).toBe(0);
       expect(protectedWrite.output).toBeUndefined();
-      expect(protectedWrite.stderr).toMatch(/settings\.json.*protected paths are not enforced/);
+      expect(protectedWrite.systemMessage).toMatch(
+        /settings\.json.*protected paths are not enforced/,
+      );
       expect(run("git push --force").output?.permissionDecision).toBe("deny");
     } finally {
       rmSync(bareProject, { recursive: true, force: true });
     }
   });
 
-  it("makes no decision when it cannot read the hook input", () => {
-    const { status, output } = runGate("not json");
+  it("tells the user, without blocking, when it cannot read the hook input", () => {
+    const { status, output, systemMessage } = runGate("not json");
     expect(status).toBe(0);
     expect(output).toBeUndefined();
+    expect(systemMessage).toMatch(/cannot read the hook input.*nothing was checked/);
   });
 });

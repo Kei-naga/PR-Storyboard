@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -46,15 +47,14 @@ function globToRegExp(glob) {
   return new RegExp(`^${source.replace(/\/\.\*$/, "(?:/.*)?")}$`);
 }
 
-function loadProtectedPaths(projectDir) {
+function loadProtectedPaths(projectDir, warn) {
   const settingsPath = path.join(projectDir, ".claude", "settings.json");
   let ask = [];
   try {
     ask = JSON.parse(readFileSync(settingsPath, "utf8")).permissions?.ask;
   } catch (error) {
-    // Losing the protected list must be visible: otherwise every protected file silently opens up.
-    process.stderr.write(
-      `safety-gate: cannot read ${settingsPath} (${error}); protected paths are not enforced.\n`,
+    warn(
+      `safety-gate: cannot read ${settingsPath} (${error.message}); protected paths are not enforced.`,
     );
     return [];
   }
@@ -182,7 +182,13 @@ function tokenize(command, shell) {
     const ch = command[i];
     if (quote !== null) {
       if (ch === quote) quote = null;
-      else if (ch === escapeChar && quote === '"' && i + 1 < command.length) word += command[++i];
+      else if (
+        ch === escapeChar &&
+        quote === '"' &&
+        i + 1 < command.length &&
+        (ps || '$`"\\\n'.includes(command[i + 1]))
+      )
+        word += command[++i];
       else word += ch;
     } else if (ps && ch === "@" && /^['"]\r?\n/.test(command.slice(i + 1, i + 4))) {
       const end = command.indexOf(`\n${command[i + 1]}@`, i + 2);
@@ -289,21 +295,34 @@ function shortFlags(args, takesValue) {
 
 function parseGit(args) {
   const config = [];
+  let dir = ".";
   let i = 0;
   while (i < args.length && isOption(args[i])) {
-    if (args[i] === "-C" || args[i] === "-c") {
-      if (args[i] === "-c") config.push(args[i + 1] ?? "");
-      i++;
-    }
-    i++;
+    if (args[i] === "-C") dir = args[i + 1] ?? ".";
+    if (args[i] === "-c") config.push(args[i + 1] ?? "");
+    i += args[i] === "-C" || args[i] === "-c" ? 2 : 1;
   }
-  return { config, sub: args[i], rest: args.slice(i + 1) };
+  return { config, dir, sub: args[i], rest: args.slice(i + 1) };
+}
+
+// Untracked files survive `reset --hard`, and committed work stays in the reflog.
+function hasUncommittedChanges(dir) {
+  try {
+    const status = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], {
+      cwd: dir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return status.trim() !== "";
+  } catch {
+    return true;
+  }
 }
 
 const DISCARD_ALL = new Set([".", "./", ":/", "*"]);
 
-function gitVerdict(args) {
-  const { config, sub, rest } = parseGit(args);
+function gitVerdict(args, ctx) {
+  const { config, dir, sub, rest } = parseGit(args);
   if (config.some((kv) => /^core\.hookspath=/i.test(kv))) {
     return blocked(
       "overriding core.hooksPath skips the repository's git hooks.",
@@ -328,10 +347,14 @@ function gitVerdict(args) {
       );
     }
   }
-  if (sub === "reset" && rest.includes("--hard")) {
+  if (
+    sub === "reset" &&
+    rest.includes("--hard") &&
+    hasUncommittedChanges(resolveShellPath(dir, ctx))
+  ) {
     return blocked(
-      "`git reset --hard` discards uncommitted work.",
-      "Set the work aside in a WIP commit first, or ask the user to run the reset.",
+      "`git reset --hard` would discard uncommitted changes.",
+      "Commit them first (a WIP commit is fine) or restore the files you changed, then reset.",
     );
   }
   if (sub === "clean" && (rest.includes("--force") || shortFlags(rest, "e").has("f"))) {
@@ -475,11 +498,32 @@ function fileEffects(name, args, shell) {
   return { targets: [] };
 }
 
+// `bash -c "…"`, `pwsh -Command …`, and `eval …` run a command line of their own.
+function nestedCommand(name, args, shell) {
+  if (["bash", "sh", "zsh"].includes(name)) {
+    const at = args.findIndex((arg) => /^-[a-z]*c$/.test(arg));
+    return at === -1 ? undefined : { command: args[at + 1] ?? "", shell: "bash" };
+  }
+  if (["pwsh", "powershell"].includes(name)) {
+    const at = args.findIndex((arg) => /^-(c|command)$/i.test(arg));
+    return at === -1 ? undefined : { command: args.slice(at + 1).join(" "), shell: "powershell" };
+  }
+  if (["eval", "iex", "invoke-expression"].includes(name))
+    return { command: args.join(" "), shell };
+  return undefined;
+}
+
+function commandVerdict(command, ctx) {
+  return strongest(segments(tokenize(command, ctx.shell)).map((s) => segmentVerdict(s, ctx)));
+}
+
 function segmentVerdict({ words, redirects }, ctx) {
   const [first, ...args] = words;
   const name = commandName(first);
   const verdicts = [];
-  if (name === "git") verdicts.push(gitVerdict(args));
+  if (name === "git") verdicts.push(gitVerdict(args, ctx));
+  const nested = nestedCommand(name, args, ctx.shell);
+  if (nested !== undefined) verdicts.push(commandVerdict(nested.command, { ...ctx, ...nested }));
   const { targets, removes = false, recursive = false } = fileEffects(name, args, ctx.shell);
   if (removes && recursive) {
     const victim = targets.find((target) => isDangerousRemoval(target, ctx));
@@ -507,7 +551,7 @@ function decide(input, env) {
     projectDir,
     homeDir: path.resolve(env.homeDir),
     cwd: path.resolve(projectDir, fromMsysPath(input.cwd ?? ".")),
-    protectedPaths: loadProtectedPaths(projectDir),
+    protectedPaths: loadProtectedPaths(projectDir, env.warn),
     shell: SHELL_TOOLS[input.tool_name],
   };
   const toolInput = input.tool_input ?? {};
@@ -518,36 +562,42 @@ function decide(input, env) {
       : undefined;
   }
   if (ctx.shell !== undefined && typeof toolInput.command === "string") {
-    return strongest(
-      segments(tokenize(toolInput.command, ctx.shell)).map((s) => segmentVerdict(s, ctx)),
-    );
+    return commandVerdict(toolInput.command, ctx);
   }
   return undefined;
 }
 
 function main() {
-  let input;
+  const warnings = [];
+  let verdict;
   try {
-    input = JSON.parse(readFileSync(0, "utf8"));
+    const input = JSON.parse(readFileSync(0, "utf8"));
+    verdict = decide(input, {
+      projectDir: process.env.CLAUDE_PROJECT_DIR ?? input.cwd ?? process.cwd(),
+      homeDir: os.homedir(),
+      warn: (message) => warnings.push(message),
+    });
   } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
     // Why not fail closed: a payload this hook cannot read would then block every tool call and
     // lock the session; the Stop hook and CI still run the checks.
-    process.stderr.write(`safety-gate: could not read hook input (${error}); no decision made.\n`);
-    return;
+    warnings.push(
+      `safety-gate: cannot read the hook input (${error.message}); nothing was checked.`,
+    );
   }
-  const verdict = decide(input, {
-    projectDir: process.env.CLAUDE_PROJECT_DIR ?? input.cwd ?? process.cwd(),
-    homeDir: os.homedir(),
-  });
-  if (verdict === undefined) return;
-  const output = {
-    hookEventName: "PreToolUse",
-    permissionDecision: verdict.decision,
-    permissionDecisionReason: verdict.reason,
-  };
-  // An "ask" reason is shown only to the user, so pass it to the agent as context too.
-  if (verdict.decision === "ask") output.additionalContext = verdict.reason;
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: output }));
+  const output = {};
+  // stderr from a hook that exits 0 reaches no one, so warnings go to the user as systemMessage.
+  if (warnings.length > 0) output.systemMessage = warnings.join("\n");
+  if (verdict !== undefined) {
+    output.hookSpecificOutput = {
+      hookEventName: "PreToolUse",
+      permissionDecision: verdict.decision,
+      permissionDecisionReason: verdict.reason,
+    };
+    // An "ask" reason is shown only to the user, so pass it to the agent as context too.
+    if (verdict.decision === "ask") output.hookSpecificOutput.additionalContext = verdict.reason;
+  }
+  if (Object.keys(output).length > 0) process.stdout.write(JSON.stringify(output));
 }
 
 main();
