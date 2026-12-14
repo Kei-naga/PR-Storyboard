@@ -40,28 +40,28 @@
  * owned by risk-file-roles.oracle.test.ts), `detectPublicApiChanges` emits a `public-api` signal
  * iff exported symbol names, kinds, or normalized signatures changed between base and head (or
  * patch sides when snapshots are absent), and emits no signal when only internal declarations,
- * comments, whitespace, or function bodies change (docs/DEVELOPMENT.md §4.2; Decision by Kei-naga
+ * comments, whitespace, or function bodies change (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga
  * (GitHub Kei-naga), 2026-12-12).
  *
  * For every emitted `public-api` signal, export removal or signature change produces severity
  * `"high"`, addition-only produces severity `"medium"`, `detail` lists sorted removed/changed/added
- * symbols, and `evidence` cites only the changed file path (docs/DEVELOPMENT.md §4.2; Decision by
+ * symbols, and `evidence` cites only the changed file path (docs/adr/0005-deterministic-shallow-analysis.md; Decision by
  * Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every repository snapshot and PR, `detectOverEngineeringSignals` emits an `over-engineering`
  * signal for a newly added abstraction iff it did not exist in base and has strictly 1 concrete
  * implementation across the repository snapshot (including tests); pre-existing abstractions,
  * abstractions with 2+ implementations, and plain data interfaces with 0 implementations emit no
- * signal (docs/DEVELOPMENT.md §4.2; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
+ * signal (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every repository snapshot and PR, `detectOverEngineeringSignals` emits an `over-engineering`
  * signal for a newly added export in a non-test, non-entrypoint file iff no other file in the
  * repository snapshot imports or references it; entrypoint/barrel files (`index.*`, `main.*`,
  * `bin.*`, `mod.rs`, `lib.rs`), test files, pre-existing exports, and referenced exports emit no
- * signal (docs/DEVELOPMENT.md §4.2; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
+ * signal (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every input (including syntactically broken files), both detectors never throw and produce
- * identical UTF-16 sorted risk signals regardless of input file order (docs/HARNESS.md §1.2, §2.6;
+ * identical UTF-16 sorted risk signals regardless of input file order (docs/adr/0010-test-strategy.md;
  * Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * The model predicts expected risk signals (kind, severity, title, detail, evidence paths) directly
@@ -90,15 +90,15 @@ import type { FactRiskSignal } from "../../src/core/schemas/index.js";
 const parser = await createTreeSitterCodeParser();
 
 const AUTHORITY_PUBLIC_API =
-  "docs/DEVELOPMENT.md §4.2; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: for files that are neither tests nor docs (issue #32), detectPublicApiChanges emits public-api iff exports are added, removed, or change signature/kind; body-only and non-exported edits emit nothing";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: for files that are neither tests nor docs (issue #32), detectPublicApiChanges emits public-api iff exports are added, removed, or change signature/kind; body-only and non-exported edits emit nothing";
 const AUTHORITY_PUBLIC_API_SEVERITY =
-  "docs/DEVELOPMENT.md §4.2; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: export removal or signature change has severity high, addition-only has severity medium, detail lists sorted symbol changes, and evidence cites only the changed file path";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: export removal or signature change has severity high, addition-only has severity medium, detail lists sorted symbol changes, and evidence cites only the changed file path";
 const AUTHORITY_SINGLE_IMPL =
-  "docs/DEVELOPMENT.md §4.2; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: over-engineering fires for a newly added abstraction with strictly 1 implementation across repoFiles (including tests), ignoring 0-impl DTOs, 2+-impl abstractions, and pre-existing abstractions";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: over-engineering fires for a newly added abstraction with strictly 1 implementation across repoFiles (including tests), ignoring 0-impl DTOs, 2+-impl abstractions, and pre-existing abstractions";
 const AUTHORITY_UNUSED_EXPORT =
-  "docs/DEVELOPMENT.md §4.2; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: over-engineering fires for newly added exports in non-test, non-entrypoint files with 0 external importers in repoFiles";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: over-engineering fires for newly added exports in non-test, non-entrypoint files with 0 external importers in repoFiles";
 const AUTHORITY_DETERMINISM =
-  "docs/HARNESS.md §1.2, §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: code risk detectors never throw on malformed syntax and produce identical UTF-16 sorted signals regardless of file order";
+  "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: code risk detectors never throw on malformed syntax and produce identical UTF-16 sorted signals regardless of file order";
 
 interface ExpectedRisk {
   kind: string;

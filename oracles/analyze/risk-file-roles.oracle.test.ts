@@ -53,7 +53,7 @@
  * marker its language uses: a CamelCase suffix only where that language's convention lists it,
  * and `test_` only for Python. For every changed file, `detectPublicApiChanges` and
  * `detectOverEngineeringSignals` emit nothing for a test or doc file. All of these rest on
- * docs/DEVELOPMENT.md §4.2 and the decision recorded in each law's authority. A break shows up as
+ * docs/adr/0005-deterministic-shallow-analysis.md and the decision recorded in each law's authority. A break shows up as
  * a high-severity signal on a test or doc, or as a missing signal on production code.
  *
  * The model reads each history's construction: the directory, the naming convention, the
@@ -117,7 +117,7 @@ import {
 const parser = await createTreeSitterCodeParser();
 
 const DECISION =
-  "docs/DEVELOPMENT.md §4.2; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13";
+  "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13";
 const AUTHORITY_AUTH = `${DECISION}: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires`;
 const AUTHORITY_CONFIG = `${DECISION}: config-env from config/ paths and added environment references skips test and doc files; .env files always raise config-env`;
 const AUTHORITY_DB = `${DECISION}: db-migration skips test and doc files and still fires on comment-only edits`;

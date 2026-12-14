@@ -2,16 +2,16 @@
 
 Thank you for your interest in PR-Storyboard. This guide explains how we work and how to propose changes.
 
-> **Project status:** PR-Storyboard is in early Phase 1 development. The design documents are written in Japanese; code, comments, oracles/tests and commit messages are in English. Feel free to open issues and pull requests in English or Japanese.
+> **Project status:** PR-Storyboard is in early development; planned work and open questions live in GitHub Issues. The design documents are written in Japanese; code, comments, oracles/tests and commit messages are in English. Feel free to open issues and pull requests in English or Japanese.
 
 ## What PR-Storyboard is
 
 PR-Storyboard turns every pull request into a one-page board for quickly checking whether the behavior it introduces serves its purpose. The board pairs what the change is for with how observable behavior changed, shows which of those changes automated checks back and which they do not, and points out spec and constraint changes and hard-to-revert changes as the places that need human judgment. Correctness rests on mechanical verification, not on reading summarized diffs.
 
 - Concept (what we want to achieve): [`docs/CONCEPT.md`](docs/CONCEPT.md)
-- Development plan and schedule: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)
-- Development process (TanStack Oracles + Vitest cycle, branches, Definition of Done): [`docs/PROCESS.md`](docs/PROCESS.md)
-- Test and AI development harness: [`docs/HARNESS.md`](docs/HARNESS.md)
+- Design decisions and their reasons (ADRs): [`docs/adr/`](docs/adr/)
+- Planned work, remaining tasks and open questions: GitHub Issues
+- Current behavior: the code, schemas, oracles (`oracles/`) and tests (`tests/`). We do not keep prose that re-describes them, because it goes stale.
 
 ## How we work: TanStack Oracles and Vitest
 
@@ -36,22 +36,18 @@ Bug fixes start with a failing oracle (law + history for the bug class), accepta
 - Keep each independent `model` free of production algorithms and helpers, and include a calibration that proves each check rejects a wrong answer.
 - Use fakes and recorded fixtures for external services (GitHub, AI, clock, IDs). Never call external services from the default checks.
 
-See [`docs/PROCESS.md` §5](docs/PROCESS.md#5-オラクルと受け入れテストの書き方) and the official `@tanstack/oracles` skills for full details.
+See [ADR-0010](docs/adr/0010-test-strategy.md), [ADR-0011](docs/adr/0011-oracle-first-development.md) and the official `@tanstack/oracles` skills for full details.
 
 ## Getting started
 
-Prerequisites: Node.js (`^22.13.0 || ^24.0.0 || >=26.0.0`) and npm.
+Prerequisites: npm and a Node.js version allowed by `engines` in `package.json`.
 
 ```sh
 npm install
-npm run check            # Biome lint, lint:oracles, typecheck, unit, oracles baseline, acceptance and contract tests
-npm run test:unit        # unit tests only
-npm run test:oracles     # TanStack Oracles baseline (vitest.oracle.config.ts)
-npm run test:gaps        # oracle-gaps mutation check against owned modules
-npm run test:acceptance  # acceptance tests only (tests/acceptance/)
-npm run test:contract    # contract tests only (tests/contract/)
-npm run lint:oracles     # @tanstack/eslint-plugin-oracles
+npm run check   # the shared entry point for humans, CI and agents
 ```
+
+The other scripts (`test:gaps`, `test:acceptance`, and so on) are listed in `package.json`.
 
 The default checks never call GitHub or any AI service. They use fakes, recorded fixtures and deterministic generators, so they run offline and give reproducible results.
 
@@ -70,12 +66,7 @@ The default checks never call GitHub or any AI service. They use fakes, recorded
 
 ### Definition of Done
 
-- [ ] The behavior and laws are approved and covered by oracles and/or acceptance tests
-- [ ] `oracle-gaps` completed with no unresolved gaps on owned modules and passes `oracles-review` checks
-- [ ] `npm run check` passes (including `lint:oracles` and `typecheck`)
-- [ ] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain
-- [ ] Related documentation is updated
-- [ ] CI passes and a maintainer approves
+The checklist lives in the pull request template (`.github/pull_request_template.md`).
 
 ## Code, tests, comments and commit messages
 
