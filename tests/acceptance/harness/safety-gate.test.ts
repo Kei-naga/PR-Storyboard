@@ -1,0 +1,183 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+
+const REPO_ROOT = process.cwd();
+const GATE = path.join(REPO_ROOT, ".claude", "hooks", "safety-gate.mjs");
+const FAKE_HOME = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-gate-home-"));
+
+afterAll(() => {
+  rmSync(FAKE_HOME, { recursive: true, force: true });
+});
+
+type HookOutput = {
+  hookEventName: string;
+  permissionDecision: "deny" | "ask";
+  permissionDecisionReason: string;
+  additionalContext?: string;
+};
+
+function runGate(stdin: string): { status: number | null; output: HookOutput | undefined } {
+  const result = spawnSync(process.execPath, [GATE], {
+    input: stdin,
+    encoding: "utf8",
+    env: { ...process.env, CLAUDE_PROJECT_DIR: REPO_ROOT, HOME: FAKE_HOME, USERPROFILE: FAKE_HOME },
+  });
+  const output =
+    result.stdout.trim() === ""
+      ? undefined
+      : (JSON.parse(result.stdout) as { hookSpecificOutput: HookOutput }).hookSpecificOutput;
+  return { status: result.status, output };
+}
+
+function decide(toolName: string, toolInput: Record<string, string>): HookOutput | undefined {
+  const { status, output } = runGate(
+    JSON.stringify({
+      hook_event_name: "PreToolUse",
+      tool_name: toolName,
+      tool_input: toolInput,
+      cwd: REPO_ROOT,
+    }),
+  );
+  expect(status).toBe(0);
+  return output;
+}
+
+const inRepo = (relative: string) => path.join(REPO_ROOT, relative);
+
+describe("safety gate (PreToolUse hook)", () => {
+  it("is registered for every tool that runs commands or writes files", () => {
+    const settings = JSON.parse(readFileSync(inRepo(".claude/settings.json"), "utf8")) as {
+      hooks: { PreToolUse: { matcher: string; hooks: { command: string }[] }[] };
+    };
+    const entry = settings.hooks.PreToolUse.find(({ hooks }) =>
+      hooks.some(({ command }) => command.includes(".claude/hooks/safety-gate.mjs")),
+    );
+    expect(entry).toBeDefined();
+    const matcher = new RegExp(`^(?:${entry?.matcher})$`);
+    for (const tool of ["Bash", "PowerShell", "Edit", "Write", "NotebookEdit"]) {
+      expect(matcher.test(tool), tool).toBe(true);
+    }
+    expect(matcher.test("Read")).toBe(false);
+  });
+
+  describe("blocks commands that skip checks or destroy work", () => {
+    it.each([
+      ["Bash", "git commit --no-verify -m wip"],
+      ["Bash", "git commit -nm wip"],
+      ["Bash", "git push --no-verify origin feat/x"],
+      ["Bash", "git -c core.hooksPath=/dev/null commit -m wip"],
+      ["Bash", "git push --force origin main"],
+      ["Bash", "git push -uf origin feat/x"],
+      ["Bash", "git push origin +feat/x"],
+      ["Bash", "git reset --hard HEAD~1"],
+      ["Bash", "git clean -fdx"],
+      ["Bash", "git checkout ."],
+      ["Bash", "git checkout main -- ."],
+      ["Bash", "git restore ."],
+      ["Bash", "rm -rf ."],
+      ["Bash", "rm -rf ./*"],
+      ["Bash", "rm -r .git"],
+      ["Bash", "rm -rf .."],
+      ["Bash", "rm -rf ~"],
+      ["Bash", "rm -rf /"],
+      ["Bash", "npm run lint && git commit --no-verify -m wip"],
+      ["Bash", "git commit -F - <<'EOF'\nmessage\nEOF\ngit push --force"],
+      ["PowerShell", "Remove-Item -Recurse -Force ."],
+      ["PowerShell", "git push --force origin main"],
+    ])("%s: %s", (tool, command) => {
+      const output = decide(tool, { command });
+      expect(output?.permissionDecision).toBe("deny");
+    });
+  });
+
+  describe("blocks writing or deleting credential files", () => {
+    it.each([
+      ["Edit", { file_path: inRepo(".env") }],
+      ["Bash", { command: "rm .env" }],
+      ["Write", { file_path: inRepo(".env.local") }],
+      ["Write", { file_path: inRepo("certs/server.pem") }],
+      ["Write", { file_path: path.join(FAKE_HOME, ".ssh", "id_ed25519") }],
+      ["Bash", { command: "echo TOKEN=x >> .env" }],
+      ["PowerShell", { command: "Set-Content -Path .env -Value TOKEN=x" }],
+    ])("%s: %j", (tool, input) => {
+      expect(decide(tool, input)?.permissionDecision).toBe("deny");
+    });
+  });
+
+  describe("asks before changing files on the settings.json ask list, from any tool", () => {
+    it.each([
+      ["Edit", { file_path: inRepo("biome.json") }],
+      ["Write", { file_path: inRepo("oracles/analyze/new.oracle.test.ts") }],
+      ["Edit", { file_path: inRepo(".github/workflows/check.yml") }],
+      ["Bash", { command: "echo '{}' > biome.json" }],
+      ["Bash", { command: "sed -i 's/error/off/' biome.json" }],
+      ["Bash", { command: "perl -pi -e 's/a/b/' vitest.config.ts" }],
+      ["Bash", { command: "cp /tmp/loose.json biome.json" }],
+      ["Bash", { command: "mv oracles/analyze/analyze-pr.oracle.test.ts /tmp/" }],
+      ["Bash", { command: "rm -rf oracles" }],
+      ["Bash", { command: "rm -rf .github" }],
+      ["Bash", { command: "cat x | tee .claude/settings.json" }],
+      ["PowerShell", { command: "Set-Content -Path biome.json -Value '{}'" }],
+      ["PowerShell", { command: "'{}' | Out-File biome.json" }],
+    ])("%s: %j", (tool, input) => {
+      expect(decide(tool, input)?.permissionDecision).toBe("ask");
+    });
+  });
+
+  describe("lets ordinary work through without a decision", () => {
+    it.each([
+      ["Bash", { command: "git commit -m 'mention --no-verify in prose'" }],
+      ["Bash", { command: "git push --force-with-lease origin feat/x" }],
+      ["Bash", { command: "git push -u origin feat/x" }],
+      ["Bash", { command: "git reset --soft HEAD~1" }],
+      ["Bash", { command: "git clean -n" }],
+      ["Bash", { command: "git restore --staged ." }],
+      ["Bash", { command: "git checkout -b feat/x" }],
+      ["Bash", { command: "git restore src/core/index.ts" }],
+      ["Bash", { command: "rm -rf dist coverage" }],
+      ["Bash", { command: "rm -rf dist/*" }],
+      ["Bash", { command: "rm -rf ~/scratch" }],
+      ["Bash", { command: "cp .env.example /tmp/env-template" }],
+      ["Bash", { command: "cat biome.json > /tmp/biome-copy.json 2>&1" }],
+      ["Bash", { command: "npm run check > /dev/null" }],
+      ["Bash", { command: "git commit -F - <<'EOF'\nrm -rf /\necho x > biome.json\nEOF" }],
+      ["PowerShell", { command: "git commit -m @'\nrm -rf /\n'@" }],
+      ["PowerShell", { command: "Remove-Item -Recurse -Force dist" }],
+      ["Edit", { file_path: inRepo("src/core/index.ts") }],
+      ["Write", { file_path: inRepo(".env.example") }],
+      ["Read", { file_path: inRepo("biome.json") }],
+    ])("%s: %j", (tool, input) => {
+      expect(decide(tool, input)).toBeUndefined();
+    });
+  });
+
+  it("says what was stopped, how to proceed, and which existing decision record applies", () => {
+    for (const [tool, input] of [
+      ["Bash", { command: "git push --force" }],
+      ["Edit", { file_path: inRepo("biome.json") }],
+      ["Edit", { file_path: inRepo("oracles/analyze/new.oracle.test.ts") }],
+    ] as const) {
+      const reason = decide(tool, input)?.permissionDecisionReason ?? "";
+      const [problem, fix, see] = reason.split("\n");
+      expect(problem).toMatch(/^(Blocked|Needs approval): \S/);
+      expect(fix).toMatch(/^Fix: \S/);
+      expect(see).toMatch(/^See: docs\/adr\/\d{4}-[a-z0-9-]+\.md$/);
+      expect(existsSync(inRepo(see?.slice("See: ".length) ?? ""))).toBe(true);
+    }
+  });
+
+  it("tells the agent, not only the user, why a config change needs approval", () => {
+    const output = decide("Edit", { file_path: inRepo("biome.json") });
+    expect(output?.permissionDecisionReason).toContain("Fix the code, not the config");
+    expect(output?.additionalContext).toBe(output?.permissionDecisionReason);
+  });
+
+  it("makes no decision when it cannot read the hook input", () => {
+    const { status, output } = runGate("not json");
+    expect(status).toBe(0);
+    expect(output).toBeUndefined();
+  });
+});
