@@ -1,0 +1,245 @@
+// Pre-PR review of the current branch by a model of another family (agy), one round per run.
+// See docs/adr/0013-pre-pr-cross-model-review.md and .agents/skills/agy-review/SKILL.md.
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+const MAX_ROUNDS = 3;
+// Recall dropped to zero on a 14k-line change in our ReviewBench run; ask for a split well before.
+const LARGE_CHANGE_LINES = 5000;
+const SEVERITIES = ["critical", "high", "medium", "low"];
+const BLOCKING = new Set(["critical", "high", "medium"]);
+
+const FINDINGS_SCHEMA = {
+  type: "object",
+  properties: {
+    findings: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          file: { type: "string", description: "Repository-relative path, forward slashes" },
+          start_line: { type: "integer", description: "Start line in the file at HEAD" },
+          end_line: { type: "integer", description: "End line in the file at HEAD" },
+          severity: { type: "string", enum: SEVERITIES },
+          message: { type: "string", description: "What is wrong and why it matters" },
+        },
+        required: ["file", "start_line", "end_line", "severity", "message"],
+      },
+    },
+  },
+  required: ["findings"],
+};
+
+function usage(exitCode) {
+  console.log(`usage: npm run review:agy -- [--base <ref>] [--model <id>] [--reset]
+
+Runs one review round of HEAD against the merge base with <ref> (default origin/main).
+State lives in ${"$"}(git rev-parse --git-path agy-review)/<branch>/:
+  round-<n>.json       findings of round n (written by this script)
+  dispositions.json    your decision on each finding (read by later rounds)
+At most ${MAX_ROUNDS} rounds per branch; --reset starts the branch over.`);
+  process.exit(exitCode);
+}
+
+function parseArgs(argv) {
+  const args = { base: "origin/main", model: undefined, reset: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--base") args.base = argv[++i];
+    else if (a === "--model") args.model = argv[++i];
+    else if (a === "--reset") args.reset = true;
+    else if (a === "--help" || a === "-h") usage(0);
+    else {
+      console.error(`unknown argument: ${a}`);
+      usage(2);
+    }
+  }
+  if (!args.base) usage(2);
+  return args;
+}
+
+const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 }).trim();
+
+function readJson(file, fallback) {
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : fallback;
+}
+
+function previousRounds(dir) {
+  return readdirSync(dir)
+    .map((f) => /^round-(\d+)\.json$/.exec(f))
+    .filter(Boolean)
+    .map((m) => Number(m[1]))
+    .sort((a, b) => a - b);
+}
+
+function describeEarlierFindings(dispositions) {
+  const dismissed = dispositions.filter((d) => d.disposition === "dismissed");
+  const fixed = dispositions.filter((d) => d.disposition === "fixed");
+  const line = (d) => `- ${d.file}:${d.start_line} [${d.severity}] ${d.message}`;
+  let text = "";
+  if (fixed.length > 0) {
+    text += `\nEarlier rounds raised these and the author changed the code for them. Check that each fix is correct and complete; report a finding only if it is not:\n${fixed.map(line).join("\n")}\n`;
+  }
+  if (dismissed.length > 0) {
+    text += `\nEarlier rounds raised these and the author dismissed them for the reason given. Do not raise them again unless you have evidence the reason is wrong, and then say what that evidence is:\n${dismissed.map((d) => `${line(d)}\n  reason: ${d.reason}`).join("\n")}\n`;
+  }
+  return text;
+}
+
+function buildPrompt({ mergeBase, head, dispositions }) {
+  return `Review the change on the current branch of this repository before it becomes a pull request.
+The change is everything from the merge base ${mergeBase} to HEAD ${head}: inspect it with
+\`git diff ${mergeBase}...HEAD\` and read whatever surrounding code you need.
+
+This repository states its rules and promises in AGENTS.md, docs/CONCEPT.md, docs/adr/ and the laws
+in oracles/. Treat a change that breaks one of them as a defect.
+
+Rules for this review:
+- Do not modify, create or delete any file, and do not run builds, installs or tests.
+- Do not use the network or search the web; review only from the repository.
+- Report real problems introduced or worsened by this change: bugs, security issues, data loss,
+  broken contracts or callers, regressions, concurrency and error-handling defects, and violations
+  of the repository rules above. Skip pure style nits.
+- Severity: critical/high for defects that break behavior, security or data; medium for real but
+  contained defects such as missing error handling or an unhandled edge case; low for minor issues.
+- For each finding give the repository-relative path (forward slashes), the start and end line in
+  the file at HEAD, a severity, and a message that says what is wrong and why it matters.
+- If there are no real problems, return an empty findings list.
+${describeEarlierFindings(dispositions)}
+Your final answer must be only the JSON object matching the required schema.`;
+}
+
+function runAgy({ prompt, schemaFile, model }) {
+  const args = ["-p", prompt, "--output-format", "json", "--json-schema", schemaFile];
+  args.push("--effort", "high", "--sandbox", "--print-timeout", "1800s");
+  if (model) args.push("--model", model);
+  return new Promise((resolve, reject) => {
+    const child = spawn("agy", args, { windowsHide: true });
+    let out = "";
+    let err = "";
+    child.stdout.on("data", (d) => {
+      out += d;
+    });
+    child.stderr.on("data", (d) => {
+      err += d;
+    });
+    child.on("error", (e) =>
+      reject(new Error(`could not start agy (${e.message}); is it installed and on PATH?`)),
+    );
+    child.on("close", (code) => {
+      const line = out.split("\n").find((l) => l.trimStart().startsWith("{"));
+      if (!line) {
+        reject(new Error(`agy exited ${code} without a result\n${err || out}`));
+        return;
+      }
+      resolve(JSON.parse(line));
+    });
+  });
+}
+
+function parseFindings(result) {
+  if (result.status !== "SUCCESS") throw new Error(`agy status ${result.status}`);
+  const text = String(result.response ?? "");
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  const { findings } = JSON.parse(json);
+  return findings.map((f, i) => ({
+    id: i + 1,
+    file: String(f.file).replace(/\\/g, "/").replace(/^\.\//, ""),
+    start_line: f.start_line,
+    end_line: f.end_line ?? f.start_line,
+    severity: SEVERITIES.includes(f.severity) ? f.severity : "medium",
+    message: f.message,
+  }));
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const branch = git("rev-parse", "--abbrev-ref", "HEAD");
+  const head = git("rev-parse", "HEAD");
+  const slug = (branch === "HEAD" ? head.slice(0, 12) : branch).replace(/[^\w.-]+/g, "_");
+  const dir = path.resolve(git("rev-parse", "--git-path", "agy-review"), slug);
+
+  if (args.reset) rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+
+  const done = previousRounds(dir);
+  const round = (done.at(-1) ?? 0) + 1;
+  if (round > MAX_ROUNDS) {
+    console.error(
+      `agy-review: ${MAX_ROUNDS} rounds already ran on ${branch}. Stop here and hand the open findings to a human (or --reset to start over).`,
+    );
+    process.exit(3);
+  }
+
+  const mergeBase = git("merge-base", args.base, "HEAD");
+  if (mergeBase === head) {
+    console.error(`agy-review: HEAD has no commits beyond ${args.base}; nothing to review.`);
+    process.exit(2);
+  }
+  if (git("status", "--porcelain") !== "") {
+    console.warn("agy-review: uncommitted changes are not reviewed; only committed HEAD is.");
+  }
+  const changed = git("diff", "--numstat", `${mergeBase}...HEAD`)
+    .split("\n")
+    .filter(Boolean)
+    .reduce((sum, l) => sum + (Number(l.split("\t")[0]) || 0) + (Number(l.split("\t")[1]) || 0), 0);
+  if (changed > LARGE_CHANGE_LINES) {
+    console.warn(
+      `agy-review: ${changed} changed lines (> ${LARGE_CHANGE_LINES}); review quality drops on changes this large. Consider splitting the pull request.`,
+    );
+  }
+
+  const dispositions = readJson(path.join(dir, "dispositions.json"), []);
+  const answered = new Set(dispositions.map((d) => `${d.round}:${d.id}`));
+  if (done.length > 0) {
+    const last = readJson(path.join(dir, `round-${done.at(-1)}.json`), { findings: [] });
+    const open = last.findings.filter((f) => !answered.has(`${last.round}:${f.id}`));
+    if (open.length > 0) {
+      console.error(
+        `agy-review: record a disposition for every finding of round ${last.round} in ${path.join(dir, "dispositions.json")} first (missing ids: ${open.map((f) => f.id).join(", ")}).`,
+      );
+      process.exit(4);
+    }
+  }
+
+  const schemaFile = path.join(dir, "schema.json");
+  writeFileSync(schemaFile, JSON.stringify(FINDINGS_SCHEMA));
+  console.log(`agy-review: round ${round}/${MAX_ROUNDS} on ${branch} (${changed} changed lines)`);
+  const started = Date.now();
+  const result = await runAgy({
+    prompt: buildPrompt({ mergeBase, head, dispositions }),
+    schemaFile,
+    model: args.model,
+  });
+  const findings = parseFindings(result);
+
+  const record = {
+    round,
+    branch,
+    base: args.base,
+    merge_base: mergeBase,
+    head,
+    model: args.model ?? "agy default",
+    duration_ms: Date.now() - started,
+    usage: result.usage,
+    findings,
+  };
+  const outFile = path.join(dir, `round-${round}.json`);
+  writeFileSync(outFile, `${JSON.stringify(record, null, 2)}\n`);
+
+  for (const f of findings) {
+    console.log(
+      `#${f.id} [${f.severity}] ${f.file}:${f.start_line}-${f.end_line}\n   ${f.message}`,
+    );
+  }
+  const blocking = findings.filter((f) => BLOCKING.has(f.severity)).length;
+  console.log(
+    `agy-review: ${findings.length} findings, ${blocking} critical/high/medium; ${result.usage?.total_tokens ?? "?"} tokens; saved ${outFile}`,
+  );
+}
+
+main().catch((e) => {
+  console.error(`agy-review: ${e.message}`);
+  process.exit(1);
+});

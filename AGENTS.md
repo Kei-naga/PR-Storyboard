@@ -87,6 +87,7 @@ optimization project.
 
 - `npm run check` — 共通の入口。Stop フックでも実行される
 - `npm run test:gaps` — オラクルか所有コードを変えたとき（未解消ギャップ 0）
+- `npm run review:agy` — PR を出す前に、skill `agy-review` の手順で回す（ADR-0013）
 - その他のスクリプトは `package.json`
 
 ## 守ること
