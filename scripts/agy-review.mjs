@@ -1,23 +1,24 @@
 // Pre-PR review of the current branch by a model of another family (agy), one round per run.
 // See docs/adr/0014-pre-pr-cross-model-review.md and .agents/skills/agy-review/SKILL.md.
-import { execFileSync, spawn } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {
+  BLOCKING,
+  git as gitIn,
+  MAX_ROUNDS,
+  openFindings,
+  previousRounds,
+  readDispositions,
+  readRound,
+  SEVERITIES,
+  SKIP_TRAILER,
+  stateDir,
+} from "./agy-review-state.mjs";
 
-const MAX_ROUNDS = 3;
 // Recall dropped to zero on a 14k-line change in our ReviewBench run; ask for a split well before.
 const LARGE_CHANGE_LINES = 5000;
-const SEVERITIES = ["critical", "high", "medium", "low"];
-const BLOCKING = new Set(["critical", "high", "medium"]);
 
 const FINDINGS_SCHEMA = {
   type: "object",
@@ -48,7 +49,9 @@ State lives in ${"$"}(git rev-parse --git-path agy-review)/<branch slug>/, where
 branch name with each run of characters other than ASCII letters, digits, "_", "." and "-" as "_":
   round-<n>.json       findings of round n (written by this script)
   dispositions.json    your decision on each finding (read by later rounds)
-At most ${MAX_ROUNDS} rounds per branch; --reset starts the branch over.`);
+At most ${MAX_ROUNDS} rounds per branch; --reset starts the branch over.
+Before git push or gh pr create, the safety-gate hook requires a round that saw the branch's code
+changes, or a "${SKIP_TRAILER}: <reason>" trailer on each commit after the last round.`);
   process.exit(exitCode);
 }
 
@@ -76,43 +79,17 @@ function parseArgs(argv) {
   return args;
 }
 
-const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 }).trim();
-
-function readJson(file, fallback) {
-  if (!existsSync(file)) return fallback;
-  try {
-    return JSON.parse(readFileSync(file, "utf8"));
-  } catch (e) {
-    throw new Error(`${file} is not valid JSON: ${e.message}`);
-  }
-}
-
-function readRoundFindings(dir, n) {
-  const file = path.join(dir, `round-${n}.json`);
-  const findings = readJson(file, { findings: [] })?.findings;
-  if (!Array.isArray(findings)) throw new Error(`${file}: findings must be a JSON array`);
-  return findings;
-}
-
-function previousRounds(dir) {
-  return readdirSync(dir)
-    .map((f) => /^round-(\d+)\.json$/.exec(f))
-    .filter(Boolean)
-    .map((m) => Number(m[1]))
-    .sort((a, b) => a - b);
-}
+const git = (...args) => gitIn(process.cwd(), ...args);
 
 // Joins each disposition with the finding it answers, so the next prompt quotes agy's own words.
 function loadDispositions(dir, rounds) {
-  const file = path.join(dir, "dispositions.json");
-  const list = readJson(file, []);
+  const list = readDispositions(dir);
   const fail = (why) => {
-    throw new Error(`${file}: ${why}`);
+    throw new Error(`${path.join(dir, "dispositions.json")}: ${why}`);
   };
-  if (!Array.isArray(list)) fail("must be a JSON array");
   const findings = new Map();
   for (const n of rounds) {
-    for (const f of readRoundFindings(dir, n)) findings.set(`${n}:${f.id}`, f);
+    for (const f of readRound(dir, n).findings) findings.set(`${n}:${f.id}`, f);
   }
   return list.map((d, i) => {
     const at = `entry ${i}`;
@@ -266,8 +243,7 @@ async function main() {
     process.exit(2);
   }
   const head = git("rev-parse", "HEAD");
-  const slug = branch.replace(/[^\w.-]+/g, "_");
-  const dir = path.resolve(git("rev-parse", "--git-path", "agy-review"), slug);
+  const dir = stateDir(process.cwd(), branch);
 
   if (args.reset) rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
@@ -300,13 +276,8 @@ async function main() {
   }
 
   const dispositions = loadDispositions(dir, done);
-  const answered = new Set(dispositions.map((d) => `${d.round}:${d.id}`));
   // Every earlier round, not just the last: an overwritten dispositions.json must not drop them.
-  const open = done.flatMap((n) =>
-    readRoundFindings(dir, n)
-      .filter((f) => !answered.has(`${n}:${f.id}`))
-      .map((f) => `${n}:${f.id}`),
-  );
+  const open = openFindings(dir, done, dispositions);
   if (open.length > 0) {
     console.error(
       `agy-review: record a disposition for every earlier finding in ${path.join(dir, "dispositions.json")} first (missing round:id ${open.join(", ")}).`,

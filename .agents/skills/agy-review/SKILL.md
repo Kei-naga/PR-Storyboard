@@ -42,6 +42,18 @@ review its own change; agy does, and you act on what it finds.
 
 The script refuses the next round until every finding of every earlier round has a disposition.
 
+## The push gate
+
+The safety-gate hook blocks `git push` and `gh pr create` on a branch whose code changes agy has
+not seen; its message says what is missing. Changes to `docs/` and `.md` files alone pass.
+
+- After the last round, every commit that changes code needs another round, or the trailer
+  `Agy-Review-Skip: <reason>`. Use the trailer only for a fix to a low finding, or for a
+  reviewer's small, exact fix (a wording change, a one-line guard). New logic gets a round.
+- After you fix a critical/high/medium finding, the next round is required; the trailer does not
+  replace it.
+- When three rounds are used, ask the user before adding the trailer, and write their reason.
+
 ## When to stop
 
 Stop and open the pull request when a round returns no new critical/high/medium finding.
