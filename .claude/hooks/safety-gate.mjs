@@ -531,7 +531,7 @@ function nestedCommand(name, args, shell) {
 function reviewVerdict(dir, ctx) {
   let verdict;
   try {
-    verdict = pushReadiness(path.resolve(ctx.cwd, fromMsysPath(dir)));
+    verdict = pushReadiness(resolveShellPath(dir, ctx));
   } catch (error) {
     verdict = {
       problem: `the agy-review record cannot be read: ${error.message}`,

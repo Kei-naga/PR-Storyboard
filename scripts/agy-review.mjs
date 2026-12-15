@@ -11,7 +11,6 @@ import {
   openFindings,
   previousRounds,
   readDispositions,
-  readRound,
   SEVERITIES,
   SKIP_TRAILER,
   stateDir,
@@ -80,31 +79,6 @@ function parseArgs(argv) {
 }
 
 const git = (...args) => gitIn(process.cwd(), ...args);
-
-// Joins each disposition with the finding it answers, so the next prompt quotes agy's own words.
-function loadDispositions(dir, rounds) {
-  const list = readDispositions(dir);
-  const fail = (why) => {
-    throw new Error(`${path.join(dir, "dispositions.json")}: ${why}`);
-  };
-  const findings = new Map();
-  for (const n of rounds) {
-    for (const f of readRound(dir, n).findings) findings.set(`${n}:${f.id}`, f);
-  }
-  return list.map((d, i) => {
-    const at = `entry ${i}`;
-    if (!d || typeof d !== "object") fail(`${at} is not an object`);
-    if (!["fixed", "dismissed"].includes(d.disposition)) {
-      fail(
-        `${at}: disposition must be "fixed" or "dismissed", got ${JSON.stringify(d.disposition)}`,
-      );
-    }
-    if (typeof d.reason !== "string" || d.reason.trim() === "") fail(`${at}: reason is required`);
-    const finding = findings.get(`${d.round}:${d.id}`);
-    if (!finding) fail(`${at}: no finding with round ${d.round} and id ${d.id}`);
-    return { ...finding, round: d.round, disposition: d.disposition, reason: d.reason };
-  });
-}
 
 function describeEarlierFindings(dispositions) {
   const dismissed = dispositions.filter((d) => d.disposition === "dismissed");
@@ -175,12 +149,15 @@ function removeReviewCheckout(dir) {
   }
 }
 
+let activeChild;
+
 function runAgy({ prompt, schemaFile, model, cwd }) {
   const args = ["-p", prompt, "--output-format", "json", "--json-schema", schemaFile];
   args.push("--effort", "high", "--sandbox", "--print-timeout", "1800s");
   if (model) args.push("--model", model);
   return new Promise((resolve, reject) => {
     const child = spawn("agy", args, { cwd, windowsHide: true });
+    activeChild = child;
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
     let out = "";
@@ -280,7 +257,7 @@ async function main() {
     );
   }
 
-  const dispositions = loadDispositions(dir, done);
+  const dispositions = readDispositions(dir, done);
   // Every earlier round, not just the last: an overwritten dispositions.json must not drop them.
   const open = openFindings(dir, done, dispositions);
   if (open.length > 0) {
@@ -295,6 +272,14 @@ async function main() {
   console.log(`agy-review: round ${round}/${MAX_ROUNDS} on ${branch} (${changed} changed lines)`);
   const started = Date.now();
   const checkout = createReviewCheckout(head);
+  // finally does not run when a signal ends the process; agy can run for half an hour.
+  const onSignal = (signal) => {
+    activeChild?.kill();
+    removeReviewCheckout(checkout);
+    process.exit(signal === "SIGINT" ? 130 : 143);
+  };
+  process.once("SIGINT", onSignal);
+  process.once("SIGTERM", onSignal);
   let result;
   try {
     result = await runAgy({
@@ -304,6 +289,8 @@ async function main() {
       cwd: checkout,
     });
   } finally {
+    process.off("SIGINT", onSignal);
+    process.off("SIGTERM", onSignal);
     removeReviewCheckout(checkout);
   }
   const findings = parseFindings(result);

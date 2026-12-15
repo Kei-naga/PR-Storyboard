@@ -52,16 +52,40 @@ export function readRound(dir, n) {
   return round;
 }
 
-export function readDispositions(dir) {
+// Each disposition joined with the finding it answers. Throws, naming the file, on any entry that
+// is malformed or answers no finding of the given rounds.
+export function readDispositions(dir, rounds) {
   const file = path.join(dir, "dispositions.json");
+  const fail = (why) => {
+    throw new Error(`${file}: ${why}`);
+  };
   const list = readJson(file, []);
-  if (!Array.isArray(list)) throw new Error(`${file}: must be a JSON array`);
-  return list;
+  if (!Array.isArray(list)) fail("must be a JSON array");
+  const findings = new Map();
+  for (const n of rounds) {
+    for (const f of readRound(dir, n).findings) findings.set(`${n}:${f.id}`, f);
+  }
+  return list.map((d, i) => {
+    const at = `entry ${i}`;
+    if (!d || typeof d !== "object" || Array.isArray(d)) fail(`${at} is not an object`);
+    if (!Number.isInteger(d.round) || !Number.isInteger(d.id)) {
+      fail(`${at}: round and id must be integers`);
+    }
+    if (!["fixed", "dismissed"].includes(d.disposition)) {
+      fail(
+        `${at}: disposition must be "fixed" or "dismissed", got ${JSON.stringify(d.disposition)}`,
+      );
+    }
+    if (typeof d.reason !== "string" || d.reason.trim() === "") fail(`${at}: reason is required`);
+    const finding = findings.get(`${d.round}:${d.id}`);
+    if (!finding) fail(`${at}: no finding with round ${d.round} and id ${d.id}`);
+    return { ...finding, round: d.round, disposition: d.disposition, reason: d.reason };
+  });
 }
 
 // "round:id" of every finding in the given rounds that has no disposition yet.
 export function openFindings(dir, rounds, dispositions) {
-  const answered = new Set(dispositions.map((d) => `${d?.round}:${d?.id}`));
+  const answered = new Set(dispositions.map((d) => `${d.round}:${d.id}`));
   return rounds.flatMap((n) =>
     readRound(dir, n)
       .findings.filter((f) => !answered.has(`${n}:${f.id}`))
@@ -98,7 +122,7 @@ export function pushReadiness(cwd) {
   if (rounds.length === 0) {
     return { problem: `agy has not reviewed ${branch} yet.`, fix: `${run}.` };
   }
-  const dispositions = readDispositions(dir);
+  const dispositions = readDispositions(dir, rounds);
   const open = openFindings(dir, rounds, dispositions);
   if (open.length > 0) {
     return {
@@ -114,15 +138,14 @@ export function pushReadiness(cwd) {
     : `Run round ${rounds.length + 1}: ${run}.`;
   if (revOrNull(cwd, "merge-base", "--is-ancestor", String(last.head), "HEAD") === null) {
     return {
-      problem: `HEAD no longer contains ${String(last.head).slice(0, 7)}, the commit round ${last.round} reviewed.`,
-      fix: more,
+      problem: `HEAD no longer contains ${String(last.head).slice(0, 7)}, the commit round ${last.round} reviewed (rebased or amended).`,
+      fix: atCap
+        ? `All ${MAX_ROUNDS} rounds are used: ask the user whether to start a new review cycle with \`npm run review:agy -- --reset\`.`
+        : more,
     };
   }
   const fixedBlocking = dispositions.some(
-    (d) =>
-      d.round === last.round &&
-      d.disposition === "fixed" &&
-      BLOCKING.has(last.findings.find((f) => f.id === d.id)?.severity),
+    (d) => d.round === last.round && d.disposition === "fixed" && BLOCKING.has(d.severity),
   );
   if (fixedBlocking && !atCap) {
     return {
@@ -131,11 +154,13 @@ export function pushReadiness(cwd) {
     };
   }
   const trailer = new RegExp(`^${SKIP_TRAILER}:[ \\t]*\\S`, "m");
-  const unreviewed = git(cwd, "rev-list", "--first-parent", "--no-merges", `${last.head}..HEAD`)
+  // Not --first-parent: commits merged in from another branch, and edits made in a merge commit
+  // (its combined diff), count too. Commits already on the base do not.
+  const unreviewed = git(cwd, "rev-list", `${last.head}..HEAD`, `^${base}`)
     .split("\n")
     .filter(Boolean)
     .filter((c) =>
-      git(cwd, "diff-tree", "--no-commit-id", "--name-only", "-r", c)
+      git(cwd, "diff-tree", "-c", "--no-commit-id", "--name-only", "-r", c)
         .split("\n")
         .some((p) => p && isCodePath(p)),
     )

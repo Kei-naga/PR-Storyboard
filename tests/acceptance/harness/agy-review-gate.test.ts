@@ -41,18 +41,19 @@ function recordRound(round: number, findings: Finding[]): void {
   );
 }
 
-function recordDispositions(entries: { round: number; id: number; disposition: string }[]): void {
+function recordDispositions(entries: Record<string, unknown>[]): void {
   writeFileSync(
     path.join(stateDir(), "dispositions.json"),
-    JSON.stringify(entries.map((e) => ({ ...e, reason: "decided" }))),
+    JSON.stringify(entries.map((e) => ({ reason: "decided", ...e }))),
   );
 }
 
-function verdict(command: string): { decision?: string; reason?: string } {
+function verdict(command: string, cwd = repo): { decision?: string; reason?: string } {
+  const home = path.dirname(repo);
   const result = spawnSync(process.execPath, [GATE], {
-    input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd: repo }),
+    input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd }),
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_PROJECT_DIR: REPO_ROOT },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: REPO_ROOT, HOME: home, USERPROFILE: home },
   });
   expect(result.status).toBe(0);
   const out = result.stdout.trim() === "" ? {} : JSON.parse(result.stdout);
@@ -144,6 +145,69 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
     git("reset", "-q", "--hard", "HEAD~1");
     commit("src/c.ts");
     expect(verdict("git push").reason).toContain("no longer contains");
+    expect(verdict("git push").reason).toContain("Run round 2");
+  });
+
+  it("after a rebase at the round cap, points to starting a new cycle", () => {
+    commit("src/b.ts");
+    for (const round of [1, 2, 3]) recordRound(round, []);
+    git("commit", "-q", "--amend", "-m", "reworded");
+    const { reason } = verdict("git push");
+    expect(reason).toContain("no longer contains");
+    expect(reason).toContain("--reset");
+  });
+
+  it.each([
+    [{ disposition: "fix" }, "disposition must be"],
+    [{ disposition: "dismissed", reason: " " }, "reason is required"],
+    [{ disposition: "fixed", round: "1", id: "1" }, "must be integers"],
+    [{ disposition: "fixed", id: 9 }, "no finding with round 1 and id 9"],
+  ])("blocks, naming dispositions.json, on a malformed disposition %j", (entry, why) => {
+    commit("src/b.ts");
+    recordRound(1, [{ id: 1, severity: "medium" }]);
+    recordDispositions([{ round: 1, id: 1, ...entry }]);
+    const { decision, reason } = verdict("git push");
+    expect(decision).toBe("deny");
+    expect(reason).toContain("dispositions.json");
+    expect(reason).toContain(why);
+  });
+
+  it("counts code merged in from another branch, and edits made in a merge commit", () => {
+    commit("src/b.ts");
+    recordRound(1, []);
+    git("switch", "-q", "-c", "side", "main");
+    const side = commit("src/side.ts");
+    git("switch", "-q", "feat/x");
+    git("merge", "-q", "--no-edit", "side");
+    expect(verdict("git push").reason).toContain(side.slice(0, 7));
+
+    git("reset", "-q", "--hard", "HEAD~1");
+    git("merge", "-q", "--no-commit", "side");
+    git("reset", "-q", "HEAD", "--", "src/side.ts");
+    rmSync(path.join(repo, "src/side.ts"));
+    writeFileSync(path.join(repo, "src/evil.ts"), "edit made while merging\n");
+    git("add", "src/evil.ts");
+    git("commit", "-q", "--no-edit", "-m", "merge side");
+    git("update-ref", "refs/remotes/origin/main", "side");
+    // side is now on the base, so its own commit no longer counts; the merge's edit still does.
+    expect(verdict("git push").reason).toContain(git("rev-parse", "--short=7", "HEAD").slice(0, 7));
+  });
+
+  it("lets a clean merge of the base through", () => {
+    commit("src/b.ts");
+    recordRound(1, []);
+    git("switch", "-q", "main");
+    commit("src/upstream.ts");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    git("switch", "-q", "feat/x");
+    git("merge", "-q", "--no-edit", "origin/main");
+    expect(verdict("git push").decision).toBeUndefined();
+  });
+
+  it("resolves ~ in git -C before checking the review", () => {
+    commit("src/b.ts");
+    const { decision } = verdict(`git -C ~/${path.basename(repo)} push`, REPO_ROOT);
+    expect(decision).toBe("deny");
   });
 
   it("blocks with the file name when the record is unreadable", () => {
