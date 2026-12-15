@@ -165,8 +165,13 @@ function removeReviewCheckout(dir) {
   try {
     git("worktree", "remove", "--force", dir);
   } catch {
-    rmSync(dir, { recursive: true, force: true });
-    git("worktree", "prune");
+    // Best effort: a cleanup failure must not hide the error that led here.
+    try {
+      rmSync(dir, { recursive: true, force: true });
+      git("worktree", "prune");
+    } catch (e) {
+      console.warn(`agy-review: could not remove ${dir}: ${e.message}`);
+    }
   }
 }
 
