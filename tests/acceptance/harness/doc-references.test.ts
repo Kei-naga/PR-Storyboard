@@ -24,12 +24,17 @@ const adr = (number: string, status = "Accepted", date = "2026-12-14") =>
   `# ADR-${number}: Title\n\n- ステータス: ${status}\n- 日付: ${date}\n\n## 文脈\n`;
 
 const VALID_FIXTURE: Record<string, string> = {
-  "AGENTS.md": "- Concept: `docs/CONCEPT.md`\n- Decisions: `docs/adr/` (ADR-0001)\n",
+  "AGENTS.md":
+    "- Concept: `docs/CONCEPT.md`\n- Decisions: `docs/adr/` (ADR-0001)\n" +
+    "- Settings: `.claude/settings.json`; a user's `.pr-storyboard.yml` is not ours\n",
+  ".claude/settings.json": "{}\n",
   "CLAUDE.md": "@AGENTS.md\n",
   "CONTRIBUTING.md": "See [ADR-0002](docs/adr/0002-second.md) and `oracles/**/*.oracle.test.ts`.\n",
   "docs/CONCEPT.md": "# Concept\n\n## 1. Goal\n\n### 1.1 Detail\n\n## 2. Problem\n",
   "docs/adr/0001-first.md": `${adr("0001")}See \`docs/CONCEPT.md\` §1.1 and §2.\n`,
-  "docs/adr/0002-second.md": adr("0002"),
+  "docs/adr/0002-second.md": `${adr("0002")}See [the concept](../CONCEPT.md).\n`,
+  // Beside the repository, so a pointer that escapes it would find a file there.
+  "../outside.md": "# Outside\n",
   "oracles/area/law.oracle.test.ts":
     'const AUTHORITY =\n  "docs/CONCEPT.md §1; docs/adr/0002-second.md; Decision by a maintainer";\n',
 };
@@ -41,8 +46,9 @@ afterAll(() => {
 });
 
 function fixture(changes: Record<string, string | null> = {}): string {
-  const root = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-doc-refs-"));
-  roots.push(root);
+  const parent = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-doc-refs-"));
+  roots.push(parent);
+  const root = path.join(parent, "repo");
   for (const [file, content] of Object.entries({ ...VALID_FIXTURE, ...changes })) {
     if (content === null) continue;
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -77,6 +83,11 @@ describe("Documentation references", () => {
       "AGENTS.md:1: HARNESS.md does not exist",
     ],
     [
+      "a missing path in a dot-directory",
+      { "AGENTS.md": "Hooks: `.claude/hooks/`.\n" },
+      "AGENTS.md:1: .claude/hooks/ does not exist",
+    ],
+    [
       "a directory reference that names a file",
       { "AGENTS.md": "Read `docs/CONCEPT.md/`.\n" },
       "AGENTS.md:1: docs/CONCEPT.md/ does not exist",
@@ -90,6 +101,26 @@ describe("Documentation references", () => {
       "a Markdown link to a missing file",
       { "CONTRIBUTING.md": "\nSee [the guide](docs/guide.md).\n" },
       "CONTRIBUTING.md:2: docs/guide.md does not exist",
+    ],
+    [
+      "a Markdown link that leaves the repository",
+      { "CONTRIBUTING.md": "See [notes](../outside.md).\n" },
+      "CONTRIBUTING.md:1: ../outside.md points outside the repository",
+    ],
+    [
+      "a Markdown link that leaves the repository from a nested document",
+      { "docs/adr/0002-second.md": `${adr("0002")}See [notes](../../../outside.md).\n` },
+      "docs/adr/0002-second.md:7: ../../../outside.md points outside the repository",
+    ],
+    [
+      "a code-span path that leaves the repository through a directory",
+      { "AGENTS.md": "Read `docs/../../outside.md`.\n" },
+      "AGENTS.md:1: docs/../../outside.md points outside the repository",
+    ],
+    [
+      "an import that leaves the repository",
+      { "CLAUDE.md": "@AGENTS.md\n@../outside.md\n" },
+      "CLAUDE.md:2: ../outside.md points outside the repository",
     ],
     [
       "a missing import",

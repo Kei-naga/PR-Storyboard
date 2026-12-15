@@ -59,7 +59,9 @@ export function findBrokenDocReferences(
     references.sort((a, b) => a.index - b.index);
 
     for (const ref of references) {
-      if (!pathResolves(root, ref.resolved)) {
+      if (ref.resolved === ".." || ref.resolved.startsWith("../")) {
+        report(file, text, ref.index, `${ref.target} points outside the repository`, ref.target);
+      } else if (!pathResolves(root, ref.resolved)) {
         report(file, text, ref.index, `${ref.target} does not exist`, ref.target);
       }
     }
@@ -145,10 +147,14 @@ function markdownReferences(
   const fromFile = (target: string) => path.posix.join(path.posix.dirname(file), target);
   for (const match of text.matchAll(/`([^`\n]+)`/g)) {
     const span = match[1] ?? "";
-    if (/[\s<>{}]|\.\.\./.test(span) || /^[/@.]/.test(span)) continue;
+    if (/[\s<>{}]|\.\.\./.test(span) || /^[/@]/.test(span)) continue;
     const head = span.split("/")[0] ?? "";
     if ((span.includes("/") && rootEntries.has(head)) || ROOT_DOC.test(span)) {
-      references.push({ index: match.index + 1, target: span, resolved: span });
+      references.push({
+        index: match.index + 1,
+        target: span,
+        resolved: path.posix.normalize(span),
+      });
     }
   }
   for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
@@ -189,18 +195,17 @@ function headingNumbers(root: string, document: string): Set<string> {
   );
 }
 
-/** Exists with this exact spelling, as on a case-sensitive file system; a glob matches a file. */
+/**
+ * Exists inside `root` with this exact spelling, as on a case-sensitive file system; a glob
+ * matches a file. `target` is normalized, so a `..` segment can only be one that leaves `root`.
+ */
 function pathResolves(root: string, target: string): boolean {
   const segments = target.split("/").filter((s) => s !== "" && s !== ".");
   const firstGlob = segments.findIndex((s) => /[*?]/.test(s));
   const fixed = firstGlob === -1 ? segments : segments.slice(0, firstGlob);
   let dir = root;
   for (const [i, segment] of fixed.entries()) {
-    if (segment === "..") {
-      dir = path.dirname(dir);
-      continue;
-    }
-    if (!safeReaddir(dir).includes(segment)) return false;
+    if (segment === ".." || !safeReaddir(dir).includes(segment)) return false;
     dir = path.join(dir, segment);
     const isLast = i === fixed.length - 1;
     if (!isLast || target.endsWith("/") || firstGlob !== -1) {
