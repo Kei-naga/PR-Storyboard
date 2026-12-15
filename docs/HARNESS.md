@@ -148,7 +148,7 @@ AI の要約は毎回変わるので、オラクルや受け入れテストで�
 
 ## 4. AI 開発ハーネス
 
-AI エージェント（Claude Code・Codex・Antigravity など）が、TanStack Oracles の公式スキルと本リポジトリの規律に沿って開発できるようにする。共通のルールとポインタスキルは `AGENTS.md` と `.agents/skills/` に置き、Claude Code 向けには `CLAUDE.md`（`@AGENTS.md` で取り込み）・`.claude/skills/`（`.agents/skills/` へのシンボリックリンク）・`.claude/settings.json`（フックと権限）をつなぐ。
+AI エージェント（Claude Code・Codex・Antigravity など）が、TanStack Oracles の公式スキルと本リポジトリの規律に沿って開発できるようにする。共通のルールとポインタスキルは `AGENTS.md` と `.agents/skills/` に置き、Claude Code 向けには `CLAUDE.md`（`@AGENTS.md` で取り込み）・`.claude/skills/`（`.agents/skills/` へのシンボリックリンク）・`.claude/settings.json`（フックと権限）、Antigravity 向けには `.agents/hooks.json`（`.agents/hooks/*.mjs`）をつなぐ。
 
 ### 4.1 構成
 
@@ -156,6 +156,12 @@ AI エージェント（Claude Code・Codex・Antigravity など）が、TanStac
 AGENTS.md                     AI 向けの共通の入口（公式 @tanstack/oracles ブロック＋独自ルール）
 CLAUDE.md                     Claude Code 向け（@AGENTS.md を取り込み、フック・権限を案内）
 .agents/
+  hooks.json                  Antigravity 用フック定義（保護対象編集の確認・編集後 lint・終了時チェック）
+  hooks/
+    lib.mjs                   フック共通ヘルパ（パス正規化・保護対象判定・npm 実行）
+    guard-protected-edits.mjs 保護ファイル編集前の確認要求（PreToolUse）
+    lint-changed.mjs          編集したファイルの lint・整形（PostToolUse）
+    check-on-stop.mjs         終了時の全体チェック（Stop）
   skills/                     TanStack Oracles 公式スキルへのポインタ（node_modules 内の実体を参照）
     oracles-setup/SKILL.md
     oracles-explore/SKILL.md
@@ -203,24 +209,25 @@ CLAUDE.md                     Claude Code 向け（@AGENTS.md を取り込み、
 
 | フック | タイミング | 動き |
 |---|---|---|
-| `lint-changed.sh` | ファイルを編集した後（`PostToolUse`、`Write` / `Edit`） | 編集したファイルに lint と整形をかけ、問題を AI に返す |
-| `check-on-stop.sh` | AI が作業を終えようとしたとき（`Stop`） | `npm run check` を実行し、失敗したら終了させずに（exit 2）失敗内容を AI に返す。赤のまま終われない |
+| `lint-changed.sh` / `lint-changed.mjs` | ファイルを編集した後（Claude Code: `PostToolUse` `Write\|Edit`、Antigravity: `.agents/hooks.json` の `PostToolUse`） | 編集したファイルに lint と整形をかけ、問題を AI に返す（Antigravity は `overwriteResult` で返す） |
+| `check-on-stop.sh` / `check-on-stop.mjs` | AI が作業を終えようとしたとき（`Stop`） | `npm run check` を実行し、失敗したら終了させずに（Claude Code: exit 2、Antigravity: `decision: "continue"`）失敗内容を AI に返す。赤のまま終われない |
 
 - Law 承認待ちの段階では未実装の失敗テストを書かずに会話や Issue で合意するため、`Stop` フックの `npm run check` と無理なく両立する。
-- `check-on-stop.sh` は入力の `stop_hook_active` が `true` のとき終了 0 で抜け、無限ループを防ぐ。
-- `package.json` や対応スクリプト・ツールが未整備の間は、どちらのフックも安全に何もしない（終了 0）。
+- Claude Code の `check-on-stop.sh` は入力の `stop_hook_active` が `true` のとき終了 0 で抜け、Antigravity の `check-on-stop.mjs` は `continuationActive === true`・`fullyIdle === false`・`NO_TOOL_CALL` 以外の `terminationReason` のとき `decision: "stop"` を返して無限ループや強制停止時の再起動を防ぐ。
+- Antigravity のフックスクリプトは Windows（`cmd /c` 経由）でも macOS / Linux でもそのまま動くよう Node.js（`.mjs`）で実装し、Antigravity の strict JSON 契約に合わせて標準出力へ JSON のみを返して終了 0 で抜ける。
+- `package.json` や対応スクリプト・ツールが未整備の間は、どちらのフックも安全に何もしない（Claude Code は終了 0、Antigravity は `{}` / `decision: "stop"`）。
 - 出典: [Claude Code Docs: Hooks](https://code.claude.com/docs/en/hooks)、[Best practices](https://code.claude.com/docs/en/best-practices)
 
 ### 4.5 権限
 
-`.claude/settings.json` の権限設定で、Law（仕様の正本）と品質の仕組みを AI が勝手に変えられないようにする。
+Claude Code では `.claude/settings.json` の権限設定で、Antigravity では `.agents/hooks.json` の `PreToolUse` フック（`guard-protected-edits.mjs` が `decision: "force_ask"` を返す）で、Law（仕様の正本）と品質の仕組みを AI が勝手に変えられないようにする。
 
 | 対象 | 設定 | 理由 |
 |---|---|---|
-| `oracles/**` の編集 | 毎回確認（ask） | コアの法則（Law）と独立モデルの正本。人の承認が要る |
-| `.claude/**`・`.agents/**`・`CLAUDE.md`・`AGENTS.md` の編集 | 毎回確認 | ハーネス自体を AI が緩められないようにする |
-| `vitest*.config.*`・`eslint*.config.*`・Biome 設定・CI のワークフローの編集 | 毎回確認 | テスト・オラクル lint の対象や基準を変えられないようにする |
-| `npm run check`・`npm run test:oracles`・`npm run test:gaps`・`npm run lint:oracles`・`npx oracle-gaps` 等 | 許可（allow） | 毎回の確認なしで回せるようにする |
+| `oracles/**` の編集 | 毎回確認（Claude Code: `ask`、Antigravity: `force_ask`） | コアの法則（Law）と独立モデルの正本。人の承認が要る |
+| `.claude/**`・`.agents/**`（および Antigravity の `.agent/**`・`_agents/**`・`_agent/**`）・`CLAUDE.md`・`AGENTS.md`・`GEMINI.md` の編集 | 毎回確認 | ハーネス自体を AI が緩められないようにする |
+| `vitest*.config.*`・`eslint*.config.*`・Biome 設定・Prettier 設定・CI のワークフローの編集 | 毎回確認 | テスト・オラクル lint の対象や基準を変えられないようにする |
+| `npm run check`・`npm run test:oracles`・`npm run test:gaps`・`npm run lint:oracles`・`npx oracle-gaps` 等 | 許可（Claude Code: `.claude/settings.json` の `allow`。Antigravity ではマシンローカル設定のためリポジトリ共有対象外） | 毎回の確認なしで回せるようにする |
 
 ### 4.6 AI と人の分担
 

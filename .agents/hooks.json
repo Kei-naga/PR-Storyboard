@@ -1,0 +1,39 @@
+{
+  "guard-protected-edits": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/guard-protected-edits.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "lint-changed": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file|write_to_file|replace_file_content|multi_replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/lint-changed.mjs",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "check-on-stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./hooks/check-on-stop.mjs",
+        "timeout": 120
+      }
+    ]
+  }
+}
