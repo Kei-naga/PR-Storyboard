@@ -87,6 +87,13 @@ function readJson(file, fallback) {
   }
 }
 
+function readRoundFindings(dir, n) {
+  const file = path.join(dir, `round-${n}.json`);
+  const findings = readJson(file, { findings: [] })?.findings;
+  if (!Array.isArray(findings)) throw new Error(`${file}: findings must be a JSON array`);
+  return findings;
+}
+
 function previousRounds(dir) {
   return readdirSync(dir)
     .map((f) => /^round-(\d+)\.json$/.exec(f))
@@ -105,8 +112,7 @@ function loadDispositions(dir, rounds) {
   if (!Array.isArray(list)) fail("must be a JSON array");
   const findings = new Map();
   for (const n of rounds) {
-    const r = readJson(path.join(dir, `round-${n}.json`), { findings: [] });
-    for (const f of r.findings) findings.set(`${n}:${f.id}`, f);
+    for (const f of readRoundFindings(dir, n)) findings.set(`${n}:${f.id}`, f);
   }
   return list.map((d, i) => {
     const at = `entry ${i}`;
@@ -297,8 +303,8 @@ async function main() {
   const answered = new Set(dispositions.map((d) => `${d.round}:${d.id}`));
   // Every earlier round, not just the last: an overwritten dispositions.json must not drop them.
   const open = done.flatMap((n) =>
-    readJson(path.join(dir, `round-${n}.json`), { findings: [] })
-      .findings.filter((f) => !answered.has(`${n}:${f.id}`))
+    readRoundFindings(dir, n)
+      .filter((f) => !answered.has(`${n}:${f.id}`))
       .map((f) => `${n}:${f.id}`),
   );
   if (open.length > 0) {
