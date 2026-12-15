@@ -68,6 +68,35 @@ describe("Documentation references", () => {
 
   it.each([
     [
+      "a docs path inside a bare URL",
+      { "AGENTS.md": "See https://github.com/org/repo/blob/main/docs/guide.md.\n" },
+    ],
+    [
+      "a docs path inside an oracle's URL",
+      { "oracles/area/law.oracle.test.ts": 'const URL = "https://example.com/docs/guide.md";\n' },
+    ],
+    [
+      "a docs path inside a longer file path",
+      {
+        "oracles/area/law.oracle.test.ts":
+          'const FILES = ["packages/docs/readme.md", "my-docs/a.md"];\n',
+      },
+    ],
+    [
+      "a docs path that resolves after normalization",
+      { "oracles/area/law.oracle.test.ts": 'const AUTHORITY = "docs/../docs/CONCEPT.md §1";\n' },
+    ],
+  ])("accepts %s", (_name, changes) => {
+    expect(findBrokenDocReferences(fixture(changes))).toEqual([]);
+  });
+
+  it.each([
+    [
+      "a docs path in an oracle that leaves the repository",
+      { "oracles/area/law.oracle.test.ts": 'const AUTHORITY = "docs/../../outside.md";\n' },
+      "oracles/area/law.oracle.test.ts:1: docs/../../outside.md points outside the repository",
+    ],
+    [
       "a missing path in a code span",
       { "AGENTS.md": "Read `docs/adr/0003-gone.md`.\n" },
       "AGENTS.md:1: docs/adr/0003-gone.md does not exist",

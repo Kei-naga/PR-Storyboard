@@ -47,13 +47,18 @@ export function findBrokenDocReferences(
     const isMarkdown = file.endsWith(".md");
     const text = isMarkdown ? blankFencedBlocks(raw) : raw;
     const references = isMarkdown ? markdownReferences(text, rootEntries, file) : [];
-    for (const match of text.matchAll(/\bdocs\/[\w./-]*\w\.md\b/g)) {
+    // A `docs/` that continues a URL or a longer path is not rooted at this repository.
+    for (const match of text.matchAll(/(?<![\w./:@-])docs\/[\w./-]*\w\.md\b/g)) {
       if (
         !references.some(
           (r) => r.index <= match.index && match.index < r.index + r.target.length + 2,
         )
       ) {
-        references.push({ index: match.index, target: match[0], resolved: match[0] });
+        references.push({
+          index: match.index,
+          target: match[0],
+          resolved: path.posix.normalize(match[0]),
+        });
       }
     }
     references.sort((a, b) => a.index - b.index);
