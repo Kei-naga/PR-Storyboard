@@ -1,5 +1,5 @@
 // Pre-PR review of the current branch by a model of another family (agy), one round per run.
-// See docs/adr/0013-pre-pr-cross-model-review.md and .agents/skills/agy-review/SKILL.md.
+// See docs/adr/0014-pre-pr-cross-model-review.md and .agents/skills/agy-review/SKILL.md.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";

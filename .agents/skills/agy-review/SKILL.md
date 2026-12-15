@@ -5,7 +5,7 @@ description: Review the current branch with agy (a model of another family) befo
 
 # Pre-PR review with agy
 
-Why and when: `docs/adr/0013-pre-pr-cross-model-review.md`. The author model (you) does not
+Why and when: `docs/adr/0014-pre-pr-cross-model-review.md`. The author model (you) does not
 review its own change; agy does, and you act on what it finds.
 
 ## Before the first round
