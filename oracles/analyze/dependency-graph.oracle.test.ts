@@ -36,23 +36,23 @@
  * returns a `DependencyGraph` whose `modules` have unique normalized directory IDs, whose `edges`
  * have unique `{ from, to }` pairs with `from !== to`, whose edge endpoints all exist in
  * `modules`, and where external package imports or unresolved specifiers never produce nodes or
- * edges (docs/DEVELOPMENT.md §4.1, §5; src/core/schemas/facts.ts; Decision by Kei-naga (GitHub
+ * edges (docs/adr/0005-deterministic-shallow-analysis.md; src/core/schemas/facts.ts; Decision by Kei-naga (GitHub
  * Kei-naga), 2026-12-12).
  *
  * For every repository snapshot and set of included changed files, a module `m` has
  * `m.changed === true` iff at least one included changed file resides in directory `m.id`, and
  * `modules` contains exactly the changed directories plus their direct 1-hop neighbors connected
- * by resolved cross-directory imports incident to a changed directory (docs/DEVELOPMENT.md §4.1,
- * §5; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
+ * by resolved cross-directory imports incident to a changed directory (docs/adr/0005-deterministic-shallow-analysis.md;
+ * Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every source file in a supported language (TypeScript, TSX, JavaScript, Python, Go via
  * tree-sitter) or an unsupported language (Rust and custom extensions via regex fallback),
  * resolved cross-directory imports appear as directed edges, and empty or syntactically broken
- * files never throw (docs/DEVELOPMENT.md §5; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
+ * files never throw (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
  * For every repository snapshot and changed-file list, `buildDependencyGraph` is deterministic
  * across repeated calls and produces the exact same UTF-16 sorted `modules` and `edges` regardless
- * of file input ordering (docs/HARNESS.md §1.2, §2.6; Decision by Kei-naga (GitHub Kei-naga),
+ * of file input ordering (docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga),
  * 2026-12-12).
  *
  * The model predicts expected module lists, changed flags, and directed edge sets directly from
@@ -79,13 +79,13 @@ import type { DependencyGraph } from "../../src/core/schemas/index.js";
 const parser = await createTreeSitterCodeParser();
 
 const AUTHORITY_INTEGRITY =
-  "docs/DEVELOPMENT.md §4.1, §5; src/core/schemas/facts.ts; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: directory IDs are normalized, self-loops/duplicates/external/unresolved imports are excluded, and all edge endpoints exist in modules";
+  "docs/adr/0005-deterministic-shallow-analysis.md; src/core/schemas/facts.ts; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: directory IDs are normalized, self-loops/duplicates/external/unresolved imports are excluded, and all edge endpoints exist in modules";
 const AUTHORITY_SCOPE =
-  "docs/DEVELOPMENT.md §4.1, §5; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: modules are scoped to changed directories (changed: true) plus direct 1-hop neighbors (changed: false) connected by edges incident to changed directories";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: modules are scoped to changed directories (changed: true) plus direct 1-hop neighbors (changed: false) connected by edges incident to changed directories";
 const AUTHORITY_LANGUAGES =
-  "docs/DEVELOPMENT.md §5; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: TypeScript, TSX, JavaScript, Python, and Go use tree-sitter queries while unsupported languages fall back to regex; malformed or empty files never throw";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: TypeScript, TSX, JavaScript, Python, and Go use tree-sitter queries while unsupported languages fall back to regex; malformed or empty files never throw";
 const AUTHORITY_DETERMINISM =
-  "docs/HARNESS.md §1.2, §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: buildDependencyGraph is deterministic and invariant to file ordering with UTF-16 sorted modules and edges";
+  "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: buildDependencyGraph is deterministic and invariant to file ordering with UTF-16 sorted modules and edges";
 
 type GraphIntegrityKind =
   | "cross-dir-ts-js-ext"

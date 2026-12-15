@@ -27,42 +27,46 @@
  * lockfile/snapshot/mock/fixture/generated-path rules, and comment-line generated-code patch
  * markers within the first 5 lines of the new file), unified diff hunk parsing
  * (`@@ ... +start[,count] @@` for `count > 0`), deterministic risk detectors (dependencies,
- * migrations, config/env from config paths or non-test patches, CI/deploy, auth/permission, test
- * deletion, test insufficiency at >= 50 non-test included lines with 0 test files, and added-line
- * secrets), and order-independent stats and risk sorting.
+ * migrations, config/env from `.env` files or from config paths and patches of files that are
+ * neither tests nor docs, CI/deploy, auth/permission, test deletion, test insufficiency at >= 50
+ * included code lines with no test-code file changed, and added-line secrets), and
+ * order-independent stats and risk sorting. How a file's role (test, doc, data, code) shapes these
+ * signals is owned by risk-file-roles.oracle.test.ts; the histories here never contradict it.
  *
  * For every valid `PrData` and config, `analyzePr(pr, options)` returns a `Facts` object where
  * every file in `pr.files` appears once, `stats.totalFiles === files.length`,
  * `stats.includedFiles + stats.excludedFiles === stats.totalFiles`, every `"noise"` file has a
  * non-empty `exclusionReason`, every `"included"` file has no `exclusionReason`, and
  * `stats.truncated` is true iff included changed lines exceed `limits.maxChangedLines`
- * (docs/CONCEPT.md §3.2 and §5.3; docs/DEVELOPMENT.md §3.1, §5, §10; Decision by Kei-naga (GitHub
- * Kei-naga), 2026-12-11).
+ * (docs/CONCEPT.md §3.3 and §5.3; docs/adr/0003-untrusted-ai-output.md;
+ * docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga),
+ * 2026-12-11).
  *
  * For every file in `pr.files`, `analyzePr` classifies it as `"noise"` with a deterministic
  * `exclusionReason` iff it matches `.pr-storyboard.yml` `noise.extra`, an active `.gitattributes`
  * `linguist-generated`/`linguist-vendored` rule (last match wins, honoring `-attr`/`=false`), a
  * built-in lockfile/snapshot/mock/fixture/generated-path rule, or a generated-code patch marker
  * in a comment line (`//`, `#`, `/*`, `*`, `--`, `<!--`) within the first 5 lines of the new file;
- * otherwise `"included"` (docs/DEVELOPMENT.md §5 and §10; Decision by Kei-naga (GitHub Kei-naga),
- * 2026-12-12).
+ * otherwise `"included"` (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga
+ * (GitHub Kei-naga), 2026-12-12).
  *
  * For every file in `pr.files`, `changedLineRanges` contains one closed interval `{ start, end }`
  * (`1 <= start <= end`) per unified diff hunk in `file.patch` with `newCount > 0`, and is empty
- * when `patch` is absent or contains only pure deletions (`newCount === 0`) (docs/DEVELOPMENT.md
- * §3.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ * when `patch` is absent or contains only pure deletions (`newCount === 0`)
+ * (docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
  *
  * For every `PrData` and config, `analyzePr` emits the exact deterministic risk signals matching
  * changed files and patches (`dependency-new`, `dependency-major`, `db-migration`, `config-env`
- * from config/env paths or added environment references in non-test files, `ci-deploy`,
+ * from `.env` files or from config paths and added environment references in files that are
+ * neither tests nor docs, `ci-deploy`,
  * `auth-permission` including `risk.authPaths`, `test-deletion`, `test-insufficient`,
  * `secret-suspect`), citing only files in `pr.files` and never leaking matched secret values into
- * `title` or `detail` (docs/DEVELOPMENT.md §4.2, §5, §10; Decision by Kei-naga (GitHub Kei-naga),
- * 2026-12-12).
+ * `title` or `detail` (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga
+ * (GitHub Kei-naga), 2026-12-12).
  *
  * For every `PrData` and config, `analyzePr` is deterministic across repeated calls, and permuting
  * `pr.files` preserves each file's classification, `exclusionReason`, `changedLineRanges`, `stats`,
- * and the emitted risk signal set (docs/HARNESS.md §1.2 and §2.6; Decision by Kei-naga (GitHub
+ * and the emitted risk signal set (docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub
  * Kei-naga), 2026-12-11).
  *
  * The model predicts expected classifications, hunk ranges, stats, truncation flags, and risk
@@ -85,15 +89,15 @@ import {
 import type { FactFile, Facts, PrData, PrFile } from "../../src/core/schemas/index.js";
 
 const AUTHORITY_STATS =
-  "docs/CONCEPT.md §3.2 and §5.3; docs/DEVELOPMENT.md §3.1, §5, §10; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: Facts preserves every file with consistent stats, noise exclusion reasons, and truncation based on included changed lines exceeding maxChangedLines";
+  "docs/CONCEPT.md §3.3 and §5.3; docs/adr/0003-untrusted-ai-output.md; docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: Facts preserves every file with consistent stats, noise exclusion reasons, and truncation based on included changed lines exceeding maxChangedLines";
 const AUTHORITY_NOISE =
-  "docs/DEVELOPMENT.md §5 and §10; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file";
 const AUTHORITY_RANGES =
-  "docs/DEVELOPMENT.md §3.1; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: changedLineRanges extracts [newStart, newStart + newCount - 1] for each unified diff hunk with newCount > 0";
+  "docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: changedLineRanges extracts [newStart, newStart + newCount - 1] for each unified diff hunk with newCount > 0";
 const AUTHORITY_RISKS =
-  "docs/DEVELOPMENT.md §4.2, §5, §10; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: deterministic risk detectors cover dependencies (package.json + non-JS manifests), db-migration, config-env (config/env paths for all files, env-var patch references for non-test files only), ci-deploy, auth-permission, test-deletion, test-insufficient (>=50 non-test included lines and 0 test files), and secret-suspect without leaking secret values";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: deterministic risk detectors cover dependencies (package.json + non-JS manifests), db-migration, config-env (.env files for all files; config/ paths and env-var patch references only for files that are neither tests nor docs, per issue #32), ci-deploy, auth-permission, test-deletion, test-insufficient (>=50 included code lines and no test-code file changed, per issue #32), and secret-suspect without leaking secret values";
 const AUTHORITY_DETERMINISM =
-  "docs/HARNESS.md §1.2 and §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: analyzePr is deterministic and invariant to pr.files permutation";
+  "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: analyzePr is deterministic and invariant to pr.files permutation";
 
 const DEFAULT_LIMIT = 20_000;
 const TEST_INSUFFICIENT_THRESHOLD = 50;
@@ -2119,7 +2123,7 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
-      "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env from config/env paths for all files or env-var patch references in non-test files, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into title or detail.",
+      "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env from .env files or from config paths and env-var patch references in files that are neither tests nor docs, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into title or detail.",
     authority: AUTHORITY_RISKS,
     limits:
       "Covers all Phase 1 deterministic risk kinds excluding tree-sitter public-api and over-engineering (#13).",

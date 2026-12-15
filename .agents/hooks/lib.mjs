@@ -5,34 +5,11 @@ import { fileURLToPath } from "node:url";
 
 export const HOOK_MAX_BUFFER = 32 * 1024 * 1024;
 
-const PROTECTED_DIRS = [
-  "oracles",
-  ".claude",
-  ".agents",
-  ".agent",
-  "_agents",
-  "_agent",
-  ".github/workflows",
-];
-
-const PROTECTED_ROOT_FILES = new Set([
-  "claude.md",
-  "agents.md",
-  "gemini.md",
-  "biome.json",
-  "biome.jsonc",
-]);
-
-const PROTECTED_ROOT_PATTERNS = [
-  /^vitest\.config\.[^/]+$/,
-  /^vitest\.oracle\.config\.[^/]+$/,
-  /^eslint\.config\.[^/]+$/,
-  /^eslint\.oracle\.config\.[^/]+$/,
-  /^\.prettierrc[^/]*$/,
-  /^prettier\.config\.[^/]+$/,
-];
+const AGY_EXTRA_PROTECTED_DIRS = [".agent", "_agents", "_agent"];
+const AGY_EXTRA_PROTECTED_ROOT_FILES = new Set(["gemini.md"]);
 
 const PATH_ARG_KEYS = ["Path", "path", "TargetFile", "targetFile", "file_path"];
+const COMMAND_ARG_KEYS = ["CommandLine", "commandLine", "command"];
 
 export function readStdinJson() {
   try {
@@ -98,12 +75,12 @@ export function toRepoRelativePosix(projectDir, rawPath, baseDir) {
   return rel.split(path.sep).join("/");
 }
 
-export function extractEditedPath(toolArgs) {
-  if (toolArgs === null || typeof toolArgs !== "object" || Array.isArray(toolArgs)) {
+function firstNonEmptyString(obj, keys) {
+  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
     return null;
   }
-  for (const key of PATH_ARG_KEYS) {
-    const value = toolArgs[key];
+  for (const key of keys) {
+    const value = obj[key];
     if (typeof value === "string" && value.trim() !== "") {
       return value;
     }
@@ -111,17 +88,22 @@ export function extractEditedPath(toolArgs) {
   return null;
 }
 
-export function isProtectedPath(relPosix) {
+export function extractEditedPath(toolArgs) {
+  return firstNonEmptyString(toolArgs, PATH_ARG_KEYS);
+}
+
+export function extractCommandLine(toolArgs) {
+  return firstNonEmptyString(toolArgs, COMMAND_ARG_KEYS);
+}
+
+export function isAgyExtraProtectedPath(relPosix) {
   const normalized = relPosix.toLowerCase();
-  for (const dir of PROTECTED_DIRS) {
-    if (normalized === dir || normalized.startsWith(`${dir}/`)) {
-      return true;
-    }
-  }
-  if (PROTECTED_ROOT_FILES.has(normalized)) {
+  if (AGY_EXTRA_PROTECTED_ROOT_FILES.has(normalized)) {
     return true;
   }
-  return PROTECTED_ROOT_PATTERNS.some((pattern) => pattern.test(normalized));
+  return AGY_EXTRA_PROTECTED_DIRS.some(
+    (dir) => normalized === dir || normalized.startsWith(`${dir}/`),
+  );
 }
 
 export function readPackageJson(projectDir) {
@@ -133,6 +115,17 @@ export function readPackageJson(projectDir) {
   } catch {
     return null;
   }
+}
+
+export function runNodeScript(scriptPath, cwd, { input, env } = {}) {
+  return spawnSync(process.execPath, [scriptPath], {
+    cwd,
+    input,
+    env: env ?? process.env,
+    encoding: "utf8",
+    shell: false,
+    maxBuffer: HOOK_MAX_BUFFER,
+  });
 }
 
 function findNpmCliPath() {

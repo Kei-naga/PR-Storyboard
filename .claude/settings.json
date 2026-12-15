@@ -25,10 +25,36 @@
       "Edit(/biome.jsonc)",
       "Edit(/.prettierrc*)",
       "Edit(/prettier.config.*)",
-      "Edit(/.github/workflows/**)"
+      "Edit(/tsconfig*.json)",
+      "Edit(/package.json)",
+      "Edit(/scripts/**)",
+      "Edit(/.gitignore)",
+      "Edit(/.github/workflows/**)",
+      "Edit(/.github/pull_request_template.md)"
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.mjs\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/safety-gate.mjs\""
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",

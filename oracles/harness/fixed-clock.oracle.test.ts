@@ -25,16 +25,16 @@
  * For every sequence of default or explicit (`Date` with finite time, or ISO-8601 date-time string
  * with `Z` or `±HH:MM` offset) construction, `set`, and finite in-range `advanceMs` operations,
  * `now().getTime()` equals the exact millisecond epoch obtained by applying those transitions in
- * order (docs/HARNESS.md §2.3 and §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ * order (docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
  *
  * For every `FixedClock`, mutating a `Date` passed into `constructor` or `set`, or mutating a
  * `Date` returned by `now()`, never alters the timestamp returned by subsequent `now()` calls
- * (docs/HARNESS.md §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ * (docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
  *
  * For every `FixedClock`, passing a timezone-less or date-only or malformed string or an invalid
  * `Date` (`NaN`) to `constructor` or `set()`, or passing a non-finite or out-of-range offset to
  * `advanceMs()`, throws a `RangeError` and leaves an existing clock's stored timestamp unchanged
- * (docs/HARNESS.md §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
+ * (docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11).
  *
  * The model tracks only integer millisecond epochs with no `Date` instances and predicts exact
  * epoch readings (`readings`) or rejection/preservation outcomes (`outcome`). Constructed
@@ -57,7 +57,7 @@ const MAX_DELTA_MS = 315_360_000_000;
 const OVERFLOW_DELTA_MS = 9_000_000_000_000_000;
 
 const DECISION_AUTHORITY =
-  "docs/HARNESS.md §2.3 and §2.6; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: FixedClock requires explicit timezone (Z or ±HH:MM) for ISO strings, rejects invalid Dates/strings and non-finite or out-of-range advanceMs with RangeError while preserving existing clock state, and isolates Date references";
+  "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: FixedClock requires explicit timezone (Z or ±HH:MM) for ISO strings, rejects invalid Dates/strings and non-finite or out-of-range advanceMs with RangeError while preserving existing clock state, and isolates Date references";
 
 type InitAction =
   | { kind: "default" }

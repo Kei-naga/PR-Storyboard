@@ -145,7 +145,12 @@ describe("renderAndSaveBoard acceptance flow", () => {
     // Untrusted script payloads must be escaped everywhere; only the single static client script exists.
     expect(saved.html.match(/<script>/g)).toHaveLength(1);
     expect(saved.html).not.toContain("<img src=x");
-    expect(saved.html).not.toContain("innerHTML");
+    // The client script is a string, so lint cannot see it (docs/adr/0003-untrusted-ai-output.md).
+    const clientScript = saved.html.split("<script>")[1]?.split("</script>")[0] ?? "";
+    expect(clientScript).toContain("classList");
+    expect(clientScript).not.toMatch(
+      /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|\bFunction\s*[(`]/,
+    );
     expect(saved.html).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
     expect(saved.html).toContain("&lt;script&gt;alert(&quot;svg&quot;)&lt;/script&gt;");
     expect(saved.html).toContain('data-source="fact"');
