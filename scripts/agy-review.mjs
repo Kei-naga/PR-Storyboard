@@ -1,7 +1,16 @@
 // Pre-PR review of the current branch by a model of another family (agy), one round per run.
 // See docs/adr/0014-pre-pr-cross-model-review.md and .agents/skills/agy-review/SKILL.md.
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 const MAX_ROUNDS = 3;
@@ -150,12 +159,34 @@ ${describeEarlierFindings(dispositions)}
 Your final answer must be only the JSON object matching the required schema.`;
 }
 
-function runAgy({ prompt, schemaFile, model }) {
+// agy runs the workspace hooks in .agents/hooks.json even under -p, and the Stop hook there runs
+// `npm run check` and tells the agent to fix failures, which turns a read-only reviewer into an
+// editor. Neither a flag nor a session --settings override turns workspace hooks off, so agy
+// reviews a throwaway checkout of HEAD that has no workspace hooks.
+const WORKSPACE_HOOKS = [".agents/hooks.json", ".agents/hooks"];
+
+function createReviewCheckout(head) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "agy-review-"));
+  git("worktree", "add", "--quiet", "--detach", dir, head);
+  for (const p of WORKSPACE_HOOKS) rmSync(path.join(dir, p), { recursive: true, force: true });
+  return dir;
+}
+
+function removeReviewCheckout(dir) {
+  try {
+    git("worktree", "remove", "--force", dir);
+  } catch {
+    rmSync(dir, { recursive: true, force: true });
+    git("worktree", "prune");
+  }
+}
+
+function runAgy({ prompt, schemaFile, model, cwd }) {
   const args = ["-p", prompt, "--output-format", "json", "--json-schema", schemaFile];
   args.push("--effort", "high", "--sandbox", "--print-timeout", "1800s");
   if (model) args.push("--model", model);
   return new Promise((resolve, reject) => {
-    const child = spawn("agy", args, { windowsHide: true });
+    const child = spawn("agy", args, { cwd, windowsHide: true });
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
     let out = "";
@@ -275,11 +306,18 @@ async function main() {
   writeFileSync(schemaFile, JSON.stringify(FINDINGS_SCHEMA));
   console.log(`agy-review: round ${round}/${MAX_ROUNDS} on ${branch} (${changed} changed lines)`);
   const started = Date.now();
-  const result = await runAgy({
-    prompt: buildPrompt({ mergeBase, head, dispositions }),
-    schemaFile,
-    model: args.model,
-  });
+  const checkout = createReviewCheckout(head);
+  let result;
+  try {
+    result = await runAgy({
+      prompt: buildPrompt({ mergeBase, head, dispositions }),
+      schemaFile,
+      model: args.model,
+      cwd: checkout,
+    });
+  } finally {
+    removeReviewCheckout(checkout);
+  }
   const findings = parseFindings(result);
 
   const record = {
