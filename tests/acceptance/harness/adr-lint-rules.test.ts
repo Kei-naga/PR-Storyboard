@@ -62,6 +62,18 @@ const cases: { adr: string; file: string; bad: string; good: string; goodFile?: 
     good: 'new window.URL("https://example.com");\n',
   },
   {
+    adr: "docs/adr/0003-untrusted-ai-output.md",
+    file: "src/core/render/probe.ts",
+    bad: "Function`return 1`();\n",
+    good: "String.raw`return 1`;\n",
+  },
+  {
+    adr: "docs/adr/0003-untrusted-ai-output.md",
+    file: "src/server/probe.ts",
+    bad: "globalThis.Function`return 1`();\n",
+    good: "globalThis.String.raw`return 1`;\n",
+  },
+  {
     adr: "docs/adr/0004-shared-core-and-packaging.md",
     file: "src/core/collect/probe.ts",
     bad: 'await globalThis.fetch("https://api.github.com");\n',

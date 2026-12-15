@@ -110,6 +110,11 @@ export default [
           selector: `:matches(NewExpression, CallExpression)[callee.object.name=/^(${GLOBAL_OBJECTS.join("|")})$/][callee.property.name=/^(eval|Function)$/]`,
           message: htmlSink,
         },
+        // Function`…` builds a function from the template text; eval`…` just returns its array.
+        {
+          selector: `TaggedTemplateExpression:matches([tag.name='Function'], [tag.object.name=/^(${GLOBAL_OBJECTS.join("|")})$/][tag.property.name='Function'])`,
+          message: htmlSink,
+        },
       ],
     },
   },
