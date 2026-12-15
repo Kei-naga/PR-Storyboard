@@ -253,15 +253,17 @@ async function main() {
 
   const dispositions = loadDispositions(dir, done);
   const answered = new Set(dispositions.map((d) => `${d.round}:${d.id}`));
-  if (done.length > 0) {
-    const last = readJson(path.join(dir, `round-${done.at(-1)}.json`), { findings: [] });
-    const open = last.findings.filter((f) => !answered.has(`${last.round}:${f.id}`));
-    if (open.length > 0) {
-      console.error(
-        `agy-review: record a disposition for every finding of round ${last.round} in ${path.join(dir, "dispositions.json")} first (missing ids: ${open.map((f) => f.id).join(", ")}).`,
-      );
-      process.exit(4);
-    }
+  // Every earlier round, not just the last: an overwritten dispositions.json must not drop them.
+  const open = done.flatMap((n) =>
+    readJson(path.join(dir, `round-${n}.json`), { findings: [] })
+      .findings.filter((f) => !answered.has(`${n}:${f.id}`))
+      .map((f) => `${n}:${f.id}`),
+  );
+  if (open.length > 0) {
+    console.error(
+      `agy-review: record a disposition for every earlier finding in ${path.join(dir, "dispositions.json")} first (missing round:id ${open.join(", ")}).`,
+    );
+    process.exit(4);
   }
 
   const schemaFile = path.join(dir, "schema.json");
