@@ -15,6 +15,13 @@ Closes #
 - [ ] This pull request adds or changes `oracles/**` (law/behavior change — needs spec approval)
 - [ ] This pull request does not change behavior (refactoring, docs, chore)
 
+## Design decisions
+
+<!-- A new dependency, a new area under src/, or a harness policy change needs an ADR (docs/adr/0013-require-adr-for-design-decisions.md). -->
+
+- [ ] This pull request makes no design decision
+- [ ] ADRs added or superseded:
+
 ## Definition of Done
 
 - [ ] The behavior and laws are approved and covered by oracles and/or acceptance tests
