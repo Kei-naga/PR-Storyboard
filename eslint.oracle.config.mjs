@@ -1,16 +1,124 @@
 import oracles from "@tanstack/eslint-plugin-oracles";
 import tsParser from "@typescript-eslint/parser";
 
+// Decisions from docs/adr that a lint rule can enforce. Messages follow the safety gate's
+// format: the problem, then "Fix:", then "See:" the decision record.
+const rule = (problem, fix, adr) => `${problem} Fix: ${fix} See: docs/adr/${adr}.md`;
+
+const CORE_ADR = "0004-shared-core-and-packaging";
+const OUTPUT_ADR = "0003-untrusted-ai-output";
+const TEST_ADR = "0010-test-strategy";
+
+const NETWORK_MODULES = ["@octokit/*", "node:http", "node:https", "node:net", "node:tls", "undici"];
+
+const coreStaysInward = {
+  regex: "^(\\.\\./)+(cli|mcp|server)(/|$)",
+  message: rule(
+    "Core must not depend on the CLI, MCP, or server layers.",
+    "Move the shared logic into src/core and let the outer layer call it.",
+    CORE_ADR,
+  ),
+};
+
+const coreUsesPorts = rule(
+  "Core reaches external services only through a port.",
+  "Declare the capability in src/core/ports and implement it in an adapter under src/core/scm.",
+  CORE_ADR,
+);
+
+const htmlSink = rule(
+  "This parses a string as HTML or code, so untrusted board text could execute.",
+  "Use textContent, setAttribute, or classList, and render markup through the escaping helpers.",
+  OUTPUT_ADR,
+);
+
+const testsStayOffline = rule(
+  "Regular checks must not reach real services.",
+  "Inject a fake or recorded fetch (see tests/contract); only tests/e2e may connect.",
+  TEST_ADR,
+);
+
 export default [
   {
     ignores: ["dist/**", "coverage/**", "node_modules/**", ".oracle-gaps-*/**"],
   },
   {
-    files: ["**/*oracle*.ts", "**/*oracle*.tsx", "src/**/*.ts", "src/**/*.tsx"],
+    files: [
+      "**/*oracle*.ts",
+      "**/*oracle*.tsx",
+      "oracles/**/*.ts",
+      "src/**/*.ts",
+      "src/**/*.tsx",
+      "tests/**/*.ts",
+    ],
     languageOptions: {
       parser: tsParser,
     },
   },
   oracles.configs.recommended,
   oracles.configs.production,
+
+  // The blocks below never overlap on the same rule: a later block would replace its options.
+  {
+    files: ["src/core/**/*.ts"],
+    ignores: ["src/core/scm/**", "**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [coreStaysInward, { group: NETWORK_MODULES, message: coreUsesPorts }] },
+      ],
+      "no-restricted-globals": ["error", { name: "fetch", message: coreUsesPorts }],
+    },
+  },
+  {
+    files: ["src/core/scm/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [coreStaysInward] }],
+    },
+  },
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        { selector: "MemberExpression[property.name=/^(inner|outer)HTML$/]", message: htmlSink },
+        {
+          selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
+          message: htmlSink,
+        },
+        {
+          selector: "CallExpression[callee.object.name='document'][callee.property.name=/^write/]",
+          message: htmlSink,
+        },
+        { selector: "CallExpression[callee.name='eval']", message: htmlSink },
+        {
+          selector: ":matches(NewExpression, CallExpression)[callee.name='Function']",
+          message: htmlSink,
+        },
+      ],
+    },
+  },
+  {
+    files: ["tests/**/*.ts", "src/**/*.test.ts", "oracles/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: NETWORK_MODULES, message: testsStayOffline }] },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "NewExpression[callee.name='GitHubScmClient']:not(:has(Property[key.name='fetch']))",
+          message: testsStayOffline,
+        },
+      ],
+    },
+  },
+  {
+    files: ["tests/e2e/**/*.ts"],
+    rules: { "no-restricted-imports": "off", "no-restricted-syntax": "off" },
+  },
 ];
