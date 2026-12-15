@@ -106,12 +106,13 @@ describe("session start hook", () => {
     },
   );
 
-  it("says the dependencies were not checked when the lockfile has no packages map", () => {
+  it.each([
+    ["absent", { lockfileVersion: 1, dependencies: { zod: { version: "4.6.7" } } }],
+    ["null", { lockfileVersion: 3, packages: null }],
+    ["an array", { lockfileVersion: 3, packages: [] }],
+  ])("says the dependencies were not checked when the lockfile packages map is %s", (_, lock) => {
     const dir = project("4.6.7");
-    write(dir, "package-lock.json", {
-      lockfileVersion: 1,
-      dependencies: { zod: { version: "4.6.7" } },
-    });
+    write(dir, "package-lock.json", lock);
     const { context, systemMessage } = start(dir);
     expect(context).toContain("Dependencies: not checked (package-lock.json has no packages map");
     expect(systemMessage).toContain("not checked");

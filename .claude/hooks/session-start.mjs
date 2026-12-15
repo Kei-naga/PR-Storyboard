@@ -35,7 +35,9 @@ function dependencyState() {
       ? "cannot read package.json"
       : lock === null
         ? "cannot read package-lock.json"
-        : typeof lock.packages !== "object"
+        : typeof lock.packages !== "object" ||
+            lock.packages === null ||
+            Array.isArray(lock.packages)
           ? "package-lock.json has no packages map; regenerate it with npm 7 or later"
           : null;
   if (notChecked !== null) {
