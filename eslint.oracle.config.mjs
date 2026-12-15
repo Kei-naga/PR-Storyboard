@@ -9,6 +9,9 @@ const CORE_ADR = "0004-shared-core-and-packaging";
 const OUTPUT_ADR = "0003-untrusted-ai-output";
 const TEST_ADR = "0010-test-strategy";
 
+// Names through which code can reach a global without writing it bare.
+const GLOBAL_OBJECTS = ["globalThis", "window", "self"];
+
 const NETWORK_MODULES = ["@octokit/*", "node:http", "node:https", "node:net", "node:tls", "undici"];
 
 const coreStaysInward = {
@@ -70,6 +73,10 @@ export default [
         { patterns: [coreStaysInward, { group: NETWORK_MODULES, message: coreUsesPorts }] },
       ],
       "no-restricted-globals": ["error", { name: "fetch", message: coreUsesPorts }],
+      "no-restricted-properties": [
+        "error",
+        ...GLOBAL_OBJECTS.map((object) => ({ object, property: "fetch", message: coreUsesPorts })),
+      ],
     },
   },
   {
@@ -97,6 +104,10 @@ export default [
         { selector: "CallExpression[callee.name='eval']", message: htmlSink },
         {
           selector: ":matches(NewExpression, CallExpression)[callee.name='Function']",
+          message: htmlSink,
+        },
+        {
+          selector: `:matches(NewExpression, CallExpression)[callee.object.name=/^(${GLOBAL_OBJECTS.join("|")})$/][callee.property.name=/^(eval|Function)$/]`,
           message: htmlSink,
         },
       ],

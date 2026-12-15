@@ -50,6 +50,24 @@ const cases: { adr: string; file: string; bad: string; good: string; goodFile?: 
     good: "(() => 1)();\n",
   },
   {
+    adr: "docs/adr/0003-untrusted-ai-output.md",
+    file: "src/core/render/probe.ts",
+    bad: 'globalThis.eval("1");\n',
+    good: "globalThis.structuredClone({});\n",
+  },
+  {
+    adr: "docs/adr/0003-untrusted-ai-output.md",
+    file: "src/cli/probe.ts",
+    bad: 'new window.Function("return 1")();\n',
+    good: 'new window.URL("https://example.com");\n',
+  },
+  {
+    adr: "docs/adr/0004-shared-core-and-packaging.md",
+    file: "src/core/collect/probe.ts",
+    bad: 'await globalThis.fetch("https://api.github.com");\n',
+    good: "globalThis.setTimeout(() => {}, 0);\n",
+  },
+  {
     adr: "docs/adr/0010-test-strategy.md",
     file: "tests/acceptance/collect/probe.test.ts",
     bad: 'import https from "node:https";\nhttps.get("https://api.github.com");\n',
