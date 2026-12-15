@@ -201,6 +201,9 @@ describe("Antigravity hooks (.agents/hooks.json)", () => {
       { continuationActive: true, fullyIdle: true, terminationReason: "NO_TOOL_CALL" },
       { continuationActive: false, fullyIdle: false, terminationReason: "NO_TOOL_CALL" },
       { continuationActive: false, fullyIdle: true, terminationReason: "USER_CANCELED" },
+      { terminationReason: "NO_TOOL_CALL" },
+      { fullyIdle: true },
+      {},
     ])("returns decision=stop when skipped (%j)", (payload) => {
       expect(runAgyHook("check-on-stop.mjs", payload)).toEqual({ decision: "stop" });
     });

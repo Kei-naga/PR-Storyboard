@@ -9,14 +9,12 @@ import {
 
 const input = readStdinJson();
 
-const shouldSkip =
-  input.continuationActive === true ||
-  input.fullyIdle === false ||
-  (typeof input.terminationReason === "string" &&
-    input.terminationReason !== "" &&
-    input.terminationReason !== "NO_TOOL_CALL");
+const shouldRun =
+  input.continuationActive !== true &&
+  input.fullyIdle === true &&
+  input.terminationReason === "NO_TOOL_CALL";
 
-if (shouldSkip) {
+if (!shouldRun) {
   writeJson({ decision: "stop" });
   process.exit(0);
 }
