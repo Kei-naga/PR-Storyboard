@@ -82,6 +82,16 @@ describe("lint rules that enforce ADR decisions", () => {
     expect(await messages(c.goodFile ?? c.file, c.good)).toEqual([]);
   });
 
+  it.each([
+    ["nested under another option", "new GitHubScmClient({ request: { fetch } });\n", 1],
+    ["hidden in a variable", "new GitHubScmClient(options);\n", 1],
+    ["hidden in a spread", "new GitHubScmClient({ ...base });\n", 1],
+    ["given directly", "new GitHubScmClient({ token: 't', fetch: recordedFetch });\n", 0],
+    ["given with a quoted key", 'new GitHubScmClient({ "fetch": recordedFetch });\n', 0],
+  ])("a test GitHubScmClient with fetch %s", async (_, code, count) => {
+    expect(await messages("tests/contract/probe.test.ts", code)).toHaveLength(count);
+  });
+
   it("leaves end-to-end tests free to reach real services", async () => {
     expect(await messages("tests/e2e/probe.test.ts", "new GitHubScmClient();\n")).toEqual([]);
   });

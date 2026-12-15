@@ -58,7 +58,9 @@ export default [
   oracles.configs.recommended,
   oracles.configs.production,
 
-  // The blocks below never overlap on the same rule: a later block would replace its options.
+  // A later block that sets a rule replaces its options for the files both blocks match, so
+  // the blocks below set each rule on separate files. The tests/e2e block is the one deliberate
+  // overlap: it turns the test rules off.
   {
     files: ["src/core/**/*.ts"],
     ignores: ["src/core/scm/**", "**/*.test.ts"],
@@ -111,7 +113,8 @@ export default [
         "error",
         {
           selector:
-            "NewExpression[callee.name='GitHubScmClient']:not(:has(Property[key.name='fetch']))",
+            // Nested :has, not `:has(> A > B)`: esquery 1.7 matches nothing with a chained child path.
+            "NewExpression[callee.name='GitHubScmClient']:not(:has(> ObjectExpression:has(> Property:matches([key.name='fetch'], [key.value='fetch']))))",
           message: testsStayOffline,
         },
       ],
