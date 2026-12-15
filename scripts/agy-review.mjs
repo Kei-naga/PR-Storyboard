@@ -168,8 +168,13 @@ const WORKSPACE_HOOKS = [".agents/hooks.json", ".agents/hooks"];
 
 function createReviewCheckout(head) {
   const dir = mkdtempSync(path.join(os.tmpdir(), "agy-review-"));
-  git("worktree", "add", "--quiet", "--detach", dir, head);
-  for (const p of WORKSPACE_HOOKS) rmSync(path.join(dir, p), { recursive: true, force: true });
+  try {
+    git("worktree", "add", "--quiet", "--detach", dir, head);
+    for (const p of WORKSPACE_HOOKS) rmSync(path.join(dir, p), { recursive: true, force: true });
+  } catch (e) {
+    removeReviewCheckout(dir);
+    throw e;
+  }
   return dir;
 }
 
