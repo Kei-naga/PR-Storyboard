@@ -35,7 +35,7 @@ function usage(exitCode) {
   console.log(`usage: npm run review:agy -- [--base <ref>] [--model <id>] [--reset]
 
 Runs one review round of HEAD against the merge base with <ref> (default origin/main).
-State lives in ${"$"}(git rev-parse --git-path agy-review)/<branch>/:
+State lives in ${"$"}(git rev-parse --git-path agy-review)/<branch, "/" as "_">/:
   round-<n>.json       findings of round n (written by this script)
   dispositions.json    your decision on each finding (read by later rounds)
 At most ${MAX_ROUNDS} rounds per branch; --reset starts the branch over.`);
@@ -44,10 +44,18 @@ At most ${MAX_ROUNDS} rounds per branch; --reset starts the branch over.`);
 
 function parseArgs(argv) {
   const args = { base: "origin/main", model: undefined, reset: false };
+  const value = (i, flag) => {
+    const v = argv[i];
+    if (v === undefined || v.startsWith("-")) {
+      console.error(`${flag} needs a value`);
+      usage(2);
+    }
+    return v;
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--base") args.base = argv[++i];
-    else if (a === "--model") args.model = argv[++i];
+    if (a === "--base") args.base = value(++i, a);
+    else if (a === "--model") args.model = value(++i, a);
     else if (a === "--reset") args.reset = true;
     else if (a === "--help" || a === "-h") usage(0);
     else {
@@ -55,7 +63,6 @@ function parseArgs(argv) {
       usage(2);
     }
   }
-  if (!args.base) usage(2);
   return args;
 }
 
@@ -71,6 +78,34 @@ function previousRounds(dir) {
     .filter(Boolean)
     .map((m) => Number(m[1]))
     .sort((a, b) => a - b);
+}
+
+// Joins each disposition with the finding it answers, so the next prompt quotes agy's own words.
+function loadDispositions(dir, rounds) {
+  const file = path.join(dir, "dispositions.json");
+  const list = readJson(file, []);
+  const fail = (why) => {
+    throw new Error(`${file}: ${why}`);
+  };
+  if (!Array.isArray(list)) fail("must be a JSON array");
+  const findings = new Map();
+  for (const n of rounds) {
+    const r = readJson(path.join(dir, `round-${n}.json`), { findings: [] });
+    for (const f of r.findings) findings.set(`${n}:${f.id}`, f);
+  }
+  return list.map((d, i) => {
+    const at = `entry ${i}`;
+    if (!d || typeof d !== "object") fail(`${at} is not an object`);
+    if (!["fixed", "dismissed"].includes(d.disposition)) {
+      fail(
+        `${at}: disposition must be "fixed" or "dismissed", got ${JSON.stringify(d.disposition)}`,
+      );
+    }
+    if (typeof d.reason !== "string" || d.reason.trim() === "") fail(`${at}: reason is required`);
+    const finding = findings.get(`${d.round}:${d.id}`);
+    if (!finding) fail(`${at}: no finding with round ${d.round} and id ${d.id}`);
+    return { ...finding, round: d.round, disposition: d.disposition, reason: d.reason };
+  });
 }
 
 function describeEarlierFindings(dispositions) {
@@ -116,6 +151,8 @@ function runAgy({ prompt, schemaFile, model }) {
   if (model) args.push("--model", model);
   return new Promise((resolve, reject) => {
     const child = spawn("agy", args, { windowsHide: true });
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
     let out = "";
     let err = "";
     child.stdout.on("data", (d) => {
@@ -128,12 +165,24 @@ function runAgy({ prompt, schemaFile, model }) {
       reject(new Error(`could not start agy (${e.message}); is it installed and on PATH?`)),
     );
     child.on("close", (code) => {
-      const line = out.split("\n").find((l) => l.trimStart().startsWith("{"));
-      if (!line) {
-        reject(new Error(`agy exited ${code} without a result\n${err || out}`));
+      // --output-format json prints the result as one JSON line; anything else is a failure.
+      const result = out
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l.startsWith("{"))
+        .map((l) => {
+          try {
+            return JSON.parse(l);
+          } catch {
+            return undefined;
+          }
+        })
+        .find((j) => j && "status" in j);
+      if (code !== 0 || !result) {
+        reject(new Error(`agy exited ${code} without a usable result\n${err}\n${out}`.trim()));
         return;
       }
-      resolve(JSON.parse(line));
+      resolve(result);
     });
   });
 }
@@ -141,8 +190,15 @@ function runAgy({ prompt, schemaFile, model }) {
 function parseFindings(result) {
   if (result.status !== "SUCCESS") throw new Error(`agy status ${result.status}`);
   const text = String(result.response ?? "");
-  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
-  const { findings } = JSON.parse(json);
+  let findings;
+  try {
+    ({ findings } = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)));
+  } catch {
+    findings = undefined;
+  }
+  if (!Array.isArray(findings)) {
+    throw new Error(`agy did not answer with a findings list; its answer was:\n${text}`);
+  }
   return findings.map((f, i) => ({
     id: i + 1,
     file: String(f.file).replace(/\\/g, "/").replace(/^\.\//, ""),
@@ -156,8 +212,13 @@ function parseFindings(result) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const branch = git("rev-parse", "--abbrev-ref", "HEAD");
+  // State is kept per branch; a detached HEAD would start a new state on every commit.
+  if (branch === "HEAD") {
+    console.error("agy-review: HEAD is detached; check out the branch you will open the PR from.");
+    process.exit(2);
+  }
   const head = git("rev-parse", "HEAD");
-  const slug = (branch === "HEAD" ? head.slice(0, 12) : branch).replace(/[^\w.-]+/g, "_");
+  const slug = branch.replace(/[^\w.-]+/g, "_");
   const dir = path.resolve(git("rev-parse", "--git-path", "agy-review"), slug);
 
   if (args.reset) rmSync(dir, { recursive: true, force: true });
@@ -190,7 +251,7 @@ async function main() {
     );
   }
 
-  const dispositions = readJson(path.join(dir, "dispositions.json"), []);
+  const dispositions = loadDispositions(dir, done);
   const answered = new Set(dispositions.map((d) => `${d.round}:${d.id}`));
   if (done.length > 0) {
     const last = readJson(path.join(dir, `round-${done.at(-1)}.json`), { findings: [] });
@@ -237,6 +298,11 @@ async function main() {
   console.log(
     `agy-review: ${findings.length} findings, ${blocking} critical/high/medium; ${result.usage?.total_tokens ?? "?"} tokens; saved ${outFile}`,
   );
+  if (findings.length > 0) {
+    console.log(
+      `agy-review: record a disposition for each in ${path.join(dir, "dispositions.json")}`,
+    );
+  }
 }
 
 main().catch((e) => {
