@@ -26,11 +26,18 @@ function readJson(file) {
 }
 
 // Direct dependencies only: enough to catch a fresh worktree or a lockfile that moved on.
-function dependencyProblems() {
+// Returns { line, warning }, where warning is set when the user should see it too.
+function dependencyState() {
   const pkg = readJson("package.json");
   const lock = readJson("package-lock.json");
-  if (pkg === null || lock === null) return [];
-  return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).flatMap((name) => {
+  const unreadable = pkg === null ? "package.json" : lock === null ? "package-lock.json" : null;
+  if (unreadable !== null) {
+    return {
+      line: `Dependencies: not checked (cannot read ${unreadable})`,
+      warning: `cannot read ${unreadable}, so dependencies were not checked.`,
+    };
+  }
+  const problems = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).flatMap((name) => {
     const wanted = lock.packages?.[`node_modules/${name}`]?.version;
     const installed = readJson(`node_modules/${name}/package.json`)?.version;
     if (installed === undefined) return [`${name} is not installed`];
@@ -39,6 +46,11 @@ function dependencyProblems() {
     }
     return [];
   });
+  if (problems.length === 0) return { line: "Dependencies: match package-lock.json" };
+  return {
+    line: `Dependencies: ${problems.join("; ")}. Run \`npm ci\` before any check.`,
+    warning: `${problems.join("; ")}. Run \`npm ci\`.`,
+  };
 }
 
 // Compares with the last fetched origin/main: fetching here would make every start slow or fail offline.
@@ -57,18 +69,13 @@ function branchLines() {
   ];
 }
 
-const problems = dependencyProblems();
-const dependencyLine =
-  problems.length === 0
-    ? "Dependencies: match package-lock.json"
-    : `Dependencies: ${problems.join("; ")}. Run \`npm ci\` before any check.`;
-
+const dependencies = dependencyState();
 const output = {
   hookSpecificOutput: {
     hookEventName: "SessionStart",
-    additionalContext: ["Session start state:", dependencyLine, ...branchLines()].join("\n"),
+    additionalContext: ["Session start state:", dependencies.line, ...branchLines()].join("\n"),
   },
 };
-if (problems.length > 0)
-  output.systemMessage = `session-start: ${problems.join("; ")}. Run \`npm ci\`.`;
+if (dependencies.warning !== undefined)
+  output.systemMessage = `session-start: ${dependencies.warning}`;
 process.stdout.write(JSON.stringify(output));

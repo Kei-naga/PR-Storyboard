@@ -93,4 +93,16 @@ describe("session start hook", () => {
     expect(context).toContain("Run `npm ci` before any check");
     expect(systemMessage).toContain(problem);
   });
+
+  it.each(["package.json", "package-lock.json"])(
+    "says the dependencies were not checked when %s is missing",
+    (file) => {
+      const dir = project("4.6.7");
+      rmSync(path.join(dir, file));
+      const { context, systemMessage } = start(dir);
+      expect(context).toContain(`Dependencies: not checked (cannot read ${file})`);
+      expect(context).not.toContain("match package-lock.json");
+      expect(systemMessage).toContain(`cannot read ${file}`);
+    },
+  );
 });
