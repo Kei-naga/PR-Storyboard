@@ -39,7 +39,7 @@ review its own change; agy does, and you act on what it finds.
    - Verify before you act: read the code agy points at. agy is often wrong on low findings.
 3. Commit the fixes (`npm run check` must still pass).
 
-The script refuses the next round until every finding of the last round has a disposition.
+The script refuses the next round until every finding of every earlier round has a disposition.
 
 ## When to stop
 

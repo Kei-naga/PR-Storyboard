@@ -69,7 +69,12 @@ function parseArgs(argv) {
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 }).trim();
 
 function readJson(file, fallback) {
-  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : fallback;
+  if (!existsSync(file)) return fallback;
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    throw new Error(`${file} is not valid JSON: ${e.message}`);
+  }
 }
 
 function previousRounds(dir) {
