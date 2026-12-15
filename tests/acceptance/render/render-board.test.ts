@@ -149,7 +149,7 @@ describe("renderAndSaveBoard acceptance flow", () => {
     const clientScript = saved.html.split("<script>")[1]?.split("</script>")[0] ?? "";
     expect(clientScript).toContain("classList");
     expect(clientScript).not.toMatch(
-      /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|\bFunction\s*\(/,
+      /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|\bFunction\s*[(`]/,
     );
     expect(saved.html).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
     expect(saved.html).toContain("&lt;script&gt;alert(&quot;svg&quot;)&lt;/script&gt;");

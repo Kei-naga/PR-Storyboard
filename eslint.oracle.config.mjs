@@ -10,7 +10,7 @@ const OUTPUT_ADR = "0003-untrusted-ai-output";
 const TEST_ADR = "0010-test-strategy";
 
 // Names through which code can reach a global without writing it bare.
-const GLOBAL_OBJECTS = ["globalThis", "window", "self"];
+const GLOBAL_OBJECTS = ["globalThis", "global", "window", "self"];
 
 const NETWORK_MODULES = ["@octokit/*", "node:http", "node:https", "node:net", "node:tls", "undici"];
 
@@ -98,7 +98,8 @@ export default [
           message: htmlSink,
         },
         {
-          selector: "CallExpression[callee.object.name='document'][callee.property.name=/^write/]",
+          selector:
+            "CallExpression[callee.property.name=/^write/]:matches([callee.object.name='document'], [callee.object.property.name='document'])",
           message: htmlSink,
         },
         { selector: "CallExpression[callee.name='eval']", message: htmlSink },
