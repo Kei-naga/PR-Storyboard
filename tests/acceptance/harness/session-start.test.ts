@@ -105,4 +105,28 @@ describe("session start hook", () => {
       expect(systemMessage).toContain(`cannot read ${file}`);
     },
   );
+
+  it("says the dependencies were not checked when the lockfile has no packages map", () => {
+    const dir = project("4.6.7");
+    write(dir, "package-lock.json", {
+      lockfileVersion: 1,
+      dependencies: { zod: { version: "4.6.7" } },
+    });
+    const { context, systemMessage } = start(dir);
+    expect(context).toContain("Dependencies: not checked (package-lock.json has no packages map");
+    expect(systemMessage).toContain("not checked");
+  });
+
+  it.each([
+    [{ zod: "^4.0.0", yaml: "^2.0.0" }, "yaml is not in package-lock.json"],
+    [{ "../outside": "1.0.0" }, "../outside is not a valid package name"],
+  ])("reports a dependency it cannot verify: %j", (dependencies, problem) => {
+    const dir = project("4.6.7");
+    write(dir, "package.json", { dependencies });
+    write(dir, "outside/package.json", { version: "1.0.0" });
+    const { context, systemMessage } = start(dir);
+    expect(context).toContain(problem);
+    expect(context).toContain("Run `npm ci`");
+    expect(systemMessage).toContain(problem);
+  });
 });

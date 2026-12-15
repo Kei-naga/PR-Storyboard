@@ -30,18 +30,30 @@ function readJson(file) {
 function dependencyState() {
   const pkg = readJson("package.json");
   const lock = readJson("package-lock.json");
-  const unreadable = pkg === null ? "package.json" : lock === null ? "package-lock.json" : null;
-  if (unreadable !== null) {
+  const notChecked =
+    pkg === null
+      ? "cannot read package.json"
+      : lock === null
+        ? "cannot read package-lock.json"
+        : typeof lock.packages !== "object"
+          ? "package-lock.json has no packages map; regenerate it with npm 7 or later"
+          : null;
+  if (notChecked !== null) {
     return {
-      line: `Dependencies: not checked (cannot read ${unreadable})`,
-      warning: `cannot read ${unreadable}, so dependencies were not checked.`,
+      line: `Dependencies: not checked (${notChecked})`,
+      warning: `dependencies not checked: ${notChecked}.`,
     };
   }
   const problems = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).flatMap((name) => {
-    const wanted = lock.packages?.[`node_modules/${name}`]?.version;
+    // A valid npm name also keeps the path below inside node_modules.
+    if (!/^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/.test(name)) {
+      return [`${name} is not a valid package name`];
+    }
+    const wanted = lock.packages[`node_modules/${name}`]?.version;
+    if (wanted === undefined) return [`${name} is not in package-lock.json`];
     const installed = readJson(`node_modules/${name}/package.json`)?.version;
     if (installed === undefined) return [`${name} is not installed`];
-    if (wanted !== undefined && installed !== wanted) {
+    if (installed !== wanted) {
       return [`${name} ${installed} is installed but package-lock.json wants ${wanted}`];
     }
     return [];
