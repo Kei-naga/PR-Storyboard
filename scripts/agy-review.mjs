@@ -44,7 +44,8 @@ function usage(exitCode) {
   console.log(`usage: npm run review:agy -- [--base <ref>] [--model <id>] [--reset]
 
 Runs one review round of HEAD against the merge base with <ref> (default origin/main).
-State lives in ${"$"}(git rev-parse --git-path agy-review)/<branch, "/" as "_">/:
+State lives in ${"$"}(git rev-parse --git-path agy-review)/<branch slug>/, where the slug is the
+branch name with each run of characters other than ASCII letters, digits, "_", "." and "-" as "_":
   round-<n>.json       findings of round n (written by this script)
   dispositions.json    your decision on each finding (read by later rounds)
 At most ${MAX_ROUNDS} rounds per branch; --reset starts the branch over.`);

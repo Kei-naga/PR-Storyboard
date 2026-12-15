@@ -19,8 +19,9 @@ review its own change; agy does, and you act on what it finds.
 1. Run `npm run review:agy` (add `-- --base <ref>` if the branch is not based on `origin/main`).
    It can take several minutes; run it in the background and wait for it to finish.
    It prints each finding and writes `round-<n>.json` under
-   `$(git rev-parse --git-path agy-review)/<branch>/`, with each `/` of the branch name written
-   as `_`. Its last line names the `dispositions.json` to write.
+   `$(git rev-parse --git-path agy-review)/<branch slug>/`, where each run of characters other
+   than ASCII letters, digits, `_`, `.` and `-` in the branch name becomes `_` (`chore/x` →
+   `chore_x`). Its last line names the `dispositions.json` to write.
 2. Decide every finding, then append one entry per finding to that `dispositions.json`
    (a JSON array). `disposition` is exactly `"fixed"` or `"dismissed"`; `reason` is required for
    both. The script reads the rest of the finding from `round-<n>.json`:
