@@ -125,6 +125,31 @@ export function nextRound(cwd, dir, mergeBase) {
   return { round, cycle, roundInCycle: inCycle + 1, since: scope(sinceOf(last)) };
 }
 
+// The paths a commit changes. For a two-parent merge, the paths where it differs from what git's
+// own merge of its parents gives: a conflict resolution, a side taken with -s ours or --theirs, or
+// an edit made while merging. A clean merge changes none.
+function changedBy(cwd, commit) {
+  const [, ...parents] = git(cwd, "rev-list", "--parents", "-n", "1", commit).split(" ");
+  const names = (...args) =>
+    git(cwd, "diff", "--name-only", ...args)
+      .split("\n")
+      .filter(Boolean);
+  if (parents.length < 2)
+    return git(cwd, "diff-tree", "--no-commit-id", "--name-only", "-r", commit)
+      .split("\n")
+      .filter(Boolean);
+  if (parents.length > 2) return names(parents[0], commit);
+  let merged;
+  try {
+    merged = git(cwd, "merge-tree", "--write-tree", parents[0], parents[1]);
+  } catch (e) {
+    // Exit 1 means conflicts; the tree it wrote still holds them, so every resolution differs.
+    merged = String(e.stdout ?? "");
+  }
+  const tree = merged.split("\n")[0]?.trim();
+  return tree ? names(tree, commit) : names(parents[0], commit);
+}
+
 const isCodePath = (p) => !p.startsWith("docs/") && !p.endsWith(".md");
 
 function revOrNull(cwd, ...args) {
@@ -181,16 +206,12 @@ export function pushReadiness(cwd) {
     };
   }
   const trailer = new RegExp(`^${SKIP_TRAILER}:[ \\t]*\\S`, "m");
-  // Not --first-parent: commits merged in from another branch, and edits made in a merge commit
-  // (its combined diff), count too. Commits already on the base do not.
+  // Not --first-parent: commits merged in from another branch, and edits made in a merge commit,
+  // count too. Commits already on the base do not.
   const unreviewed = git(cwd, "rev-list", `${last.head}..HEAD`, `^${base}`)
     .split("\n")
     .filter(Boolean)
-    .filter((c) =>
-      git(cwd, "diff-tree", "-c", "--no-commit-id", "--name-only", "-r", c)
-        .split("\n")
-        .some((p) => p && isCodePath(p)),
-    )
+    .filter((c) => changedBy(cwd, c).some(isCodePath))
     .filter((c) => !trailer.test(git(cwd, "log", "-1", "--format=%B", c)));
   if (unreviewed.length === 0) return undefined;
   return {

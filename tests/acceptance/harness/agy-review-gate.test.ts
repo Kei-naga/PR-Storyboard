@@ -292,6 +292,23 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
     expect(verdict("git push").reason).toContain(git("rev-parse", "--short=7", "HEAD").slice(0, 7));
   });
 
+  it.each([
+    ["-s ours, dropping the base's change", ["-s", "ours"]],
+    ["a conflict resolved by keeping one side", ["-X", "ours"]],
+  ])("counts a merge of the base made with %s", (_, strategy) => {
+    writeFileSync(path.join(repo, "src/a.ts"), "branch side\n");
+    git("commit", "-q", "-am", "branch edit");
+    recordRound(1, []);
+    git("switch", "-q", "main");
+    writeFileSync(path.join(repo, "src/a.ts"), "base side\n");
+    git("commit", "-q", "-am", "base edit");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    git("switch", "-q", "feat/x");
+    git("merge", "-q", "--no-edit", ...strategy, "origin/main");
+    const merge = git("rev-parse", "HEAD");
+    expect(verdict("git push").reason).toContain(merge.slice(0, 7));
+  });
+
   it("lets a clean merge of the base through", () => {
     commit("src/b.ts");
     recordRound(1, []);

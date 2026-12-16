@@ -163,6 +163,8 @@ function removeReviewCheckout(dir) {
 }
 
 let activeChild;
+let interrupted;
+const exitFor = (signal) => (signal === "SIGINT" ? 130 : 143);
 
 function runAgy({ prompt, schemaFile, model, cwd }) {
   const args = ["-p", prompt, "--output-format", "json", "--json-schema", schemaFile];
@@ -286,17 +288,11 @@ async function main() {
   );
   const started = Date.now();
   const checkout = createReviewCheckout(head);
-  // finally does not run when a signal ends the process; agy can run for half an hour.
-  const onSignal = async (signal) => {
-    // On Windows a running agy keeps the checkout open, so wait (briefly) for it to exit first.
-    const child = activeChild;
-    if (child && child.exitCode === null) {
-      const exited = new Promise((resolve) => child.once("close", resolve));
-      child.kill();
-      await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5000))]);
-    }
-    removeReviewCheckout(checkout);
-    process.exit(signal === "SIGINT" ? 130 : 143);
+  // A signal would end the process before finally runs. Instead stop agy and let runAgy reject when
+  // it has exited (so the checkout is no longer held open), then finally removes the checkout.
+  const onSignal = (signal) => {
+    interrupted = signal;
+    activeChild?.kill();
   };
   process.once("SIGINT", onSignal);
   process.once("SIGTERM", onSignal);
@@ -313,6 +309,7 @@ async function main() {
     process.off("SIGTERM", onSignal);
     removeReviewCheckout(checkout);
   }
+  if (interrupted) process.exit(exitFor(interrupted));
   const findings = parseFindings(result);
 
   const record = {
@@ -348,6 +345,7 @@ async function main() {
 }
 
 main().catch((e) => {
+  if (interrupted) process.exit(exitFor(interrupted));
   console.error(`agy-review: ${e.message}`);
   process.exit(1);
 });
