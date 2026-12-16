@@ -1,6 +1,6 @@
 ---
 name: agy-review
-description: Review the current branch with agy (a model of another family) before opening a pull request, fix or dismiss each finding, and repeat until no finding calls for another round (critical/high/medium in rounds 1-2, critical/high from round 3), at most three rounds for each change. Use before every `gh pr create`, and when asked for a pre-PR or cross-model review.
+description: Review the current branch with agy (a model of another family) before opening a pull request, fix or dismiss each finding, and repeat until no finding calls for another round (critical/high/medium in rounds 1-2 of a change, critical/high from round 3), at most five rounds for each change. Use before every `gh pr create`, and when asked for a pre-PR or cross-model review.
 ---
 
 # Pre-PR review with agy
@@ -55,32 +55,28 @@ not seen; its message says what is missing. Changes to `docs/` and `.md` files a
 
 ## When to stop
 
-Stop and open the pull request when a round returns no new finding that calls for another round:
-critical/high/medium in rounds 1 and 2 of the branch, critical/high from round 3 on. From round 3
-the script also runs agy at `--effort medium` instead of `high` to save tokens. Medium findings
-in those rounds are still fixed or dismissed; they just do not start another round, so a medium
-fix there may carry the skip trailer.
-A finding that repeats a dismissed one without new evidence is not new.
+Rounds come in cycles; each cycle reviews one change:
 
-Otherwise run the next round. Rounds come in cycles of at most three:
+- The first cycle reviews the whole branch. The next run after a cycle ends starts a new cycle that
+  reviews only the commits since the last reviewed one (the whole branch again after a rebase, or
+  after merging a base its start does not contain). So a fix for a Copilot comment, or any later
+  change, gets its own cycle.
+- A cycle ends with a round that has no new finding calling for another round: critical/high/medium
+  in rounds 1 and 2 of the cycle, critical/high from round 3 on.
+- From round 3 of a cycle, the script runs agy at `--effort medium` instead of `high`. Medium
+  findings there are still fixed or dismissed; they just do not call for another round, so a medium
+  fix there may carry the skip trailer.
 
-- The first cycle reviews the whole branch.
-- A cycle ends after three rounds, or after a round with no finding that calls for another round.
-- The next run after a cycle ends starts a new cycle that reviews only the commits made since the
-  last reviewed one (the whole branch again after a rebase). So a fix made after round 3, or any
-  later change such as a fix for a Copilot comment, gets its own three rounds.
-
-If a cycle's third round raises critical/high findings you dismiss, the cycle stops there:
-open the pull request and list those dismissals for a human to decide. Fixing one instead means
-the fix is reviewed in the next cycle.
+A finding that repeats a dismissed one without new evidence is not new. Stop and open the pull
+request when the cycle ends.
 
 ## The five-round valve
 
-A branch gets at most five rounds in all, whatever the cycles. The script refuses a sixth, and the
-push gate then asks you to bring the rest to the user. Show the user what is unreviewed and any open
-critical/high finding. If they accept, add `Agy-Review-Skip: <their reason>` to those commits;
-if they want a fresh review, `--reset` starts the branch over. Do not add that trailer, or reset,
-on your own.
+A cycle gets at most five rounds. If its fifth round still has a critical/high finding, the cycle is
+exhausted: the script refuses to go on, and the push gate asks you to bring what is left to the
+user. Show them what is unreviewed and the open critical/high findings. If they accept it as it is,
+add `Agy-Review-Skip: <their reason>` to those commits; if they want it reviewed, run
+`npm run review:agy -- --next-cycle`. Do neither on your own.
 
 ## In the pull request
 

@@ -58,11 +58,11 @@ function recordRound(
 type Next = { round: number; cycle: number; roundInCycle: number; since: string };
 
 // What the next `npm run review:agy` would review, without running agy.
-function nextRound(): Next {
-  const code = `import(${JSON.stringify(pathToFileURL(STATE).href)}).then((m) => console.log(JSON.stringify(m.nextRound(process.cwd(), m.stateDir(process.cwd(), "feat/x"), process.argv[1]))))`;
+function nextRound(nextCycle = false): Next {
+  const code = `import(${JSON.stringify(pathToFileURL(STATE).href)}).then((m) => console.log(JSON.stringify(m.nextRound(process.cwd(), m.stateDir(process.cwd(), "feat/x"), process.argv[1], { nextCycle: process.argv[2] === "1" }))))`;
   const out = execFileSync(
     process.execPath,
-    ["-e", code, git("merge-base", "origin/main", "HEAD")],
+    ["-e", code, git("merge-base", "origin/main", "HEAD"), nextCycle ? "1" : "0"],
     {
       cwd: repo,
       encoding: "utf8",
@@ -195,43 +195,47 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
     expect(verdict("git push").decision).toBeUndefined();
   });
 
-  describe("at most five rounds per branch", () => {
-    function useAllRounds(): void {
+  describe("at most five rounds per cycle, then the user decides", () => {
+    // Five rounds of one cycle; the last one still has a high finding.
+    function exhaustCycle(): void {
       commit("src/b.ts");
-      for (const round of [1, 2, 3, 4, 5]) recordRound(round, []);
+      for (const round of [1, 2, 3, 4, 5]) recordRound(round, [{ id: 1, severity: "high" }]);
+      recordDispositions([1, 2, 3, 4, 5].map((round) => ({ round, id: 1, disposition: "fixed" })));
     }
 
     it("hands the decision to the user, and then accepts their trailer", () => {
-      useAllRounds();
+      exhaustCycle();
       commit("src/c.ts");
       const { reason } = verdict("git push");
       expect(reason).toContain("ask the user");
+      expect(reason).toContain("--next-cycle");
       expect(reason).not.toContain("Run the next round");
       git("commit", "-q", "--amend", "-m", "c\n\nAgy-Review-Skip: the user accepted it");
       expect(verdict("git push").decision).toBeUndefined();
     });
 
-    it("accepts the user's trailer even after a high fix", () => {
+    it("does not stop a cycle that ended clean on its fifth round", () => {
       commit("src/b.ts");
-      for (const round of [1, 2, 3, 4]) recordRound(round, []);
-      recordRound(5, [{ id: 1, severity: "high" }]);
-      recordDispositions([{ round: 5, id: 1, disposition: "fixed" }]);
-      commit("src/fix.ts", "fix\n\nAgy-Review-Skip: the user accepted it");
-      expect(verdict("git push").decision).toBeUndefined();
-    });
-
-    it("after a rebase, points to the user and --reset", () => {
-      useAllRounds();
-      git("commit", "-q", "--amend", "-m", "reworded");
-      const { reason } = verdict("git push");
-      expect(reason).toContain("ask the user");
-      expect(reason).toContain("--reset");
-    });
-
-    it("keeps the script from running a sixth round", () => {
-      useAllRounds();
+      for (const round of [1, 2, 3, 4]) recordRound(round, [{ id: 1, severity: "high" }]);
+      recordRound(5, []);
+      recordDispositions([1, 2, 3, 4].map((round) => ({ round, id: 1, disposition: "fixed" })));
       commit("src/c.ts");
-      // No agy on PATH: if the cap failed, the run would end in ENOENT, not exit 3.
+      expect(verdict("git push").reason).toContain("Run the next round");
+      expect(nextRound()).toMatchObject({ round: 6, cycle: 2, roundInCycle: 1 });
+    });
+
+    it("starts no new cycle on its own after an exhausted one", () => {
+      exhaustCycle();
+      commit("src/c.ts");
+      expect(nextRound()).toMatchObject({ exhausted: true });
+      const reviewed = git("rev-parse", "HEAD~1");
+      expect(nextRound(true)).toEqual({ round: 6, cycle: 2, roundInCycle: 1, since: reviewed });
+    });
+
+    it("keeps the script from running a sixth round in the cycle", () => {
+      exhaustCycle();
+      commit("src/c.ts");
+      // No agy on PATH: if the valve failed, the run would end in ENOENT, not exit 3.
       const result = spawnSync(
         process.execPath,
         [path.join(REPO_ROOT, "scripts", "agy-review.mjs")],
@@ -245,7 +249,7 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
         },
       );
       expect(result.status).toBe(3);
-      expect(result.stderr).toContain("5 rounds already ran");
+      expect(result.stderr).toContain("ran 5 rounds");
     });
   });
 
@@ -288,55 +292,30 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
       expect(nextRound()).toMatchObject({ round: 3, cycle: 2, roundInCycle: 1 });
     });
 
-    it("after three rounds, reviews only what came after the last one", () => {
+    it("after a cycle, reviews only what came after its last round", () => {
       commit("src/b.ts");
-      for (const round of [1, 2]) recordRound(round, [{ id: 1, severity: "medium" }]);
-      recordRound(3, [{ id: 1, severity: "high" }]);
+      recordRound(1, [{ id: 1, severity: "medium" }]);
+      recordRound(2, []);
       const reviewed = git("rev-parse", "HEAD");
       commit("src/c.ts");
-      expect(nextRound()).toEqual({ round: 4, cycle: 2, roundInCycle: 1, since: reviewed });
-      recordRound(4, [{ id: 1, severity: "high" }], { cycle: 2, since: reviewed });
-      expect(nextRound()).toEqual({ round: 5, cycle: 2, roundInCycle: 2, since: reviewed });
+      expect(nextRound()).toEqual({ round: 3, cycle: 2, roundInCycle: 1, since: reviewed });
+      recordRound(3, [{ id: 1, severity: "medium" }], { cycle: 2, since: reviewed });
+      expect(nextRound()).toEqual({ round: 4, cycle: 2, roundInCycle: 2, since: reviewed });
     });
 
-    function mergeNewBase(): string {
-      git("switch", "-q", "main");
-      commit("src/upstream.ts");
-      git("update-ref", "refs/remotes/origin/main", "HEAD");
-      git("switch", "-q", "feat/x");
-      git("merge", "-q", "--no-edit", "origin/main");
-      return git("merge-base", "origin/main", "HEAD");
-    }
-
-    it("follows the merge base when the base is merged in during a whole-branch cycle", () => {
-      commit("src/b.ts");
-      recordRound(1, [{ id: 1, severity: "high" }]);
-      const base = mergeNewBase();
-      expect(nextRound()).toMatchObject({ cycle: 1, roundInCycle: 2, since: base });
-    });
-
-    it("falls back to the whole branch when the base is merged in after the cycle's start", () => {
-      commit("src/b.ts");
-      recordRound(1, []);
-      commit("src/c.ts");
-      const base = mergeNewBase();
-      commit("src/d.ts");
-      expect(nextRound()).toMatchObject({ cycle: 2, since: base });
-    });
-
-    it("from round 3 on, only a critical or high finding continues the cycle", () => {
+    it("from round 3 of a cycle on, only a critical or high finding continues it", () => {
       commit("src/b.ts");
       recordRound(1, []);
       const reviewed = git("rev-parse", "HEAD");
       commit("src/c.ts");
       const cycle2 = { cycle: 2, since: reviewed };
+      // Rounds 2 and 3 of the branch are rounds 1 and 2 of cycle 2: medium still continues.
       recordRound(2, [{ id: 1, severity: "medium" }], cycle2);
-      expect(nextRound()).toMatchObject({ round: 3, cycle: 2, roundInCycle: 2 });
       recordRound(3, [{ id: 1, severity: "medium" }], cycle2);
+      expect(nextRound()).toMatchObject({ round: 4, cycle: 2, roundInCycle: 3 });
+      recordRound(4, [{ id: 1, severity: "medium" }], cycle2);
       commit("src/d.ts");
-      expect(nextRound()).toMatchObject({ round: 4, cycle: 3, roundInCycle: 1 });
-      recordRound(4, [{ id: 1, severity: "high" }], { cycle: 3, since: reviewed });
-      expect(nextRound()).toMatchObject({ round: 5, cycle: 3, roundInCycle: 2 });
+      expect(nextRound()).toMatchObject({ round: 5, cycle: 3, roundInCycle: 1 });
     });
 
     it("after a rebase, reviews the whole branch again", () => {

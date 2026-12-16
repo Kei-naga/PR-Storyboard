@@ -4,23 +4,22 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-// Rounds per cycle. A cycle reviews the change since the last reviewed commit (the whole branch
-// for the first cycle); a commit made after a cycle ends starts the next one.
-export const MAX_ROUNDS = 3;
-// Rounds per branch, whatever the cycles: a safety valve against a review that never settles.
-// Past it, the user decides whether the rest may go out without another round.
-export const MAX_BRANCH_ROUNDS = 5;
+// A cycle reviews one change: the whole branch first, then the commits since the last reviewed one.
+// It ends with a round that has no finding calling for another round. It may run at most this many
+// rounds; a cycle that reaches it with such a finding still open is exhausted, a safety valve against
+// a review that never settles, and the user decides what happens next.
+export const MAX_ROUNDS = 5;
 export const SEVERITIES = ["critical", "high", "medium", "low"];
 export const BLOCKING = new Set(["critical", "high", "medium"]);
-// From this round of the branch on, a round is light: agy thinks with less effort, and only a
-// critical or high finding calls for another round.
+// From this round of a cycle on, a round is light: agy thinks with less effort, and only a critical
+// or high finding calls for another round.
 export const LIGHT_FROM_ROUND = 3;
 export const FULL_EFFORT = "high";
 export const LIGHT_EFFORT = "medium";
 const LIGHT_BLOCKING = new Set(["critical", "high"]);
-export const isLight = (round) => round >= LIGHT_FROM_ROUND;
-// The severities that, found in this round, call for another round.
-export const blockingIn = (round) => (isLight(round) ? LIGHT_BLOCKING : BLOCKING);
+export const isLight = (roundInCycle) => roundInCycle >= LIGHT_FROM_ROUND;
+// The severities that, found in the given round of a cycle, call for another round.
+export const blockingIn = (roundInCycle) => (isLight(roundInCycle) ? LIGHT_BLOCKING : BLOCKING);
 // A commit after the last round that carries this trailer is accepted without another round.
 export const SKIP_TRAILER = "Agy-Review-Skip";
 
@@ -110,13 +109,22 @@ export function openFindings(dir, rounds, dispositions) {
 const cycleOf = (round) => round.cycle ?? 1;
 const sinceOf = (round) => round.since ?? round.merge_base;
 
-// The round the next run makes: its number, its cycle, and the commit its diff starts from.
-export function nextRound(cwd, dir, mergeBase) {
-  const rounds = previousRounds(dir);
-  if (rounds.length === 0) return { round: 1, cycle: 1, roundInCycle: 1, since: mergeBase };
+// The last round and where its cycle stands.
+function lastCycle(dir, rounds) {
   const last = readRound(dir, rounds.at(-1));
   const cycle = cycleOf(last);
   const inCycle = rounds.filter((n) => cycleOf(readRound(dir, n)) === cycle).length;
+  const blocking = blockingIn(inCycle);
+  const open = last.findings.some((x) => blocking.has(x.severity));
+  return { last, cycle, inCycle, blocking, open, exhausted: open && inCycle >= MAX_ROUNDS };
+}
+
+// The round the next run makes: its number, its cycle, and the commit its diff starts from.
+// exhausted: the cycle used all its rounds; only nextCycle (the user's call) starts another.
+export function nextRound(cwd, dir, mergeBase, { nextCycle = false } = {}) {
+  const rounds = previousRounds(dir);
+  if (rounds.length === 0) return { round: 1, cycle: 1, roundInCycle: 1, since: mergeBase };
+  const { last, cycle, inCycle, open, exhausted } = lastCycle(dir, rounds);
   const round = rounds.at(-1) + 1;
   if (revOrNull(cwd, "merge-base", "--is-ancestor", String(last.head), "HEAD") === null) {
     // Rebased or amended: the reviewed commits are gone, so the next cycle covers the whole branch.
@@ -130,11 +138,9 @@ export function nextRound(cwd, dir, mergeBase) {
     revOrNull(cwd, "merge-base", "--is-ancestor", mergeBase, start) === null
       ? mergeBase
       : start;
-  const blocking = blockingIn(last.round);
-  const cycleEnded = inCycle >= MAX_ROUNDS || !last.findings.some((x) => blocking.has(x.severity));
-  if (cycleEnded) {
-    return { round, cycle: cycle + 1, roundInCycle: 1, since: scope(String(last.head)) };
-  }
+  const newCycle = { round, cycle: cycle + 1, roundInCycle: 1, since: scope(String(last.head)) };
+  if (exhausted) return nextCycle ? newCycle : { ...newCycle, exhausted: true };
+  if (!open) return newCycle;
   return { round, cycle, roundInCycle: inCycle + 1, since: scope(sinceOf(last)) };
 }
 
@@ -208,27 +214,22 @@ export function pushReadiness(cwd) {
     };
   }
 
-  const last = readRound(dir, rounds.at(-1));
+  const { last, blocking, exhausted } = lastCycle(dir, rounds);
   if (revOrNull(cwd, "merge-base", "--is-ancestor", String(last.head), "HEAD") === null) {
     return {
       problem: `HEAD no longer contains ${String(last.head).slice(0, 7)}, the commit round ${last.round} reviewed (rebased or amended).`,
-      fix:
-        rounds.length >= MAX_BRANCH_ROUNDS
-          ? `All ${MAX_BRANCH_ROUNDS} rounds of the branch are used: ask the user whether to start the review over with \`npm run review:agy -- --reset\`.`
-          : `${run[0].toUpperCase()}${run.slice(1)}; it starts a new cycle over the whole branch.`,
+      fix: `${run[0].toUpperCase()}${run.slice(1)}; it starts a new cycle over the whole branch.`,
     };
   }
   const fixedBlocking = dispositions.some(
-    (d) =>
-      d.round === last.round && d.disposition === "fixed" && blockingIn(last.round).has(d.severity),
+    (d) => d.round === last.round && d.disposition === "fixed" && blocking.has(d.severity),
   );
-  const exhausted = rounds.length >= MAX_BRANCH_ROUNDS;
   const next = exhausted
-    ? `All ${MAX_BRANCH_ROUNDS} rounds of the branch are used: ask the user whether this may go out without another round, and if so add a "${SKIP_TRAILER}: <their reason>" trailer to those commits.`
+    ? `Round ${last.round} ended a cycle of ${MAX_ROUNDS} rounds that still had a ${[...blocking].join(" or ")} finding: ask the user whether this may go out as it is (then add a "${SKIP_TRAILER}: <their reason>" trailer to those commits) or should be reviewed as a new cycle (\`npm run review:agy -- --next-cycle\`).`
     : `Run the next round: ${run}.`;
   if (fixedBlocking && !exhausted) {
     return {
-      problem: `the fixes for round ${last.round}'s ${[...blockingIn(last.round)].join(", ")} findings have not been checked by agy.`,
+      problem: `the fixes for round ${last.round}'s ${[...blocking].join(", ")} findings have not been checked by agy.`,
       fix: next,
     };
   }

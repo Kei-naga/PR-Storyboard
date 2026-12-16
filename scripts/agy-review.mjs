@@ -11,7 +11,6 @@ import {
   isLight,
   LIGHT_EFFORT,
   LIGHT_FROM_ROUND,
-  MAX_BRANCH_ROUNDS,
   MAX_ROUNDS,
   nextRound,
   openFindings,
@@ -47,25 +46,26 @@ const FINDINGS_SCHEMA = {
 };
 
 function usage(exitCode) {
-  console.log(`usage: npm run review:agy -- [--base <ref>] [--model <id>] [--reset]
+  console.log(`usage: npm run review:agy -- [--base <ref>] [--model <id>] [--next-cycle] [--reset]
 
 Runs one review round of HEAD against the merge base with <ref> (default origin/main).
 State lives in ${"$"}(git rev-parse --git-path agy-review)/<branch slug>/, where the slug is the
 branch name with each run of characters other than ASCII letters, digits, "_", "." and "-" as "_":
   round-<n>.json       findings of round n (written by this script)
   dispositions.json    your decision on each finding (read by later rounds)
-A cycle is at most ${MAX_ROUNDS} rounds. The first cycle reviews the whole branch; a commit made after
-a cycle ends starts the next cycle, which reviews only the change since the last reviewed commit.
-From round ${LIGHT_FROM_ROUND} of the branch on, agy runs at --effort ${LIGHT_EFFORT} (not ${FULL_EFFORT}), and only a
-critical or high finding continues the cycle. A branch gets at most ${MAX_BRANCH_ROUNDS} rounds in all;
-past that the user decides. --reset starts the branch over.
+Rounds come in cycles. The first cycle reviews the whole branch; a commit made after a cycle ends
+starts the next cycle, which reviews only the change since the last reviewed commit.
+From round ${LIGHT_FROM_ROUND} of a cycle on, agy runs at --effort ${LIGHT_EFFORT} (not ${FULL_EFFORT}), and only a
+critical or high finding continues the cycle. A cycle gets at most ${MAX_ROUNDS} rounds; if its last
+round still has such a finding, the user decides: --next-cycle reviews what came after as a new
+cycle. --reset starts the branch over.
 Before git push or gh pr create, the safety-gate hook requires a round that saw the branch's code
 changes, or a "${SKIP_TRAILER}: <reason>" trailer on each commit after the last round.`);
   process.exit(exitCode);
 }
 
 function parseArgs(argv) {
-  const args = { base: "origin/main", model: undefined, reset: false };
+  const args = { base: "origin/main", model: undefined, reset: false, nextCycle: false };
   const value = (i, flag) => {
     const v = argv[i];
     if (v === undefined || v.startsWith("-")) {
@@ -79,6 +79,7 @@ function parseArgs(argv) {
     if (a === "--base") args.base = value(++i, a);
     else if (a === "--model") args.model = value(++i, a);
     else if (a === "--reset") args.reset = true;
+    else if (a === "--next-cycle") args.nextCycle = true;
     else if (a === "--help" || a === "-h") usage(0);
     else {
       console.error(`unknown argument: ${a}`);
@@ -258,14 +259,21 @@ async function main() {
     console.error(`agy-review: HEAD has no commits beyond ${args.base}; nothing to review.`);
     process.exit(2);
   }
-  const { round, cycle, roundInCycle, since } = nextRound(process.cwd(), dir, mergeBase);
-  if (round > MAX_BRANCH_ROUNDS) {
+  const { round, cycle, roundInCycle, since, exhausted } = nextRound(
+    process.cwd(),
+    dir,
+    mergeBase,
+    {
+      nextCycle: args.nextCycle,
+    },
+  );
+  if (exhausted) {
     console.error(
-      `agy-review: ${MAX_BRANCH_ROUNDS} rounds already ran on ${branch}. Stop and ask the user: what is left may go out with a "${SKIP_TRAILER}: <their reason>" trailer, or --reset starts the review over.`,
+      `agy-review: cycle ${cycle - 1} ran ${MAX_ROUNDS} rounds and its last one still calls for another. Stop and ask the user: what is left may go out with a "${SKIP_TRAILER}: <their reason>" trailer, or --next-cycle reviews it as a new cycle.`,
     );
     process.exit(3);
   }
-  const effort = isLight(round) ? LIGHT_EFFORT : FULL_EFFORT;
+  const effort = isLight(roundInCycle) ? LIGHT_EFFORT : FULL_EFFORT;
   if (since === head) {
     console.error(
       `agy-review: round ${round - 1} already reviewed HEAD and its cycle is over; nothing new to review.`,
@@ -330,6 +338,7 @@ async function main() {
   const record = {
     round,
     cycle,
+    round_in_cycle: roundInCycle,
     since,
     branch,
     base: args.base,
@@ -349,7 +358,7 @@ async function main() {
       `#${f.id} [${f.severity}] ${f.file}:${f.start_line}-${f.end_line}\n   ${f.message}`,
     );
   }
-  const continuing = blockingIn(round);
+  const continuing = blockingIn(roundInCycle);
   const blocking = findings.filter((f) => continuing.has(f.severity)).length;
   console.log(
     `agy-review: ${findings.length} findings, ${blocking} that call for another round (${[...continuing].join("/")}); ${result.usage?.total_tokens ?? "?"} tokens; saved ${outFile}`,
