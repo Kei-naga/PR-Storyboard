@@ -149,6 +149,8 @@ function changedBy(cwd, commit) {
     if (e.status !== 1) return names(parents[0], commit);
     out = String(e.stdout ?? "").trim();
     conflicted = out.split("\n").slice(1).filter(Boolean);
+    // A conflict can be reported with no path (git-merge-tree(1), "Mistakes to avoid").
+    if (conflicted.length === 0) return names(parents[0], commit);
   }
   const tree = out.split("\n")[0]?.trim();
   if (!tree) return names(parents[0], commit);
