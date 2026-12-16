@@ -62,7 +62,9 @@
  * `auth-permission` including `risk.authPaths`, `test-deletion`, `test-insufficient`,
  * `secret-suspect`), citing only files in `pr.files` and never leaking matched secret values into
  * `title` or `detail` (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga
- * (GitHub Kei-naga), 2026-12-12).
+ * (GitHub Kei-naga), 2026-12-12). The verification-change kinds (`test-disabled`,
+ * `assertion-removed`, `expectation-changed`, `snapshot-bulk-update`, `check-suppressed`) are
+ * owned by verification-changes.oracle.test.ts; these histories raise none of them.
  *
  * For every `PrData` and config, `analyzePr` is deterministic across repeated calls, and permuting
  * `pr.files` preserves each file's classification, `exclusionReason`, `changedLineRanges`, `stats`,
@@ -2123,10 +2125,10 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
-      "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env from .env files or from config paths and env-var patch references in files that are neither tests nor docs, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into title or detail.",
+      "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env from .env files or from config paths and env-var patch references in files that are neither tests nor docs, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into title or detail; its histories raise none of the verification-change kinds owned by verification-changes.oracle.test.ts.",
     authority: AUTHORITY_RISKS,
     limits:
-      "Covers all Phase 1 deterministic risk kinds excluding tree-sitter public-api and over-engineering (#13).",
+      "Covers all Phase 1 deterministic risk kinds excluding tree-sitter public-api and over-engineering (#13) and the verification-change kinds (#46, verification-changes.oracle.test.ts).",
   },
   histories: {
     arbitrary: riskScenarioPlanArbitrary,

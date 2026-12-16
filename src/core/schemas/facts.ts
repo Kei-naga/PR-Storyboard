@@ -35,6 +35,11 @@ export const DeterministicRiskKindSchema = z.enum([
   "test-insufficient",
   "secret-suspect",
   "over-engineering",
+  "test-disabled",
+  "assertion-removed",
+  "expectation-changed",
+  "snapshot-bulk-update",
+  "check-suppressed",
 ]);
 
 export const FactRiskSignalSchema = z
