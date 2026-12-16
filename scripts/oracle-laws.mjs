@@ -29,8 +29,9 @@ async function statedLaws(root) {
   const out = path.join(dir, "laws.jsonl");
   writeFileSync(out, "");
   process.env.ORACLE_LAWS_OUT = out;
+  let vitest;
   try {
-    const vitest = await startVitest("test", [], {
+    vitest = await startVitest("test", [], {
       root,
       config: path.join(root, "vitest.oracle.config.ts"),
       setupFiles: [RECORDER],
@@ -38,6 +39,7 @@ async function statedLaws(root) {
       passWithNoTests: true,
       reporters: [],
     });
+    if (vitest === undefined) throw new Error("cannot read the laws: Vitest did not start");
     const failed = vitest.state
       .getFiles()
       .filter((file) => file.result?.state === "fail")
@@ -45,23 +47,39 @@ async function statedLaws(root) {
         const reason = file.result?.errors?.map((error) => error.message).join("; ");
         return `${path.relative(root, file.filepath)}: ${reason || "failed to load"}`;
       });
-    await vitest.close();
     if (failed.length > 0) throw new Error(`cannot read the laws of\n  ${failed.join("\n  ")}`);
+    const unhandled = vitest.state.getUnhandledErrors();
+    if (unhandled.length > 0) {
+      const reasons = unhandled.map((error) => error?.message ?? String(error));
+      throw new Error(`cannot read the laws: ${reasons.join("; ")}`);
+    }
     const records = readFileSync(out, "utf8")
       .split("\n")
       .filter((line) => line !== "")
       .map((line) => JSON.parse(line));
-    const files = new Map();
-    for (const { id, file } of records) {
-      if (files.has(id)) {
-        throw new Error(`two oracles state law "${id}": ${files.get(id)} and ${file}`);
-      }
-      files.set(id, file);
-    }
-    return toLock(records.map(({ id, law }) => ({ id, ...law })));
+    return toLock(checkedRecords(records, root));
   } finally {
+    await vitest?.close();
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+function checkedRecords(records, root) {
+  const files = new Map();
+  return records.map(({ id, file, law }) => {
+    const where = path.relative(root, file);
+    if (typeof id !== "string") throw new Error(`an oracle in ${where} has no string id`);
+    if (files.has(id)) {
+      throw new Error(`two oracles state law "${id}": ${files.get(id)} and ${where}`);
+    }
+    files.set(id, where);
+    for (const field of FIELDS) {
+      if (typeof law?.[field] !== "string") {
+        throw new Error(`law "${id}" in ${where} must state ${field} as a string`);
+      }
+    }
+    return { id, ...law };
+  });
 }
 
 function toLock(laws) {
@@ -85,6 +103,11 @@ function approvedLaws(root) {
         typeof law?.id === "string" && FIELDS.every((field) => typeof law[field] === "string"),
     );
   if (!valid) throw new Error(`${LOCK} must be a list of { id, ${FIELDS.join(", ")} } strings`);
+  const seen = new Set();
+  for (const { id } of parsed) {
+    if (seen.has(id)) throw new Error(`${LOCK} approves law "${id}" twice`);
+    seen.add(id);
+  }
   return parsed;
 }
 

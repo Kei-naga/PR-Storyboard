@@ -139,6 +139,28 @@ describe("oracle law lock", () => {
       /cannot read the laws of\n {2}oracles[/\\]x\.oracle\.test\.ts: .*broken/,
     ],
     [
+      "an oracle file leaves an unhandled rejection",
+      {
+        "oracles/x.oracle.test.ts": `${oracleSource(LAWS)}Promise.reject(new Error("lost"));\n`,
+      },
+      LAWS,
+      /cannot read the laws: .*lost/,
+    ],
+    [
+      "an oracle states a law field that is not a string",
+      {
+        "oracles/x.oracle.test.ts": `${oracleSource(LAWS)}oracleProperty({ id: "d-law", law: { statement: "For every d, d.", authority: "ADR-D" } });\n`,
+      },
+      LAWS,
+      /law "d-law" in oracles[/\\]x\.oracle\.test\.ts must state limits as a string/,
+    ],
+    [
+      "the lock file approves the same law id twice",
+      { "oracles/x.oracle.test.ts": oracleSource(LAWS) },
+      [...LAWS, { ...(LAWS[0] as Law), statement: "For every b, anything." }],
+      /oracles\/laws\.lock\.json approves law "b-law" twice/,
+    ],
+    [
       "the lock file is missing",
       { "oracles/x.oracle.test.ts": oracleSource(LAWS) },
       undefined,
