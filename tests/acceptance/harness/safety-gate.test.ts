@@ -49,6 +49,7 @@ function runGate(
       HOME: FAKE_HOME,
       USERPROFILE: FAKE_HOME,
       GATE_TEST_TARGET: "biome.json",
+      GATE_TEST_PREFIX: "biome",
       GATE_TEST_OUT: path.join(FAKE_HOME, "out"),
       // Shells set `_` to the last command run; `$_` in a command is not that value.
       _: ".",
@@ -230,6 +231,12 @@ describe("safety gate (PreToolUse hook)", () => {
       ["PowerShell", "$p= 'biome.json'; Set-Content -Path $p -Value x"],
       ["PowerShell", "$p ='biome.json'; Set-Content -Path $p -Value x"],
       ["PowerShell", "$p = 'biome'; $p += '.json'; Set-Content -Path $p -Value x"],
+      [
+        "PowerShell",
+        "$env:GATE_TEST_PREFIX += '.json'; Set-Content -Path $env:GATE_TEST_PREFIX -Value x",
+      ],
+      ["Bash", `D=$(echo \\(); echo '{}' > biome.json`],
+      ["Bash", "echo $(echo x > biome.json; true)"],
     ])("asks for a protected file named through a variable, %s: %s", (tool, command) => {
       expect(decide(tool, { command })?.permissionDecision).toBe("ask");
     });
@@ -243,6 +250,14 @@ describe("safety gate (PreToolUse hook)", () => {
       ["Bash", `D=.; D=/tmp ls; rm -rf "$D"`],
       ["Bash", `D=$(mktemp -d); D=.; rm -rf "$D"`],
       ["PowerShell", "$x = Remove-Item -Recurse -Force ."],
+      ["Bash", "D=$(grep '(' file); rm -rf ."],
+      ["Bash", "D=$(grep ')' file); rm -rf ."],
+      ["Bash", `MSG=$(sed 's/[^)]*//' f); git push --force`],
+      ["Bash", `D="$(echo ")")"; git push --force`],
+      ["Bash", "echo $(cat > .env; true)"],
+      ["Bash", "echo $(true; git push --force; true)"],
+      ["Bash", `echo x > "$(echo '(')/.env"`],
+      ["PowerShell", "$x = $(Remove-Item -Recurse -Force .)"],
     ])("blocks a destructive command written through a variable, %s: %s", (tool, command) => {
       expect(decide(tool, { command })?.permissionDecision).toBe("deny");
     });

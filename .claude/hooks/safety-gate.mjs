@@ -193,10 +193,38 @@ function skipHeredocBodies(command, newlineAt, delimiters) {
   return pos;
 }
 
+// Index of the `)` that closes the command substitution opened at `open`, skipping quoted and
+// escaped parentheses; the end of the text if it never closes.
+function substitutionEnd(text, open, escapeChar) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === escapeChar) i++;
+    else if (ch === "'") {
+      const close = text.indexOf("'", i + 1);
+      i = close === -1 ? text.length : close;
+    } else if (ch === '"') i = doubleQuoteEnd(text, i, escapeChar);
+    else if (ch === "(") depth++;
+    else if (ch === ")" && --depth === 0) return i;
+  }
+  return text.length;
+}
+
+function doubleQuoteEnd(text, open, escapeChar) {
+  for (let i = open + 1; i < text.length; i++) {
+    if (text[i] === escapeChar) i++;
+    else if (text[i] === "$" && text[i + 1] === "(") i = substitutionEnd(text, i + 1, escapeChar);
+    else if (text[i] === '"') return i;
+  }
+  return text.length;
+}
+
+// Returns the tokens of the command line and the command lines run inside its `$(...)`.
 function tokenize(command, shell) {
   const ps = shell === "powershell";
   const escapeChar = ps ? "`" : "\\";
   const tokens = [];
+  const substitutions = [];
   const heredocs = [];
   let word = null;
   let quote = null;
@@ -208,13 +236,10 @@ function tokenize(command, shell) {
   for (let i = 0; i < command.length; i++) {
     const ch = command[i];
     if (quote !== "'" && ch === "$" && command[i + 1] === "(") {
-      // Keep a command substitution in its word, so `D=$(mktemp -d)` stays one assignment.
-      let depth = 0;
-      let end = i + 1;
-      for (; end < command.length; end++) {
-        if (command[end] === "(") depth++;
-        else if (command[end] === ")" && --depth === 0) break;
-      }
+      // Keep a command substitution in its word, so `D=$(mktemp -d)` stays one assignment, and
+      // judge the commands inside it on their own.
+      const end = substitutionEnd(command, i + 1, escapeChar);
+      substitutions.push(command.slice(i + 2, end));
       word = (word ?? "") + command.slice(i, end + 1);
       i = end;
     } else if (quote !== null) {
@@ -275,7 +300,7 @@ function tokenize(command, shell) {
     }
   }
   flush();
-  return tokens;
+  return { tokens, substitutions };
 }
 
 // ---------- variables ----------
@@ -320,11 +345,7 @@ function expandWord(word, vars, ctx) {
       out += lookup(match[1] ?? match[2], vars, ctx);
       i += match[0].length;
     } else if (rest.startsWith("(")) {
-      let depth = 0;
-      for (i++; i < word.length; i++) {
-        if (word[i] === "(") depth++;
-        else if (word[i] === ")" && --depth === 0) break;
-      }
+      i = substitutionEnd(word, i + 1, ps ? "`" : "\\");
       out += UNKNOWN;
     } else if (/^[{0-9@*#?$!_^-]/.test(rest)) {
       out += UNKNOWN;
@@ -368,7 +389,7 @@ function powershellAssignment(words, vars, ctx) {
   const value =
     expanded.length !== 1 || !["", "+"].includes(operator[1])
       ? UNKNOWN
-      : (operator[1] === "+" ? lookup(key, vars, ctx) : "") + expanded[0];
+      : (operator[1] === "+" ? lookup(target[1], vars, ctx) : "") + expanded[0];
   vars.set(key, value);
   return expanded;
 }
@@ -679,7 +700,11 @@ function reviewVerdict(dir, ctx) {
 }
 
 function commandVerdict(command, ctx) {
-  return strongest(segments(tokenize(command, ctx.shell), ctx).map((s) => segmentVerdict(s, ctx)));
+  const { tokens, substitutions } = tokenize(command, ctx.shell);
+  return strongest([
+    ...segments(tokens, ctx).map((s) => segmentVerdict(s, ctx)),
+    ...substitutions.map((inner) => commandVerdict(inner, ctx)),
+  ]);
 }
 
 function segmentVerdict({ words, redirects }, ctx) {
