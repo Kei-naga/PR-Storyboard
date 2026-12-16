@@ -127,7 +127,7 @@ export function nextRound(cwd, dir, mergeBase) {
 
 // The paths a commit changes. For a two-parent merge, the paths where it differs from what git's
 // own merge of its parents gives: a conflict resolution, a side taken with -s ours or --theirs, or
-// an edit made while merging. A clean merge changes none.
+// an edit made while merging, plus every path git could not merge. A clean merge changes none.
 function changedBy(cwd, commit) {
   const [, ...parents] = git(cwd, "rev-list", "--parents", "-n", "1", commit).split(" ");
   const names = (...args) =>
@@ -139,15 +139,20 @@ function changedBy(cwd, commit) {
       .split("\n")
       .filter(Boolean);
   if (parents.length > 2) return names(parents[0], commit);
-  let merged;
+  let out;
+  let conflicted = [];
   try {
-    merged = git(cwd, "merge-tree", "--write-tree", parents[0], parents[1]);
+    out = git(cwd, "merge-tree", "--write-tree", "--name-only", "--no-messages", ...parents);
   } catch (e) {
-    // Exit 1 means conflicts; the tree it wrote still holds them, so every resolution differs.
-    merged = String(e.stdout ?? "");
+    // Exit 1 means conflicts. Some (modify/delete, binary, mode) leave one parent's entry in the
+    // tree instead of markers, so a resolution can match the tree: count every conflicted path.
+    if (e.status !== 1) return names(parents[0], commit);
+    out = String(e.stdout ?? "").trim();
+    conflicted = out.split("\n").slice(1).filter(Boolean);
   }
-  const tree = merged.split("\n")[0]?.trim();
-  return tree ? names(tree, commit) : names(parents[0], commit);
+  const tree = out.split("\n")[0]?.trim();
+  if (!tree) return names(parents[0], commit);
+  return [...new Set([...conflicted, ...names(tree, commit)])];
 }
 
 const isCodePath = (p) => !p.startsWith("docs/") && !p.endsWith(".md");
