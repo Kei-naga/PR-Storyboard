@@ -50,6 +50,8 @@ function runGate(
       USERPROFILE: FAKE_HOME,
       GATE_TEST_TARGET: "biome.json",
       GATE_TEST_OUT: path.join(FAKE_HOME, "out"),
+      // Shells set `_` to the last command run; `$_` in a command is not that value.
+      _: ".",
     },
   });
   const parsed = (result.stdout.trim() === "" ? {} : JSON.parse(result.stdout)) as {
@@ -221,6 +223,13 @@ describe("safety gate (PreToolUse hook)", () => {
       ["PowerShell", "$P='biome.json'; '{}' | Out-File $p"],
       ["PowerShell", "$env:P = 'biome.json'; '{}' | Out-File $env:P"],
       ["PowerShell", "Set-Content -Path $env:GATE_TEST_TARGET -Value '{}'"],
+      ["Bash", `P=biome.json; P=other npm run check; echo x > "$P"`],
+      ["Bash", `export FOO P=biome.json; echo x > "$P"`],
+      ["Bash", `export P=biome.json FOO; echo x > "$P"`],
+      ["Bash", `P=biome; P+=.json; echo x > "$P"`],
+      ["PowerShell", "$p= 'biome.json'; Set-Content -Path $p -Value x"],
+      ["PowerShell", "$p ='biome.json'; Set-Content -Path $p -Value x"],
+      ["PowerShell", "$p = 'biome'; $p += '.json'; Set-Content -Path $p -Value x"],
     ])("asks for a protected file named through a variable, %s: %s", (tool, command) => {
       expect(decide(tool, { command })?.permissionDecision).toBe("ask");
     });
@@ -230,6 +239,10 @@ describe("safety gate (PreToolUse hook)", () => {
       ["Bash", "D=.git; rm -r $D"],
       ["Bash", "G=git; $G push --force"],
       ["PowerShell", "$d = '.'; Remove-Item -Recurse -Force $d"],
+      ["Bash", `HOME=/tmp npm run check; rm -rf "$HOME"`],
+      ["Bash", `D=.; D=/tmp ls; rm -rf "$D"`],
+      ["Bash", `D=$(mktemp -d); D=.; rm -rf "$D"`],
+      ["PowerShell", "$x = Remove-Item -Recurse -Force ."],
     ])("blocks a destructive command written through a variable, %s: %s", (tool, command) => {
       expect(decide(tool, { command })?.permissionDecision).toBe("deny");
     });
@@ -248,6 +261,13 @@ describe("safety gate (PreToolUse hook)", () => {
       ["PowerShell", "$p = 'biome.json'; Set-Content -Path '$p' -Value x"],
       ["PowerShell", "Remove-Item -Recurse -Force $tmp"],
       ["PowerShell", "npm run check > $null"],
+      ["Bash", `D=.; D+=/dist; rm -rf "$D"`],
+      ["Bash", `D=$(mktemp -d); echo x > "$D/../biome.json"`],
+      ["Bash", `rm -rf "$_"`],
+      ["Bash", `echo x > "$toString/../biome.json"`],
+      ["PowerShell", `Set-Content -Path "$env:constructor/../biome.json" -Value x`],
+      ["PowerShell", "$p = 'biome.json'; $p ='notes.tmp'; Set-Content -Path $p -Value x"],
+      ["PowerShell", "$p = 'rm'; $p = '.env'"],
     ])("leaves alone a path that is outside, quoted, or unknown, %s: %s", (tool, command) => {
       expect(decide(tool, { command })).toBeUndefined();
     });

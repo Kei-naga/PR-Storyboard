@@ -207,7 +207,17 @@ function tokenize(command, shell) {
   const literal = (text) => text.replaceAll("$", LITERAL_DOLLAR);
   for (let i = 0; i < command.length; i++) {
     const ch = command[i];
-    if (quote !== null) {
+    if (quote !== "'" && ch === "$" && command[i + 1] === "(") {
+      // Keep a command substitution in its word, so `D=$(mktemp -d)` stays one assignment.
+      let depth = 0;
+      let end = i + 1;
+      for (; end < command.length; end++) {
+        if (command[end] === "(") depth++;
+        else if (command[end] === ")" && --depth === 0) break;
+      }
+      word = (word ?? "") + command.slice(i, end + 1);
+      i = end;
+    } else if (quote !== null) {
       if (ch === quote) quote = null;
       else if (
         ch === escapeChar &&
@@ -279,12 +289,18 @@ function lookup(name, vars, ctx) {
     if (["home", "env:home", "env:userprofile"].includes(key)) return ctx.homeDir;
     if (key === "pwd") return ctx.cwd;
     if (key === "null") return "$null";
-    return (key.startsWith("env:") ? ctx.env[name.slice(4)] : undefined) ?? UNKNOWN;
+    return key.startsWith("env:") ? envValue(name.slice(4), ctx) : UNKNOWN;
   }
   if (vars.has(name)) return vars.get(name);
   if (name === "HOME") return ctx.homeDir;
   if (name === "PWD") return ctx.cwd;
-  return ctx.env[name] ?? UNKNOWN;
+  // `$_` is the shell's last argument, not the `_` the hook process inherited.
+  return name === "_" ? UNKNOWN : envValue(name, ctx);
+}
+
+function envValue(name, ctx) {
+  const value = ctx.env[name];
+  return typeof value === "string" ? value : UNKNOWN;
 }
 
 // Expands `$NAME`, `${NAME}`, and PowerShell `$env:NAME` the way the shell would. An expansion
@@ -320,33 +336,41 @@ function expandWord(word, vars, ctx) {
   return out.replaceAll(LITERAL_DOLLAR, "$");
 }
 
-// Records what a segment assigns, for the segments after it. A value the gate cannot read, or an
-// assignment that only reaches one command (`P=x cmd`), leaves the variable UNKNOWN.
-function recordAssignments(words, vars, ctx) {
-  if (ctx.shell === "powershell") {
-    const target = /^\$((?:env:)?\w+)(?:=(.*))?$/is.exec(words[0] ?? "");
-    if (target === null || (target[2] === undefined && !/^\W?=$/.test(words[1] ?? ""))) return;
-    const value =
-      target[2] !== undefined && words.length === 1
-        ? target[2]
-        : words[1] === "=" && words.length === 3
-          ? words[2]
-          : null;
-    vars.set(target[1].toLowerCase(), value === null ? UNKNOWN : expandWord(value, vars, ctx));
-    return;
-  }
-  let start = BASH_DECLARE.has(words[0]) ? 1 : 0;
+// Records what a Bash segment assigns, for the segments after it. Assignments in front of a
+// command (`P=x cmd`) reach only that command, so they change nothing here.
+function recordBashAssignments(words, vars, ctx) {
+  const declares = BASH_DECLARE.has(words[0]);
+  let start = declares ? 1 : 0;
   while (start < words.length && isOption(words[start])) start++;
   const assignments = [];
   for (const word of words.slice(start)) {
-    const assignment = /^([A-Za-z_]\w*)=(.*)$/s.exec(word);
-    if (assignment === null) break;
-    assignments.push(assignment);
+    const assignment = /^([A-Za-z_]\w*)(\+?)=(.*)$/s.exec(word);
+    if (assignment !== null) assignments.push(assignment);
+    else if (!declares) return;
   }
-  const persists = start + assignments.length === words.length;
-  for (const [, name, value] of assignments) {
-    vars.set(name, persists ? expandWord(value, vars, ctx) : UNKNOWN);
+  for (const [, name, append, value] of assignments) {
+    const expanded = expandWord(value, vars, ctx);
+    vars.set(name, append ? lookup(name, vars, ctx) + expanded : expanded);
   }
+}
+
+// A PowerShell assignment `$x = <rhs>` runs <rhs> when it is a command, so the words left to judge
+// are the right-hand side. A value the gate cannot read leaves the variable UNKNOWN.
+function powershellAssignment(words, vars, ctx) {
+  const target = /^\$((?:env:)?\w+)(.*)$/is.exec(words[0] ?? "");
+  if (target === null) return undefined;
+  const rest = target[2] === "" ? words.slice(1) : [target[2], ...words.slice(1)];
+  const operator = /^([+\-*/%]?)=(.*)$/s.exec(rest[0] ?? "");
+  if (operator === null) return undefined;
+  const rhs = operator[2] === "" ? rest.slice(1) : [operator[2], ...rest.slice(1)];
+  const expanded = rhs.map((word) => expandWord(word, vars, ctx));
+  const key = target[1].toLowerCase();
+  const value =
+    expanded.length !== 1 || !["", "+"].includes(operator[1])
+      ? UNKNOWN
+      : (operator[1] === "+" ? lookup(key, vars, ctx) : "") + expanded[0];
+  vars.set(key, value);
+  return expanded;
 }
 
 function segments(tokens, ctx) {
@@ -366,12 +390,14 @@ function segments(tokens, ctx) {
   const vars = new Map();
   return result
     .map(({ words, redirects }) => {
-      const expanded = {
-        words: words.map((word) => expandWord(word, vars, ctx)),
-        redirects: redirects.map((word) => expandWord(word, vars, ctx)),
-      };
-      recordAssignments(words, vars, ctx);
-      return expanded;
+      const expandedRedirects = redirects.map((word) => expandWord(word, vars, ctx));
+      if (ctx.shell === "powershell") {
+        const rhs = powershellAssignment(words, vars, ctx);
+        if (rhs !== undefined) return { words: rhs, redirects: expandedRedirects };
+      }
+      const expanded = words.map((word) => expandWord(word, vars, ctx));
+      if (ctx.shell !== "powershell") recordBashAssignments(words, vars, ctx);
+      return { words: expanded, redirects: expandedRedirects };
     })
     .map(({ words, redirects }) => {
       let start = 0;
@@ -683,7 +709,11 @@ function segmentVerdict({ words, redirects }, ctx) {
   }
   for (const target of [...targets, ...redirects]) {
     if (NULL_SINKS.has(target.toLowerCase())) continue;
-    verdicts.push(writeVerdict(resolveShellPath(target, ctx), ctx));
+    // Resolving would fold `$UNKNOWN/..` away and judge a path the command may not write.
+    const absPath = target.includes(UNKNOWN)
+      ? `${ctx.cwd}${path.sep}${target}`
+      : resolveShellPath(target, ctx);
+    verdicts.push(writeVerdict(absPath, ctx));
   }
   return strongest(verdicts);
 }
