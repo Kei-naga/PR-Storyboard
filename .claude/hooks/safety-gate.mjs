@@ -3,9 +3,11 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pushReadiness } from "../../scripts/agy-review-state.mjs";
 
 const HARNESS_ADR = "docs/adr/0012-agent-harness.md";
 const ORACLE_ADR = "docs/adr/0011-oracle-first-development.md";
+const REVIEW_ADR = "docs/adr/0014-pre-pr-cross-model-review.md";
 
 const FILE_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
 const SHELL_TOOLS = { Bash: "bash", PowerShell: "powershell" };
@@ -524,6 +526,24 @@ function nestedCommand(name, args, shell) {
   return undefined;
 }
 
+// ---------- pre-PR review ----------
+
+function reviewVerdict(dir, ctx) {
+  let verdict;
+  try {
+    verdict = pushReadiness(resolveShellPath(dir, ctx));
+  } catch (error) {
+    verdict = {
+      problem: `the agy-review record cannot be read: ${error.message}`,
+      fix: "Repair or --reset the record.",
+    };
+  }
+  return (
+    verdict &&
+    blocked(`the branch goes out without agy's review: ${verdict.problem}`, verdict.fix, REVIEW_ADR)
+  );
+}
+
 function commandVerdict(command, ctx) {
   return strongest(segments(tokenize(command, ctx.shell)).map((s) => segmentVerdict(s, ctx)));
 }
@@ -532,7 +552,13 @@ function segmentVerdict({ words, redirects }, ctx) {
   const [first, ...args] = words;
   const name = commandName(first);
   const verdicts = [];
-  if (name === "git") verdicts.push(gitVerdict(args, ctx));
+  if (name === "git") {
+    verdicts.push(gitVerdict(args, ctx));
+    const { dir, sub } = parseGit(args);
+    if (sub === "push") verdicts.push(reviewVerdict(dir, ctx));
+  }
+  if (name === "gh" && args[0] === "pr" && args[1] === "create")
+    verdicts.push(reviewVerdict(".", ctx));
   const nested = nestedCommand(name, args, ctx.shell);
   if (nested !== undefined) verdicts.push(commandVerdict(nested.command, { ...ctx, ...nested }));
   const { targets, removes = false, recursive = false } = fileEffects(name, args, ctx.shell);
