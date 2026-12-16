@@ -78,7 +78,7 @@ function checkedRecords(records, root) {
         throw new Error(`law "${id}" in ${where} must state ${field} as a string`);
       }
     }
-    return { id, ...law };
+    return { ...law, id };
   });
 }
 
