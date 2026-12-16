@@ -11,6 +11,7 @@ import {
   isLight,
   LIGHT_EFFORT,
   LIGHT_FROM_ROUND,
+  MAX_BRANCH_ROUNDS,
   MAX_ROUNDS,
   nextRound,
   openFindings,
@@ -56,7 +57,8 @@ branch name with each run of characters other than ASCII letters, digits, "_", "
 A cycle is at most ${MAX_ROUNDS} rounds. The first cycle reviews the whole branch; a commit made after
 a cycle ends starts the next cycle, which reviews only the change since the last reviewed commit.
 From round ${LIGHT_FROM_ROUND} of the branch on, agy runs at --effort ${LIGHT_EFFORT} (not ${FULL_EFFORT}), and only a
-critical or high finding continues the cycle. --reset starts the branch over.
+critical or high finding continues the cycle. A branch gets at most ${MAX_BRANCH_ROUNDS} rounds in all;
+past that the user decides. --reset starts the branch over.
 Before git push or gh pr create, the safety-gate hook requires a round that saw the branch's code
 changes, or a "${SKIP_TRAILER}: <reason>" trailer on each commit after the last round.`);
   process.exit(exitCode);
@@ -257,6 +259,12 @@ async function main() {
     process.exit(2);
   }
   const { round, cycle, roundInCycle, since } = nextRound(process.cwd(), dir, mergeBase);
+  if (round > MAX_BRANCH_ROUNDS) {
+    console.error(
+      `agy-review: ${MAX_BRANCH_ROUNDS} rounds already ran on ${branch}. Stop and ask the user: what is left may go out with a "${SKIP_TRAILER}: <their reason>" trailer, or --reset starts the review over.`,
+    );
+    process.exit(3);
+  }
   const effort = isLight(round) ? LIGHT_EFFORT : FULL_EFFORT;
   if (since === head) {
     console.error(

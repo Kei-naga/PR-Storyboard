@@ -7,6 +7,9 @@ import path from "node:path";
 // Rounds per cycle. A cycle reviews the change since the last reviewed commit (the whole branch
 // for the first cycle); a commit made after a cycle ends starts the next one.
 export const MAX_ROUNDS = 3;
+// Rounds per branch, whatever the cycles: a safety valve against a review that never settles.
+// Past it, the user decides whether the rest may go out without another round.
+export const MAX_BRANCH_ROUNDS = 5;
 export const SEVERITIES = ["critical", "high", "medium", "low"];
 export const BLOCKING = new Set(["critical", "high", "medium"]);
 // From this round of the branch on, a round is light: agy thinks with less effort, and only a
@@ -209,15 +212,21 @@ export function pushReadiness(cwd) {
   if (revOrNull(cwd, "merge-base", "--is-ancestor", String(last.head), "HEAD") === null) {
     return {
       problem: `HEAD no longer contains ${String(last.head).slice(0, 7)}, the commit round ${last.round} reviewed (rebased or amended).`,
-      fix: `${run[0].toUpperCase()}${run.slice(1)}; it starts a new cycle over the whole branch.`,
+      fix:
+        rounds.length >= MAX_BRANCH_ROUNDS
+          ? `All ${MAX_BRANCH_ROUNDS} rounds of the branch are used: ask the user whether to start the review over with \`npm run review:agy -- --reset\`.`
+          : `${run[0].toUpperCase()}${run.slice(1)}; it starts a new cycle over the whole branch.`,
     };
   }
   const fixedBlocking = dispositions.some(
     (d) =>
       d.round === last.round && d.disposition === "fixed" && blockingIn(last.round).has(d.severity),
   );
-  const next = `Run the next round: ${run}.`;
-  if (fixedBlocking) {
+  const exhausted = rounds.length >= MAX_BRANCH_ROUNDS;
+  const next = exhausted
+    ? `All ${MAX_BRANCH_ROUNDS} rounds of the branch are used: ask the user whether this may go out without another round, and if so add a "${SKIP_TRAILER}: <their reason>" trailer to those commits.`
+    : `Run the next round: ${run}.`;
+  if (fixedBlocking && !exhausted) {
     return {
       problem: `the fixes for round ${last.round}'s ${[...blockingIn(last.round)].join(", ")} findings have not been checked by agy.`,
       fix: next,
@@ -234,6 +243,8 @@ export function pushReadiness(cwd) {
   if (unreviewed.length === 0) return undefined;
   return {
     problem: `code commits after round ${last.round} that agy has not seen: ${unreviewed.map((c) => c.slice(0, 7)).join(", ")}.`,
-    fix: `${next} A commit that only fixes a low finding of round ${last.round}, or only applies a reviewer's small, exact fix, may instead carry a "${SKIP_TRAILER}: <reason>" trailer.`,
+    fix: exhausted
+      ? next
+      : `${next} A commit that only fixes a low finding of round ${last.round}, or only applies a reviewer's small, exact fix, may instead carry a "${SKIP_TRAILER}: <reason>" trailer.`,
   };
 }

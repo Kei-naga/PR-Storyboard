@@ -30,6 +30,13 @@ function commit(file: string, message = `change ${file}`): string {
   return git("rev-parse", "HEAD");
 }
 
+function gitPath(): string {
+  const which = spawnSync(process.platform === "win32" ? "where" : "which", ["git"], {
+    encoding: "utf8",
+  });
+  return which.stdout.split(/\r?\n/)[0] ?? "git";
+}
+
 function stateDir(): string {
   return path.resolve(repo, git("rev-parse", "--git-path", "agy-review"), "feat_x");
 }
@@ -186,6 +193,60 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
     ]);
     commit("src/fix.ts", "fix\n\nAgy-Review-Skip: medium fix in a light round");
     expect(verdict("git push").decision).toBeUndefined();
+  });
+
+  describe("at most five rounds per branch", () => {
+    function useAllRounds(): void {
+      commit("src/b.ts");
+      for (const round of [1, 2, 3, 4, 5]) recordRound(round, []);
+    }
+
+    it("hands the decision to the user, and then accepts their trailer", () => {
+      useAllRounds();
+      commit("src/c.ts");
+      const { reason } = verdict("git push");
+      expect(reason).toContain("ask the user");
+      expect(reason).not.toContain("Run the next round");
+      git("commit", "-q", "--amend", "-m", "c\n\nAgy-Review-Skip: the user accepted it");
+      expect(verdict("git push").decision).toBeUndefined();
+    });
+
+    it("accepts the user's trailer even after a high fix", () => {
+      commit("src/b.ts");
+      for (const round of [1, 2, 3, 4]) recordRound(round, []);
+      recordRound(5, [{ id: 1, severity: "high" }]);
+      recordDispositions([{ round: 5, id: 1, disposition: "fixed" }]);
+      commit("src/fix.ts", "fix\n\nAgy-Review-Skip: the user accepted it");
+      expect(verdict("git push").decision).toBeUndefined();
+    });
+
+    it("after a rebase, points to the user and --reset", () => {
+      useAllRounds();
+      git("commit", "-q", "--amend", "-m", "reworded");
+      const { reason } = verdict("git push");
+      expect(reason).toContain("ask the user");
+      expect(reason).toContain("--reset");
+    });
+
+    it("keeps the script from running a sixth round", () => {
+      useAllRounds();
+      commit("src/c.ts");
+      // No agy on PATH: if the cap failed, the run would end in ENOENT, not exit 3.
+      const result = spawnSync(
+        process.execPath,
+        [path.join(REPO_ROOT, "scripts", "agy-review.mjs")],
+        {
+          cwd: repo,
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            PATH: path.dirname(process.execPath) + path.delimiter + path.dirname(gitPath()),
+          },
+        },
+      );
+      expect(result.status).toBe(3);
+      expect(result.stderr).toContain("5 rounds already ran");
+    });
   });
 
   it("blocks when HEAD no longer contains the reviewed commit", () => {

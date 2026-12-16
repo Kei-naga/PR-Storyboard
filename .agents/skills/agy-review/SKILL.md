@@ -74,6 +74,14 @@ If a cycle's third round raises critical/high findings you dismiss, the cycle st
 open the pull request and list those dismissals for a human to decide. Fixing one instead means
 the fix is reviewed in the next cycle.
 
+## The five-round valve
+
+A branch gets at most five rounds in all, whatever the cycles. The script refuses a sixth, and the
+push gate then asks you to bring the rest to the user. Show the user what is unreviewed and any open
+critical/high finding. If they accept, add `Agy-Review-Skip: <their reason>` to those commits;
+if they want a fresh review, `--reset` starts the branch over. Do not add that trailer, or reset,
+on your own.
+
 ## In the pull request
 
 Under "Notes for reviewers", add a short summary: rounds run, findings per round by severity,
