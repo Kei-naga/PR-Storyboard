@@ -15,12 +15,17 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const REPO_ROOT = process.cwd();
 const GATE = path.join(REPO_ROOT, ".claude", "hooks", "safety-gate.mjs");
 const FAKE_HOME = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-gate-home-"));
+// A push from this checkout also meets the pre-PR review gate, whose answer depends on the branch
+// under test; ordinary pushes are checked from a repository on main, which that gate lets through.
+const ON_MAIN = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-gate-main-"));
+execFileSync("git", ["init", "-q", "-b", "main"], { cwd: ON_MAIN, stdio: "ignore" });
 // A project whose session runs in a git worktree under .claude/worktrees/, as the desktop app does.
-const MAIN = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-gate-main-"));
+const MAIN = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-gate-project-"));
 const WORKTREE = path.join(MAIN, ".claude", "worktrees", "wt");
 
 afterAll(() => {
   rmSync(FAKE_HOME, { recursive: true, force: true });
+  rmSync(ON_MAIN, { recursive: true, force: true });
   rmSync(MAIN, { recursive: true, force: true });
 });
 
@@ -180,8 +185,8 @@ describe("safety gate (PreToolUse hook)", () => {
   describe("lets ordinary work through without a decision", () => {
     it.each([
       ["Bash", { command: "git commit -m 'mention --no-verify in prose'" }],
-      ["Bash", { command: "git push --force-with-lease origin feat/x" }],
-      ["Bash", { command: "git push -u origin feat/x" }],
+      ["Bash", { command: `git -C "${ON_MAIN}" push --force-with-lease origin feat/x` }],
+      ["Bash", { command: `git -C "${ON_MAIN}" push -u origin feat/x` }],
       ["Bash", { command: "git reset --soft HEAD~1" }],
       ["Bash", { command: "git clean -n" }],
       ["Bash", { command: "git restore --staged ." }],

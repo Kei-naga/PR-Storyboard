@@ -166,6 +166,7 @@ describe("Antigravity hooks (.agents/hooks.json)", () => {
         for (const file of [
           ".claude/settings.json",
           ".claude/hooks/safety-gate.mjs",
+          "scripts/agy-review-state.mjs",
           ".agents/hooks/safety-gate.mjs",
           ".agents/hooks/lib.mjs",
         ]) {
