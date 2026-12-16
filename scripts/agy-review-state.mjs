@@ -220,8 +220,9 @@ export function pushReadiness(cwd) {
   if (revOrNull(cwd, "merge-base", "--is-ancestor", String(last.head), "HEAD") === null) {
     return {
       problem: `HEAD no longer contains ${String(last.head).slice(0, 7)}, the commit round ${last.round} reviewed (rebased or amended).`,
+      // The trailer cannot help here: the rewritten commits have no "after" to carry it.
       fix: exhausted
-        ? askUser
+        ? `Round ${last.round} ended a cycle of ${MAX_ROUNDS} rounds that still had a ${[...blocking].join(" or ")} finding, and the branch was rewritten since: ask the user whether to review it again as a new cycle over the whole branch (\`npm run review:agy -- --next-cycle\`).`
         : `${run[0].toUpperCase()}${run.slice(1)}; it starts a new cycle over the whole branch.`,
     };
   }

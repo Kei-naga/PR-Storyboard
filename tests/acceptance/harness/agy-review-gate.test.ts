@@ -159,7 +159,7 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
     expect(verdict("git push").reason).toContain("Run the next round");
   });
 
-  it("after a full cycle, asks for the next round, not for the user", () => {
+  it("after a cycle that ended, asks for the next round, not for the user", () => {
     commit("src/b.ts");
     for (const round of [1, 2, 3]) recordRound(round, []);
     commit("src/c.ts");
@@ -168,7 +168,7 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
     expect(reason).toContain("Run the next round");
   });
 
-  it("asks for another round after a high fix even when the cycle is full", () => {
+  it("asks for another round after a high fix in a light round", () => {
     commit("src/b.ts");
     for (const round of [1, 2]) recordRound(round, []);
     recordRound(3, [{ id: 1, severity: "high" }]);
@@ -239,6 +239,7 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
       const { reason } = verdict("git push");
       expect(reason).toContain("ask the user");
       expect(reason).toContain("--next-cycle");
+      expect(reason).not.toContain("Agy-Review-Skip");
     });
 
     it.each([
