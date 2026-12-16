@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+// Rounds per cycle. A cycle reviews the change since the last reviewed commit (the whole branch
+// for the first cycle); a commit made after a cycle ends starts the next one.
 export const MAX_ROUNDS = 3;
 export const SEVERITIES = ["critical", "high", "medium", "low"];
 export const BLOCKING = new Set(["critical", "high", "medium"]);
@@ -93,6 +95,26 @@ export function openFindings(dir, rounds, dispositions) {
   );
 }
 
+const cycleOf = (round) => round.cycle ?? 1;
+const sinceOf = (round) => round.since ?? round.merge_base;
+
+// The round the next run makes: its number, its cycle, and the commit its diff starts from.
+export function nextRound(cwd, dir, mergeBase) {
+  const rounds = previousRounds(dir);
+  if (rounds.length === 0) return { round: 1, cycle: 1, roundInCycle: 1, since: mergeBase };
+  const last = readRound(dir, rounds.at(-1));
+  const cycle = cycleOf(last);
+  const inCycle = rounds.filter((n) => cycleOf(readRound(dir, n)) === cycle).length;
+  const round = rounds.at(-1) + 1;
+  if (revOrNull(cwd, "merge-base", "--is-ancestor", String(last.head), "HEAD") === null) {
+    // Rebased or amended: the reviewed commits are gone, so the next cycle covers the whole branch.
+    return { round, cycle: cycle + 1, roundInCycle: 1, since: mergeBase };
+  }
+  const cycleEnded = inCycle >= MAX_ROUNDS || !last.findings.some((x) => BLOCKING.has(x.severity));
+  if (cycleEnded) return { round, cycle: cycle + 1, roundInCycle: 1, since: String(last.head) };
+  return { round, cycle, roundInCycle: inCycle + 1, since: sinceOf(last) };
+}
+
 const isCodePath = (p) => !p.startsWith("docs/") && !p.endsWith(".md");
 
 function revOrNull(cwd, ...args) {
@@ -132,25 +154,20 @@ export function pushReadiness(cwd) {
   }
 
   const last = readRound(dir, rounds.at(-1));
-  const atCap = rounds.length >= MAX_ROUNDS;
-  const more = atCap
-    ? `All ${MAX_ROUNDS} rounds are used: ask the user whether this may go out unreviewed, and if so add a "${SKIP_TRAILER}: <their reason>" trailer to those commits.`
-    : `Run round ${rounds.length + 1}: ${run}.`;
   if (revOrNull(cwd, "merge-base", "--is-ancestor", String(last.head), "HEAD") === null) {
     return {
       problem: `HEAD no longer contains ${String(last.head).slice(0, 7)}, the commit round ${last.round} reviewed (rebased or amended).`,
-      fix: atCap
-        ? `All ${MAX_ROUNDS} rounds are used: ask the user whether to start a new review cycle with \`npm run review:agy -- --reset\`.`
-        : more,
+      fix: `${run[0].toUpperCase()}${run.slice(1)}; it starts a new cycle over the whole branch.`,
     };
   }
   const fixedBlocking = dispositions.some(
     (d) => d.round === last.round && d.disposition === "fixed" && BLOCKING.has(d.severity),
   );
-  if (fixedBlocking && !atCap) {
+  const next = `Run the next round: ${run}.`;
+  if (fixedBlocking) {
     return {
       problem: `the fixes for round ${last.round}'s critical, high or medium findings have not been checked by agy.`,
-      fix: more,
+      fix: next,
     };
   }
   const trailer = new RegExp(`^${SKIP_TRAILER}:[ \\t]*\\S`, "m");
@@ -168,8 +185,6 @@ export function pushReadiness(cwd) {
   if (unreviewed.length === 0) return undefined;
   return {
     problem: `code commits after round ${last.round} that agy has not seen: ${unreviewed.map((c) => c.slice(0, 7)).join(", ")}.`,
-    fix: atCap
-      ? more
-      : `${more} A commit that only fixes a low finding of round ${last.round}, or only applies a reviewer's small fix, may instead carry a "${SKIP_TRAILER}: <reason>" trailer.`,
+    fix: `${next} A commit that only fixes a low finding of round ${last.round}, or only applies a reviewer's small, exact fix, may instead carry a "${SKIP_TRAILER}: <reason>" trailer.`,
   };
 }

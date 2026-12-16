@@ -1,6 +1,6 @@
 ---
 name: agy-review
-description: Review the current branch with agy (a model of another family) before opening a pull request, fix or dismiss each finding, and repeat until no new critical/high/medium finding remains or three rounds have run. Use before every `gh pr create`, and when asked for a pre-PR or cross-model review.
+description: Review the current branch with agy (a model of another family) before opening a pull request, fix or dismiss each finding, and repeat until no new critical/high/medium finding remains, at most three rounds for each change. Use before every `gh pr create`, and when asked for a pre-PR or cross-model review.
 ---
 
 # Pre-PR review with agy
@@ -52,16 +52,23 @@ not seen; its message says what is missing. Changes to `docs/` and `.md` files a
   reviewer's small, exact fix (a wording change, a one-line guard). New logic gets a round.
 - After you fix a critical/high/medium finding, the next round is required; the trailer does not
   replace it.
-- When three rounds are used, ask the user before adding the trailer, and write their reason.
 
 ## When to stop
 
 Stop and open the pull request when a round returns no new critical/high/medium finding.
 A finding that repeats a dismissed one without new evidence is not new.
 
-Otherwise run the next round. The script allows three rounds per branch. If round 3 still has
-open critical/high/medium findings, do not start over: open the pull request (or stop, if the
-user asked you to), and list those findings for a human to decide.
+Otherwise run the next round. Rounds come in cycles of at most three:
+
+- The first cycle reviews the whole branch.
+- A cycle ends after three rounds, or after a round with no critical/high/medium finding.
+- The next run after a cycle ends starts a new cycle that reviews only the commits made since the
+  last reviewed one (the whole branch again after a rebase). So a fix made after round 3, or any
+  later change such as a fix for a Copilot comment, gets its own three rounds.
+
+If a cycle's third round raises critical/high/medium findings you dismiss, the cycle stops there:
+open the pull request and list those dismissals for a human to decide. Fixing one instead means
+the fix is reviewed in the next cycle.
 
 ## In the pull request
 

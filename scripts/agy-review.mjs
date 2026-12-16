@@ -8,6 +8,7 @@ import {
   BLOCKING,
   git as gitIn,
   MAX_ROUNDS,
+  nextRound,
   openFindings,
   previousRounds,
   readDispositions,
@@ -48,7 +49,9 @@ State lives in ${"$"}(git rev-parse --git-path agy-review)/<branch slug>/, where
 branch name with each run of characters other than ASCII letters, digits, "_", "." and "-" as "_":
   round-<n>.json       findings of round n (written by this script)
   dispositions.json    your decision on each finding (read by later rounds)
-At most ${MAX_ROUNDS} rounds per branch; --reset starts the branch over.
+A cycle is at most ${MAX_ROUNDS} rounds. The first cycle reviews the whole branch; a commit made after
+a cycle ends starts the next cycle, which reviews only the change since the last reviewed commit.
+--reset starts the branch over.
 Before git push or gh pr create, the safety-gate hook requires a round that saw the branch's code
 changes, or a "${SKIP_TRAILER}: <reason>" trailer on each commit after the last round.`);
   process.exit(exitCode);
@@ -94,10 +97,20 @@ function describeEarlierFindings(dispositions) {
   return text;
 }
 
-function buildPrompt({ mergeBase, head, dispositions }) {
+function describeScope({ mergeBase, since, head }) {
+  if (since === mergeBase) {
+    return `The change is everything from the merge base ${mergeBase} to HEAD ${head}: inspect it with
+\`git diff ${mergeBase}...HEAD\` and read whatever surrounding code you need.`;
+  }
+  return `Earlier rounds already reviewed the branch up to ${since}. Review only the change from ${since}
+to HEAD ${head}: inspect it with \`git diff ${since} HEAD\`. Use the rest of the branch
+(\`git diff ${mergeBase}...${since}\`) and other code only as context, and report a problem there only
+if this change introduces or worsens it.`;
+}
+
+function buildPrompt({ mergeBase, since, head, dispositions }) {
   return `Review the change on the current branch of this repository before it becomes a pull request.
-The change is everything from the merge base ${mergeBase} to HEAD ${head}: inspect it with
-\`git diff ${mergeBase}...HEAD\` and read whatever surrounding code you need.
+${describeScope({ mergeBase, since, head })}
 
 This repository states its rules and promises in AGENTS.md, docs/CONCEPT.md, docs/adr/ and the laws
 in oracles/. Treat a change that breaks one of them as a defect.
@@ -231,23 +244,22 @@ async function main() {
   mkdirSync(dir, { recursive: true });
 
   const done = previousRounds(dir);
-  const round = (done.at(-1) ?? 0) + 1;
-  if (round > MAX_ROUNDS) {
-    console.error(
-      `agy-review: ${MAX_ROUNDS} rounds already ran on ${branch}. Stop here and hand the open findings to a human (or --reset to start over).`,
-    );
-    process.exit(3);
-  }
-
   const mergeBase = git("merge-base", args.base, "HEAD");
   if (mergeBase === head) {
     console.error(`agy-review: HEAD has no commits beyond ${args.base}; nothing to review.`);
     process.exit(2);
   }
+  const { round, cycle, roundInCycle, since } = nextRound(process.cwd(), dir, mergeBase);
+  if (since === head) {
+    console.error(
+      `agy-review: round ${round - 1} already reviewed HEAD and its cycle is over; nothing new to review.`,
+    );
+    process.exit(2);
+  }
   if (git("status", "--porcelain") !== "") {
     console.warn("agy-review: uncommitted changes are not reviewed; only committed HEAD is.");
   }
-  const changed = git("diff", "--numstat", `${mergeBase}...HEAD`)
+  const changed = git("diff", "--numstat", since, "HEAD")
     .split("\n")
     .filter(Boolean)
     .reduce((sum, l) => sum + (Number(l.split("\t")[0]) || 0) + (Number(l.split("\t")[1]) || 0), 0);
@@ -269,7 +281,9 @@ async function main() {
 
   const schemaFile = path.join(dir, "schema.json");
   writeFileSync(schemaFile, JSON.stringify(FINDINGS_SCHEMA));
-  console.log(`agy-review: round ${round}/${MAX_ROUNDS} on ${branch} (${changed} changed lines)`);
+  console.log(
+    `agy-review: round ${round} (cycle ${cycle}, ${roundInCycle}/${MAX_ROUNDS}) on ${branch} (${changed} changed lines since ${since.slice(0, 7)})`,
+  );
   const started = Date.now();
   const checkout = createReviewCheckout(head);
   // finally does not run when a signal ends the process; agy can run for half an hour.
@@ -283,7 +297,7 @@ async function main() {
   let result;
   try {
     result = await runAgy({
-      prompt: buildPrompt({ mergeBase, head, dispositions }),
+      prompt: buildPrompt({ mergeBase, since, head, dispositions }),
       schemaFile,
       model: args.model,
       cwd: checkout,
@@ -297,6 +311,8 @@ async function main() {
 
   const record = {
     round,
+    cycle,
+    since,
     branch,
     base: args.base,
     merge_base: mergeBase,
