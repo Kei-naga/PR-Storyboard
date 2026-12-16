@@ -1,0 +1,188 @@
+[
+  {
+    "id": "analyze-deterministic-and-order-independent",
+    "statement": "For every PrData and config, analyzePr produces identical results on repeated calls, and permuting pr.files preserves every file's classification, exclusionReason, changedLineRanges, stats, and the emitted risk signal set.",
+    "authority": "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: analyzePr is deterministic and invariant to pr.files permutation",
+    "limits": "Checks reverse and rotate permutations of combined multi-file PRs."
+  },
+  {
+    "id": "analyze-deterministic-risk-signals",
+    "statement": "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env from .env files or from config paths and env-var patch references in files that are neither tests nor docs, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into title or detail.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: deterministic risk detectors cover dependencies (package.json + non-JS manifests), db-migration, config-env (.env files for all files; config/ paths and env-var patch references only for files that are neither tests nor docs, per issue #32), ci-deploy, auth-permission, test-deletion, test-insufficient (>=50 included code lines and no test-code file changed, per issue #32), and secret-suspect without leaking secret values",
+    "limits": "Covers all Phase 1 deterministic risk kinds excluding tree-sitter public-api and over-engineering (#13)."
+  },
+  {
+    "id": "analyze-diff-line-ranges",
+    "statement": "For every file in pr.files, changedLineRanges contains one closed interval { start, end } (1 <= start <= end) per unified diff hunk in file.patch with newCount > 0 ([newStart, newStart + newCount - 1]), and is empty when patch is absent or has only pure deletions (newCount === 0).",
+    "authority": "docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: changedLineRanges extracts [newStart, newStart + newCount - 1] for each unified diff hunk with newCount > 0",
+    "limits": "Unified diff hunk headers with positive start lines up to 200 and counts up to 25."
+  },
+  {
+    "id": "analyze-noise-classification-rules",
+    "statement": "For every file in pr.files, analyzePr classifies it as noise with a deterministic exclusionReason iff it matches config noise.extra, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile/snapshot/mock/fixture/generated-path rule, or a generated-code marker in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines); otherwise included.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file",
+    "limits": "Representative files covering every built-in noise category, .gitattributes override/negation, and config noise.extra."
+  },
+  {
+    "id": "analyze-schema-and-stats-consistency",
+    "statement": "For every valid PrData and config, analyzePr(pr, options) returns a Facts object preserving every file once, with accurate stats totals, non-empty exclusionReason on every noise file, no exclusionReason on any included file, and stats.truncated equal to whether included changed lines exceed limits.maxChangedLines.",
+    "authority": "docs/CONCEPT.md §3.3 and §5.3; docs/adr/0003-untrusted-ai-output.md; docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: Facts preserves every file with consistent stats, noise exclusion reasons, and truncation based on included changed lines exceeding maxChangedLines",
+    "limits": "Up to 6 files per PR with additions/deletions in [0, 120] and maxChangedLines in [1, 300]."
+  },
+  {
+    "id": "auth-permission-follows-file-role",
+    "statement": "For every PR, the built-in auth keyword rule raises auth-permission only for a file that is neither a test nor a doc and whose diff is not comment-only in the file's own comment syntax, while a risk.authPaths match raises it for any file.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires",
+    "limits": "Paths come from 29 root directories, 10 areas, 5 stems, both separators, and the approved naming conventions (with look-alikes) of 37 extensions; up to 5 files per PR."
+  },
+  {
+    "id": "code-risks-deterministic-order-independent-no-throw",
+    "statement": "For every input (including syntactically broken files), detectPublicApiChanges and detectOverEngineeringSignals never throw and produce identical UTF-16 sorted risk signals regardless of input file order.",
+    "authority": "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: code risk detectors never throw on malformed syntax and produce identical UTF-16 sorted signals regardless of file order",
+    "limits": "Tests reverse and rotate permutations with optional malformed syntax files."
+  },
+  {
+    "id": "config-env-follows-file-role",
+    "statement": "For every PR, config-env from a config/ directory or an added environment reference is raised only for files that are neither tests nor docs, a comment-only diff in config/ still raises it, and a .env file raises it whatever its role.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: config-env from config/ paths and added environment references skips test and doc files; .env files always raise config-env",
+    "limits": "Paths come from 29 root directories, 10 areas, 5 stems, both separators, and the approved naming conventions (with look-alikes) of 37 extensions; up to 5 files per PR. A bare .env name is judged by the analyze-pr oracle."
+  },
+  {
+    "id": "db-migration-follows-file-role",
+    "statement": "For every PR, db-migration is raised only for migration paths and SQL files that are neither tests nor docs, including comment-only edits.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: db-migration skips test and doc files and still fires on comment-only edits",
+    "limits": "Paths come from 29 root directories, 10 areas, 5 stems, both separators, and the approved naming conventions (with look-alikes) of 37 extensions; up to 5 files per PR. schema.prisma is judged by the analyze-pr oracle."
+  },
+  {
+    "id": "dep-graph-changed-marking-and-one-hop-scope",
+    "statement": "For every repository snapshot and included changed files, a module has changed === true iff an included changed file is in its directory, and only changed directories plus direct 1-hop neighbors connected by incident edges appear in the graph.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: modules are scoped to changed directories (changed: true) plus direct 1-hop neighbors (changed: false) connected by edges incident to changed directories",
+    "limits": "Directed dependency chains up to 5 directories."
+  },
+  {
+    "id": "dep-graph-deterministic-and-order-independent",
+    "statement": "For every repository snapshot and changed-file list, buildDependencyGraph is deterministic across repeated calls and returns identical UTF-16 sorted modules and edges regardless of input file order.",
+    "authority": "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: buildDependencyGraph is deterministic and invariant to file ordering with UTF-16 sorted modules and edges",
+    "limits": "Tests reverse and rotate permutations of combined multi-directory repositories."
+  },
+  {
+    "id": "dep-graph-integrity-and-normalization",
+    "statement": "For every repository snapshot and changed included file paths, buildDependencyGraph returns unique normalized directory modules and unique cross-directory edges (from !== to) whose endpoints exist in modules, excluding external and unresolved imports.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; src/core/schemas/facts.ts; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: directory IDs are normalized, self-loops/duplicates/external/unresolved imports are excluded, and all edge endpoints exist in modules",
+    "limits": "Single-repository snapshots with static import specifiers (no tsconfig path aliases)."
+  },
+  {
+    "id": "dep-graph-languages-fallback-and-no-throw",
+    "statement": "For every source file in a tree-sitter supported language (TS/TSX/JS/Python/Go) or regex-fallback language (Rust/unknown), resolved cross-directory imports produce edges, and malformed or empty files never throw.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: TypeScript, TSX, JavaScript, Python, and Go use tree-sitter queries while unsupported languages fall back to regex; malformed or empty files never throw",
+    "limits": "Covers standard static import syntax per language; malformed syntax yields an empty edge set without throwing."
+  },
+  {
+    "id": "fixed-clock-defensive-copy",
+    "statement": "For every FixedClock, mutating a Date passed into the constructor or set(), or mutating a Date returned by now(), never alters the timestamp returned by subsequent now() calls.",
+    "authority": "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: FixedClock requires explicit timezone (Z or ±HH:MM) for ISO strings, rejects invalid Dates/strings and non-finite or out-of-range advanceMs with RangeError while preserving existing clock state, and isolates Date references",
+    "limits": "Valid UTC timestamps from 1970-01-01T00:00:00.000Z to 2100-01-01T00:00:00.000Z."
+  },
+  {
+    "id": "fixed-clock-input-rejection",
+    "statement": "For every FixedClock, passing a timezone-less, date-only, or malformed string or an invalid Date to constructor or set(), or passing a non-finite or out-of-range offset to advanceMs(), throws a RangeError and leaves an existing clock's stored timestamp unchanged.",
+    "authority": "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: FixedClock requires explicit timezone (Z or ±HH:MM) for ISO strings, rejects invalid Dates/strings and non-finite or out-of-range advanceMs with RangeError while preserving existing clock state, and isolates Date references",
+    "limits": "Covers timezone-less ISO date-times, date-only ISO strings, representative malformed strings, Invalid Date, NaN, ±Infinity, and Date-range overflow offsets."
+  },
+  {
+    "id": "fixed-clock-progression",
+    "statement": "For every sequence of default or explicit (valid Date, or ISO-8601 date-time string with Z or ±HH:MM offset) construction, set, and finite in-range advanceMs operations, FixedClock.now().getTime() equals the exact millisecond epoch obtained by applying those transitions in order.",
+    "authority": "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: FixedClock requires explicit timezone (Z or ±HH:MM) for ISO strings, rejects invalid Dates/strings and non-finite or out-of-range advanceMs with RangeError while preserving existing clock state, and isolates Date references",
+    "limits": "Valid UTC timestamps from 1970-01-01T00:00:00.000Z to 2100-01-01T00:00:00.000Z, ±HH:MM offsets in [-12:00, +14:00], and integer millisecond offsets within ±10 years."
+  },
+  {
+    "id": "over-engineering-single-implementation-abstraction",
+    "statement": "For every repository snapshot and PR, detectOverEngineeringSignals emits an over-engineering signal for a newly added abstraction iff it did not exist in base and has strictly 1 implementation across the repository snapshot (including tests).",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: over-engineering fires for a newly added abstraction with strictly 1 implementation across repoFiles (including tests), ignoring 0-impl DTOs, 2+-impl abstractions, and pre-existing abstractions",
+    "limits": "Tracks explicit implements/extends/impl declarations in the repository snapshot."
+  },
+  {
+    "id": "over-engineering-skips-test-files",
+    "statement": "For every changed file with head content, detectOverEngineeringSignals emits no over-engineering signal for a test or doc file, and for any other file emits the unused-export signal for a new export nothing references or the single-implementation signal for a new abstraction with one implementation.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr",
+    "limits": "One changed TS/TSX/JS/Python/Go/Rust file per history (added, modified, deleted, or patch-only), named after the approved conventions and their look-alikes; abstractions are TypeScript only."
+  },
+  {
+    "id": "over-engineering-unused-new-export",
+    "statement": "For every repository snapshot and PR, detectOverEngineeringSignals emits an over-engineering signal for a newly added export in a non-test, non-entrypoint file iff no other file in the repository snapshot imports or references it.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: over-engineering fires for newly added exports in non-test, non-entrypoint files with 0 external importers in repoFiles",
+    "limits": "Tracks static imports (named and namespace) and same-package Go identifier references."
+  },
+  {
+    "id": "public-api-change-detection-and-severity",
+    "statement": "For every changed non-noise source file that is neither a test nor a doc file, detectPublicApiChanges emits a public-api signal iff exported symbol names, kinds, or normalized signatures changed, with severity high for removals or signature/kind changes and medium for additions only, sorted symbol breakdown in detail, citing only the changed file.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: for files that are neither tests nor docs (issue #32), detectPublicApiChanges emits public-api iff exports are added, removed, or change signature/kind; body-only and non-exported edits emit nothing; docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: export removal or signature change has severity high, addition-only has severity medium, detail lists sorted symbol changes, and evidence cites only the changed file path",
+    "limits": "Shallow syntactic export extraction without full type-checker resolution."
+  },
+  {
+    "id": "public-api-skips-test-files",
+    "statement": "For every changed file (added, modified, deleted, or patch-only), detectPublicApiChanges emits the public-api signal for its export change iff the file is neither a test nor a doc file.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: public-api skips test and doc files for every kind of change",
+    "limits": "One changed TS/TSX/JS/Python/Go/Rust file per history (added, modified, deleted, or patch-only), named after the approved conventions and their look-alikes; abstractions are TypeScript only."
+  },
+  {
+    "id": "render-build-board-degradation",
+    "statement": "For every valid Facts, Clock, and optional Narrative, buildBoard(options) sets generatedAt to clock.now().toISOString() and forces degraded: true, narrative: null, mode: 'facts-only', and non-empty degradedReason whenever facts.stats.truncated is true or narrative is null; otherwise it sets degraded: false, preserves narrative and generation, and omits degradedReason.",
+    "authority": "docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: buildBoard timestamps with clock.now().toISOString() and forces facts-only degraded board whenever facts.stats.truncated is true or narrative is null",
+    "limits": "Valid Facts and Narrative fixtures with auto/manual modes and fixed timestamps."
+  },
+  {
+    "id": "render-escape-html-safety",
+    "statement": "For every string, escapeHtml(text) replaces every &, <, >, double-quote, and single-quote with its HTML entity so the output equals the exact entity mapping, never contains unescaped HTML tag delimiters or quotes, and is deterministic.",
+    "authority": "docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: escapeHtml deterministically escapes &, <, >, double-quote, and single-quote",
+    "limits": "Arbitrary strings generated over binary code points and representative XSS payloads."
+  },
+  {
+    "id": "render-safe-http-url",
+    "statement": "For every optional URL candidate, isSafeHttpUrl(url) returns true iff url is a defined string starting with http:// or https:// (case-insensitive) immediately followed by a valid host character (not whitespace, /, ?, or #) and parseable as a URL, rejecting undefined, empty strings, bare schemes, hostless URLs, malformed hosts, leading-whitespace URLs, protocol-relative URLs, and non-HTTP schemes deterministically without throwing.",
+    "authority": "docs/adr/0003-untrusted-ai-output.md; Issue #26; PR #30 review; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: isSafeHttpUrl accepts only defined http:// or https:// URLs with a real parseable host (rejecting bare, hostless, malformed, leading-whitespace, protocol-relative, and non-HTTP URLs)",
+    "limits": "Representative safe HTTP(S) URLs and unsafe scheme, hostless, or malformed URL candidates."
+  },
+  {
+    "id": "test-deletion-pairs-implementation",
+    "statement": "For every deleted, included test file holding test code (not a doc, a data file, or under testdata/), test-deletion is low and names the deleted implementations when an included code file with the same subject is deleted in the same PR, and high without detail otherwise.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion",
+    "limits": "Paths come from 29 root directories, 10 areas, 5 stems, both separators, and the approved naming conventions (with look-alikes) of 37 extensions; up to 5 files per PR. Pairing is by file name only."
+  },
+  {
+    "id": "test-insufficient-counts-code-files",
+    "statement": "For every PR, test-insufficient fires iff the included code files (not tests, docs, data files including .env, .github/**, or noise) change at least 50 lines and no included test file holding test code (not a doc, a data file, or under testdata/) changed, and it cites only those code files.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it",
+    "limits": "Paths come from 29 root directories, 10 areas, 5 stems, both separators, and the approved naming conventions (with look-alikes) of 37 extensions; up to 5 files per PR."
+  },
+  {
+    "id": "validate-narrative-accepts-valid",
+    "statement": "For every Narrative satisfying NarrativeSchema (including summary.headline, at least one grounded asIsToBe comparison with optional actor, and optional structured behaviorFlow with unique node IDs and valid edge endpoints) whose file and evidence references resolve to existing files and overlapping changedLineRanges (when lines are given), whose mustRead selects 1..5 unique included files (or 0 for noise-only PRs), and whose fileSummaries uniquely covers every included file, validateNarrative(input, facts) returns { ok: true, value } equal to the input.",
+    "authority": "docs/adr/0002-board-checks-behavior-against-purpose.md; docs/adr/0003-untrusted-ai-output.md; docs/adr/0008-manual-generation-via-mcp.md; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: valid narratives with summary.headline, grounded evidence across summary, required asIsToBe (with optional actor), discrepancies, mustRead, risks, and optional structured behaviorFlow (unique node IDs and valid edge endpoints), 1..5 unique included mustRead files (0 for noise-only PRs), and complete included fileSummaries are accepted losslessly",
+    "limits": "Up to 6 included files and 3 noise files with schemaVersion 1 and positive integer line numbers."
+  },
+  {
+    "id": "validate-narrative-deterministic-and-order-independent",
+    "statement": "For every input and Facts, validateNarrative(input, facts) produces identical results on repeated calls, and its ok verdict and issue { code, path } multiset are invariant under any permutation of facts.files.",
+    "authority": "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative is deterministic and invariant to facts.files ordering",
+    "limits": "Checks reverse and rotate permutations of facts.files over valid, schema-invalid, and ungrounded narratives."
+  },
+  {
+    "id": "validate-narrative-grounds-references",
+    "statement": "For every schema-valid Narrative with ungrounded evidence paths across any of the seven evidence sites (summary, asIsToBe, undocumentedChanges, unimplementedClaims, mustRead, risks, behaviorFlow.nodes), invalid or non-overlapping line ranges, invalid or missing mustRead entries, unknown/duplicate/missing fileSummaries entries, or duplicate behaviorFlow node IDs / unknown edge endpoints, validateNarrative(input, facts) returns { ok: false, issues } reporting every grounding or graph-integrity violation with its exact code and field path.",
+    "authority": "docs/CONCEPT.md §5.2; docs/adr/0002-board-checks-behavior-against-purpose.md; docs/adr/0003-untrusted-ai-output.md; docs/adr/0008-manual-generation-via-mcp.md; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: all evidence refs across all seven sites (including asIsToBe and behaviorFlow.nodes) must point to existing facts files and overlap changedLineRanges when lines are given; mustRead, fileSummaries, and behaviorFlow node/edge references must satisfy inclusion, uniqueness, and completeness rules",
+    "limits": "Schema-valid narratives mutated with one to three grounding or graph-integrity defects across all evidence sites, reading-guide rules, and behaviorFlow structure."
+  },
+  {
+    "id": "validate-narrative-no-throw",
+    "statement": "For every unknown input value and every valid Facts object, validateNarrative(input, facts) returns a structured { ok: true, value } | { ok: false, issues } result without throwing.",
+    "authority": "docs/adr/0003-untrusted-ai-output.md; docs/adr/0008-manual-generation-via-mcp.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: validateNarrative never throws on arbitrary untrusted inputs and always returns a structured result",
+    "limits": "Covers null, undefined, primitives, arrays, empty objects, and valid narratives against Facts with up to 9 files."
+  },
+  {
+    "id": "validate-narrative-rejects-schema-violations",
+    "statement": "For every input violating NarrativeSchema (non-object, wrong schemaVersion, missing required section including summary.headline or asIsToBe, empty asIsToBe, whitespace-only required or optional non-empty text, empty required evidence array, invalid behaviorFlow shape or bounds, mustRead exceeding 5, unknown extra keys including legacy flowDiagram, or non-positive/non-integer line numbers), validateNarrative(input, facts) returns { ok: false, issues } with actionable SCHEMA_INVALID issues identifying the failing field path.",
+    "authority": "docs/adr/0003-untrusted-ai-output.md; docs/adr/0008-manual-generation-via-mcp.md; Issue #25; Issue #26; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: schema violations and missing required sections (including summary.headline, asIsToBe, and invalid behaviorFlow shapes/bounds) are rejected with actionable SCHEMA_INVALID issues",
+    "limits": "Covers representative schema violations across all top-level and nested required fields."
+  }
+]
