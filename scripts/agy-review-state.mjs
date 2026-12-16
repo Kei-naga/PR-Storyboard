@@ -128,7 +128,8 @@ export function nextRound(cwd, dir, mergeBase, { nextCycle = false } = {}) {
   const round = rounds.at(-1) + 1;
   if (revOrNull(cwd, "merge-base", "--is-ancestor", String(last.head), "HEAD") === null) {
     // Rebased or amended: the reviewed commits are gone, so the next cycle covers the whole branch.
-    return { round, cycle: cycle + 1, roundInCycle: 1, since: mergeBase };
+    const whole = { round, cycle: cycle + 1, roundInCycle: 1, since: mergeBase };
+    return exhausted && !nextCycle ? { ...whole, exhausted: true } : whole;
   }
   // A whole-branch cycle follows the current merge base. An incremental one falls back to the whole
   // branch once the base has been merged in after its start: a diff from that start would then
@@ -215,30 +216,33 @@ export function pushReadiness(cwd) {
   }
 
   const { last, blocking, exhausted } = lastCycle(dir, rounds);
+  const askUser = `Round ${last.round} ended a cycle of ${MAX_ROUNDS} rounds that still had a ${[...blocking].join(" or ")} finding: ask the user whether this may go out as it is (then add a "${SKIP_TRAILER}: <their reason>" trailer to the commits after it) or should be reviewed as a new cycle (\`npm run review:agy -- --next-cycle\`).`;
   if (revOrNull(cwd, "merge-base", "--is-ancestor", String(last.head), "HEAD") === null) {
     return {
       problem: `HEAD no longer contains ${String(last.head).slice(0, 7)}, the commit round ${last.round} reviewed (rebased or amended).`,
-      fix: `${run[0].toUpperCase()}${run.slice(1)}; it starts a new cycle over the whole branch.`,
+      fix: exhausted
+        ? askUser
+        : `${run[0].toUpperCase()}${run.slice(1)}; it starts a new cycle over the whole branch.`,
     };
   }
   const fixedBlocking = dispositions.some(
     (d) => d.round === last.round && d.disposition === "fixed" && blocking.has(d.severity),
   );
-  const next = exhausted
-    ? `Round ${last.round} ended a cycle of ${MAX_ROUNDS} rounds that still had a ${[...blocking].join(" or ")} finding: ask the user whether this may go out as it is (then add a "${SKIP_TRAILER}: <their reason>" trailer to those commits) or should be reviewed as a new cycle (\`npm run review:agy -- --next-cycle\`).`
-    : `Run the next round: ${run}.`;
-  if (fixedBlocking && !exhausted) {
+  const next = exhausted ? askUser : `Run the next round: ${run}.`;
+  const trailer = new RegExp(`^${SKIP_TRAILER}:[ \\t]*\\S`, "m");
+  const after = git(cwd, "rev-list", `${last.head}..HEAD`, `^${base}`).split("\n").filter(Boolean);
+  // In an exhausted cycle, a fixed finding passes only once the user's trailer is on a commit.
+  const userAccepted =
+    exhausted && after.some((c) => trailer.test(git(cwd, "log", "-1", "--format=%B", c)));
+  if (fixedBlocking && !userAccepted) {
     return {
       problem: `the fixes for round ${last.round}'s ${[...blocking].join(", ")} findings have not been checked by agy.`,
       fix: next,
     };
   }
-  const trailer = new RegExp(`^${SKIP_TRAILER}:[ \\t]*\\S`, "m");
   // Not --first-parent: commits merged in from another branch, and edits made in a merge commit,
   // count too. Commits already on the base do not.
-  const unreviewed = git(cwd, "rev-list", `${last.head}..HEAD`, `^${base}`)
-    .split("\n")
-    .filter(Boolean)
+  const unreviewed = after
     .filter((c) => changedBy(cwd, c).some(isCodePath))
     .filter((c) => !trailer.test(git(cwd, "log", "-1", "--format=%B", c)));
   if (unreviewed.length === 0) return undefined;

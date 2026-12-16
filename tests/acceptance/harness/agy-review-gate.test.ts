@@ -232,6 +232,24 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
       expect(nextRound(true)).toEqual({ round: 6, cycle: 2, roundInCycle: 1, since: reviewed });
     });
 
+    it("holds after a rebase too", () => {
+      exhaustCycle();
+      git("commit", "-q", "--amend", "-m", "reworded");
+      expect(nextRound()).toMatchObject({ exhausted: true });
+      const { reason } = verdict("git push");
+      expect(reason).toContain("ask the user");
+      expect(reason).toContain("--next-cycle");
+    });
+
+    it.each([
+      ["no commit yet", () => {}],
+      ["a docs-only fix", () => commit("docs/fix.md")],
+    ])("does not pass a fixed high finding with %s and no user trailer", (_, act) => {
+      exhaustCycle();
+      act();
+      expect(verdict("git push").reason).toContain("ask the user");
+    });
+
     it("keeps the script from running a sixth round in the cycle", () => {
       exhaustCycle();
       commit("src/c.ts");
@@ -271,7 +289,7 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
     expect(reason).toContain("new cycle over the whole branch");
   });
 
-  describe("cycles: at most three rounds for each change since the last reviewed commit", () => {
+  describe("cycles: one for each change since the last reviewed commit", () => {
     it("starts with the whole branch", () => {
       commit("src/b.ts");
       expect(nextRound()).toEqual({
@@ -316,6 +334,31 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
       recordRound(4, [{ id: 1, severity: "medium" }], cycle2);
       commit("src/d.ts");
       expect(nextRound()).toMatchObject({ round: 5, cycle: 3, roundInCycle: 1 });
+    });
+
+    function mergeNewBase(): string {
+      git("switch", "-q", "main");
+      commit("src/upstream.ts");
+      git("update-ref", "refs/remotes/origin/main", "HEAD");
+      git("switch", "-q", "feat/x");
+      git("merge", "-q", "--no-edit", "origin/main");
+      return git("merge-base", "origin/main", "HEAD");
+    }
+
+    it("follows the merge base when the base is merged in during a whole-branch cycle", () => {
+      commit("src/b.ts");
+      recordRound(1, [{ id: 1, severity: "high" }]);
+      const base = mergeNewBase();
+      expect(nextRound()).toMatchObject({ cycle: 1, roundInCycle: 2, since: base });
+    });
+
+    it("falls back to the whole branch when the base is merged in after the cycle's start", () => {
+      commit("src/b.ts");
+      recordRound(1, []);
+      commit("src/c.ts");
+      const base = mergeNewBase();
+      commit("src/d.ts");
+      expect(nextRound()).toMatchObject({ cycle: 2, since: base });
     });
 
     it("after a rebase, reviews the whole branch again", () => {
