@@ -1,15 +1,27 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const REPO_ROOT = process.cwd();
 const GATE = path.join(REPO_ROOT, ".claude", "hooks", "safety-gate.mjs");
 const FAKE_HOME = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-gate-home-"));
+// A project whose session runs in a git worktree under .claude/worktrees/, as the desktop app does.
+const MAIN = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-gate-main-"));
+const WORKTREE = path.join(MAIN, ".claude", "worktrees", "wt");
 
 afterAll(() => {
   rmSync(FAKE_HOME, { recursive: true, force: true });
+  rmSync(MAIN, { recursive: true, force: true });
 });
 
 type HookOutput = {
@@ -31,6 +43,8 @@ function runGate(
       CLAUDE_PROJECT_DIR: projectDir,
       HOME: FAKE_HOME,
       USERPROFILE: FAKE_HOME,
+      GATE_TEST_TARGET: "biome.json",
+      GATE_TEST_OUT: path.join(FAKE_HOME, "out"),
     },
   });
   const parsed = (result.stdout.trim() === "" ? {} : JSON.parse(result.stdout)) as {
@@ -51,20 +65,28 @@ function git(cwd: string, ...args: string[]): void {
   });
 }
 
-function decide(toolName: string, toolInput: Record<string, string>): HookOutput | undefined {
+function decide(
+  toolName: string,
+  toolInput: Record<string, string>,
+  { cwd = REPO_ROOT, projectDir = REPO_ROOT } = {},
+): HookOutput | undefined {
   const { status, output } = runGate(
     JSON.stringify({
       hook_event_name: "PreToolUse",
       tool_name: toolName,
       tool_input: toolInput,
-      cwd: REPO_ROOT,
+      cwd,
     }),
+    projectDir,
   );
   expect(status).toBe(0);
   return output;
 }
 
 const inRepo = (relative: string) => path.join(REPO_ROOT, relative);
+const inWorktree = (relative: string) => path.join(WORKTREE, relative);
+// Single-quoted for Bash, so Windows backslashes stay literal.
+const OUTSIDE = `'${path.join(FAKE_HOME, "out")}'`;
 
 describe("safety gate (PreToolUse hook)", () => {
   it("is registered for every tool that runs commands or writes files", () => {
@@ -180,6 +202,102 @@ describe("safety gate (PreToolUse hook)", () => {
       ["Read", { file_path: inRepo("biome.json") }],
     ])("%s: %j", (tool, input) => {
       expect(decide(tool, input)).toBeUndefined();
+    });
+  });
+
+  describe("expands the shell variables a command sets or the environment holds", () => {
+    it.each([
+      ["Bash", `P=.claude/settings.json; echo x > "$P"`],
+      ["Bash", `export P=biome.json && echo '{}' > "\${P}"`],
+      ["Bash", "D=oracles; rm -rf $D"],
+      ["Bash", `echo '{}' > "$GATE_TEST_TARGET"`],
+      ["Bash", `bash -c 'P=biome.json; echo x > $P'`],
+      ["PowerShell", "$p = 'biome.json'; Set-Content -Path $p -Value '{}'"],
+      ["PowerShell", "$P='biome.json'; '{}' | Out-File $p"],
+      ["PowerShell", "$env:P = 'biome.json'; '{}' | Out-File $env:P"],
+      ["PowerShell", "Set-Content -Path $env:GATE_TEST_TARGET -Value '{}'"],
+    ])("asks for a protected file named through a variable, %s: %s", (tool, command) => {
+      expect(decide(tool, { command })?.permissionDecision).toBe("ask");
+    });
+
+    it.each([
+      ["Bash", `D=.; rm -rf "$D"`],
+      ["Bash", "D=.git; rm -r $D"],
+      ["Bash", "G=git; $G push --force"],
+      ["PowerShell", "$d = '.'; Remove-Item -Recurse -Force $d"],
+    ])("blocks a destructive command written through a variable, %s: %s", (tool, command) => {
+      expect(decide(tool, { command })?.permissionDecision).toBe("deny");
+    });
+
+    it.each([
+      ["Bash", `D=${OUTSIDE}; cat > "$D/narrative.json" <<'EOF'\n{}\nEOF`],
+      ["Bash", `D=${OUTSIDE} && echo x > "\${D}/biome.json"`],
+      ["Bash", `echo x > "$GATE_TEST_OUT/biome.json"`],
+      ["Bash", `P=biome.json; echo x > '$P'`],
+      ["Bash", `P=biome.json; echo x > \\$P`],
+      ["Bash", `P=biome.json npm run check; echo x > "$P"`],
+      ["Bash", `D=$(mktemp -d); rm -rf "$D"`],
+      ["Bash", `rm -rf "$GATE_TEST_UNSET"`],
+      ["Bash", `echo x > "$(git rev-parse --show-toplevel)/notes.tmp"`],
+      ["PowerShell", `$d = ${OUTSIDE}; Set-Content -Path "$d\\biome.json" -Value x`],
+      ["PowerShell", "$p = 'biome.json'; Set-Content -Path '$p' -Value x"],
+      ["PowerShell", "Remove-Item -Recurse -Force $tmp"],
+      ["PowerShell", "npm run check > $null"],
+    ])("leaves alone a path that is outside, quoted, or unknown, %s: %s", (tool, command) => {
+      expect(decide(tool, { command })).toBeUndefined();
+    });
+  });
+
+  describe("judges each write by the checkout that holds it, for a session in a worktree", () => {
+    beforeAll(() => {
+      mkdirSync(path.join(MAIN, ".claude"));
+      copyFileSync(inRepo(".claude/settings.json"), path.join(MAIN, ".claude", "settings.json"));
+      git(MAIN, "init", "-q");
+      git(MAIN, "add", ".");
+      git(MAIN, "commit", "-q", "-m", "init");
+      git(MAIN, "worktree", "add", "-q", WORKTREE);
+    });
+
+    const inSession = (tool: string, input: Record<string, string>, cwd = WORKTREE) =>
+      decide(tool, input, { cwd, projectDir: MAIN })?.permissionDecision;
+
+    it.each([
+      ["Bash", { command: "echo x > notes.tmp" }, WORKTREE],
+      ["Bash", { command: "cat > tests/new.test.ts <<'EOF'\nx\nEOF" }, WORKTREE],
+      ["Bash", { command: "rm -rf dist" }, WORKTREE],
+      ["Bash", { command: "echo x > ../notes.tmp" }, inWorktree("src")],
+      ["Write", { file_path: inWorktree("src/core/index.ts") }, WORKTREE],
+      ["Edit", { file_path: inWorktree("tests/acceptance/x.test.ts") }, WORKTREE],
+      ["PowerShell", { command: "Set-Content -Path notes.tmp -Value x" }, WORKTREE],
+      ["Edit", { file_path: inWorktree("src/core/index.ts") }, MAIN],
+    ])("lets ordinary work in the worktree through, %s: %j", (tool, input, cwd) => {
+      expect(inSession(tool, input, cwd)).toBeUndefined();
+    });
+
+    it.each([
+      ["Edit", { file_path: inWorktree(".claude/settings.json") }, WORKTREE],
+      ["Write", { file_path: inWorktree("oracles/x.oracle.test.ts") }, WORKTREE],
+      ["Bash", { command: "echo '{}' > biome.json" }, WORKTREE],
+      ["Bash", { command: "sed -i 's/a/b/' scripts/x.mjs" }, WORKTREE],
+      ["Bash", { command: "echo x > ../biome.json" }, inWorktree("src")],
+      ["Edit", { file_path: path.join(MAIN, "biome.json") }, WORKTREE],
+      ["Bash", { command: "rm -rf ../other" }, WORKTREE],
+      ["Edit", { file_path: inWorktree("biome.json") }, MAIN],
+    ])(
+      "still asks for the worktree's and the project's protected files, %s: %j",
+      (tool, input, cwd) => {
+        expect(inSession(tool, input, cwd)).toBe("ask");
+      },
+    );
+
+    it.each([
+      ["Bash", { command: "rm -rf ." }, WORKTREE],
+      ["Bash", { command: "rm -r .git" }, WORKTREE],
+      ["Bash", { command: "rm -rf .." }, inWorktree("src")],
+      ["PowerShell", { command: "Remove-Item -Recurse -Force ." }, WORKTREE],
+      ["Bash", { command: `rm -rf "${MAIN.split(path.sep).join("/")}"` }, WORKTREE],
+    ])("blocks deleting the worktree or the project, %s: %j", (tool, input, cwd) => {
+      expect(inSession(tool, input, cwd)).toBe("deny");
     });
   });
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -19,6 +19,10 @@ const COMMAND_PREFIXES = {
   time: [],
 };
 const NULL_SINKS = new Set(["/dev/null", "$null", "nul"]);
+// Placeholders inside a word: a `$` the shell keeps as text, and the value of an expansion the
+// gate cannot know (command substitution, a variable set outside the command).
+const LITERAL_DOLLAR = "\u0001";
+const UNKNOWN = "\u0000";
 
 function blocked(problem, fix, see = HARNESS_ADR) {
   return { decision: "deny", reason: `Blocked: ${problem}\nFix: ${fix}\nSee: ${see}` };
@@ -87,14 +91,16 @@ function isCredentialFile(filePath) {
 }
 
 function writeVerdict(absPath, ctx) {
-  const rel = toProjectRelative(absPath, ctx.projectDir);
-  const shown = rel ?? absPath;
+  const shown = (relativeTo(absPath, ctx.projectDir) ?? absPath).replaceAll(UNKNOWN, "$?");
   if (isCredentialFile(absPath)) {
     return blocked(
       `${shown} holds credentials.`,
       "Leave credential files to the user. Document placeholders in .env.example instead.",
     );
   }
+  if (absPath.includes(UNKNOWN)) return undefined;
+  const root = enclosingCheckout(path.dirname(absPath), ctx.projectDir);
+  const rel = root === null ? null : relativeTo(absPath, root);
   if (rel === null) return undefined;
   const entry = protectedEntry(rel, ctx.protectedPaths);
   if (entry === undefined) return undefined;
@@ -114,10 +120,21 @@ function writeVerdict(absPath, ctx) {
 
 // ---------- paths ----------
 
-function toProjectRelative(absPath, projectDir) {
-  const rel = path.relative(projectDir, absPath);
+function relativeTo(absPath, dir) {
+  const rel = path.relative(dir, absPath);
   if (rel.startsWith("..") || path.isAbsolute(rel)) return null;
   return rel.split(path.sep).join("/");
+}
+
+// The ask list names paths from a checkout's root. A git worktree under the project (the desktop
+// app puts sessions in .claude/worktrees/<name>/) is a checkout of its own, so a path in it is
+// judged from the worktree's root, not as a file under the project's .claude/.
+function enclosingCheckout(dir, projectDir) {
+  if (!isAncestorOrSelf(projectDir, dir)) return null;
+  for (let d = dir; path.relative(projectDir, d) !== ""; d = path.dirname(d)) {
+    if (existsSync(path.join(d, ".git"))) return d;
+  }
+  return projectDir;
 }
 
 // Git Bash writes C:\x as /c/x; Node on Windows would read that as C:\c\x.
@@ -126,10 +143,7 @@ function fromMsysPath(p) {
 }
 
 function resolveShellPath(word, ctx) {
-  const p = word
-    .replace(/^~(?=$|[\\/])/, ctx.homeDir)
-    .replace(/^(\$HOME|\$\{HOME\}|\$env:USERPROFILE|\$env:HOME)(?=$|[\\/])/i, ctx.homeDir);
-  return path.resolve(ctx.cwd, fromMsysPath(p));
+  return path.resolve(ctx.cwd, fromMsysPath(word.replace(/^~(?=$|[\\/])/, ctx.homeDir)));
 }
 
 function isAncestorOrSelf(dir, target) {
@@ -147,13 +161,15 @@ function removalRoot(word, ctx) {
 }
 
 function isDangerousRemoval(word, ctx) {
+  if (word.includes(UNKNOWN)) return false;
   const target = removalRoot(word, ctx);
   if (target === null) return false;
   return (
     path.parse(target).root === target ||
     path.relative(target, ctx.homeDir) === "" ||
-    isAncestorOrSelf(target, ctx.projectDir) ||
-    isAncestorOrSelf(path.join(ctx.projectDir, ".git"), target)
+    ctx.checkouts.some(
+      (root) => isAncestorOrSelf(target, root) || isAncestorOrSelf(path.join(root, ".git"), target),
+    )
   );
 }
 
@@ -186,6 +202,7 @@ function tokenize(command, shell) {
     if (word !== null) tokens.push({ type: "word", value: word });
     word = null;
   };
+  const literal = (text) => text.replaceAll("$", LITERAL_DOLLAR);
   for (let i = 0; i < command.length; i++) {
     const ch = command[i];
     if (quote !== null) {
@@ -196,18 +213,19 @@ function tokenize(command, shell) {
         i + 1 < command.length &&
         (ps || '$`"\\\n'.includes(command[i + 1]))
       )
-        word += command[++i];
-      else word += ch;
+        word += literal(command[++i]);
+      else word += quote === "'" ? literal(ch) : ch;
     } else if (ps && ch === "@" && /^['"]\r?\n/.test(command.slice(i + 1, i + 4))) {
       const end = command.indexOf(`\n${command[i + 1]}@`, i + 2);
       const stop = end === -1 ? command.length : end;
-      word = (word ?? "") + command.slice(i + 2, stop).replace(/^\r?\n/, "");
+      const body = command.slice(i + 2, stop).replace(/^\r?\n/, "");
+      word = (word ?? "") + (command[i + 1] === "'" ? literal(body) : body);
       i = end === -1 ? command.length : end + 2;
     } else if (ch === "'" || ch === '"') {
       quote = ch;
       word ??= "";
     } else if (ch === escapeChar && i + 1 < command.length) {
-      word = (word ?? "") + command[++i];
+      word = (word ?? "") + literal(command[++i]);
     } else if (ch === ">") {
       if (word !== null && /^(\d+|&)$/.test(word)) word = null;
       flush();
@@ -248,7 +266,88 @@ function tokenize(command, shell) {
   return tokens;
 }
 
-function segments(tokens) {
+// ---------- variables ----------
+
+const BASH_DECLARE = new Set(["export", "declare", "local", "readonly", "typeset"]);
+
+function lookup(name, vars, ctx) {
+  if (ctx.shell === "powershell") {
+    const key = name.toLowerCase();
+    if (vars.has(key)) return vars.get(key);
+    if (["home", "env:home", "env:userprofile"].includes(key)) return ctx.homeDir;
+    if (key === "pwd") return ctx.cwd;
+    if (key === "null") return "$null";
+    return (key.startsWith("env:") ? ctx.env[name.slice(4)] : undefined) ?? UNKNOWN;
+  }
+  if (vars.has(name)) return vars.get(name);
+  if (name === "HOME") return ctx.homeDir;
+  if (name === "PWD") return ctx.cwd;
+  return ctx.env[name] ?? UNKNOWN;
+}
+
+// Expands `$NAME`, `${NAME}`, and PowerShell `$env:NAME` the way the shell would. An expansion
+// the gate cannot know becomes UNKNOWN, so a path built from it is never judged by a guess.
+function expandWord(word, vars, ctx) {
+  const ps = ctx.shell === "powershell";
+  const name = ps ? /^(?:\{((?:env:)?\w+)\}|((?:env:)?\w+))/i : /^(?:\{(\w+)\}|([A-Za-z_]\w*))/;
+  let out = "";
+  for (let i = 0; i < word.length; i++) {
+    if (word[i] !== "$") {
+      out += word[i];
+      continue;
+    }
+    const rest = word.slice(i + 1);
+    const match = name.exec(rest);
+    if (match !== null) {
+      out += lookup(match[1] ?? match[2], vars, ctx);
+      i += match[0].length;
+    } else if (rest.startsWith("(")) {
+      let depth = 0;
+      for (i++; i < word.length; i++) {
+        if (word[i] === "(") depth++;
+        else if (word[i] === ")" && --depth === 0) break;
+      }
+      out += UNKNOWN;
+    } else if (/^[{0-9@*#?$!_^-]/.test(rest)) {
+      out += UNKNOWN;
+      i += rest[0] === "{" ? Math.max(rest.indexOf("}"), 0) + 1 : 1;
+    } else {
+      out += "$";
+    }
+  }
+  return out.replaceAll(LITERAL_DOLLAR, "$");
+}
+
+// Records what a segment assigns, for the segments after it. A value the gate cannot read, or an
+// assignment that only reaches one command (`P=x cmd`), leaves the variable UNKNOWN.
+function recordAssignments(words, vars, ctx) {
+  if (ctx.shell === "powershell") {
+    const target = /^\$((?:env:)?\w+)(?:=(.*))?$/is.exec(words[0] ?? "");
+    if (target === null || (target[2] === undefined && !/^\W?=$/.test(words[1] ?? ""))) return;
+    const value =
+      target[2] !== undefined && words.length === 1
+        ? target[2]
+        : words[1] === "=" && words.length === 3
+          ? words[2]
+          : null;
+    vars.set(target[1].toLowerCase(), value === null ? UNKNOWN : expandWord(value, vars, ctx));
+    return;
+  }
+  let start = BASH_DECLARE.has(words[0]) ? 1 : 0;
+  while (start < words.length && isOption(words[start])) start++;
+  const assignments = [];
+  for (const word of words.slice(start)) {
+    const assignment = /^([A-Za-z_]\w*)=(.*)$/s.exec(word);
+    if (assignment === null) break;
+    assignments.push(assignment);
+  }
+  const persists = start + assignments.length === words.length;
+  for (const [, name, value] of assignments) {
+    vars.set(name, persists ? expandWord(value, vars, ctx) : UNKNOWN);
+  }
+}
+
+function segments(tokens, ctx) {
   const result = [{ words: [], redirects: [] }];
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
@@ -262,7 +361,16 @@ function segments(tokens) {
       if (token.type === "redirect") current.redirects.push(tokens[i].value);
     }
   }
+  const vars = new Map();
   return result
+    .map(({ words, redirects }) => {
+      const expanded = {
+        words: words.map((word) => expandWord(word, vars, ctx)),
+        redirects: redirects.map((word) => expandWord(word, vars, ctx)),
+      };
+      recordAssignments(words, vars, ctx);
+      return expanded;
+    })
     .map(({ words, redirects }) => {
       let start = 0;
       while (start < words.length) {
@@ -525,7 +633,7 @@ function nestedCommand(name, args, shell) {
 }
 
 function commandVerdict(command, ctx) {
-  return strongest(segments(tokenize(command, ctx.shell)).map((s) => segmentVerdict(s, ctx)));
+  return strongest(segments(tokenize(command, ctx.shell), ctx).map((s) => segmentVerdict(s, ctx)));
 }
 
 function segmentVerdict({ words, redirects }, ctx) {
@@ -558,10 +666,14 @@ function segmentVerdict({ words, redirects }, ctx) {
 
 function decide(input, env) {
   const projectDir = path.resolve(fromMsysPath(env.projectDir));
+  const cwd = path.resolve(projectDir, fromMsysPath(input.cwd ?? "."));
   const ctx = {
     projectDir,
+    // The project and the worktree the session runs in: deleting either is never routine.
+    checkouts: [projectDir, enclosingCheckout(cwd, projectDir) ?? projectDir],
     homeDir: path.resolve(env.homeDir),
-    cwd: path.resolve(projectDir, fromMsysPath(input.cwd ?? ".")),
+    cwd,
+    env: env.vars,
     protectedPaths: loadProtectedPaths(projectDir, env.warn),
     shell: SHELL_TOOLS[input.tool_name],
   };
@@ -589,6 +701,7 @@ function main() {
     verdict = decide(input, {
       projectDir: process.env.CLAUDE_PROJECT_DIR ?? input.cwd ?? process.cwd(),
       homeDir: os.homedir(),
+      vars: process.env,
       warn: (message) => warnings.push(message),
     });
   } catch (error) {

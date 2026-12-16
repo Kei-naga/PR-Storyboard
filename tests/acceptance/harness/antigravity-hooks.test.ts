@@ -1,15 +1,19 @@
-import { spawnSync } from "node:child_process";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const REPO_ROOT = process.cwd();
 const AGENTS_DIR = path.join(REPO_ROOT, ".agents");
 
-function runAgyHook(scriptName: string, payload: unknown): Record<string, unknown> {
+function runAgyHook(
+  scriptName: string,
+  payload: unknown,
+  agentsDir = AGENTS_DIR,
+): Record<string, unknown> {
   const result = spawnSync(process.execPath, [`./hooks/${scriptName}`], {
-    cwd: AGENTS_DIR,
+    cwd: agentsDir,
     input: JSON.stringify(payload),
     encoding: "utf8",
   });
@@ -144,6 +148,68 @@ describe("Antigravity hooks (.agents/hooks.json)", () => {
         expect(output).toEqual({});
       },
     );
+
+    describe("in a session that runs in a git worktree under the project", () => {
+      const main = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-agy-main-"));
+      const worktree = path.join(main, ".claude", "worktrees", "wt");
+      const git = (...args: string[]) =>
+        execFileSync(
+          "git",
+          ["-c", "user.name=gate", "-c", "user.email=gate@example.com", ...args],
+          {
+            cwd: main,
+            stdio: "ignore",
+          },
+        );
+
+      beforeAll(() => {
+        for (const file of [
+          ".claude/settings.json",
+          ".claude/hooks/safety-gate.mjs",
+          ".agents/hooks/safety-gate.mjs",
+          ".agents/hooks/lib.mjs",
+        ]) {
+          mkdirSync(path.dirname(path.join(main, file)), { recursive: true });
+          copyFileSync(path.join(REPO_ROOT, file), path.join(main, file));
+        }
+        git("init", "-q");
+        git("add", ".");
+        git("commit", "-q", "-m", "init");
+        git("worktree", "add", "-q", worktree);
+      });
+
+      afterAll(() => {
+        rmSync(main, { recursive: true, force: true });
+      });
+
+      const run = (name: string, args: Record<string, string>) =>
+        runAgyHook(
+          "safety-gate.mjs",
+          { toolCall: { name, args }, cwd: worktree },
+          path.join(main, ".agents"),
+        );
+
+      it.each([
+        ["edit_file", { Path: "notes.tmp" }],
+        ["write_file", { Path: path.join(worktree, "src", "a.ts") }],
+        ["run_command", { CommandLine: "echo x > notes.tmp" }],
+      ])("allows ordinary work in the worktree: %s %j", (name, args) => {
+        expect(run(name, args)).toEqual({});
+      });
+
+      it.each([
+        ["edit_file", { Path: ".agent/hooks.json" }],
+        ["edit_file", { Path: "GEMINI.md" }],
+        ["edit_file", { Path: ".agents/hooks.json" }],
+        ["edit_file", { Path: "biome.json" }],
+      ])("requires force_ask for the worktree's protected files: %s %j", (name, args) => {
+        expect(run(name, args).decision).toBe("force_ask");
+      });
+
+      it("denies deleting the worktree", () => {
+        expect(run("run_command", { CommandLine: "rm -rf ." }).decision).toBe("deny");
+      });
+    });
   });
 
   describe("lint-changed.mjs (PostToolUse)", () => {

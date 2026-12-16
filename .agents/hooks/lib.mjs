@@ -75,6 +75,17 @@ export function toRepoRelativePosix(projectDir, rawPath, baseDir) {
   return rel.split(path.sep).join("/");
 }
 
+// Same rule as .claude/hooks/safety-gate.mjs: a git worktree under the project is judged from its
+// own root.
+export function enclosingCheckout(dir, projectDir) {
+  const rel = path.relative(projectDir, dir);
+  if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) return null;
+  for (let d = dir; path.relative(projectDir, d) !== ""; d = path.dirname(d)) {
+    if (fs.existsSync(path.join(d, ".git"))) return d;
+  }
+  return projectDir;
+}
+
 function firstNonEmptyString(obj, keys) {
   if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
     return null;

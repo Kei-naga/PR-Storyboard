@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  enclosingCheckout,
   extractCommandLine,
   extractEditedPath,
   isAgyExtraProtectedPath,
@@ -21,6 +22,7 @@ const args = input.toolCall?.args;
 
 let claudePayload = null;
 let rawPath = null;
+let resolvedTarget = null;
 
 if (toolName === "run_command") {
   const command = extractCommandLine(args);
@@ -40,7 +42,7 @@ if (toolName === "run_command") {
     writeJson({});
     process.exit(0);
   }
-  const resolvedTarget = resolveCanonicalPath(
+  resolvedTarget = resolveCanonicalPath(
     path.isAbsolute(rawPath) ? rawPath : path.resolve(cwd, rawPath),
   );
   claudePayload = {
@@ -85,8 +87,9 @@ if (fs.existsSync(claudeGate)) {
   }
 }
 
-if (rawPath !== null) {
-  const relPosix = toRepoRelativePosix(projectDir, rawPath, cwd);
+if (resolvedTarget !== null) {
+  const root = enclosingCheckout(path.dirname(resolvedTarget), projectDir);
+  const relPosix = root === null ? null : toRepoRelativePosix(root, resolvedTarget);
   if (relPosix && isAgyExtraProtectedPath(relPosix)) {
     writeJson({
       decision: "force_ask",
