@@ -110,9 +110,19 @@ export function nextRound(cwd, dir, mergeBase) {
     // Rebased or amended: the reviewed commits are gone, so the next cycle covers the whole branch.
     return { round, cycle: cycle + 1, roundInCycle: 1, since: mergeBase };
   }
+  // A whole-branch cycle follows the current merge base. An incremental one falls back to the whole
+  // branch once the base has been merged in after its start: a diff from that start would then
+  // count the merged base commits as the branch's change.
+  const scope = (start) =>
+    start === last.merge_base ||
+    revOrNull(cwd, "merge-base", "--is-ancestor", mergeBase, start) === null
+      ? mergeBase
+      : start;
   const cycleEnded = inCycle >= MAX_ROUNDS || !last.findings.some((x) => BLOCKING.has(x.severity));
-  if (cycleEnded) return { round, cycle: cycle + 1, roundInCycle: 1, since: String(last.head) };
-  return { round, cycle, roundInCycle: inCycle + 1, since: sinceOf(last) };
+  if (cycleEnded) {
+    return { round, cycle: cycle + 1, roundInCycle: 1, since: scope(String(last.head)) };
+  }
+  return { round, cycle, roundInCycle: inCycle + 1, since: scope(sinceOf(last)) };
 }
 
 const isCodePath = (p) => !p.startsWith("docs/") && !p.endsWith(".md");

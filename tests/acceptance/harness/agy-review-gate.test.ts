@@ -220,6 +220,31 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
       expect(nextRound()).toEqual({ round: 5, cycle: 2, roundInCycle: 2, since: reviewed });
     });
 
+    function mergeNewBase(): string {
+      git("switch", "-q", "main");
+      commit("src/upstream.ts");
+      git("update-ref", "refs/remotes/origin/main", "HEAD");
+      git("switch", "-q", "feat/x");
+      git("merge", "-q", "--no-edit", "origin/main");
+      return git("merge-base", "origin/main", "HEAD");
+    }
+
+    it("follows the merge base when the base is merged in during a whole-branch cycle", () => {
+      commit("src/b.ts");
+      recordRound(1, [{ id: 1, severity: "high" }]);
+      const base = mergeNewBase();
+      expect(nextRound()).toMatchObject({ cycle: 1, roundInCycle: 2, since: base });
+    });
+
+    it("falls back to the whole branch when the base is merged in after the cycle's start", () => {
+      commit("src/b.ts");
+      recordRound(1, []);
+      commit("src/c.ts");
+      const base = mergeNewBase();
+      commit("src/d.ts");
+      expect(nextRound()).toMatchObject({ cycle: 2, since: base });
+    });
+
     it("after a rebase, reviews the whole branch again", () => {
       commit("src/b.ts");
       recordRound(1, []);

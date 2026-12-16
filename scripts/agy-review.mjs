@@ -287,8 +287,14 @@ async function main() {
   const started = Date.now();
   const checkout = createReviewCheckout(head);
   // finally does not run when a signal ends the process; agy can run for half an hour.
-  const onSignal = (signal) => {
-    activeChild?.kill();
+  const onSignal = async (signal) => {
+    // On Windows a running agy keeps the checkout open, so wait (briefly) for it to exit first.
+    const child = activeChild;
+    if (child && child.exitCode === null) {
+      const exited = new Promise((resolve) => child.once("close", resolve));
+      child.kill();
+      await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5000))]);
+    }
     removeReviewCheckout(checkout);
     process.exit(signal === "SIGINT" ? 130 : 143);
   };
