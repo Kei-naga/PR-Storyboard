@@ -2,341 +2,349 @@
   {
     "id": "verification-changes-disabling-marker-drops-1",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative \\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-2",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "intent": "DISABLING_MARKER no longer recognizes the alternative \\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(",
+    "intent": "DISABLING_MARKER no longer recognizes the alternative (?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-3",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative @pytest\\.mark\\.(?:skip|skipif|xfail)\\b",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-4",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative @unittest\\.skip",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-5",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative \\.skipTest\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-6",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative \\bt\\.Skip(?:f|Now)?\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-7",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative #\\[ignore\\b",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-8",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative @(?:Disabled|Ignore)\\b",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-9",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative it",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-10",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative test",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-11",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative describe",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-12",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative suite",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-13",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative bench",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-14",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative skip",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-15",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative only",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-16",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative fails",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-17",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative todo",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-18",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative xit",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-19",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative xtest",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-20",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative xdescribe",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-21",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative fit",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-22",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative fdescribe",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-23",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative skip",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-24",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative skipif",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-25",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative xfail",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-26",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative f",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-27",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative Now",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-28",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Ignore)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative Disabled",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-disabling-marker-drops-29",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled)\\b/;",
     "intent": "DISABLING_MARKER no longer recognizes the alternative Ignore",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-30",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative \\bexpect\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-31",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "replace": "/\\bexpect\\s*\\(|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "intent": "ASSERTION no longer recognizes the alternative \\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()",
+    "intent": "ASSERTION no longer recognizes the alternative \\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-32",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative \\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-33",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative \\brequire\\.\\w+\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-34",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative \\bXCTAssert\\w*\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-35",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(/;",
     "intent": "ASSERTION no longer recognizes the alternative \\.should\\b",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-36",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative \\s",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-37",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative \\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-38",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative !\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-39",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "intent": "ASSERTION no longer recognizes the alternative [A-Z_]\\w*!?\\s*\\(",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative \\.\\w+\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-40",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "intent": "ASSERTION no longer recognizes the alternative Errorf?",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative [A-Z_]\\w*!?\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-41",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "intent": "ASSERTION no longer recognizes the alternative Fatalf?",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative Errorf?",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-42",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative Fatalf?",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-assertion-drops-43",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative Fail(?:Now)?",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-43",
+    "id": "verification-changes-suppression-drops-44",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -344,7 +352,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-44",
+    "id": "verification-changes-suppression-drops-45",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -352,7 +360,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-45",
+    "id": "verification-changes-suppression-drops-46",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -360,7 +368,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-46",
+    "id": "verification-changes-suppression-drops-47",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -368,7 +376,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-47",
+    "id": "verification-changes-suppression-drops-48",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -376,7 +384,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-48",
+    "id": "verification-changes-suppression-drops-49",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -384,7 +392,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-49",
+    "id": "verification-changes-suppression-drops-50",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -392,7 +400,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-50",
+    "id": "verification-changes-suppression-drops-51",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -400,7 +408,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-51",
+    "id": "verification-changes-suppression-drops-52",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -408,7 +416,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-52",
+    "id": "verification-changes-suppression-drops-53",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b/;",
@@ -416,7 +424,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-53",
+    "id": "verification-changes-suppression-drops-54",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -424,7 +432,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-54",
+    "id": "verification-changes-suppression-drops-55",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -432,7 +440,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-55",
+    "id": "verification-changes-suppression-drops-56",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -440,7 +448,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-56",
+    "id": "verification-changes-suppression-drops-57",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:istanbul)\\s+ignore\\b/;",
@@ -448,7 +456,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-57",
+    "id": "verification-changes-suppression-drops-58",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8)\\s+ignore\\b/;",
@@ -456,23 +464,23 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-58",
+    "id": "verification-changes-loosens-59",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "assert prefix accepts lowercase names such as assertions_for(",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-59",
+    "id": "verification-changes-loosens-60",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
-    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|t\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|t\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "intent": "t.Skip without a word boundary",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-60",
+    "id": "verification-changes-loosens-61",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
     "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
@@ -480,11 +488,27 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-61",
+    "id": "verification-changes-loosens-62",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "expect without a call counts as an assertion",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-63",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
+    "intent": "a method call such as model.fit( counts as disabling",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-64",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "assert.strictEqual( is no longer an assertion",
     "author": "issue-46"
   }
 ]

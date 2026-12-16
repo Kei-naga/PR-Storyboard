@@ -28,16 +28,18 @@
  * `test-deletion`'s business), the suppression rule reads every included file that is not a doc,
  * production code and tests alike, and the snapshot rule reads every snapshot path, noise or not.
  * The sides are the added and removed lines after the first hunk header; context lines and
- * file headers are neither. The catalog is the approved list of markers: disabling (`.skip`,
- * `.only`, `.fails`, `.todo` on `it`/`test`/`describe`/`suite`/`bench`, `xit`, `xtest`,
- * `xdescribe`, `fit`, `fdescribe`, pytest's `skip`/`skipif`/`xfail`, `@unittest.skip`,
- * `skipTest`, Go's `t.Skip`/`t.Skipf`/`t.SkipNow`, Rust's `#[ignore]`, `@Disabled`, `@Ignore`),
- * assertions (`expect(`, `assert` alone or called and its CamelCase and snake-case forms such as
- * `assertEquals(` and `assert_eq!(`, Go's `t.Error`/`t.Errorf`/`t.Fatal`/`t.Fatalf`/`t.Fail`/
- * `t.FailNow`, `require.`, `XCTAssert`, `.should`), and suppressions (`@ts-ignore`,
- * `@ts-expect-error`, `@ts-nocheck`, `eslint-disable`, `biome-ignore`, `# noqa`,
- * `# type: ignore`, `pylint: disable`, `#[allow(`, `#![allow(`, `//nolint`, `@SuppressWarnings`,
- * `c8 ignore`, `istanbul ignore`).
+ * the `---`/`+++` file headers before it are neither. A file whose patch GitHub omitted still
+ * tells the snapshot rule how many lines it lost; the other rules see no line in it. The catalog
+ * is the approved list of markers: disabling (`.skip`, `.only`, `.fails`, `.todo` on
+ * `it`/`test`/`describe`/`suite`/`bench`, `xit`, `xtest`, `xdescribe`, `fit`, `fdescribe` called
+ * as functions, never as methods such as `model.fit(`, pytest's `skip`/`skipif`/`xfail`,
+ * `@unittest.skip`, `skipTest`, Go's `t.Skip`/`t.Skipf`/`t.SkipNow`, Rust's `#[ignore]`,
+ * `@Disabled`, `@Ignore`), assertions (`expect(`, `assert` alone or called, its methods such as
+ * `assert.strictEqual(`, and its CamelCase and snake-case forms such as `assertEquals(` and
+ * `assert_eq!(`, Go's `t.Error`/`t.Errorf`/`t.Fatal`/`t.Fatalf`/`t.Fail`/`t.FailNow`,
+ * `require.`, `XCTAssert`, `.should`), and suppressions (`@ts-ignore`, `@ts-expect-error`,
+ * `@ts-nocheck`, `eslint-disable`, `biome-ignore`, `# noqa`, `# type: ignore`, `pylint: disable`,
+ * `#[allow(`, `#![allow(`, `//nolint`, `@SuppressWarnings`, `c8 ignore`, `istanbul ignore`).
  *
  * For every PR, `test-disabled` fires for an included test-code file that remains at head iff its
  * added lines hold more disabling markers than its removed lines. For every such file,
@@ -135,6 +137,8 @@ const CATALOG = {
     "XCTAssertEqual(result, 1)",
     "result.should.equal(1);",
     "assert(ok);",
+    "assert.strictEqual(result, 1);",
+    "assert.Equal(t, 1, result)",
     "assert_ne!(result, 0);",
     "t.Error(err)",
     't.Fatalf("got %v", err)',
@@ -177,6 +181,8 @@ const CATALOG = {
     "assertion = check()",
     "assertions_for(case)",
     "chat.Skip(msg)",
+    "model.fit(X, y)",
+    "-- keeps order",
   ],
 } as const;
 
@@ -192,10 +198,15 @@ interface LinePlan {
   indent: boolean;
 }
 
+// How the diff reaches analyzePr: a bare hunk, with `---`/`+++` file headers before it, or with
+// the patch omitted, as GitHub does for large diffs (the line counts stay).
+type Form = "plain" | "headers" | "omitted";
+
 interface FilePlan {
   role: Role;
   shape: number;
   status: Status;
+  form: Form;
   lines: Array<LinePlan>;
 }
 
@@ -217,6 +228,7 @@ const fileArb: fc.Arbitrary<FilePlan> = fc.record({
   role: fc.constantFrom<Role>(...ROLES),
   shape: fc.nat({ max: 2 }),
   status: fc.constantFrom<Status>("modified", "added", "deleted", "renamed"),
+  form: fc.constantFrom<Form>("plain", "headers", "omitted"),
   lines: fc.array(lineArb, { maxLength: MAX_LINES }),
 });
 
@@ -265,14 +277,15 @@ function textOf(line: LinePlan): string {
   return list[line.variant % list.length] as string;
 }
 
-function renderPatch(file: FilePlan): string | undefined {
-  if (file.lines.length === 0) return undefined;
+function renderPatch(file: FilePlan, path: string): string | undefined {
+  if (file.lines.length === 0 || file.form === "omitted") return undefined;
   const body = file.lines.map(
     (line) => `${signOf(file, line)}${line.indent ? "    " : ""}${textOf(line)}`,
   );
   const removed = body.filter((l) => !l.startsWith("+")).length;
   const added = body.filter((l) => !l.startsWith("-")).length;
-  return [`@@ -1,${removed} +1,${added} @@`, ...body].join("\n");
+  const headers = file.form === "headers" ? [`--- a/${path}`, `+++ b/${path}`] : [];
+  return [...headers, `@@ -1,${removed} +1,${added} @@`, ...body].join("\n");
 }
 
 function toPr(files: ReadonlyArray<{ file: FilePlan; index: number }>): PrData {
@@ -286,8 +299,8 @@ function toPr(files: ReadonlyArray<{ file: FilePlan; index: number }>): PrData {
     headSha: "2222222",
     commits: [{ sha: "2222222", message: "Change tests" }],
     files: files.map(({ file, index }) => {
-      const patch = renderPatch(file);
       const path = pathOf(file, index);
+      const patch = renderPatch(file, path);
       const signs = file.lines.map((line) => signOf(file, line));
       return {
         path,
@@ -315,7 +328,9 @@ interface ExpectedRisk {
 
 const compareUtf16 = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+// Without a patch, no line is visible: only the line counts remain.
 function side(file: FilePlan, kind: LineKind, sign: "+" | "-"): Array<string> {
+  if (file.form === "omitted") return [];
   return file.lines.filter((line) => line.kind === kind && signOf(file, line) === sign).map(textOf);
 }
 
@@ -495,7 +510,8 @@ const file = (
   lines: Array<LinePlan>,
   status: Status = "modified",
   shape = 0,
-): FilePlan => ({ role, shape, status, lines });
+  form: Form = "plain",
+): FilePlan => ({ role, shape, status, form, lines });
 const repeat = (count: number, line: LinePlan): Array<LinePlan> =>
   Array.from({ length: count }, (_, i) => ({
     ...line,
@@ -574,6 +590,16 @@ const DISABLED_CASES: ReadonlyArray<Construction> = [
     state: "marker in new test file fires",
     plan: { files: [file("test", [ln("+", "disable", 0), ln("+", "neutral", 0)], "added", 2)] },
     holds: firesOn("test-disabled"),
+  },
+  {
+    state: "marker with file headers fires",
+    plan: { files: [file("test", [ln("+", "disable", 5)], "modified", 0, "headers")] },
+    holds: firesOn("test-disabled"),
+  },
+  {
+    state: "marker without patch silent",
+    plan: { files: [file("test", [ln("+", "disable", 0)], "modified", 0, "omitted")] },
+    holds: silentOn("test-disabled"),
   },
   {
     state: "moved marker silent",
@@ -806,6 +832,37 @@ const SNAPSHOT_CASES: ReadonlyArray<Construction> = [
           [...repeat(10, ln("-", "neutral", 3)), ln(" ", "neutral", 0)],
           "modified",
           2,
+        ),
+      ],
+    },
+    holds: firesOn("snapshot-bulk-update"),
+  },
+  {
+    state: "snapshot without patch at 20 fires",
+    plan: {
+      files: [file("snapshot", repeat(20, ln("-", "neutral", 0)), "modified", 1, "omitted")],
+    },
+    holds: firesOn("snapshot-bulk-update"),
+  },
+  {
+    state: "file headers not counted",
+    plan: {
+      files: [file("snapshot", repeat(19, ln("-", "neutral", 0)), "modified", 0, "headers")],
+    },
+    holds: (plan) => silentOn("snapshot-bulk-update")(plan) && plan.files.length === 1,
+  },
+  {
+    state: "header-like lines inside a hunk count",
+    plan: {
+      files: [
+        file(
+          "snapshot",
+          Array.from({ length: 20 }, () =>
+            ln("-", "neutral", CATALOG.neutral.indexOf("-- keeps order")),
+          ),
+          "modified",
+          2,
+          "headers",
         ),
       ],
     },

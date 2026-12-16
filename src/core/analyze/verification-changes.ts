@@ -8,12 +8,13 @@ export interface ClassifiedPrFile {
 
 export const SNAPSHOT_BULK_UPDATE_LINES = 20;
 
+// Jasmine-style `fit(` and `xit(` are free functions; `model.fit(` is a method call.
 const DISABLING_MARKER =
-  /\b(?:it|test|describe|suite|bench)\.(?:skip|only|fails|todo)\b|\b(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(|@pytest\.mark\.(?:skip|skipif|xfail)\b|@unittest\.skip|\.skipTest\s*\(|\bt\.Skip(?:f|Now)?\s*\(|#\[ignore\b|@(?:Disabled|Ignore)\b/;
-// `assert` alone, called, or as a prefix of a CamelCase or snake-case assertion such as
-// `assertEquals(` and `assert_eq!(`; `assertion_count` is a name, not an assertion.
+  /\b(?:it|test|describe|suite|bench)\.(?:skip|only|fails|todo)\b|(?<![.\w])(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(|@pytest\.mark\.(?:skip|skipif|xfail)\b|@unittest\.skip|\.skipTest\s*\(|\bt\.Skip(?:f|Now)?\s*\(|#\[ignore\b|@(?:Disabled|Ignore)\b/;
+// `assert` alone, called, through a method (`assert.strictEqual(`), or as a prefix of a CamelCase
+// or snake-case assertion such as `assertEquals(` and `assert_eq!(`; `assertion_count` is a name.
 const ASSERTION =
-  /\bexpect\s*\(|\bassert(?:\s|\(|!\s*\(|[A-Z_]\w*!?\s*\()|\bt\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\s*\(|\brequire\.\w+\s*\(|\bXCTAssert\w*\s*\(|\.should\b/;
+  /\bexpect\s*\(|\bassert(?:\s|\(|!\s*\(|\.\w+\s*\(|[A-Z_]\w*!?\s*\()|\bt\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\s*\(|\brequire\.\w+\s*\(|\bXCTAssert\w*\s*\(|\.should\b/;
 const SUPPRESSION =
   /@ts-(?:ignore|expect-error|nocheck)\b|\beslint-disable|\bbiome-ignore\b|#\s*noqa\b|#\s*type:\s*ignore\b|\bpylint:\s*disable\b|#!?\[allow\(|\/\/\s*nolint\b|@SuppressWarnings\b|\b(?:c8|istanbul)\s+ignore\b/;
 const HUNK_HEADER = /^@@ /;
@@ -117,8 +118,10 @@ export function detectVerificationChanges(
     if (included) {
       detectFileChanges(file, sides, risks);
     }
-    if (isSnapshotPath(file.path) && sides.removed.length > 0) {
-      snapshotLines += sides.removed.length;
+    // GitHub omits the patch of a large diff but still counts its lines.
+    const lost = file.patch === undefined ? file.deletions : sides.removed.length;
+    if (isSnapshotPath(file.path) && lost > 0) {
+      snapshotLines += lost;
       snapshotPaths.push(file.path);
     }
   }
