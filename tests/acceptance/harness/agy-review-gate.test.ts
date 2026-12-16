@@ -161,13 +161,31 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
     expect(reason).toContain("Run the next round");
   });
 
-  it("asks for another round after a medium fix even when the cycle is full", () => {
+  it("asks for another round after a high fix even when the cycle is full", () => {
     commit("src/b.ts");
     for (const round of [1, 2]) recordRound(round, []);
-    recordRound(3, [{ id: 1, severity: "medium" }]);
+    recordRound(3, [{ id: 1, severity: "high" }]);
     recordDispositions([{ round: 3, id: 1, disposition: "fixed" }]);
     commit("src/fix.ts", "fix\n\nAgy-Review-Skip: small");
     expect(verdict("git push").reason).toContain("Run the next round");
+  });
+
+  it("from round 3 on, lets a medium fix go with the skip trailer; before, does not", () => {
+    commit("src/b.ts");
+    recordRound(1, []);
+    recordRound(2, [{ id: 1, severity: "medium" }]);
+    recordDispositions([{ round: 2, id: 1, disposition: "fixed" }]);
+    commit("src/fix.ts", "fix\n\nAgy-Review-Skip: medium fix");
+    expect(verdict("git push").reason).toContain("Run the next round");
+
+    git("reset", "-q", "--hard", "HEAD~1");
+    recordRound(3, [{ id: 1, severity: "medium" }]);
+    recordDispositions([
+      { round: 2, id: 1, disposition: "fixed" },
+      { round: 3, id: 1, disposition: "fixed" },
+    ]);
+    commit("src/fix.ts", "fix\n\nAgy-Review-Skip: medium fix in a light round");
+    expect(verdict("git push").decision).toBeUndefined();
   });
 
   it("blocks when HEAD no longer contains the reviewed commit", () => {
@@ -212,11 +230,11 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
     it("after three rounds, reviews only what came after the last one", () => {
       commit("src/b.ts");
       for (const round of [1, 2]) recordRound(round, [{ id: 1, severity: "medium" }]);
-      recordRound(3, [{ id: 1, severity: "medium" }]);
+      recordRound(3, [{ id: 1, severity: "high" }]);
       const reviewed = git("rev-parse", "HEAD");
       commit("src/c.ts");
       expect(nextRound()).toEqual({ round: 4, cycle: 2, roundInCycle: 1, since: reviewed });
-      recordRound(4, [{ id: 1, severity: "medium" }], { cycle: 2, since: reviewed });
+      recordRound(4, [{ id: 1, severity: "high" }], { cycle: 2, since: reviewed });
       expect(nextRound()).toEqual({ round: 5, cycle: 2, roundInCycle: 2, since: reviewed });
     });
 
@@ -243,6 +261,21 @@ describe("pre-PR review gate (safety-gate, ADR-0014)", () => {
       const base = mergeNewBase();
       commit("src/d.ts");
       expect(nextRound()).toMatchObject({ cycle: 2, since: base });
+    });
+
+    it("from round 3 on, only a critical or high finding continues the cycle", () => {
+      commit("src/b.ts");
+      recordRound(1, []);
+      const reviewed = git("rev-parse", "HEAD");
+      commit("src/c.ts");
+      const cycle2 = { cycle: 2, since: reviewed };
+      recordRound(2, [{ id: 1, severity: "medium" }], cycle2);
+      expect(nextRound()).toMatchObject({ round: 3, cycle: 2, roundInCycle: 2 });
+      recordRound(3, [{ id: 1, severity: "medium" }], cycle2);
+      commit("src/d.ts");
+      expect(nextRound()).toMatchObject({ round: 4, cycle: 3, roundInCycle: 1 });
+      recordRound(4, [{ id: 1, severity: "high" }], { cycle: 3, since: reviewed });
+      expect(nextRound()).toMatchObject({ round: 5, cycle: 3, roundInCycle: 2 });
     });
 
     it("after a rebase, reviews the whole branch again", () => {

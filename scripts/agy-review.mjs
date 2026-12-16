@@ -5,8 +5,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
-  BLOCKING,
+  blockingIn,
+  FULL_EFFORT,
   git as gitIn,
+  isLight,
+  LIGHT_EFFORT,
+  LIGHT_FROM_ROUND,
   MAX_ROUNDS,
   nextRound,
   openFindings,
@@ -51,7 +55,8 @@ branch name with each run of characters other than ASCII letters, digits, "_", "
   dispositions.json    your decision on each finding (read by later rounds)
 A cycle is at most ${MAX_ROUNDS} rounds. The first cycle reviews the whole branch; a commit made after
 a cycle ends starts the next cycle, which reviews only the change since the last reviewed commit.
---reset starts the branch over.
+From round ${LIGHT_FROM_ROUND} of the branch on, agy runs at --effort ${LIGHT_EFFORT} (not ${FULL_EFFORT}), and only a
+critical or high finding continues the cycle. --reset starts the branch over.
 Before git push or gh pr create, the safety-gate hook requires a round that saw the branch's code
 changes, or a "${SKIP_TRAILER}: <reason>" trailer on each commit after the last round.`);
   process.exit(exitCode);
@@ -166,9 +171,9 @@ let activeChild;
 let interrupted;
 const exitFor = (signal) => (signal === "SIGINT" ? 130 : 143);
 
-function runAgy({ prompt, schemaFile, model, cwd }) {
+function runAgy({ prompt, schemaFile, model, effort, cwd }) {
   const args = ["-p", prompt, "--output-format", "json", "--json-schema", schemaFile];
-  args.push("--effort", "high", "--sandbox", "--print-timeout", "1800s");
+  args.push("--effort", effort, "--sandbox", "--print-timeout", "1800s");
   if (model) args.push("--model", model);
   return new Promise((resolve, reject) => {
     const child = spawn("agy", args, { cwd, windowsHide: true });
@@ -252,6 +257,7 @@ async function main() {
     process.exit(2);
   }
   const { round, cycle, roundInCycle, since } = nextRound(process.cwd(), dir, mergeBase);
+  const effort = isLight(round) ? LIGHT_EFFORT : FULL_EFFORT;
   if (since === head) {
     console.error(
       `agy-review: round ${round - 1} already reviewed HEAD and its cycle is over; nothing new to review.`,
@@ -284,7 +290,7 @@ async function main() {
   const schemaFile = path.join(dir, "schema.json");
   writeFileSync(schemaFile, JSON.stringify(FINDINGS_SCHEMA));
   console.log(
-    `agy-review: round ${round} (cycle ${cycle}, ${roundInCycle}/${MAX_ROUNDS}) on ${branch} (${changed} changed lines since ${since.slice(0, 7)})`,
+    `agy-review: round ${round} (cycle ${cycle}, ${roundInCycle}/${MAX_ROUNDS}, effort ${effort}) on ${branch} (${changed} changed lines since ${since.slice(0, 7)})`,
   );
   const started = Date.now();
   const checkout = createReviewCheckout(head);
@@ -302,6 +308,7 @@ async function main() {
       prompt: buildPrompt({ mergeBase, since, head, dispositions }),
       schemaFile,
       model: args.model,
+      effort,
       cwd: checkout,
     });
   } finally {
@@ -321,6 +328,7 @@ async function main() {
     merge_base: mergeBase,
     head,
     model: args.model ?? "agy default",
+    effort,
     duration_ms: Date.now() - started,
     usage: result.usage,
     findings,
@@ -333,9 +341,10 @@ async function main() {
       `#${f.id} [${f.severity}] ${f.file}:${f.start_line}-${f.end_line}\n   ${f.message}`,
     );
   }
-  const blocking = findings.filter((f) => BLOCKING.has(f.severity)).length;
+  const continuing = blockingIn(round);
+  const blocking = findings.filter((f) => continuing.has(f.severity)).length;
   console.log(
-    `agy-review: ${findings.length} findings, ${blocking} critical/high/medium; ${result.usage?.total_tokens ?? "?"} tokens; saved ${outFile}`,
+    `agy-review: ${findings.length} findings, ${blocking} that call for another round (${[...continuing].join("/")}); ${result.usage?.total_tokens ?? "?"} tokens; saved ${outFile}`,
   );
   if (findings.length > 0) {
     console.log(

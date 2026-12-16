@@ -9,6 +9,15 @@ import path from "node:path";
 export const MAX_ROUNDS = 3;
 export const SEVERITIES = ["critical", "high", "medium", "low"];
 export const BLOCKING = new Set(["critical", "high", "medium"]);
+// From this round of the branch on, a round is light: agy thinks with less effort, and only a
+// critical or high finding calls for another round.
+export const LIGHT_FROM_ROUND = 3;
+export const FULL_EFFORT = "high";
+export const LIGHT_EFFORT = "medium";
+const LIGHT_BLOCKING = new Set(["critical", "high"]);
+export const isLight = (round) => round >= LIGHT_FROM_ROUND;
+// The severities that, found in this round, call for another round.
+export const blockingIn = (round) => (isLight(round) ? LIGHT_BLOCKING : BLOCKING);
 // A commit after the last round that carries this trailer is accepted without another round.
 export const SKIP_TRAILER = "Agy-Review-Skip";
 
@@ -118,7 +127,8 @@ export function nextRound(cwd, dir, mergeBase) {
     revOrNull(cwd, "merge-base", "--is-ancestor", mergeBase, start) === null
       ? mergeBase
       : start;
-  const cycleEnded = inCycle >= MAX_ROUNDS || !last.findings.some((x) => BLOCKING.has(x.severity));
+  const blocking = blockingIn(last.round);
+  const cycleEnded = inCycle >= MAX_ROUNDS || !last.findings.some((x) => blocking.has(x.severity));
   if (cycleEnded) {
     return { round, cycle: cycle + 1, roundInCycle: 1, since: scope(String(last.head)) };
   }
@@ -203,12 +213,13 @@ export function pushReadiness(cwd) {
     };
   }
   const fixedBlocking = dispositions.some(
-    (d) => d.round === last.round && d.disposition === "fixed" && BLOCKING.has(d.severity),
+    (d) =>
+      d.round === last.round && d.disposition === "fixed" && blockingIn(last.round).has(d.severity),
   );
   const next = `Run the next round: ${run}.`;
   if (fixedBlocking) {
     return {
-      problem: `the fixes for round ${last.round}'s critical, high or medium findings have not been checked by agy.`,
+      problem: `the fixes for round ${last.round}'s ${[...blockingIn(last.round)].join(", ")} findings have not been checked by agy.`,
       fix: next,
     };
   }

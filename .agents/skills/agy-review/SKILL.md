@@ -1,6 +1,6 @@
 ---
 name: agy-review
-description: Review the current branch with agy (a model of another family) before opening a pull request, fix or dismiss each finding, and repeat until no new critical/high/medium finding remains, at most three rounds for each change. Use before every `gh pr create`, and when asked for a pre-PR or cross-model review.
+description: Review the current branch with agy (a model of another family) before opening a pull request, fix or dismiss each finding, and repeat until no finding calls for another round (critical/high/medium in rounds 1-2, critical/high from round 3), at most three rounds for each change. Use before every `gh pr create`, and when asked for a pre-PR or cross-model review.
 ---
 
 # Pre-PR review with agy
@@ -50,23 +50,27 @@ not seen; its message says what is missing. Changes to `docs/` and `.md` files a
 - After the last round, every commit that changes code needs another round, or the trailer
   `Agy-Review-Skip: <reason>`. Use the trailer only for a fix to a low finding, or for a
   reviewer's small, exact fix (a wording change, a one-line guard). New logic gets a round.
-- After you fix a critical/high/medium finding, the next round is required; the trailer does not
+- After you fix a finding that calls for another round, the next round is required; the trailer does not
   replace it.
 
 ## When to stop
 
-Stop and open the pull request when a round returns no new critical/high/medium finding.
+Stop and open the pull request when a round returns no new finding that calls for another round:
+critical/high/medium in rounds 1 and 2 of the branch, critical/high from round 3 on. From round 3
+the script also runs agy at `--effort medium` instead of `high` to save tokens. Medium findings
+in those rounds are still fixed or dismissed; they just do not start another round, so a medium
+fix there may carry the skip trailer.
 A finding that repeats a dismissed one without new evidence is not new.
 
 Otherwise run the next round. Rounds come in cycles of at most three:
 
 - The first cycle reviews the whole branch.
-- A cycle ends after three rounds, or after a round with no critical/high/medium finding.
+- A cycle ends after three rounds, or after a round with no finding that calls for another round.
 - The next run after a cycle ends starts a new cycle that reviews only the commits made since the
   last reviewed one (the whole branch again after a rebase). So a fix made after round 3, or any
   later change such as a fix for a Copilot comment, gets its own three rounds.
 
-If a cycle's third round raises critical/high/medium findings you dismiss, the cycle stops there:
+If a cycle's third round raises critical/high findings you dismiss, the cycle stops there:
 open the pull request and list those dismissals for a human to decide. Fixing one instead means
 the fix is reviewed in the next cycle.
 
