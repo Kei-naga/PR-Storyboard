@@ -198,8 +198,11 @@ export class GitHubScmClient implements ScmClient {
           `GitHub truncated the file tree of ${owner}/${repo}@${headSha}; tests outside the returned part cannot back a behavior change.`,
         );
       }
+      // Git allows a whitespace-only file name, which PrData rejects; such a file is never a test.
       return data.tree.flatMap((entry) =>
-        entry.type === "blob" && entry.path !== undefined ? [entry.path] : [],
+        entry.type === "blob" && entry.path !== undefined && /\S/.test(entry.path)
+          ? [entry.path]
+          : [],
       );
     } catch (error) {
       this.onWarning(

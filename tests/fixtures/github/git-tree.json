@@ -26,6 +26,14 @@
       "url": "https://api.github.com/repos/example/app/git/blobs/6666666666666666666666666666666666666666"
     },
     {
+      "path": " ",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8888888888888888888888888888888888888888",
+      "size": 0,
+      "url": "https://api.github.com/repos/example/app/git/blobs/8888888888888888888888888888888888888888"
+    },
+    {
       "path": "vendor/sdk",
       "mode": "160000",
       "type": "commit",
