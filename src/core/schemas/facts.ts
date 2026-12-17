@@ -40,6 +40,17 @@ export const DeterministicRiskKindSchema = z.enum([
   "expectation-changed",
   "snapshot-bulk-update",
   "check-suppressed",
+  "schema-definition",
+]);
+
+/** The specification or constraint area a signal is about (ADR-0002); code-level signals have none. */
+export const ConstraintAreaSchema = z.enum([
+  "public-api",
+  "data-structure",
+  "config",
+  "permission",
+  "dependency",
+  "ci-deploy",
 ]);
 
 export const FactRiskSignalSchema = z
@@ -49,6 +60,8 @@ export const FactRiskSignalSchema = z
     title: NonEmptyStringSchema,
     detail: z.string().optional(),
     evidence: z.array(EvidenceRefSchema),
+    constraint: ConstraintAreaSchema.optional(),
+    hardToReverse: z.boolean(),
   })
   .strict();
 
@@ -117,6 +130,7 @@ export const FactsSchema = z
 export type FileClassification = z.infer<typeof FileClassificationSchema>;
 export type FactFile = z.infer<typeof FactFileSchema>;
 export type DeterministicRiskKind = z.infer<typeof DeterministicRiskKindSchema>;
+export type ConstraintArea = z.infer<typeof ConstraintAreaSchema>;
 export type FactRiskSignal = z.infer<typeof FactRiskSignalSchema>;
 export type DependencyGraph = z.infer<typeof DependencyGraphSchema>;
 export type FactsStats = z.infer<typeof FactsStatsSchema>;

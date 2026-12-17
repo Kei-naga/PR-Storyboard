@@ -17,6 +17,8 @@ export {
   SCHEMA_VERSION,
 } from "./common.js";
 export {
+  type ConstraintArea,
+  ConstraintAreaSchema,
   DependencyEdgeSchema,
   type DependencyGraph,
   DependencyGraphSchema,

@@ -1,4 +1,5 @@
-import type { FactRiskSignal, PrFile } from "../schemas/index.js";
+import type { PrFile } from "../schemas/index.js";
+import type { RiskDraft } from "./constraint-signals.js";
 import { isDocPath, isSnapshotPath, isTestCodePath } from "./file-roles.js";
 
 interface ClassifiedPrFile {
@@ -129,7 +130,7 @@ function hasRewrittenAssertion(removed: ReadonlyArray<string>, added: ReadonlyAr
   });
 }
 
-function detectFileChanges(file: PrFile, sides: Sides, risks: Array<FactRiskSignal>): void {
+function detectFileChanges(file: PrFile, sides: Sides, risks: Array<RiskDraft>): void {
   const evidence = [{ path: file.path }];
   if (isTestCodePath(file.path) && file.status !== "deleted") {
     const disabledAdded = matching(sides.added, isDisabling).length;
@@ -185,8 +186,8 @@ function detectFileChanges(file: PrFile, sides: Sides, risks: Array<FactRiskSign
  */
 export function detectVerificationChanges(
   files: ReadonlyArray<ClassifiedPrFile>,
-): Array<FactRiskSignal> {
-  const risks: Array<FactRiskSignal> = [];
+): Array<RiskDraft> {
+  const risks: Array<RiskDraft> = [];
   const snapshotPaths: Array<string> = [];
   let snapshotLines = 0;
   for (const { file, exclusionReason } of files) {

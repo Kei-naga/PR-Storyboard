@@ -1,6 +1,5 @@
 import {
   type FactFile,
-  type FactRiskSignal,
   type Facts,
   type LineRange,
   type PrData,
@@ -8,6 +7,11 @@ import {
   SCHEMA_VERSION,
 } from "../schemas/index.js";
 import { DEFAULT_STORYBOARD_CONFIG, type StoryboardConfig } from "./config.js";
+import {
+  classifyRisk,
+  detectSchemaDefinitionChange,
+  type RiskDraft,
+} from "./constraint-signals.js";
 import {
   COMMENT_LINE_PATTERN,
   fileSubject,
@@ -331,7 +335,7 @@ function pushNewDependencyRisk(
   filePath: string,
   lines: ReadonlyArray<string>,
   lineRegex: RegExp,
-  risks: Array<FactRiskSignal>,
+  risks: Array<RiskDraft>,
 ): void {
   const removed = new Set<string>();
   const added = new Set<string>();
@@ -359,7 +363,7 @@ function pushNewDependencyRisk(
   }
 }
 
-function detectDependencyRisks(file: PrFile, risks: Array<FactRiskSignal>): void {
+function detectDependencyRisks(file: PrFile, risks: Array<RiskDraft>): void {
   if (file.patch === undefined) {
     return;
   }
@@ -460,7 +464,7 @@ function detectFileRisks(
   isIncluded: boolean,
   authPaths: ReadonlyArray<string>,
   deletedImplementationsBySubject: ReadonlyMap<string, ReadonlyArray<string>>,
-  risks: Array<FactRiskSignal>,
+  risks: Array<RiskDraft>,
 ): void {
   detectDependencyRisks(file, risks);
 
@@ -488,6 +492,11 @@ function detectFileRisks(
       title: `Environment or configuration changed: ${file.path}`,
       evidence: [{ path: file.path }],
     });
+  }
+
+  const schemaChange = detectSchemaDefinitionChange(file);
+  if (schemaChange !== undefined) {
+    risks.push(schemaChange);
   }
 
   if (matchesAnyGlob(file.path, CI_DEPLOY_PATTERNS)) {
@@ -572,7 +581,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
   const gitattributesRules = parseGitattributes(options.gitattributes);
 
   const files: Array<FactFile> = [];
-  const risks: Array<FactRiskSignal> = [];
+  const risks: Array<RiskDraft> = [];
 
   let includedFiles = 0;
   let excludedFiles = 0;
@@ -644,7 +653,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
   );
   const sortedRisks = [...riskByTitle.keys()]
     .sort()
-    .map((title) => riskByTitle.get(title) as FactRiskSignal);
+    .map((title) => classifyRisk(riskByTitle.get(title) as RiskDraft));
 
   // The head listing may be missing or truncated, so the PR's own surviving files are added to it.
   const pathsAtHead = new Set(pr.headFiles);

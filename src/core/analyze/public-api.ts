@@ -1,5 +1,6 @@
 import type { FactRiskSignal, PrFileStatus } from "../schemas/index.js";
 import type { CodeParser, ParsedExport } from "./code-parser.js";
+import { classifyRisk, type RiskDraft } from "./constraint-signals.js";
 import { isDocPath, isTestPath } from "./file-roles.js";
 
 export interface FileContentPair {
@@ -41,7 +42,7 @@ export function detectPublicApiChanges(
   changedFiles: ReadonlyArray<FileContentPair>,
   parser: CodeParser,
 ): Array<FactRiskSignal> {
-  const byTitle = new Map<string, FactRiskSignal>();
+  const byTitle = new Map<string, RiskDraft>();
 
   for (const file of changedFiles) {
     if (isTestPath(file.path) || isDocPath(file.path)) {
@@ -109,5 +110,5 @@ export function detectPublicApiChanges(
     });
   }
 
-  return [...byTitle.keys()].sort().map((title) => byTitle.get(title) as FactRiskSignal);
+  return [...byTitle.keys()].sort().map((title) => classifyRisk(byTitle.get(title) as RiskDraft));
 }
