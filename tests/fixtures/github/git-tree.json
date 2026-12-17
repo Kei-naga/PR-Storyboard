@@ -1,0 +1,36 @@
+{
+  "sha": "3333333333333333333333333333333333333333",
+  "url": "https://api.github.com/repos/example/app/git/trees/3333333333333333333333333333333333333333",
+  "tree": [
+    {
+      "path": "src",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "4444444444444444444444444444444444444444",
+      "url": "https://api.github.com/repos/example/app/git/trees/4444444444444444444444444444444444444444"
+    },
+    {
+      "path": "src/auth/cookie.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5555555555555555555555555555555555555555",
+      "size": 812,
+      "url": "https://api.github.com/repos/example/app/git/blobs/5555555555555555555555555555555555555555"
+    },
+    {
+      "path": "src/auth/session.test.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6666666666666666666666666666666666666666",
+      "size": 1503,
+      "url": "https://api.github.com/repos/example/app/git/blobs/6666666666666666666666666666666666666666"
+    },
+    {
+      "path": "vendor/sdk",
+      "mode": "160000",
+      "type": "commit",
+      "sha": "7777777777777777777777777777777777777777"
+    }
+  ],
+  "truncated": false
+}
