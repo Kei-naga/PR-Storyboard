@@ -167,13 +167,13 @@ describe("safety gate (PreToolUse hook)", () => {
   describe("asks before changing files on the settings.json ask list, from any tool", () => {
     it.each([
       ["Edit", { file_path: inRepo("biome.json") }],
-      ["Write", { file_path: inRepo("oracles/analyze/new.oracle.test.ts") }],
+      ["Write", { file_path: inRepo("oracles/laws.lock.json") }],
       ["Edit", { file_path: inRepo(".github/workflows/check.yml") }],
       ["Bash", { command: "echo '{}' > biome.json" }],
       ["Bash", { command: "sed -i 's/error/off/' biome.json" }],
       ["Bash", { command: "perl -pi -e 's/a/b/' vitest.config.ts" }],
       ["Bash", { command: "cp /tmp/loose.json biome.json" }],
-      ["Bash", { command: "mv oracles/analyze/analyze-pr.oracle.test.ts /tmp/" }],
+      ["Bash", { command: "mv oracles/laws.lock.json /tmp/" }],
       ["Bash", { command: "rm -rf oracles" }],
       ["Bash", { command: "rm -rf .github" }],
       ["Bash", { command: "cat x | tee .claude/settings.json" }],
@@ -206,6 +206,9 @@ describe("safety gate (PreToolUse hook)", () => {
       ["PowerShell", { command: "git commit -m @'\nrm -rf /\n'@" }],
       ["PowerShell", { command: "Remove-Item -Recurse -Force dist" }],
       ["Edit", { file_path: inRepo("src/core/index.ts") }],
+      ["Edit", { file_path: inRepo("oracles/analyze/analyze-pr.oracle.test.ts") }],
+      ["Write", { file_path: inRepo("oracles/mutants/analyze-pr.json") }],
+      ["Bash", { command: "mv oracles/analyze/analyze-pr.oracle.test.ts /tmp/" }],
       ["Write", { file_path: inRepo(".env.example") }],
       ["Read", { file_path: inRepo("biome.json") }],
     ])("%s: %j", (tool, input) => {
@@ -316,7 +319,7 @@ describe("safety gate (PreToolUse hook)", () => {
 
     it.each([
       ["Edit", { file_path: inWorktree(".claude/settings.json") }, WORKTREE],
-      ["Write", { file_path: inWorktree("oracles/x.oracle.test.ts") }, WORKTREE],
+      ["Write", { file_path: inWorktree("oracles/laws.lock.json") }, WORKTREE],
       ["Bash", { command: "echo '{}' > biome.json" }, WORKTREE],
       ["Bash", { command: "sed -i 's/a/b/' scripts/x.mjs" }, WORKTREE],
       ["Bash", { command: "echo x > ../biome.json" }, inWorktree("src")],
@@ -345,7 +348,7 @@ describe("safety gate (PreToolUse hook)", () => {
     for (const [tool, input] of [
       ["Bash", { command: "git push --force" }],
       ["Edit", { file_path: inRepo("biome.json") }],
-      ["Edit", { file_path: inRepo("oracles/analyze/new.oracle.test.ts") }],
+      ["Edit", { file_path: inRepo("oracles/laws.lock.json") }],
     ] as const) {
       const reason = decide(tool, input)?.permissionDecisionReason ?? "";
       const [problem, fix, see] = reason.split("\n");

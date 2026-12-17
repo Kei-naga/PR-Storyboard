@@ -120,7 +120,7 @@ describe("Antigravity hooks (.agents/hooks.json)", () => {
     });
 
     it.each([
-      "oracles/new/foo.oracle.test.ts",
+      "oracles/laws.lock.json",
       "AGENTS.md",
       "package.json",
       "tsconfig.json",
@@ -138,16 +138,17 @@ describe("Antigravity hooks (.agents/hooks.json)", () => {
       expect(typeof output.reason).toBe("string");
     });
 
-    it.each(["src/cli/run-cli.ts", path.join(os.tmpdir(), "antigravity-outside-repo-test.ts")])(
-      "allows regular source and outside-repo files: %s",
-      (targetPath) => {
-        const output = runAgyHook("safety-gate.mjs", {
-          toolCall: { name: "edit_file", args: { Path: targetPath } },
-          cwd: REPO_ROOT,
-        });
-        expect(output).toEqual({});
-      },
-    );
+    it.each([
+      "src/cli/run-cli.ts",
+      "oracles/new/foo.oracle.test.ts",
+      path.join(os.tmpdir(), "antigravity-outside-repo-test.ts"),
+    ])("allows regular source and outside-repo files: %s", (targetPath) => {
+      const output = runAgyHook("safety-gate.mjs", {
+        toolCall: { name: "edit_file", args: { Path: targetPath } },
+        cwd: REPO_ROOT,
+      });
+      expect(output).toEqual({});
+    });
 
     describe("in a session that runs in a git worktree under the project", () => {
       const main = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-agy-main-"));

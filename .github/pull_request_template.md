@@ -12,7 +12,7 @@ Closes #
 - Acceptance tests:
 - `oracle-gaps` result (source, seed, remaining gaps):
 
-- [ ] This pull request adds or changes `oracles/**` (law/behavior change — needs spec approval)
+- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)
 - [ ] This pull request does not change behavior (refactoring, docs, chore)
 
 ## Design decisions
