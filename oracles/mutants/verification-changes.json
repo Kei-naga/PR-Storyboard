@@ -234,117 +234,133 @@
   {
     "id": "verification-changes-assertion-drops-30",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative \\bexpect\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-31",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "intent": "ASSERTION no longer recognizes the alternative \\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative \\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-32",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative \\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-33",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "intent": "ASSERTION no longer recognizes the alternative \\brequire\\.\\w+\\s*\\(",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative \\brequire\\.(?!New\\b)\\w+\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-34",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative \\bXCTAssert\\w*\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-35",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(/;",
     "intent": "ASSERTION no longer recognizes the alternative \\.should\\b",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-36",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "intent": "ASSERTION no longer recognizes the alternative \\s",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative \\s(?!\\s*(?:[=:}]|from\\b))",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-37",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative \\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-38",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative !\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-39",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "intent": "ASSERTION no longer recognizes the alternative \\.\\w+\\s*\\(",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative \\.(?!New\\b)\\w+\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-40",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative [A-Z_]\\w*!?\\s*\\(",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-41",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "intent": "ASSERTION no longer recognizes the alternative Errorf?",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative [=:}]",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-42",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "intent": "ASSERTION no longer recognizes the alternative Fatalf?",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative from\\b",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-assertion-drops-43",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative Errorf?",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-assertion-drops-44",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "ASSERTION no longer recognizes the alternative Fatalf?",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-assertion-drops-45",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "ASSERTION no longer recognizes the alternative Fail(?:Now)?",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-44",
+    "id": "verification-changes-suppression-directive-drops-46",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -352,7 +368,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-45",
+    "id": "verification-changes-suppression-directive-drops-47",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -360,7 +376,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-46",
+    "id": "verification-changes-suppression-directive-drops-48",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -368,7 +384,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-47",
+    "id": "verification-changes-suppression-directive-drops-49",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -376,7 +392,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-48",
+    "id": "verification-changes-suppression-directive-drops-50",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -384,7 +400,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-49",
+    "id": "verification-changes-suppression-directive-drops-51",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -392,7 +408,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-50",
+    "id": "verification-changes-suppression-directive-drops-52",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -400,7 +416,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-51",
+    "id": "verification-changes-suppression-directive-drops-53",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -408,7 +424,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-52",
+    "id": "verification-changes-suppression-directive-drops-54",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -416,7 +432,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-53",
+    "id": "verification-changes-suppression-directive-drops-55",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -424,7 +440,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-54",
+    "id": "verification-changes-suppression-directive-drops-56",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b)/;",
@@ -432,7 +448,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-55",
+    "id": "verification-changes-suppression-directive-drops-57",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -440,7 +456,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-56",
+    "id": "verification-changes-suppression-directive-drops-58",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -448,7 +464,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-57",
+    "id": "verification-changes-suppression-directive-drops-59",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -456,7 +472,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-58",
+    "id": "verification-changes-suppression-directive-drops-60",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:istanbul)\\s+ignore\\b)/;",
@@ -464,7 +480,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-directive-drops-59",
+    "id": "verification-changes-suppression-directive-drops-61",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8)\\s+ignore\\b)/;",
@@ -472,7 +488,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-attribute-drops-60",
+    "id": "verification-changes-suppression-attribute-drops-62",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/#!?\\[allow\\(|@SuppressWarnings\\b/;",
     "replace": "/@SuppressWarnings\\b/;",
@@ -480,7 +496,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-attribute-drops-61",
+    "id": "verification-changes-suppression-attribute-drops-63",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/#!?\\[allow\\(|@SuppressWarnings\\b/;",
     "replace": "/#!?\\[allow\\(/;",
@@ -488,31 +504,31 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-before-regex-drops-62",
+    "id": "verification-changes-before-regex-drops-64",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
-    "replace": "/(?:[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "find": "/(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "/(?:[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
     "intent": "BEFORE_REGEX no longer recognizes the alternative ^",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-before-regex-drops-63",
+    "id": "verification-changes-before-regex-drops-65",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "find": "/(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
     "replace": "/(?:^|\\breturn)\\s*$/;",
-    "intent": "BEFORE_REGEX no longer recognizes the alternative [(,=:[!&|?]",
+    "intent": "BEFORE_REGEX no longer recognizes the alternative [(,=:[!&|?{;>]",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-before-regex-drops-64",
+    "id": "verification-changes-before-regex-drops-66",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
-    "replace": "/(?:^|[(,=:[!&|?])\\s*$/;",
+    "find": "/(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "/(?:^|[(,=:[!&|?{;>])\\s*$/;",
     "intent": "BEFORE_REGEX no longer recognizes the alternative \\breturn",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-token-drops-65",
+    "id": "verification-changes-token-drops-67",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
     "replace": "/\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
@@ -520,7 +536,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-token-drops-66",
+    "id": "verification-changes-token-drops-68",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
     "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
@@ -528,7 +544,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-token-drops-67",
+    "id": "verification-changes-token-drops-69",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
     "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
@@ -536,7 +552,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-token-drops-68",
+    "id": "verification-changes-token-drops-70",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
     "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|#|[^\\x22\\x27\\x60/#]+/g;",
@@ -544,7 +560,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-token-drops-69",
+    "id": "verification-changes-token-drops-71",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
     "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|[^\\x22\\x27\\x60/#]+/g;",
@@ -552,7 +568,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-token-drops-70",
+    "id": "verification-changes-token-drops-72",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
     "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#/g;",
@@ -560,7 +576,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-token-drops-71",
+    "id": "verification-changes-token-drops-73",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
     "replace": "/([\\x22\\x27\\x60])(?:(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
@@ -568,7 +584,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-token-drops-72",
+    "id": "verification-changes-token-drops-74",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
     "replace": "/([\\x22\\x27\\x60])(?:\\\\.)*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
@@ -576,7 +592,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-token-drops-73",
+    "id": "verification-changes-token-drops-75",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
     "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
@@ -584,7 +600,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-token-drops-74",
+    "id": "verification-changes-token-drops-76",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
     "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
@@ -592,7 +608,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-regex-literal-drops-75",
+    "id": "verification-changes-regex-literal-drops-77",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
     "replace": "/^\\/(?:\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
@@ -600,7 +616,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-regex-literal-drops-76",
+    "id": "verification-changes-regex-literal-drops-78",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
     "replace": "/^\\/(?:\\\\.|[^/\\\\[])*\\/?/;",
@@ -608,7 +624,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-regex-literal-drops-77",
+    "id": "verification-changes-regex-literal-drops-79",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
     "replace": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?)*\\/?/;",
@@ -616,7 +632,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-regex-literal-drops-78",
+    "id": "verification-changes-regex-literal-drops-80",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
     "replace": "/^\\/(?:\\\\.|\\[(?:[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
@@ -624,7 +640,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-regex-literal-drops-79",
+    "id": "verification-changes-regex-literal-drops-81",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
     "replace": "/^\\/(?:\\\\.|\\[(?:\\\\.)*\\]?|[^/\\\\[])*\\/?/;",
@@ -632,15 +648,15 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-80",
+    "id": "verification-changes-loosens-82",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "assert prefix accepts lowercase names such as assertions_for(",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-81",
+    "id": "verification-changes-loosens-83",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|t\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
@@ -648,7 +664,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-82",
+    "id": "verification-changes-loosens-84",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -656,7 +672,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-83",
+    "id": "verification-changes-loosens-85",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "replace": "/(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
@@ -664,15 +680,15 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-84",
+    "id": "verification-changes-loosens-86",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "expect without a call counts as an assertion",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-85",
+    "id": "verification-changes-loosens-87",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
@@ -680,79 +696,103 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-86",
-    "source": "src/core/analyze/verification-changes.ts",
-    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
-    "replace": "const BEFORE_REGEX = /(?:^|[,=:[!&|?]|\\breturn)\\s*$/;",
-    "intent": "a / after ( no longer opens a regex literal",
-    "author": "issue-46"
-  },
-  {
-    "id": "verification-changes-loosens-87",
-    "source": "src/core/analyze/verification-changes.ts",
-    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
-    "replace": "const BEFORE_REGEX = /(?:^|[(=:[!&|?]|\\breturn)\\s*$/;",
-    "intent": "a / after , no longer opens a regex literal",
-    "author": "issue-46"
-  },
-  {
     "id": "verification-changes-loosens-88",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
-    "replace": "const BEFORE_REGEX = /(?:^|[(,:[!&|?]|\\breturn)\\s*$/;",
-    "intent": "a / after = no longer opens a regex literal",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "intent": "a / after ( no longer opens a regex literal",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-loosens-89",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
-    "replace": "const BEFORE_REGEX = /(?:^|[(,=[!&|?]|\\breturn)\\s*$/;",
-    "intent": "a / after : no longer opens a regex literal",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "intent": "a / after , no longer opens a regex literal",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-loosens-90",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
-    "replace": "const BEFORE_REGEX = /(?:^|[(,=:!&|?]|\\breturn)\\s*$/;",
-    "intent": "a / after [ no longer opens a regex literal",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,:[!&|?{;>]|\\breturn)\\s*$/;",
+    "intent": "a / after = no longer opens a regex literal",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-loosens-91",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
-    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[&|?]|\\breturn)\\s*$/;",
-    "intent": "a / after ! no longer opens a regex literal",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=[!&|?{;>]|\\breturn)\\s*$/;",
+    "intent": "a / after : no longer opens a regex literal",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-loosens-92",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
-    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!|?]|\\breturn)\\s*$/;",
-    "intent": "a / after & no longer opens a regex literal",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:!&|?{;>]|\\breturn)\\s*$/;",
+    "intent": "a / after [ no longer opens a regex literal",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-loosens-93",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
-    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!&?]|\\breturn)\\s*$/;",
-    "intent": "a / after | no longer opens a regex literal",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[&|?{;>]|\\breturn)\\s*$/;",
+    "intent": "a / after ! no longer opens a regex literal",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-loosens-94",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
-    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!&|]|\\breturn)\\s*$/;",
-    "intent": "a / after ? no longer opens a regex literal",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!|?{;>]|\\breturn)\\s*$/;",
+    "intent": "a / after & no longer opens a regex literal",
     "author": "issue-46"
   },
   {
     "id": "verification-changes-loosens-95",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!&?{;>]|\\breturn)\\s*$/;",
+    "intent": "a / after | no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-96",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!&|{;>]|\\breturn)\\s*$/;",
+    "intent": "a / after ? no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-97",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?;>]|\\breturn)\\s*$/;",
+    "intent": "a / after { no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-98",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{>]|\\breturn)\\s*$/;",
+    "intent": "a / after ; no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-99",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;]|\\breturn)\\s*$/;",
+    "intent": "a / after > no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-100",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "const BLOCK_COMMENT_CONTINUATION = /^\\s*\\*/;",
     "replace": "const BLOCK_COMMENT_CONTINUATION = /^\\*/;",
@@ -760,11 +800,51 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-96",
+    "id": "verification-changes-loosens-101",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
-    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "intent": "assert.strictEqual( is no longer an assertion",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-102",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "assert.New(t) counts as an assertion",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-103",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "require.New(t) counts as an assertion",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-104",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "a declaration of assert counts as an assertion",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-105",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "a declaration aligned with extra spaces counts as an assertion",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-106",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from\\b))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s(?!\\s*(?:[=:}]|from))|\\(|!\\s*\\(|\\.(?!New\\b)\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.(?!New\\b)\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
+    "intent": "assert from_cache() is read as a declaration",
     "author": "issue-46"
   }
 ]

@@ -166,6 +166,9 @@ const CATALOG = {
     "t.FailNow()",
     'expect(parse("x // y")).toBe(1);',
     "assert a / b == c  # rounding",
+    "assert from_cache() == 1",
+    "assert.equal(f(), 1);",
+    "require.Equal(t, 1, x)",
     "expect(url).toMatch(/^https:\\/\\//);",
   ],
   suppress: [
@@ -229,7 +232,7 @@ const CATALOG = {
     // Escaped so that no tool reading this file sees a template or comment left open.
     "const src = \u0060it.skip('a', run);",
     "\u002F* it.only('a', run);",
-    "run(); \u002F* it.only('a', run);",
+    "x = total \u002F* it.only('a', run);",
     "const R = /[a/]it.skip/;",
     "const R = /a\\/it.skip/;",
     "const R = /[\\]/]it.skip/;",
@@ -239,6 +242,12 @@ const CATALOG = {
     "// expect(result).toBe(1);",
     "# assert result == 1",
     "if (/assert result/.test(line)) count++;",
+    // Declaring `assert` checks nothing; each declaration on a line is silent on its own.
+    'import assert from "node:assert"; import { strict as assert } from "node:assert";',
+    "const assert = require('assert'); const assert  = require('assert');",
+    "\tassert := assert.New(t); r := require.New(t)",
+    // A `/` after `=>`, `{` or `;` opens a regex literal.
+    "const f = (s) => /it.skip/.test(s); if (x) { /it.only/.test(s); } run(); /@SuppressWarnings/.test(s);",
     '"find": "eslint-disable",',
     'const msg = "add // @ts-ignore to silence";',
     "pattern = '# noqa'",

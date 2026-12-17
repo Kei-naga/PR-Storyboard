@@ -13,14 +13,15 @@ const DISABLING_MARKER =
   /\b(?:it|test|describe|suite|bench)\.(?:skip|only|fails|todo)\b|(?<![.\w])(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(|@pytest\.mark\.(?:skip|skipif|xfail)\b|@unittest\.skip|\.skipTest\s*\(|\bt\.Skip(?:f|Now)?\s*\(|#\[ignore\b|@(?:Disabled|Ignore)\b/;
 // `assert` alone, called, through a method (`assert.strictEqual(`), or as a prefix of a CamelCase
 // or snake-case assertion such as `assertEquals(` and `assert_eq!(`; `assertion_count` is a name.
+// Declaring `assert` (`import assert from`, `assert := assert.New(t)`) checks nothing.
 const ASSERTION =
-  /\bexpect\s*\(|\bassert(?:\s|\(|!\s*\(|\.\w+\s*\(|[A-Z_]\w*!?\s*\()|\bt\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\s*\(|\brequire\.\w+\s*\(|\bXCTAssert\w*\s*\(|\.should\b/;
+  /\bexpect\s*\(|\bassert(?:\s(?!\s*(?:[=:}]|from\b))|\(|!\s*\(|\.(?!New\b)\w+\s*\(|[A-Z_]\w*!?\s*\()|\bt\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\s*\(|\brequire\.(?!New\b)\w+\s*\(|\bXCTAssert\w*\s*\(|\.should\b/;
 // A directive takes effect only at the start of a comment; anywhere later in one, it is prose.
 const SUPPRESSION_DIRECTIVE =
   /^(?:\/\/|\/\*|#)\s*(?:@ts-(?:ignore|expect-error|nocheck)\b|eslint-disable|biome-ignore\b|noqa\b|type:\s*ignore\b|pylint:\s*disable\b|nolint\b|(?:c8|istanbul)\s+ignore\b)/;
 const SUPPRESSION_ATTRIBUTE = /#!?\[allow\(|@SuppressWarnings\b/;
 // A `/` after one of these, or at the start, opens a regex literal; after a value it divides.
-const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\breturn)\s*$/;
+const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\breturn)\s*$/;
 const BLOCK_COMMENT_CONTINUATION = /^\s*\*/;
 const HUNK_HEADER = /^@@ /;
 
@@ -41,27 +42,33 @@ function opensHashComment(line: string, at: number): boolean {
   return (at === 0 || /\s/.test(line[at - 1] as string)) && !/^#!?\[/.test(line.slice(at));
 }
 
-// Reads `text` after the code `before`, which decides whether a leading `/` opens a regex. A regex
-// literal ends the tokens of this pass and the rest is read anew, so no index is ever rewound.
-function scan(text: string, before: string): LineParts {
-  let code = before;
+// A regex literal ends the tokens of a pass and the rest of the line is read anew, so no index is
+// ever rewound; a loop, not recursion, so that a minified line cannot exhaust the stack.
+function scan(line: string): LineParts {
+  let code = "";
   const comments: Array<string> = [];
-  for (const match of text.matchAll(TOKEN)) {
-    const token = match[0];
-    const at = match.index;
-    if (token === "/" && BEFORE_REGEX.test(code)) {
-      const rest = scan(text.slice(at).replace(REGEX_LITERAL, ""), `${code}//`);
-      return { code: rest.code, comments: [...comments, ...rest.comments] };
-    }
-    if (token === "#" && opensHashComment(text, at)) {
-      comments.push(text.slice(at));
-      break;
-    }
-    if (token.startsWith("//") || token.startsWith("/*")) {
-      comments.push(token);
-      code += " ";
-    } else {
-      code += match[1] === undefined ? token : match[1] + match[1];
+  let text: string | undefined = line;
+  while (text !== undefined) {
+    const rest: string = text;
+    text = undefined;
+    for (const match of rest.matchAll(TOKEN)) {
+      const token = match[0];
+      const at = match.index;
+      if (token === "/" && BEFORE_REGEX.test(code)) {
+        text = rest.slice(at).replace(REGEX_LITERAL, "");
+        code += "//";
+        break;
+      }
+      if (token === "#" && opensHashComment(rest, at)) {
+        comments.push(rest.slice(at));
+        break;
+      }
+      if (token.startsWith("//") || token.startsWith("/*")) {
+        comments.push(token);
+        code += " ";
+      } else {
+        code += match[1] === undefined ? token : match[1] + match[1];
+      }
     }
   }
   return { code, comments };
@@ -73,7 +80,7 @@ function scan(text: string, before: string): LineParts {
  * block comment that spans lines is read as code past its first line.
  */
 function partsOf(line: string): LineParts {
-  return BLOCK_COMMENT_CONTINUATION.test(line) ? { code: "", comments: [line] } : scan(line, "");
+  return BLOCK_COMMENT_CONTINUATION.test(line) ? { code: "", comments: [line] } : scan(line);
 }
 
 interface Sides {
