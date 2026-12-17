@@ -57,7 +57,7 @@ describe("renderAndSaveBoard acceptance flow", () => {
 
     const facts = analyzePr(pr);
     const narrativeInput: Narrative = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       summary: {
         headline: "Browser sessions switch from localStorage tokens to HttpOnly cookies.",
         why: 'Prevent <img src=x onerror="evil()"> XSS token theft',
@@ -73,10 +73,11 @@ describe("renderAndSaveBoard acceptance flow", () => {
           asIs: "Stored raw tokens in localStorage (readable from JS).",
           toBe: "Issues HttpOnly cookies inaccessible to scripts.",
           evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
+          verification: { status: "uncovered" },
         },
       ],
       discrepancies: {
-        undocumentedChanges: [
+        unexplainedChanges: [
           {
             description: "Lockfile updated without mention",
             evidence: [{ path: "package-lock.json" }],
@@ -85,7 +86,7 @@ describe("renderAndSaveBoard acceptance flow", () => {
         unimplementedClaims: [{ description: "Mentioned docs update not found", evidence: [] }],
       },
       readingGuide: {
-        mustRead: [
+        startingPoints: [
           {
             path: "src/auth/session.ts",
             reason: "Core session cookie logic",
@@ -257,7 +258,7 @@ describe("renderAndSaveBoard acceptance flow", () => {
 
     const facts = analyzePr({ ...pr, url: "javascript:alert(1)" });
     const narrative: Narrative = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       summary: {
         headline: "App exports an ok status flag for callers.",
         why: "Update app",
@@ -272,11 +273,12 @@ describe("renderAndSaveBoard acceptance flow", () => {
           asIs: "src/app.ts did not export an ok status flag.",
           toBe: "src/app.ts exports ok = true.",
           evidence: [{ path: "src/app.ts", startLine: 1, endLine: 4 }],
+          verification: { status: "uncovered" },
         },
       ],
-      discrepancies: { undocumentedChanges: [], unimplementedClaims: [] },
+      discrepancies: { unexplainedChanges: [], unimplementedClaims: [] },
       readingGuide: {
-        mustRead: [{ path: "src/app.ts", reason: "Main change" }],
+        startingPoints: [{ path: "src/app.ts", reason: "Main change" }],
         fileSummaries: [{ path: "src/app.ts", summary: "Adds ok constant" }],
       },
       risks: [],

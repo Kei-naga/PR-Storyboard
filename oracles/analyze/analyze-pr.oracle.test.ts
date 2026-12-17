@@ -343,7 +343,7 @@ const permutationScenarioArbitrary: fc.Arbitrary<PermutationScenarioPlan> = fc.r
 
 function makeBasePr(files: ReadonlyArray<PrFile>): PrData {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     repo: "example/pr-storyboard",
     number: 9,
     title: "Analyze deterministic PR facts",
@@ -1683,7 +1683,7 @@ oracleProperty({
       changedLineRanges: [],
     }));
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       pr: {
         repo: "example/pr-storyboard",
         number: 9,

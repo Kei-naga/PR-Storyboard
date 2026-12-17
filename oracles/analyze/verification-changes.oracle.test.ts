@@ -369,7 +369,7 @@ function renderPatch(file: FilePlan, path: string): string | undefined {
 
 function toPr(files: ReadonlyArray<{ file: FilePlan; index: number }>): PrData {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     repo: "example/pr-storyboard",
     number: 46,
     title: "Change tests",

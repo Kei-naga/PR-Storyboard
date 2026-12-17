@@ -15,6 +15,7 @@ function createRecordedFetch(
     statusCode?: number;
     commits?: number;
     changedFiles?: number;
+    tree?: "complete" | "truncated" | "unavailable";
   } = {},
 ) {
   const requests: Array<{ url: string; authHeader: string | null }> = [];
@@ -83,6 +84,20 @@ function createRecordedFetch(
       });
     }
 
+    if (
+      parsedUrl.pathname ===
+        "/repos/example/app/git/trees/2222222222222222222222222222222222222222" &&
+      parsedUrl.searchParams.get("recursive") === "1" &&
+      options.tree !== "unavailable"
+    ) {
+      const payload = JSON.parse(readFixtureText("git-tree.json")) as Record<string, unknown>;
+      payload.truncated = options.tree === "truncated";
+      return new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+
     return new Response(JSON.stringify({ message: `Unexpected path ${parsedUrl.pathname}` }), {
       status: 404,
       headers: { "content-type": "application/json" },
@@ -103,7 +118,7 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
     const pr = await client.getPullRequest({ repo: "example/app", prNumber: 42 });
     const parsed = PrDataSchema.parse(pr);
 
-    expect(parsed.schemaVersion).toBe(1);
+    expect(parsed.schemaVersion).toBe(2);
     expect(parsed.repo).toBe("example/app");
     expect(parsed.number).toBe(42);
     expect(parsed.title).toBe("Migrate session cookies to HttpOnly");
@@ -129,8 +144,9 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
       { path: "src/auth/session-store.ts", status: "renamed" },
     ]);
     expect(parsed.files[3]?.previousPath).toBe("src/auth/storage.ts");
+    expect(parsed.headFiles).toEqual(["src/auth/cookie.ts", "src/auth/session.test.ts"]);
 
-    expect(requests.length).toBe(5);
+    expect(requests.length).toBe(6);
     expect(requests.every((req) => req.authHeader === "token test-token-value")).toBe(true);
   });
 
@@ -175,5 +191,36 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
     expect(warnings[0]).toContain("300");
     expect(warnings[1]).toContain("3000");
     expect(warnings[1]).toContain("3500");
+  });
+
+  it("keeps the returned part of a truncated head tree and warns", async () => {
+    const warnings: Array<string> = [];
+    const { recordedFetch } = createRecordedFetch({ tree: "truncated" });
+    const client = new GitHubScmClient({
+      token: "test-token-value",
+      fetch: recordedFetch,
+      onWarning: (message) => warnings.push(message),
+    });
+
+    const pr = await client.getPullRequest({ repo: "example/app", prNumber: 42 });
+
+    expect(pr.headFiles).toEqual(["src/auth/cookie.ts", "src/auth/session.test.ts"]);
+    expect(warnings).toEqual([expect.stringContaining("truncated")]);
+  });
+
+  it("still returns the PR without headFiles when the head tree cannot be listed", async () => {
+    const warnings: Array<string> = [];
+    const { recordedFetch } = createRecordedFetch({ tree: "unavailable" });
+    const client = new GitHubScmClient({
+      token: "test-token-value",
+      fetch: recordedFetch,
+      onWarning: (message) => warnings.push(message),
+    });
+
+    const pr = await client.getPullRequest({ repo: "example/app", prNumber: 42 });
+
+    expect(pr.files).toHaveLength(4);
+    expect(pr.headFiles).toBeUndefined();
+    expect(warnings).toEqual([expect.stringContaining("Could not list the files")]);
   });
 });

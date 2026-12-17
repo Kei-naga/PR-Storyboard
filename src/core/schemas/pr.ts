@@ -37,6 +37,8 @@ export const PrDataSchema = z
     headSha: NonEmptyStringSchema,
     commits: z.array(PrCommitSchema),
     files: z.array(PrFileSchema),
+    /** Every file path at `headSha`, when the SCM could list them; possibly truncated. */
+    headFiles: z.array(NonEmptyStringSchema).optional(),
   })
   .strict();
 

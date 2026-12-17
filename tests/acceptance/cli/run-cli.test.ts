@@ -114,7 +114,7 @@ describe("pr-storyboard CLI acceptance flow", () => {
     expect(JSON.parse(badValidateRes.stderr).ok).toBe(false);
 
     const validNarrative: Narrative = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       summary: {
         headline: "Static endpoints can share a 60-second Cache-Control max-age policy.",
         why: "Reduce origin load for static endpoints",
@@ -129,11 +129,12 @@ describe("pr-storyboard CLI acceptance flow", () => {
           asIs: "Responses did not include a shared Cache-Control max-age constant.",
           toBe: "Exports maxAge = 60 from src/http/cache.ts with unit tests.",
           evidence: [{ path: "src/http/cache.ts", startLine: 1, endLine: 10 }],
+          verification: { status: "uncovered" },
         },
       ],
-      discrepancies: { undocumentedChanges: [], unimplementedClaims: [] },
+      discrepancies: { unexplainedChanges: [], unimplementedClaims: [] },
       readingGuide: {
-        mustRead: [
+        startingPoints: [
           {
             path: "src/http/cache.ts",
             reason: "Defines cache header policy",

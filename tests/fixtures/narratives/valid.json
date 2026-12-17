@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "summary": {
     "headline": "Session tokens move from browser localStorage to HttpOnly SameSite=Lax cookies so client scripts cannot read them.",
     "why": "Prevent XSS scripts from reading session tokens stored in localStorage.",
@@ -17,11 +17,18 @@
       "actor": "Signed-in browser users",
       "asIs": "Session tokens were stored in browser localStorage and readable from JavaScript.",
       "toBe": "Session tokens are issued as HttpOnly SameSite=Lax cookies inaccessible to client scripts.",
-      "evidence": [{ "path": "src/auth/session.ts", "startLine": 15, "endLine": 40 }]
+      "evidence": [{ "path": "src/auth/session.ts", "startLine": 15, "endLine": 40 }],
+      "verification": {
+        "status": "covered",
+        "evidence": [
+          { "path": "src/auth/session.test.ts", "startLine": 1, "endLine": 30 },
+          { "path": "tests/auth/login-flow.test.ts" }
+        ]
+      }
     }
   ],
   "discrepancies": {
-    "undocumentedChanges": [
+    "unexplainedChanges": [
       {
         "description": "Lockfile dependencies were also updated without mention in the PR description.",
         "evidence": [{ "path": "package-lock.json" }]
@@ -30,7 +37,7 @@
     "unimplementedClaims": []
   },
   "readingGuide": {
-    "mustRead": [
+    "startingPoints": [
       {
         "path": "src/auth/session.ts",
         "reason": "Core cookie issuance and expiration logic",

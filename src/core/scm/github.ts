@@ -106,7 +106,8 @@ export class GitHubScmClient implements ScmClient {
     // GitHub's REST API hard-caps listCommits at 250 and listFiles at 3000
     // without returning a rel="next" link; we warn below when counts indicate
     // truncation instead of silently hiding missing PR data.
-    const [rawCommits, rawFiles] = await Promise.all([
+    const pr = prResponse.data;
+    const [rawCommits, rawFiles, headFiles] = await Promise.all([
       this.octokit.paginate(this.octokit.rest.pulls.listCommits, {
         owner,
         repo: name,
@@ -119,9 +120,9 @@ export class GitHubScmClient implements ScmClient {
         pull_number: ref.prNumber,
         per_page: 100,
       }),
+      this.listHeadFiles(owner, name, pr.head.sha),
     ]);
 
-    const pr = prResponse.data;
     if (
       rawCommits.length >= GITHUB_REST_MAX_COMMITS ||
       (typeof pr.commits === "number" && pr.commits > rawCommits.length)
@@ -174,6 +175,40 @@ export class GitHubScmClient implements ScmClient {
       headSha: pr.head.sha,
       commits,
       files,
+      ...(headFiles !== undefined ? { headFiles } : {}),
     });
+  }
+
+  // The head listing only widens which unchanged tests may back a behavior change, so losing it
+  // degrades the board instead of failing the collection.
+  private async listHeadFiles(
+    owner: string,
+    repo: string,
+    headSha: string,
+  ): Promise<Array<string> | undefined> {
+    try {
+      const { data } = await this.octokit.rest.git.getTree({
+        owner,
+        repo,
+        tree_sha: headSha,
+        recursive: "1",
+      });
+      if (data.truncated) {
+        this.onWarning(
+          `GitHub truncated the file tree of ${owner}/${repo}@${headSha}; tests outside the returned part cannot back a behavior change.`,
+        );
+      }
+      // Git allows a whitespace-only file name, which PrData rejects; such a file is never a test.
+      return data.tree.flatMap((entry) =>
+        entry.type === "blob" && entry.path !== undefined && /\S/.test(entry.path)
+          ? [entry.path]
+          : [],
+      );
+    } catch (error) {
+      this.onWarning(
+        `Could not list the files of ${owner}/${repo}@${headSha} (${error instanceof Error ? error.message : String(error)}); only tests the PR changes can back a behavior change.`,
+      );
+      return undefined;
+    }
   }
 }

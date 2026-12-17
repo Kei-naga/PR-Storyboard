@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "summary": {
     "headline": "Session tokens are issued as HttpOnly cookies instead of localStorage.",
     "why": "Improve auth security",
@@ -19,15 +19,16 @@
       "topic": "Session token storage",
       "asIs": "Tokens were stored in localStorage.",
       "toBe": "Tokens are issued as HttpOnly cookies.",
-      "evidence": [{ "path": "src/auth/missing-contrast.ts" }]
+      "evidence": [{ "path": "src/auth/missing-contrast.ts" }],
+      "verification": { "status": "uncovered" }
     }
   ],
   "discrepancies": {
-    "undocumentedChanges": [],
+    "unexplainedChanges": [],
     "unimplementedClaims": []
   },
   "readingGuide": {
-    "mustRead": [
+    "startingPoints": [
       {
         "path": "package-lock.json",
         "reason": "Noise file wrongly listed as must-read"

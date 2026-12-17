@@ -173,7 +173,7 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
       arguments: {
         pr: 42,
         narrative: {
-          schemaVersion: 1,
+          schemaVersion: 2,
           summary: {
             why: "Reason",
             approach: "Approach",
@@ -181,8 +181,8 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
             userImpact: { hasImpact: false, description: "None" },
             evidence: [{ path: "src/does-not-exist.ts" }],
           },
-          discrepancies: { undocumentedChanges: [], unimplementedClaims: [] },
-          readingGuide: { mustRead: [], fileSummaries: [] },
+          discrepancies: { unexplainedChanges: [], unimplementedClaims: [] },
+          readingGuide: { startingPoints: [], fileSummaries: [] },
           risks: [],
         },
       },
@@ -193,7 +193,7 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     expect(invalidPayload.issues.length).toBeGreaterThan(0);
 
     const validNarrative: Narrative = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       summary: {
         headline: "Session tokens move from localStorage to HttpOnly cookies.",
         why: "Reduce XSS token exposure",
@@ -208,16 +208,17 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
           asIs: "Stored session tokens in browser localStorage.",
           toBe: "Issues HttpOnly cookies from src/auth/session.ts.",
           evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 16 }],
+          verification: { status: "uncovered" },
         },
       ],
       discrepancies: {
-        undocumentedChanges: [
+        unexplainedChanges: [
           { description: "Lockfile updated", evidence: [{ path: "package-lock.json" }] },
         ],
         unimplementedClaims: [],
       },
       readingGuide: {
-        mustRead: [
+        startingPoints: [
           {
             path: "src/auth/session.ts",
             reason: "Core session storage update",

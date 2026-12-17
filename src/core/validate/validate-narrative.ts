@@ -10,10 +10,12 @@ export type ValidationIssueCode =
   | "SCHEMA_INVALID"
   | "EVIDENCE_PATH_NOT_FOUND"
   | "EVIDENCE_LINE_OUT_OF_RANGE"
-  | "MUST_READ_REQUIRED"
-  | "MUST_READ_PATH_NOT_FOUND"
-  | "MUST_READ_NOISE_FILE"
-  | "MUST_READ_DUPLICATE_PATH"
+  | "VERIFICATION_NOT_A_TEST_FILE"
+  | "VERIFICATION_LINES_ON_UNCHANGED_FILE"
+  | "STARTING_POINT_REQUIRED"
+  | "STARTING_POINT_PATH_NOT_FOUND"
+  | "STARTING_POINT_NOISE_FILE"
+  | "STARTING_POINT_DUPLICATE_PATH"
   | "FILE_SUMMARY_PATH_NOT_FOUND"
   | "FILE_SUMMARY_DUPLICATE_PATH"
   | "FILE_SUMMARY_MISSING_INCLUDED"
@@ -46,6 +48,30 @@ function formatSchemaPath(segments: ReadonlyArray<PropertyKey>): string {
   return formatted;
 }
 
+function validateLines(
+  ref: EvidenceRef,
+  file: FactFile,
+  itemPath: string,
+  issues: Array<ValidationIssue>,
+): void {
+  if (ref.startLine === undefined && ref.endLine === undefined) {
+    return;
+  }
+  // Missing startLine yields NaN, so `startLine <= endLine` evaluates to false without a redundant branch.
+  const startLine = ref.startLine ?? Number.NaN;
+  const endLine = ref.endLine ?? startLine;
+  const overlapsChangedLines =
+    startLine <= endLine &&
+    file.changedLineRanges.some((range) => startLine <= range.end && endLine >= range.start);
+  if (!overlapsChangedLines) {
+    issues.push({
+      code: "EVIDENCE_LINE_OUT_OF_RANGE",
+      path: itemPath,
+      message: `Evidence line range for "${ref.path}" is invalid or outside changed line ranges.`,
+    });
+  }
+}
+
 function validateEvidenceList(
   refs: ReadonlyArray<EvidenceRef>,
   prefix: string,
@@ -63,22 +89,37 @@ function validateEvidenceList(
       });
       continue;
     }
+    validateLines(ref, file, itemPath, issues);
+  }
+}
 
-    if (ref.startLine === undefined && ref.endLine === undefined) {
+// Verification may cite a test the PR never touched (ADR-0016). Such a file has no hunk, so it is
+// cited by path alone; a test the PR changed keeps the usual line rule.
+function validateVerificationEvidence(
+  refs: ReadonlyArray<EvidenceRef>,
+  prefix: string,
+  filesByPath: ReadonlyMap<string, FactFile>,
+  verificationFiles: ReadonlySet<string>,
+  issues: Array<ValidationIssue>,
+): void {
+  for (const [index, ref] of refs.entries()) {
+    const itemPath = `${prefix}[${index}]`;
+    if (!verificationFiles.has(ref.path)) {
+      issues.push({
+        code: "VERIFICATION_NOT_A_TEST_FILE",
+        path: `${itemPath}.path`,
+        message: `Verification "${ref.path}" is not a test file present at head (facts.verificationFiles).`,
+      });
       continue;
     }
-
-    // Missing startLine yields NaN, so `startLine <= endLine` evaluates to false without a redundant branch.
-    const startLine = ref.startLine ?? Number.NaN;
-    const endLine = ref.endLine ?? startLine;
-    const overlapsChangedLines =
-      startLine <= endLine &&
-      file.changedLineRanges.some((range) => startLine <= range.end && endLine >= range.start);
-    if (!overlapsChangedLines) {
+    const file = filesByPath.get(ref.path);
+    if (file !== undefined) {
+      validateLines(ref, file, itemPath, issues);
+    } else if (ref.startLine !== undefined || ref.endLine !== undefined) {
       issues.push({
-        code: "EVIDENCE_LINE_OUT_OF_RANGE",
+        code: "VERIFICATION_LINES_ON_UNCHANGED_FILE",
         path: itemPath,
-        message: `Evidence line range for "${ref.path}" is invalid or outside changed line ranges.`,
+        message: `Verification "${ref.path}" is not changed by this PR, so cite it without line numbers.`,
       });
     }
   }
@@ -107,18 +148,28 @@ export function validateNarrative(input: unknown, facts: Facts): ValidateNarrati
     }
   }
 
+  const verificationFiles = new Set(facts.verificationFiles);
   const issues: Array<ValidationIssue> = [];
 
   validateEvidenceList(narrative.summary.evidence, "summary.evidence", filesByPath, issues);
 
   for (const [index, item] of narrative.asIsToBe.entries()) {
     validateEvidenceList(item.evidence, `asIsToBe[${index}].evidence`, filesByPath, issues);
+    if (item.verification.status === "covered") {
+      validateVerificationEvidence(
+        item.verification.evidence,
+        `asIsToBe[${index}].verification.evidence`,
+        filesByPath,
+        verificationFiles,
+        issues,
+      );
+    }
   }
 
-  for (const [index, change] of narrative.discrepancies.undocumentedChanges.entries()) {
+  for (const [index, change] of narrative.discrepancies.unexplainedChanges.entries()) {
     validateEvidenceList(
       change.evidence,
-      `discrepancies.undocumentedChanges[${index}].evidence`,
+      `discrepancies.unexplainedChanges[${index}].evidence`,
       filesByPath,
       issues,
     );
@@ -133,46 +184,46 @@ export function validateNarrative(input: unknown, facts: Facts): ValidateNarrati
     );
   }
 
-  if (includedFiles.length > 0 && narrative.readingGuide.mustRead.length === 0) {
+  if (includedFiles.length > 0 && narrative.readingGuide.startingPoints.length === 0) {
     issues.push({
-      code: "MUST_READ_REQUIRED",
-      path: "readingGuide.mustRead",
-      message: "At least one included file must be listed in readingGuide.mustRead.",
+      code: "STARTING_POINT_REQUIRED",
+      path: "readingGuide.startingPoints",
+      message: "At least one included file must be listed in readingGuide.startingPoints.",
     });
   }
 
-  const seenMustRead = new Set<string>();
-  for (const [index, item] of narrative.readingGuide.mustRead.entries()) {
-    const pathField = `readingGuide.mustRead[${index}].path`;
+  const seenStartingPoints = new Set<string>();
+  for (const [index, item] of narrative.readingGuide.startingPoints.entries()) {
+    const pathField = `readingGuide.startingPoints[${index}].path`;
     const file = filesByPath.get(item.path);
     if (file === undefined) {
       issues.push({
-        code: "MUST_READ_PATH_NOT_FOUND",
+        code: "STARTING_POINT_PATH_NOT_FOUND",
         path: pathField,
-        message: `mustRead path "${item.path}" does not exist in facts.files.`,
+        message: `Starting point "${item.path}" does not exist in facts.files.`,
       });
     } else if (file.classification === "noise") {
       issues.push({
-        code: "MUST_READ_NOISE_FILE",
+        code: "STARTING_POINT_NOISE_FILE",
         path: pathField,
-        message: `mustRead path "${item.path}" is classified as noise and must not be listed as must-read.`,
+        message: `Starting point "${item.path}" is classified as noise and must not be a starting point.`,
       });
     }
 
-    if (seenMustRead.has(item.path)) {
+    if (seenStartingPoints.has(item.path)) {
       issues.push({
-        code: "MUST_READ_DUPLICATE_PATH",
+        code: "STARTING_POINT_DUPLICATE_PATH",
         path: pathField,
-        message: `Duplicate mustRead path "${item.path}".`,
+        message: `Duplicate starting point "${item.path}".`,
       });
     } else {
-      seenMustRead.add(item.path);
+      seenStartingPoints.add(item.path);
     }
 
     if (item.evidence !== undefined) {
       validateEvidenceList(
         item.evidence,
-        `readingGuide.mustRead[${index}].evidence`,
+        `readingGuide.startingPoints[${index}].evidence`,
         filesByPath,
         issues,
       );

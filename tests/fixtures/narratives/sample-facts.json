@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "pr": {
     "repo": "example/app",
     "number": 101,
@@ -37,6 +37,7 @@
       "changedLineRanges": [{ "start": 1, "end": 200 }]
     }
   ],
+  "verificationFiles": ["src/auth/session.test.ts", "tests/auth/login-flow.test.ts"],
   "risks": [
     {
       "kind": "auth-permission",

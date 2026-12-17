@@ -32,7 +32,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     }
   });
 
-  it("exposes required narrative sections and mustRead maxItems=5 in Narrative JSON Schema", () => {
+  it("exposes required narrative sections and startingPoints maxItems=5 in Narrative JSON Schema", () => {
     const doc = getNarrativeJsonSchema();
     expect(doc.required).toEqual(
       expect.arrayContaining([
@@ -49,14 +49,14 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     const asIsToBe = props.asIsToBe as { minItems: number };
     expect(asIsToBe.minItems).toBe(1);
     const readingGuide = props.readingGuide as {
-      properties: { mustRead: { maxItems: number } };
+      properties: { startingPoints: { maxItems: number } };
     };
-    expect(readingGuide.properties.mustRead.maxItems).toBe(5);
+    expect(readingGuide.properties.startingPoints.maxItems).toBe(5);
   });
 
   it("parses valid PrData and Board documents with explicit timezone generatedAt", () => {
     const pr = PrDataSchema.parse({
-      schemaVersion: 1,
+      schemaVersion: 2,
       repo: "example/app",
       number: 1,
       title: "Init",
@@ -73,10 +73,10 @@ describe("Core Zod schemas and JSON Schema generation", () => {
         },
       ],
     });
-    expect(pr.schemaVersion).toBe(1);
+    expect(pr.schemaVersion).toBe(2);
 
     const facts = FactsSchema.parse({
-      schemaVersion: 1,
+      schemaVersion: 2,
       pr: {
         repo: pr.repo,
         number: pr.number,
@@ -95,6 +95,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
           changedLineRanges: [{ start: 1, end: 10 }],
         },
       ],
+      verificationFiles: [],
       risks: [],
       stats: {
         totalFiles: 1,
@@ -107,7 +108,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     });
 
     const narrative = NarrativeSchema.parse({
-      schemaVersion: 1,
+      schemaVersion: 2,
       summary: {
         headline: "Initial package entry point is exported from src/index.ts.",
         why: "Bootstrap package",
@@ -122,18 +123,19 @@ describe("Core Zod schemas and JSON Schema generation", () => {
           asIs: "No entry point module existed yet.",
           toBe: "Provides src/index.ts as the package entry point.",
           evidence: [{ path: "src/index.ts", startLine: 1, endLine: 10 }],
+          verification: { status: "uncovered" },
         },
       ],
-      discrepancies: { undocumentedChanges: [], unimplementedClaims: [] },
+      discrepancies: { unexplainedChanges: [], unimplementedClaims: [] },
       readingGuide: {
-        mustRead: [{ path: "src/index.ts", reason: "Entry point" }],
+        startingPoints: [{ path: "src/index.ts", reason: "Entry point" }],
         fileSummaries: [{ path: "src/index.ts", summary: "Adds entry point" }],
       },
       risks: [],
     });
 
     const board = BoardSchema.parse({
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: "2026-01-01T00:00:00.000Z",
       generation: { mode: "manual", generator: "claude-code", model: "claude-sonnet" },
       degraded: false,
@@ -155,7 +157,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     }
 
     const factsWithInvertedRange = FactsSchema.safeParse({
-      schemaVersion: 1,
+      schemaVersion: 2,
       pr: {
         repo: "example/app",
         number: 1,
@@ -174,6 +176,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
           changedLineRanges: [{ start: 30, end: 12 }],
         },
       ],
+      verificationFiles: [],
       risks: [],
       stats: {
         totalFiles: 1,
@@ -189,10 +192,10 @@ describe("Core Zod schemas and JSON Schema generation", () => {
 
   it("re-exports ReadingGuideSchema, AsIsToBeItemSchema, and BehaviorFlowSchema from the schemas barrel", () => {
     const parsed = ReadingGuideSchema.parse({
-      mustRead: [{ path: "src/index.ts", reason: "Entry point" }],
+      startingPoints: [{ path: "src/index.ts", reason: "Entry point" }],
       fileSummaries: [{ path: "src/index.ts", summary: "Adds entry point" }],
     });
-    expect(parsed.mustRead).toHaveLength(1);
+    expect(parsed.startingPoints).toHaveLength(1);
 
     const contrast = AsIsToBeItemSchema.parse({
       topic: "Token storage",
@@ -200,6 +203,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
       asIs: "Stored in localStorage",
       toBe: "Stored in HttpOnly cookie",
       evidence: [{ path: "src/index.ts" }],
+      verification: { status: "uncovered" },
     });
     expect(contrast.topic).toBe("Token storage");
     expect(contrast.actor).toBe("Browser user");
@@ -218,7 +222,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
 
   it("rejects duplicate file paths in FactsSchema", () => {
     const result = FactsSchema.safeParse({
-      schemaVersion: 1,
+      schemaVersion: 2,
       pr: {
         repo: "example/app",
         number: 1,
@@ -246,6 +250,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
           changedLineRanges: [],
         },
       ],
+      verificationFiles: [],
       risks: [],
       stats: {
         totalFiles: 2,
