@@ -31,7 +31,7 @@ function createDeterministicPr() {
 }
 
 const sampleNarrative: Narrative = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   summary: {
     headline: "Signed-in sessions move from localStorage tokens to HttpOnly SameSite=Lax cookies.",
     why: "Prevent XSS access to session tokens.",
@@ -50,10 +50,11 @@ const sampleNarrative: Narrative = {
       asIs: "Tokens were stored in localStorage and exposed to browser JavaScript.",
       toBe: "Tokens are serialized into HttpOnly SameSite=Lax cookies.",
       evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
+      verification: { status: "uncovered" },
     },
   ],
   discrepancies: {
-    undocumentedChanges: [
+    unexplainedChanges: [
       {
         description: "Lockfile updated alongside auth code.",
         evidence: [{ path: "package-lock.json" }],
@@ -62,7 +63,7 @@ const sampleNarrative: Narrative = {
     unimplementedClaims: [],
   },
   readingGuide: {
-    mustRead: [
+    startingPoints: [
       {
         path: "src/auth/session.ts",
         reason: "Verifies HttpOnly cookie issuance and expiration rules replacing localStorage.",

@@ -82,13 +82,14 @@ const BOARD_AUTHORING_INSTRUCTIONS = [
   "3. Follow Behavior-First, Code-as-Evidence across every section: center `summary` (`headline`, `why`, `approach`, `what`, `userImpact`), `asIsToBe`, `behaviorFlow`, `readingGuide`, and `risks` on externally observable behavior, inputs/outputs, state transitions, and user/caller experience. Supporting implementation-diff context (key functions, schemas, or modules) is welcome when helpful, while code locations serve as grounded `evidence` and drill-down entry points.",
   '   - Weak (implementation-only): "Added `resolveArtifactDir` and updated `collectPr` and `LocalFileBoardStore`."',
   '   - Strong (behavior-first with code context): "Previously `collect` and `render` wrote artifacts to separate directories; now all artifacts for the same PR land in one shared directory and invalid paths or case-mismatched slugs are rejected consistently (via shared `resolveArtifactDir`)."',
-  "4. Provide a concise one-sentence behavioral `summary.headline` and concrete before/after contrasts in `asIsToBe` (at least one `{ topic, actor?, asIs, toBe, evidence }` entry; use optional `actor` to clarify whose experience or which boundary changes). For brand-new capabilities, state explicitly what did not exist or how it was handled previously rather than fabricating prior behavior.",
+  "4. Provide a concise one-sentence behavioral `summary.headline` and concrete before/after contrasts in `asIsToBe` (at least one `{ topic, actor?, asIs, toBe, evidence, verification }` entry; use optional `actor` to clarify whose experience or which boundary changes). For brand-new capabilities, state explicitly what did not exist or how it was handled previously rather than fabricating prior behavior.",
   "5. When a PR changes a multi-step flow, state lifecycle, or interaction sequence, include structured `behaviorFlow` (`kind`: `flow` | `state` | `sequence`, `title`, 2-12 `nodes` with unique `id`, `label`, `status`, optional `detail`/`evidence`, and 1-24 `edges` whose `from`/`to` match declared node IDs). Do NOT output raw Mermaid text.",
-  "6. Ground every claim with `evidence` references (`summary`, `asIsToBe`, `discrepancies`, `mustRead`, `risks`, and optional `behaviorFlow.nodes`) pointing to files present in `facts.files` and overlapping their `changedLineRanges` when line numbers are supplied.",
-  "7. Select 1-5 unique `included` (non-noise) files for `readingGuide.mustRead` (0 if the PR has no `included` files), explaining which behavioral change, boundary rule, or risk each file lets the reviewer verify.",
-  "8. Provide a concise one-line summary for EVERY `included` file in `readingGuide.fileSummaries`, emphasizing each file's role in the behavioral change alongside key implementation changes.",
-  "9. Report PR-description discrepancies: `undocumentedChanges` require >=1 evidence reference; `unimplementedClaims` may have an empty `evidence` array.",
-  "10. If `facts.stats.truncated` is true, call `render_board` with `narrative: null` to produce a degraded facts-only board.",
+  "6. Ground every claim with `evidence` references (`summary`, `asIsToBe`, `discrepancies`, `startingPoints`, `risks`, and optional `behaviorFlow.nodes`) pointing to files present in `facts.files` and overlapping their `changedLineRanges` when line numbers are supplied.",
+  '7. Give every `asIsToBe` entry a `verification`: `{ status: "covered", evidence }` naming the tests that protect that behavior change, or `{ status: "uncovered" }` when you cannot name one. Verification evidence must be paths in `verificationFiles`; cite a test the PR does not change by path only, without line numbers. A passing test does not by itself make a change safe.',
+  "8. Select 1-5 unique `included` (non-noise) files for `readingGuide.startingPoints` (0 if the PR has no `included` files): the files to trace first as evidence of the behavior change, each with the reason.",
+  "9. Provide a concise one-line summary for EVERY `included` file in `readingGuide.fileSummaries`, emphasizing each file's role in the behavioral change alongside key implementation changes.",
+  "10. Report discrepancies with the purpose: `unexplainedChanges` are behavior changes that neither the purpose nor the PR description explains and require >=1 evidence reference; `unimplementedClaims` are described changes that are not implemented and may have an empty `evidence` array.",
+  "11. If `facts.stats.truncated` is true, call `render_board` with `narrative: null` to produce a degraded facts-only board.",
 ].join("\n");
 
 export function createStoryboardMcpServer(deps: McpServerDependencies): McpServer {
@@ -174,6 +175,7 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
             pr: facts.pr,
             commits: prData.commits,
             files: pagedFiles,
+            verificationFiles: facts.verificationFiles,
           },
         };
 

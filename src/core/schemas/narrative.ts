@@ -6,7 +6,7 @@ import {
   SCHEMA_VERSION,
 } from "./common.js";
 
-export const MAX_MUST_READ_FILES = 5 as const;
+export const MAX_STARTING_POINTS = 5 as const;
 export const MAX_BEHAVIOR_FLOW_NODES = 12 as const;
 export const MAX_BEHAVIOR_FLOW_EDGES = 24 as const;
 
@@ -28,6 +28,20 @@ export const NarrativeSummarySchema = z
   })
   .strict();
 
+/**
+ * The AI's claim about what protects a behavior change: the tests it names, or none. "Weakened" is
+ * not a claim the AI makes; the board derives it from facts.
+ */
+export const VerificationSchema = z.discriminatedUnion("status", [
+  z
+    .object({
+      status: z.literal("covered"),
+      evidence: z.array(EvidenceRefSchema).min(1),
+    })
+    .strict(),
+  z.object({ status: z.literal("uncovered") }).strict(),
+]);
+
 export const AsIsToBeItemSchema = z
   .object({
     topic: NonEmptyStringSchema,
@@ -35,10 +49,11 @@ export const AsIsToBeItemSchema = z
     asIs: NonEmptyStringSchema,
     toBe: NonEmptyStringSchema,
     evidence: z.array(EvidenceRefSchema).min(1),
+    verification: VerificationSchema,
   })
   .strict();
 
-export const UndocumentedChangeSchema = z
+export const UnexplainedChangeSchema = z
   .object({
     description: NonEmptyStringSchema,
     evidence: z.array(EvidenceRefSchema).min(1),
@@ -54,12 +69,12 @@ export const UnimplementedClaimSchema = z
 
 export const DiscrepanciesSchema = z
   .object({
-    undocumentedChanges: z.array(UndocumentedChangeSchema),
+    unexplainedChanges: z.array(UnexplainedChangeSchema),
     unimplementedClaims: z.array(UnimplementedClaimSchema),
   })
   .strict();
 
-export const MustReadItemSchema = z
+export const StartingPointSchema = z
   .object({
     path: NonEmptyStringSchema,
     reason: NonEmptyStringSchema,
@@ -76,7 +91,7 @@ export const FileSummarySchema = z
 
 export const ReadingGuideSchema = z
   .object({
-    mustRead: z.array(MustReadItemSchema).max(MAX_MUST_READ_FILES),
+    startingPoints: z.array(StartingPointSchema).max(MAX_STARTING_POINTS),
     fileSummaries: z.array(FileSummarySchema),
   })
   .strict();
@@ -148,11 +163,12 @@ export const NarrativeSchema = z
 
 export type UserImpact = z.infer<typeof UserImpactSchema>;
 export type NarrativeSummary = z.infer<typeof NarrativeSummarySchema>;
+export type Verification = z.infer<typeof VerificationSchema>;
 export type AsIsToBeItem = z.infer<typeof AsIsToBeItemSchema>;
-export type UndocumentedChange = z.infer<typeof UndocumentedChangeSchema>;
+export type UnexplainedChange = z.infer<typeof UnexplainedChangeSchema>;
 export type UnimplementedClaim = z.infer<typeof UnimplementedClaimSchema>;
 export type Discrepancies = z.infer<typeof DiscrepanciesSchema>;
-export type MustReadItem = z.infer<typeof MustReadItemSchema>;
+export type StartingPoint = z.infer<typeof StartingPointSchema>;
 export type FileSummary = z.infer<typeof FileSummarySchema>;
 export type ReadingGuide = z.infer<typeof ReadingGuideSchema>;
 export type AiRiskKind = z.infer<typeof AiRiskKindSchema>;

@@ -921,6 +921,59 @@ export function roleFile(overrides: Partial<RoleFile>): RoleFile {
 }
 
 // ---------------------------------------------------------------------------------------------
+// The head file listing for the verification-files law: the PR's files plus files at head that the
+// PR does not touch. A complete listing names the PR's surviving files as well; a missing or
+// truncated one may not.
+// ---------------------------------------------------------------------------------------------
+
+export interface VerificationPlan {
+  files: ReadonlyArray<RoleFile>;
+  /** Files at head that the PR does not touch. Their status and content play no part. */
+  headOnly: ReadonlyArray<RoleFile>;
+  /** Whether the SCM returned a head listing at all (`pr.headFiles`). */
+  hasListing: boolean;
+  /** Whether the listing also names the PR's files that are not deleted, as a full tree does. */
+  listsChangedFiles: boolean;
+}
+
+export const MAX_HEAD_ONLY_FILES = 4;
+
+export const verificationPlanArbitrary: fc.Arbitrary<VerificationPlan> = fc.record({
+  files: fc.uniqueArray(roleFileArbitrary, {
+    minLength: 1,
+    maxLength: MAX_FILES,
+    selector: pathKey,
+  }),
+  headOnly: fc.uniqueArray(roleFileArbitrary, {
+    minLength: 0,
+    maxLength: MAX_HEAD_ONLY_FILES,
+    selector: pathKey,
+  }),
+  hasListing: fc.boolean(),
+  listsChangedFiles: fc.boolean(),
+});
+
+/** The paths the plan's head listing names, in listing order; empty when there is none. */
+export function headListing(plan: VerificationPlan): Array<RoleFile> {
+  if (!plan.hasListing) {
+    return [];
+  }
+  const survivors = plan.listsChangedFiles ? plan.files.filter((f) => f.status !== "deleted") : [];
+  return [...plan.headOnly, ...survivors];
+}
+
+/**
+ * ADR-0016: the verification files are the test files present at head, judged by the same role
+ * rule as the test signals (test code, not a doc, a data file, or under `testdata/`). A file the
+ * PR keeps is at head even when the listing misses it; one it deletes is not, unless the listing
+ * itself names that path. Each path appears once, in UTF-16 order.
+ */
+export function expectedVerificationFiles(plan: VerificationPlan): Array<string> {
+  const atHead = [...headListing(plan), ...plan.files.filter((f) => f.status !== "deleted")];
+  return [...new Set(atHead.filter(isTestCodeFile).map(renderPath))].sort(compareUtf16);
+}
+
+// ---------------------------------------------------------------------------------------------
 // Export-bearing files for the public-api and over-engineering laws: one changed file per history.
 // ---------------------------------------------------------------------------------------------
 

@@ -646,6 +646,15 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     .sort()
     .map((title) => riskByTitle.get(title) as FactRiskSignal);
 
+  // The head listing may be missing or truncated, so the PR's own surviving files are added to it.
+  const pathsAtHead = new Set(pr.headFiles);
+  for (const file of pr.files) {
+    if (file.status !== "deleted") {
+      pathsAtHead.add(file.path);
+    }
+  }
+  const verificationFiles = [...pathsAtHead].filter(isTestCodePath).sort();
+
   return {
     schemaVersion: SCHEMA_VERSION,
     pr: {
@@ -659,6 +668,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
       headSha: pr.headSha,
     },
     files,
+    verificationFiles,
     risks: sortedRisks,
     stats: {
       totalFiles: files.length,

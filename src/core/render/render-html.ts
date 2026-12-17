@@ -92,7 +92,7 @@ interface Labels {
   noRisks: string;
   noMatchingItems: string;
   discrepanciesHeading: string;
-  undocumentedChanges: string;
+  unexplainedChanges: string;
   unimplementedClaims: string;
   noneFound: string;
   evidence: string;
@@ -176,7 +176,7 @@ const LABELS: Record<BoardLanguage, Labels> = {
     noRisks: "検出されたリスクシグナルはありません。",
     noMatchingItems: "条件に一致する項目はありません。",
     discrepanciesHeading: "PR 説明との乖離",
-    undocumentedChanges: "本文にない変更",
+    unexplainedChanges: "説明のつかない変更",
     unimplementedClaims: "本文にあるが未実装の主張",
     noneFound: "該当なし",
     evidence: "根拠",
@@ -258,7 +258,7 @@ const LABELS: Record<BoardLanguage, Labels> = {
     noRisks: "No risk signals detected.",
     noMatchingItems: "No items match the active filter.",
     discrepanciesHeading: "Discrepancies with PR Description",
-    undocumentedChanges: "Undocumented Changes",
+    unexplainedChanges: "Unexplained Changes",
     unimplementedClaims: "Unimplemented Claims",
     noneFound: "None",
     evidence: "Evidence",
@@ -658,14 +658,16 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     }
   }
 
-  const mustReadPaths = new Set((narrative?.readingGuide.mustRead ?? []).map((item) => item.path));
+  const mustReadPaths = new Set(
+    (narrative?.readingGuide.startingPoints ?? []).map((item) => item.path),
+  );
   const moduleTiles = buildModuleTiles(included, mustReadPaths, riskPaths);
   const maxModuleChurn = Math.max(1, ...moduleTiles.map((tile) => tile.additions + tile.deletions));
 
   const discrepancyCount =
     narrative === null
       ? 0
-      : narrative.discrepancies.undocumentedChanges.length +
+      : narrative.discrepancies.unexplainedChanges.length +
         narrative.discrepancies.unimplementedClaims.length;
 
   const generationText =
@@ -713,7 +715,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   const mustReadValueHtml =
     narrative === null
       ? `<span class="kpi-value kpi-muted">${included.length}</span>`
-      : `<span class="kpi-value">${narrative.readingGuide.mustRead.length} <span class="kpi-sub">/ ${included.length}</span></span>`;
+      : `<span class="kpi-value">${narrative.readingGuide.startingPoints.length} <span class="kpi-sub">/ ${included.length}</span></span>`;
 
   const triageBarHtml = `<div class="triage-grid" aria-label="${escapeHtml(labels.triageAriaLabel)}">
     <button type="button" class="kpi-card" data-jump-view="overview">
@@ -762,9 +764,9 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       narrative === null
         ? ""
         : [
-            ...narrative.discrepancies.undocumentedChanges.map(
+            ...narrative.discrepancies.unexplainedChanges.map(
               (c) =>
-                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.undocumentedChanges)}:</strong> ${escapeHtml(c.description)}</li>`,
+                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.unexplainedChanges)}:</strong> ${escapeHtml(c.description)}</li>`,
             ),
             ...narrative.discrepancies.unimplementedClaims.map(
               (c) =>
@@ -847,7 +849,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
 
   // Overview: Must-Read Quick Preview
   const mustReadPreviewSection =
-    narrative === null || narrative.readingGuide.mustRead.length === 0
+    narrative === null || narrative.readingGuide.startingPoints.length === 0
       ? ""
       : `<section class="card" id="must-read-preview" data-source="ai">
   <div class="section-head">
@@ -855,7 +857,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     <button type="button" class="link-btn" data-jump-view="reading">${escapeHtml(labels.openReadingGuide)}</button>
   </div>
   <ol class="must-read-preview-list">
-    ${narrative.readingGuide.mustRead
+    ${narrative.readingGuide.startingPoints
       .map((item, idx) => {
         const meta = fileByPath.get(item.path);
         const diffHtml = meta ? renderDiffBar(meta.additions, meta.deletions) : "";
@@ -980,9 +982,9 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       : `<div class="subsection" id="must-read" data-source="ai">
   <h3>${escapeHtml(labels.mustRead)} ${badge("ai", labels)}</h3>
   ${
-    narrative.readingGuide.mustRead.length === 0
+    narrative.readingGuide.startingPoints.length === 0
       ? `<p class="muted">${escapeHtml(labels.noneFound)}</p>`
-      : `<ol class="must-read-cards">${narrative.readingGuide.mustRead
+      : `<ol class="must-read-cards">${narrative.readingGuide.startingPoints
           .map((item, idx) => {
             const meta = fileByPath.get(item.path);
             const diffHtml = meta ? renderDiffBar(meta.additions, meta.deletions) : "";
@@ -1130,11 +1132,11 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   </div>
   <div class="two-col">
     <div class="discrepancy-col">
-      <h3>${escapeHtml(labels.undocumentedChanges)} (${narrative.discrepancies.undocumentedChanges.length})</h3>
+      <h3>${escapeHtml(labels.unexplainedChanges)} (${narrative.discrepancies.unexplainedChanges.length})</h3>
       ${
-        narrative.discrepancies.undocumentedChanges.length === 0
+        narrative.discrepancies.unexplainedChanges.length === 0
           ? `<p class="muted">${escapeHtml(labels.noneFound)}</p>`
-          : `<ul class="discrepancy-list">${narrative.discrepancies.undocumentedChanges
+          : `<ul class="discrepancy-list">${narrative.discrepancies.unexplainedChanges
               .map(
                 (item) =>
                   `<li>${escapeHtml(item.description)}${renderEvidenceList(item.evidence, labels)}</li>`,

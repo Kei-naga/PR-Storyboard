@@ -103,7 +103,7 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
     const pr = await client.getPullRequest({ repo: "example/app", prNumber: 42 });
     const parsed = PrDataSchema.parse(pr);
 
-    expect(parsed.schemaVersion).toBe(1);
+    expect(parsed.schemaVersion).toBe(2);
     expect(parsed.repo).toBe("example/app");
     expect(parsed.number).toBe(42);
     expect(parsed.title).toBe("Migrate session cookies to HttpOnly");

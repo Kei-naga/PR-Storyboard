@@ -4,7 +4,7 @@ import { buildPr } from "./pr-builder.js";
 describe("PrBuilder", () => {
   it("builds a valid default PrData document", () => {
     const pr = buildPr().build();
-    expect(pr.schemaVersion).toBe(1);
+    expect(pr.schemaVersion).toBe(2);
     expect(pr.repo).toBe("example/app");
     expect(pr.files).toHaveLength(1);
   });

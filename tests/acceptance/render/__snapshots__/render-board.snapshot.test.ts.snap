@@ -1196,7 +1196,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
         <h2>最初に確認したいシグナル</h2>
         <button type="button" class="link-btn" data-jump-view="risks">詳細を見る →</button>
       </div>
-      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong></li><li class="attention-item attention-discrepancy" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <strong>本文にない変更:</strong> Lockfile updated alongside auth code.</li></ul>
+      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong></li><li class="attention-item attention-discrepancy" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <strong>説明のつかない変更:</strong> Lockfile updated alongside auth code.</li></ul>
     </section>
       <section class="card" id="summary" data-source="ai">
   <div class="section-head">
@@ -1445,7 +1445,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   </div>
   <div class="two-col">
     <div class="discrepancy-col">
-      <h3>本文にない変更 (1)</h3>
+      <h3>説明のつかない変更 (1)</h3>
       <ul class="discrepancy-list"><li>Lockfile updated alongside auth code.<div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="package-lock.json"><code>package-lock.json</code></button></div></li></ul>
     </div>
     <div class="discrepancy-col">

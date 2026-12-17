@@ -1,9 +1,10 @@
 /**
- * This oracle owns the promise that deterministic risk signals follow a changed file's role: test
- * files and docs do not raise path-based risks, and comment-only edits do not raise the auth
- * keyword risk. It checks `Facts.risks` from `analyzePr` and the arrays from
- * `detectPublicApiChanges` and `detectOverEngineeringSignals`, and owns `file-roles.ts` together
- * with `analyze-pr.ts`, `public-api.ts`, and `over-engineering.ts`, which consult it.
+ * This oracle owns the promise that deterministic facts follow a file's role: test files and docs
+ * do not raise path-based risks, comment-only edits do not raise the auth keyword risk, and the
+ * verification files are exactly the test files at head. It checks `Facts.risks` and
+ * `Facts.verificationFiles` from `analyzePr` and the arrays from `detectPublicApiChanges` and
+ * `detectOverEngineeringSignals`, and owns `file-roles.ts` together with `analyze-pr.ts`,
+ * `public-api.ts`, and `over-engineering.ts`, which consult it.
  *
  * ```ts
  * analyzePr(prTouching("pkg/cmd/auth/auth_config_test.go")) // → no auth-permission signal
@@ -12,6 +13,8 @@
  * analyzePr(prDeleting("src/foo.ts", "src/foo.test.ts")) // → test-deletion "low", detail names src/foo.ts
  * detectPublicApiChanges([changedFile("tests/test_testing.py")], parser) // → []
  * detectPublicApiChanges([changedFile("docs/examples/client.ts")], parser) // → []
+ * analyzePr({ ...pr, headFiles: ["tests/a.test.ts", "tests/README.md", "src/a.ts"] }).verificationFiles
+ * // → ["tests/a.test.ts", ...the PR's surviving test files]
  * ```
  *
  * Why does `api/spec/openapi.yaml` keep its signals while `spec/models/user_spec.rb` loses them,
@@ -52,7 +55,10 @@
  * `high` otherwise; a noise file (a snapshot, mock, or fixture) raises none. The subject is the name without its extension, a TypeScript `.d`, and the test
  * marker its language uses: a CamelCase suffix only where that language's convention lists it,
  * and `test_` only for Python. For every changed file, `detectPublicApiChanges` and
- * `detectOverEngineeringSignals` emit nothing for a test or doc file. All of these rest on
+ * `detectOverEngineeringSignals` emit nothing for a test or doc file. For every PR and head
+ * listing, `verificationFiles` lists once each, in UTF-16 order, the test-code paths that the
+ * listing names or that the PR keeps (not deletes): a PR's own test counts even when the listing
+ * is missing or truncated (docs/adr/0016-mapping-behavior-to-verification.md). All of these rest on
  * docs/adr/0005-deterministic-shallow-analysis.md and the decision recorded in each law's authority. A break shows up as
  * a high-severity signal on a test or doc, or as a missing signal on production code.
  *
@@ -87,9 +93,11 @@ import {
   type ExportChange,
   type ExportPlan,
   expectedRisks,
+  expectedVerificationFiles,
   exportPlanArbitrary,
   GUARDED_AUTH_PATHS,
   hasAuthKeyword,
+  headListing,
   isCodeFile,
   isCommentOnly,
   isDataFile,
@@ -100,6 +108,7 @@ import {
   isTestFile,
   isTestNaming,
   MAX_FILES,
+  MAX_HEAD_ONLY_FILES,
   type Prefix,
   pathKey,
   type RoleFile,
@@ -112,6 +121,8 @@ import {
   type Stem,
   splitFlavor,
   subjectOf,
+  type VerificationPlan,
+  verificationPlanArbitrary,
 } from "./file-roles-model.js";
 
 const parser = await createTreeSitterCodeParser();
@@ -225,7 +236,7 @@ function getRisks(
 
 function toPr(plan: RolePlan): PrData {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     repo: "example/pr-storyboard",
     number: 32,
     title: "Touch files with different roles",
@@ -1584,6 +1595,213 @@ oracleProperty({
       history: { constructed: "abstraction skipped in test file" },
       driver: (plan, observe) => {
         observe("risks", exportSignals(plan, "over-engineering"));
+      },
+    },
+  ],
+});
+
+// ---------------------------------------------------------------------------------------------
+// Law: the verification files are the test files at head, by the same role rule.
+// ---------------------------------------------------------------------------------------------
+
+interface VerificationConstruction {
+  state: string;
+  plan: VerificationPlan;
+}
+
+const listed = (headOnly: Array<Partial<RoleFile>>, ...files: Array<Partial<RoleFile>>) => ({
+  files: (files.length > 0 ? files : [{}]).map(roleFile),
+  headOnly: headOnly.map(roleFile),
+  hasListing: true,
+  listsChangedFiles: true,
+});
+
+const VERIFICATION_CASES: ReadonlyArray<VerificationConstruction> = [
+  { state: "untouched test at head listed", plan: listed([{ flavor: "ts:dot-test" }]) },
+  { state: "untouched production file not listed", plan: listed([{ stem: "widget" }]) },
+  {
+    state: "changed test listed without a head listing",
+    plan: { ...listed([], { flavor: "go:underscore-test" }), hasListing: false },
+  },
+  {
+    state: "changed test missing from a truncated listing still listed",
+    plan: {
+      ...listed([{ stem: "latest", flavor: "py:test-prefix" }], { flavor: "ts:dot-spec" }),
+      listsChangedFiles: false,
+    },
+  },
+  {
+    state: "changed test in the listing listed once",
+    plan: listed([], { prefix: "tests", flavor: "ts:plain" }),
+  },
+  {
+    state: "deleted test not listed",
+    plan: listed([], { flavor: "ts:dot-test", status: "deleted" }),
+  },
+  { state: "doc in test dir not listed", plan: listed([{ prefix: "tests", flavor: "md:plain" }]) },
+  {
+    state: "data in test dir not listed",
+    plan: listed([{ prefix: "tests", flavor: "json:plain" }]),
+  },
+  {
+    state: "code in testdata dir not listed",
+    plan: listed([{ prefix: "testdata", flavor: "go:plain" }]),
+  },
+  { state: "look-alike not listed", plan: listed([{ flavor: "ts:camel-test" }]) },
+  {
+    state: "test-named noise file listed",
+    plan: listed([{ area: "fixtures", flavor: "ts:dot-test" }]),
+  },
+  {
+    state: "backslash test path listed",
+    plan: listed([{ prefix: "tests", flavor: "ts:plain", sep: "\\" }]),
+  },
+  {
+    state: "listing sorted in utf-16 order",
+    plan: listed([
+      { prefix: "tests", stem: "widget", flavor: "ts:dot-test" },
+      { prefix: "Tests", stem: "session", flavor: "cs:camel-test" },
+      { prefix: "tests", stem: "engine", flavor: "ts:dot-test" },
+    ]),
+  },
+];
+
+const atHead = (plan: VerificationPlan): Array<RoleFile> => [
+  ...headListing(plan),
+  ...plan.files.filter((f) => f.status !== "deleted"),
+];
+const headOnlyListed = (plan: VerificationPlan, test: (f: RoleFile) => boolean): boolean =>
+  plan.hasListing && plan.headOnly.some(test);
+const survivingChanged = (plan: VerificationPlan, test: (f: RoleFile) => boolean): boolean =>
+  plan.files.some((f) => f.status !== "deleted" && test(f));
+const notAtHead = (plan: VerificationPlan, file: RoleFile): boolean =>
+  !headListing(plan).some((other) => renderPath(other) === renderPath(file));
+
+const VERIFICATION_PREDICATES: Record<string, (plan: VerificationPlan) => boolean> = {
+  "untouched test at head listed": (plan) => headOnlyListed(plan, isTestCodeFile),
+  "untouched production file not listed": (plan) => headOnlyListed(plan, isCodeFile),
+  "changed test listed without a head listing": (plan) =>
+    !plan.hasListing && survivingChanged(plan, isTestCodeFile),
+  "changed test missing from a truncated listing still listed": (plan) =>
+    plan.hasListing && !plan.listsChangedFiles && survivingChanged(plan, isTestCodeFile),
+  "changed test in the listing listed once": (plan) =>
+    plan.hasListing && plan.listsChangedFiles && survivingChanged(plan, isTestCodeFile),
+  "deleted test not listed": (plan) =>
+    plan.files.some((f) => f.status === "deleted" && isTestCodeFile(f) && notAtHead(plan, f)),
+  "doc in test dir not listed": (plan) => atHead(plan).some((f) => isTestFile(f) && isDocFile(f)),
+  "data in test dir not listed": (plan) =>
+    atHead(plan).some((f) => isTestFile(f) && isDataFile(f) && !isDocFile(f)),
+  "code in testdata dir not listed": (plan) =>
+    atHead(plan).some((f) => f.prefix === "testdata" && !isDataFile(f) && !isDocFile(f)),
+  "look-alike not listed": (plan) =>
+    atHead(plan).some(
+      (f) => LOOK_ALIKE_FLAVORS.some((flavor) => flavor === f.flavor) && !isTestFile(f),
+    ),
+  "test-named noise file listed": (plan) =>
+    atHead(plan).some((f) => isNoiseFile(f) && isTestCodeFile(f)),
+  "backslash test path listed": (plan) =>
+    atHead(plan).some((f) => f.sep === "\\" && f.prefix !== "" && isTestCodeFile(f)),
+  "listing sorted in utf-16 order": (plan) => {
+    const paths = expectedVerificationFiles(plan);
+    return paths.length >= 3 && paths.some((path) => /^[A-Z]/.test(path));
+  },
+};
+
+function toPrWithListing(plan: VerificationPlan): PrData {
+  return {
+    ...toPr(plan),
+    ...(plan.hasListing ? { headFiles: headListing(plan).map(renderPath) } : {}),
+  };
+}
+
+oracleProperty({
+  id: "verification-files-follow-file-role",
+  owns: ["src/core/analyze/analyze-pr.ts", "src/core/analyze/file-roles.ts"],
+  law: {
+    statement:
+      "For every PR and head file listing, facts.verificationFiles lists once each, in UTF-16 order, every path in pr.headFiles or among the PR's files that are not deleted that is a test file holding test code (not a doc, a data file, or under testdata/).",
+    authority:
+      "docs/adr/0016-mapping-behavior-to-verification.md; Issue #45; Decision by Kei-naga (GitHub Kei-naga), 2026-12-17: facts.verificationFiles holds the test files at head, by the role rule that decides test code for the test signals; a file the PR keeps counts even when the head listing is missing or truncated, and a deleted one does not",
+    limits: `${ROLE_LIMITS} Up to ${MAX_HEAD_ONLY_FILES} files at head besides the PR's own.`,
+  },
+  histories: {
+    arbitrary: verificationPlanArbitrary,
+    runs: 100,
+    fixedSeeds: [42],
+    states: VERIFICATION_CASES.map((c) => c.state),
+    constructed: VERIFICATION_CASES.map(({ state, plan }) => ({
+      name: state,
+      enters: [state],
+      build: (base: VerificationPlan): VerificationPlan => {
+        const takenFiles = new Set(plan.files.map(pathKey));
+        const takenHead = new Set(plan.headOnly.map(pathKey));
+        const merged: VerificationPlan = {
+          ...plan,
+          files: [...plan.files, ...base.files.filter((f) => !takenFiles.has(pathKey(f)))].slice(
+            0,
+            MAX_FILES,
+          ),
+          headOnly: [
+            ...plan.headOnly,
+            ...base.headOnly.filter((f) => !takenHead.has(pathKey(f))),
+          ].slice(0, MAX_HEAD_ONLY_FILES),
+        };
+        return VERIFICATION_PREDICATES[state]?.(merged) === true ? merged : plan;
+      },
+    })),
+  },
+  model: (plan) => expectedVerificationFiles(plan),
+  reached: (plan) =>
+    VERIFICATION_CASES.map(({ state }) => state).filter(
+      (state) => VERIFICATION_PREDICATES[state]?.(plan) === true,
+    ),
+  driver: (plan, observe) => {
+    try {
+      const facts = analyzePr(toPrWithListing(plan));
+      observe("verificationFiles", [...facts.verificationFiles]);
+    } catch (error) {
+      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    }
+  },
+  check: (_plan, observations, expected) => {
+    const threw = observations.find((obs) => obs.checkpoint === "threw");
+    if (threw !== undefined) {
+      return violation(
+        "threw",
+        `production threw: ${String(threw.value)}`,
+        "verification-files-follow-file-role",
+        {
+          actual: threw.value,
+          expected: "no throw",
+        },
+      );
+    }
+    const found = observations.find((obs) => obs.checkpoint === "verificationFiles");
+    return (
+      differs(
+        "verificationFiles",
+        "verification-files-follow-file-role",
+        found?.value,
+        expected,
+        "verification files differed from the role model",
+      ) ?? pass
+    );
+  },
+  calibrations: [
+    {
+      name: "rejects a production file at head listed as verification",
+      law: "verification-files-follow-file-role",
+      history: { constructed: "untouched production file not listed" },
+      driver: (plan, observe) => {
+        observe("verificationFiles", headListing(plan).map(renderPath).sort());
+      },
+    },
+    {
+      name: "rejects dropping a changed test when the listing is missing",
+      law: "verification-files-follow-file-role",
+      history: { constructed: "changed test listed without a head listing" },
+      driver: (_plan, observe) => {
+        observe("verificationFiles", []);
       },
     },
   ],

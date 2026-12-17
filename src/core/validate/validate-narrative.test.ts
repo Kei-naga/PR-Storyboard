@@ -4,7 +4,7 @@ import { validateNarrative } from "./validate-narrative.js";
 
 function makeFacts(): Facts {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     pr: {
       repo: "example/repo",
       number: 7,
@@ -32,6 +32,7 @@ function makeFacts(): Facts {
         changedLineRanges: [{ start: 1, end: 50 }],
       },
     ],
+    verificationFiles: ["tests/validator.test.ts"],
     risks: [],
     stats: {
       totalFiles: 2,
@@ -46,7 +47,7 @@ function makeFacts(): Facts {
 
 function makeNarrative(): Narrative {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     summary: {
       headline: "Validate narrative payloads against deterministic PR facts before rendering.",
       why: "Guarantee valid boards",
@@ -61,14 +62,15 @@ function makeNarrative(): Narrative {
         asIs: "AI narratives were not checked against PR facts before rendering.",
         toBe: "validateNarrative verifies schema compliance and evidence grounding against facts.",
         evidence: [{ path: "src/validator.ts", startLine: 10, endLine: 20 }],
+        verification: { status: "uncovered" },
       },
     ],
     discrepancies: {
-      undocumentedChanges: [],
+      unexplainedChanges: [],
       unimplementedClaims: [],
     },
     readingGuide: {
-      mustRead: [{ path: "src/validator.ts", reason: "Implements validator" }],
+      startingPoints: [{ path: "src/validator.ts", reason: "Implements validator" }],
       fileSummaries: [{ path: "src/validator.ts", summary: "Adds narrative validation" }],
     },
     risks: [],
@@ -111,6 +113,7 @@ describe("validateNarrative", () => {
           { path: "src/missing.ts" },
           { path: "src/validator.ts", startLine: 99, endLine: 105 },
         ],
+        verification: { status: "uncovered" },
       },
     ];
 
@@ -125,6 +128,28 @@ describe("validateNarrative", () => {
         expect.objectContaining({
           code: "EVIDENCE_LINE_OUT_OF_RANGE",
           path: "asIsToBe[0].evidence[1]",
+        }),
+      ]);
+    }
+  });
+
+  it("tells the AI to cite a test the PR did not change by path alone", () => {
+    const narrative = makeNarrative();
+    narrative.asIsToBe[0] = {
+      ...(narrative.asIsToBe[0] as Narrative["asIsToBe"][number]),
+      verification: {
+        status: "covered",
+        evidence: [{ path: "tests/validator.test.ts", startLine: 3 }],
+      },
+    };
+
+    const result = validateNarrative(narrative, makeFacts());
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.issues).toEqual([
+        expect.objectContaining({
+          code: "VERIFICATION_LINES_ON_UNCHANGED_FILE",
+          message: expect.stringMatching(/tests\/validator\.test\.ts.*without line numbers/),
         }),
       ]);
     }

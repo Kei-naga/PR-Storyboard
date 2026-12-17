@@ -106,6 +106,8 @@ export const FactsSchema = z
       .refine((files) => new Set(files.map((file) => file.path)).size === files.length, {
         message: "facts.files entries must have unique paths",
       }),
+    /** Test files present at head, changed by the PR or not: what a verification may cite. */
+    verificationFiles: z.array(NonEmptyStringSchema),
     risks: z.array(FactRiskSignalSchema),
     dependencyGraph: DependencyGraphSchema.optional(),
     stats: FactsStatsSchema,

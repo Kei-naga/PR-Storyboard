@@ -204,7 +204,7 @@ function materializeUrl(plan: UrlPlan): { url: string | undefined; expectedSafe:
 
 function makeSampleFacts(truncated: boolean): Facts {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     pr: {
       repo: "example/app",
       number: 10,
@@ -223,6 +223,7 @@ function makeSampleFacts(truncated: boolean): Facts {
         changedLineRanges: [{ start: 1, end: 40 }],
       },
     ],
+    verificationFiles: [],
     risks: [],
     stats: {
       totalFiles: 1,
@@ -237,7 +238,7 @@ function makeSampleFacts(truncated: boolean): Facts {
 
 function makeSampleNarrative(): Narrative {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     summary: {
       headline: "Render an interactive self-contained HTML board from facts and narrative.",
       why: "Provide readable PR overview",
@@ -253,11 +254,12 @@ function makeSampleNarrative(): Narrative {
         asIs: "No HTML board renderer existed.",
         toBe: "Renders an interactive self-contained HTML board from facts and narrative.",
         evidence: [{ path: "src/render.ts", startLine: 1, endLine: 40 }],
+        verification: { status: "uncovered" },
       },
     ],
-    discrepancies: { undocumentedChanges: [], unimplementedClaims: [] },
+    discrepancies: { unexplainedChanges: [], unimplementedClaims: [] },
     readingGuide: {
-      mustRead: [{ path: "src/render.ts", reason: "Board template implementation" }],
+      startingPoints: [{ path: "src/render.ts", reason: "Board template implementation" }],
       fileSummaries: [{ path: "src/render.ts", summary: "Renders board HTML" }],
     },
     risks: [],
@@ -605,7 +607,7 @@ oracleProperty({
           ...(plan.hasModel ? { model: "claude-sonnet" } : {}),
         };
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       generatedAt: new Date(plan.epochMs).toISOString(),
       degraded,
       hasNarrativeOutput: !degraded,

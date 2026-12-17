@@ -136,7 +136,7 @@ describe("disposable read-only git worktree", () => {
     const snapshot = await tryLoadRepoAnalysisSnapshotFromGit(
       repoDir,
       {
-        schemaVersion: 1,
+        schemaVersion: 2,
         repo: "example/app",
         number: 1,
         title: "Missing commit",
@@ -224,7 +224,7 @@ describe("disposable read-only git worktree", () => {
     const snapshot = await tryLoadRepoAnalysisSnapshotFromGit(
       repoDir,
       {
-        schemaVersion: 1,
+        schemaVersion: 2,
         repo: "example/app",
         number: 2,
         title: "Worktree add fails",

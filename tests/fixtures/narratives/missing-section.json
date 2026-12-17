@@ -1,19 +1,20 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "asIsToBe": [
     {
       "topic": "Session storage",
       "asIs": "Stored tokens in localStorage.",
       "toBe": "Stores tokens in HttpOnly cookies.",
-      "evidence": [{ "path": "src/auth/session.ts" }]
+      "evidence": [{ "path": "src/auth/session.ts" }],
+      "verification": { "status": "uncovered" }
     }
   ],
   "discrepancies": {
-    "undocumentedChanges": [],
+    "unexplainedChanges": [],
     "unimplementedClaims": []
   },
   "readingGuide": {
-    "mustRead": [
+    "startingPoints": [
       {
         "path": "src/auth/session.ts",
         "reason": "Main session module"
