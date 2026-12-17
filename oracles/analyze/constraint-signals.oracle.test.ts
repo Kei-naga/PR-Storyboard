@@ -600,6 +600,11 @@ const AREA_CASES: ReadonlyArray<Construction> = [
     holds: has("test", (f) => f.status !== "deleted" && f.variant === 2),
   },
   {
+    state: "assertion-removed has none",
+    plan: { files: [file("test", "modified", 1)] },
+    holds: has("test", (f) => f.status === "modified" && f.variant === 1),
+  },
+  {
     state: "expectation-changed has none",
     plan: { files: [file("test", "modified", 3)] },
     holds: has("test", (f) => f.status === "modified" && f.variant === 3),
