@@ -17,8 +17,10 @@ import {
   isDotenvPath,
   isTestCodePath,
   isTestPath,
+  SNAPSHOT_PATH_PATTERNS,
 } from "./file-roles.js";
 import { matchGlob } from "./glob.js";
+import { detectVerificationChanges } from "./verification-changes.js";
 
 export interface AnalyzePrOptions {
   gitattributes?: string;
@@ -44,7 +46,7 @@ const BUILTIN_NOISE_RULES: ReadonlyArray<{ reason: string; patterns: ReadonlyArr
       "Pipfile.lock",
     ],
   },
-  { reason: "snapshot", patterns: ["*.snap", "**/__snapshots__/**"] },
+  { reason: "snapshot", patterns: SNAPSHOT_PATH_PATTERNS },
   { reason: "mock", patterns: ["**/__mocks__/**", "*.mock.*"] },
   { reason: "fixture", patterns: ["**/fixtures/**", "**/__fixtures__/**"] },
   {
@@ -637,7 +639,9 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
 
   // Use default Array.prototype.sort() on titles (ECMAScript UTF-16 code-unit order)
   // rather than localeCompare so risk ordering is identical across ICU builds.
-  const riskByTitle = new Map(risks.map((risk) => [risk.title, risk]));
+  const riskByTitle = new Map(
+    risks.concat(detectVerificationChanges(classified)).map((risk) => [risk.title, risk]),
+  );
   const sortedRisks = [...riskByTitle.keys()]
     .sort()
     .map((title) => riskByTitle.get(title) as FactRiskSignal);

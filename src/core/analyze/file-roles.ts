@@ -74,6 +74,9 @@ const DATA_PATH_PATTERNS: ReadonlyArray<string> = [
 
 const CI_METADATA_PATH_PATTERNS: ReadonlyArray<string> = [".github/**"];
 
+/** The built-in snapshot rule: snapshot files are noise, but their churn is a verification change. */
+export const SNAPSHOT_PATH_PATTERNS: ReadonlyArray<string> = ["*.snap", "**/__snapshots__/**"];
+
 // Go's `testdata/` (and its look-alikes elsewhere) holds test inputs, not tests.
 const TEST_INPUT_PATH_PATTERNS: ReadonlyArray<string> = ["**/testdata/**"];
 
@@ -107,6 +110,8 @@ const isDataPath = createGlobMatcher(DATA_PATH_PATTERNS, { ignoreCase: true });
 const isCiMetadataPath = createGlobMatcher(CI_METADATA_PATH_PATTERNS);
 
 const isTestInputPath = createGlobMatcher(TEST_INPUT_PATH_PATTERNS);
+
+export const isSnapshotPath = createGlobMatcher(SNAPSHOT_PATH_PATTERNS);
 
 /** Code that a test is expected to accompany: not a test, a doc, CI metadata, or a data file. */
 export function isCodePath(filePath: string): boolean {
