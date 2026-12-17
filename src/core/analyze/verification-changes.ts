@@ -13,15 +13,16 @@ const DISABLING_MARKER =
   /\b(?:it|test|describe|suite|bench)\.(?:skip|only|fails|todo)\b|(?<![.\w])(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(|@pytest\.mark\.(?:skip|skipif|xfail)\b|@unittest\.skip|\.skipTest\s*\(|\bt\.Skip(?:f|Now)?\s*\(|#\[ignore\b|@(?:Disabled|Ignore)\b/;
 // `assert` alone, called, through a method (`assert.strictEqual(`), or as a prefix of a CamelCase
 // or snake-case assertion such as `assertEquals(` and `assert_eq!(`; `assertion_count` is a name.
-// Declaring `assert` (`import assert from`, `assert := assert.New(t)`) checks nothing.
+// Declaring `assert` (`import assert from`, `assert := assert.New(t)`) checks nothing, and testify's
+// `require.Equal(` is CamelCase where Node's `require.resolve(` is not.
 const ASSERTION =
-  /\bexpect\s*\(|\bassert(?:\s(?!\s*(?:[=:}]|from\b))|\(|!\s*\(|\.(?!New\b)\w+\s*\(|[A-Z_]\w*!?\s*\()|\bt\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\s*\(|\brequire\.(?!New\b)\w+\s*\(|\bXCTAssert\w*\s*\(|\.should\b/;
+  /\bexpect\s*\(|\bassert(?:\s(?!\s*(?:[=:}]|(?:from|as)\b|$))|\(|!\s*\(|\.(?!New\b)\w+\s*\(|[A-Z_]\w*!?\s*\()|\bt\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\s*\(|\brequire\.(?!New\b)[A-Z]\w*\s*\(|\bXCTAssert\w*\s*\(|\.should\b/;
 // A directive takes effect only at the start of a comment; anywhere later in one, it is prose.
 const SUPPRESSION_DIRECTIVE =
   /^(?:\/\/|\/\*|#)\s*(?:@ts-(?:ignore|expect-error|nocheck)\b|eslint-disable|biome-ignore\b|noqa\b|type:\s*ignore\b|pylint:\s*disable\b|nolint\b|(?:c8|istanbul)\s+ignore\b)/;
 const SUPPRESSION_ATTRIBUTE = /#!?\[allow\(|@SuppressWarnings\b/;
 // A `/` after one of these, or at the start, opens a regex literal; after a value it divides.
-const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;>]|\breturn)\s*$/;
+const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;]|=>|\breturn)\s*$/;
 const BLOCK_COMMENT_CONTINUATION = /^\s*\*/;
 const HUNK_HEADER = /^@@ /;
 

@@ -169,6 +169,7 @@ const CATALOG = {
     "assert from_cache() == 1",
     "assert.equal(f(), 1);",
     "require.Equal(t, 1, x)",
+    "const el = <Select<Option> />; expect(el).toBeDefined();",
     "expect(url).toMatch(/^https:\\/\\//);",
   ],
   suppress: [
@@ -243,8 +244,8 @@ const CATALOG = {
     "# assert result == 1",
     "if (/assert result/.test(line)) count++;",
     // Declaring `assert` checks nothing; each declaration on a line is silent on its own.
-    'import assert from "node:assert"; import { strict as assert } from "node:assert";',
-    "const assert = require('assert'); const assert  = require('assert');",
+    'import assert from "node:assert"; import { strict as assert, assert as ok } from "node:assert";',
+    "const assert = require('assert'); const assert  = require('assert'); const p = require.resolve('./a'), c = require.context('./b'); export { assert // strict",
     "\tassert := assert.New(t); r := require.New(t)",
     // A `/` after `=>`, `{` or `;` opens a regex literal.
     "const f = (s) => /it.skip/.test(s); if (x) { /it.only/.test(s); } run(); /@SuppressWarnings/.test(s);",
