@@ -344,127 +344,295 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-44",
+    "id": "verification-changes-suppression-directive-drops-44",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative @ts-(?:ignore|expect-error|nocheck)\\b",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative \\/\\/",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-45",
+    "id": "verification-changes-suppression-directive-drops-45",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative \\beslint-disable",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative \\/\\*",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-46",
+    "id": "verification-changes-suppression-directive-drops-46",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative \\bbiome-ignore\\b",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative #",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-47",
+    "id": "verification-changes-suppression-directive-drops-47",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative #\\s*noqa\\b",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative @ts-(?:ignore|expect-error|nocheck)\\b",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-48",
+    "id": "verification-changes-suppression-directive-drops-48",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative #\\s*type:\\s*ignore\\b",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative eslint-disable",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-49",
+    "id": "verification-changes-suppression-directive-drops-49",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative \\bpylint:\\s*disable\\b",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative biome-ignore\\b",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-50",
+    "id": "verification-changes-suppression-directive-drops-50",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative #!?\\[allow\\(",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative noqa\\b",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-51",
+    "id": "verification-changes-suppression-directive-drops-51",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative \\/\\/\\s*nolint\\b",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative type:\\s*ignore\\b",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-52",
+    "id": "verification-changes-suppression-directive-drops-52",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative @SuppressWarnings\\b",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative pylint:\\s*disable\\b",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-53",
+    "id": "verification-changes-suppression-directive-drops-53",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative \\b(?:c8|istanbul)\\s+ignore\\b",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative nolint\\b",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-54",
+    "id": "verification-changes-suppression-directive-drops-54",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative ignore",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative (?:c8|istanbul)\\s+ignore\\b",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-55",
+    "id": "verification-changes-suppression-directive-drops-55",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative expect-error",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative ignore",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-56",
+    "id": "verification-changes-suppression-directive-drops-56",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative nocheck",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative expect-error",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-57",
+    "id": "verification-changes-suppression-directive-drops-57",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:istanbul)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative c8",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative nocheck",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-suppression-drops-58",
+    "id": "verification-changes-suppression-directive-drops-58",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8)\\s+ignore\\b/;",
-    "intent": "SUPPRESSION no longer recognizes the alternative istanbul",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:istanbul)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative c8",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-59",
+    "id": "verification-changes-suppression-directive-drops-59",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8)\\s+ignore\\b)/;",
+    "intent": "SUPPRESSION_DIRECTIVE no longer recognizes the alternative istanbul",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-suppression-attribute-drops-60",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/#!?\\[allow\\(|@SuppressWarnings\\b/;",
+    "replace": "/@SuppressWarnings\\b/;",
+    "intent": "SUPPRESSION_ATTRIBUTE no longer recognizes the alternative #!?\\[allow\\(",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-suppression-attribute-drops-61",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/#!?\\[allow\\(|@SuppressWarnings\\b/;",
+    "replace": "/#!?\\[allow\\(/;",
+    "intent": "SUPPRESSION_ATTRIBUTE no longer recognizes the alternative @SuppressWarnings\\b",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-before-regex-drops-62",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "/(?:[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "intent": "BEFORE_REGEX no longer recognizes the alternative ^",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-before-regex-drops-63",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "/(?:^|\\breturn)\\s*$/;",
+    "intent": "BEFORE_REGEX no longer recognizes the alternative [(,=:[!&|?]",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-before-regex-drops-64",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "/(?:^|[(,=:[!&|?])\\s*$/;",
+    "intent": "BEFORE_REGEX no longer recognizes the alternative \\breturn",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-token-drops-65",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "replace": "/\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "intent": "TOKEN no longer recognizes the alternative ([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-token-drops-66",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "intent": "TOKEN no longer recognizes the alternative \\/\\/.*",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-token-drops-67",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "intent": "TOKEN no longer recognizes the alternative \\/\\*.*?(?:\\*\\/|$)",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-token-drops-68",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|#|[^\\x22\\x27\\x60/#]+/g;",
+    "intent": "TOKEN no longer recognizes the alternative \\/",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-token-drops-69",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|[^\\x22\\x27\\x60/#]+/g;",
+    "intent": "TOKEN no longer recognizes the alternative #",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-token-drops-70",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#/g;",
+    "intent": "TOKEN no longer recognizes the alternative [^\\x22\\x27\\x60/#]+",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-token-drops-71",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "replace": "/([\\x22\\x27\\x60])(?:(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "intent": "TOKEN no longer recognizes the alternative \\\\.",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-token-drops-72",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "replace": "/([\\x22\\x27\\x60])(?:\\\\.)*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "intent": "TOKEN no longer recognizes the alternative (?!\\1)[^\\\\]",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-token-drops-73",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "intent": "TOKEN no longer recognizes the alternative \\*\\/",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-token-drops-74",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/|$)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "replace": "/([\\x22\\x27\\x60])(?:\\\\.|(?!\\1)[^\\\\])*\\1?|\\/\\/.*|\\/\\*.*?(?:\\*\\/)|\\/|#|[^\\x22\\x27\\x60/#]+/g;",
+    "intent": "TOKEN no longer recognizes the alternative $",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-regex-literal-drops-75",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
+    "replace": "/^\\/(?:\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
+    "intent": "REGEX_LITERAL no longer recognizes the alternative \\\\.",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-regex-literal-drops-76",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
+    "replace": "/^\\/(?:\\\\.|[^/\\\\[])*\\/?/;",
+    "intent": "REGEX_LITERAL no longer recognizes the alternative \\[(?:\\\\.|[^\\]\\\\])*\\]?",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-regex-literal-drops-77",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
+    "replace": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?)*\\/?/;",
+    "intent": "REGEX_LITERAL no longer recognizes the alternative [^/\\\\[]",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-regex-literal-drops-78",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
+    "replace": "/^\\/(?:\\\\.|\\[(?:[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
+    "intent": "REGEX_LITERAL no longer recognizes the alternative \\\\.",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-regex-literal-drops-79",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/^\\/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]?|[^/\\\\[])*\\/?/;",
+    "replace": "/^\\/(?:\\\\.|\\[(?:\\\\.)*\\]?|[^/\\\\[])*\\/?/;",
+    "intent": "REGEX_LITERAL no longer recognizes the alternative [^\\]\\\\]",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-80",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
@@ -472,7 +640,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-60",
+    "id": "verification-changes-loosens-81",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|t\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
@@ -480,15 +648,23 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-61",
+    "id": "verification-changes-loosens-82",
     "source": "src/core/analyze/verification-changes.ts",
-    "find": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:\\s*ignore\\b|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
-    "replace": "/@ts-(?:ignore|expect-error|nocheck)\\b|\\beslint-disable|\\bbiome-ignore\\b|#\\s*noqa\\b|#\\s*type:|\\bpylint:\\s*disable\\b|#!?\\[allow\\(|\\/\\/\\s*nolint\\b|@SuppressWarnings\\b|\\b(?:c8|istanbul)\\s+ignore\\b/;",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
     "intent": "any type comment counts as a suppression",
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-62",
+    "id": "verification-changes-loosens-83",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "/^(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "replace": "/(?:\\/\\/|\\/\\*|#)\\s*(?:@ts-(?:ignore|expect-error|nocheck)\\b|eslint-disable|biome-ignore\\b|noqa\\b|type:\\s*ignore\\b|pylint:\\s*disable\\b|nolint\\b|(?:c8|istanbul)\\s+ignore\\b)/;",
+    "intent": "a directive later in a comment counts",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-84",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "replace": "/\\bexpect|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
@@ -496,7 +672,7 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-63",
+    "id": "verification-changes-loosens-85",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|(?<![.\\w])(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
     "replace": "/\\b(?:it|test|describe|suite|bench)\\.(?:skip|only|fails|todo)\\b|\\b(?:xit|xtest|xdescribe|fit|fdescribe)\\s*\\(|@pytest\\.mark\\.(?:skip|skipif|xfail)\\b|@unittest\\.skip|\\.skipTest\\s*\\(|\\bt\\.Skip(?:f|Now)?\\s*\\(|#\\[ignore\\b|@(?:Disabled|Ignore)\\b/;",
@@ -504,7 +680,87 @@
     "author": "issue-46"
   },
   {
-    "id": "verification-changes-loosens-64",
+    "id": "verification-changes-loosens-86",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[,=:[!&|?]|\\breturn)\\s*$/;",
+    "intent": "a / after ( no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-87",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(=:[!&|?]|\\breturn)\\s*$/;",
+    "intent": "a / after , no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-88",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,:[!&|?]|\\breturn)\\s*$/;",
+    "intent": "a / after = no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-89",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=[!&|?]|\\breturn)\\s*$/;",
+    "intent": "a / after : no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-90",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:!&|?]|\\breturn)\\s*$/;",
+    "intent": "a / after [ no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-91",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[&|?]|\\breturn)\\s*$/;",
+    "intent": "a / after ! no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-92",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!|?]|\\breturn)\\s*$/;",
+    "intent": "a / after & no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-93",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!&?]|\\breturn)\\s*$/;",
+    "intent": "a / after | no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-94",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\\breturn)\\s*$/;",
+    "replace": "const BEFORE_REGEX = /(?:^|[(,=:[!&|]|\\breturn)\\s*$/;",
+    "intent": "a / after ? no longer opens a regex literal",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-95",
+    "source": "src/core/analyze/verification-changes.ts",
+    "find": "const BLOCK_COMMENT_CONTINUATION = /^\\s*\\*/;",
+    "replace": "const BLOCK_COMMENT_CONTINUATION = /^\\*/;",
+    "intent": "an indented block-comment continuation is read as code",
+    "author": "issue-46"
+  },
+  {
+    "id": "verification-changes-loosens-96",
     "source": "src/core/analyze/verification-changes.ts",
     "find": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|\\.\\w+\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",
     "replace": "/\\bexpect\\s*\\(|\\bassert(?:\\s|\\(|!\\s*\\(|[A-Z_]\\w*!?\\s*\\()|\\bt\\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\\s*\\(|\\brequire\\.\\w+\\s*\\(|\\bXCTAssert\\w*\\s*\\(|\\.should\\b/;",

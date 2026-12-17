@@ -637,18 +637,11 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     });
   }
 
-  risks.push(
-    ...detectVerificationChanges(
-      classified.map(({ file, exclusionReason }) => ({
-        file,
-        included: exclusionReason === undefined,
-      })),
-    ),
-  );
-
   // Use default Array.prototype.sort() on titles (ECMAScript UTF-16 code-unit order)
   // rather than localeCompare so risk ordering is identical across ICU builds.
-  const riskByTitle = new Map(risks.map((risk) => [risk.title, risk]));
+  const riskByTitle = new Map(
+    risks.concat(detectVerificationChanges(classified)).map((risk) => [risk.title, risk]),
+  );
   const sortedRisks = [...riskByTitle.keys()]
     .sort()
     .map((title) => riskByTitle.get(title) as FactRiskSignal);

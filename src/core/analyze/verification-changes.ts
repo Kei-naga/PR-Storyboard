@@ -1,9 +1,9 @@
 import type { FactRiskSignal, PrFile } from "../schemas/index.js";
 import { isDocPath, isSnapshotPath, isTestCodePath } from "./file-roles.js";
 
-export interface ClassifiedPrFile {
+interface ClassifiedPrFile {
   file: PrFile;
-  included: boolean;
+  exclusionReason: string | undefined;
 }
 
 export const SNAPSHOT_BULK_UPDATE_LINES = 20;
@@ -15,9 +15,66 @@ const DISABLING_MARKER =
 // or snake-case assertion such as `assertEquals(` and `assert_eq!(`; `assertion_count` is a name.
 const ASSERTION =
   /\bexpect\s*\(|\bassert(?:\s|\(|!\s*\(|\.\w+\s*\(|[A-Z_]\w*!?\s*\()|\bt\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\s*\(|\brequire\.\w+\s*\(|\bXCTAssert\w*\s*\(|\.should\b/;
-const SUPPRESSION =
-  /@ts-(?:ignore|expect-error|nocheck)\b|\beslint-disable|\bbiome-ignore\b|#\s*noqa\b|#\s*type:\s*ignore\b|\bpylint:\s*disable\b|#!?\[allow\(|\/\/\s*nolint\b|@SuppressWarnings\b|\b(?:c8|istanbul)\s+ignore\b/;
+// A directive takes effect only at the start of a comment; anywhere later in one, it is prose.
+const SUPPRESSION_DIRECTIVE =
+  /^(?:\/\/|\/\*|#)\s*(?:@ts-(?:ignore|expect-error|nocheck)\b|eslint-disable|biome-ignore\b|noqa\b|type:\s*ignore\b|pylint:\s*disable\b|nolint\b|(?:c8|istanbul)\s+ignore\b)/;
+const SUPPRESSION_ATTRIBUTE = /#!?\[allow\(|@SuppressWarnings\b/;
+// A `/` after one of these, or at the start, opens a regex literal; after a value it divides.
+const BEFORE_REGEX = /(?:^|[(,=:[!&|?]|\breturn)\s*$/;
+const BLOCK_COMMENT_CONTINUATION = /^\s*\*/;
 const HUNK_HEADER = /^@@ /;
+
+interface LineParts {
+  code: string;
+  comments: Array<string>;
+}
+
+// One token per match: a quoted literal (to its close or the line's end), a line or block comment,
+// a `/` or `#` whose meaning depends on what precedes it, or a run of other code.
+// Quotes are escaped so that no tool reading this file takes them for the start of a string.
+const TOKEN =
+  /([\x22\x27\x60])(?:\\.|(?!\1)[^\\])*\1?|\/\/.*|\/\*.*?(?:\*\/|$)|\/|#|[^\x22\x27\x60/#]+/g;
+const REGEX_LITERAL = /^\/(?:\\.|\[(?:\\.|[^\]\\])*\]?|[^/\\[])*\/?/;
+
+// `#` opens a comment after whitespace (Python, shell), never in `this.#x` or Rust's `#[`.
+function opensHashComment(line: string, at: number): boolean {
+  return (at === 0 || /\s/.test(line[at - 1] as string)) && !/^#!?\[/.test(line.slice(at));
+}
+
+// Reads `text` after the code `before`, which decides whether a leading `/` opens a regex. A regex
+// literal ends the tokens of this pass and the rest is read anew, so no index is ever rewound.
+function scan(text: string, before: string): LineParts {
+  let code = before;
+  const comments: Array<string> = [];
+  for (const match of text.matchAll(TOKEN)) {
+    const token = match[0];
+    const at = match.index;
+    if (token === "/" && BEFORE_REGEX.test(code)) {
+      const rest = scan(text.slice(at).replace(REGEX_LITERAL, ""), `${code}//`);
+      return { code: rest.code, comments: [...comments, ...rest.comments] };
+    }
+    if (token === "#" && opensHashComment(text, at)) {
+      comments.push(text.slice(at));
+      break;
+    }
+    if (token.startsWith("//") || token.startsWith("/*")) {
+      comments.push(token);
+      code += " ";
+    } else {
+      code += match[1] === undefined ? token : match[1] + match[1];
+    }
+  }
+  return { code, comments };
+}
+
+/**
+ * Splits one line into its code, with every literal emptied, and its comments, each from its
+ * opener; a comment's own `//` or `#` opens nothing. Each line is read alone, so a literal or
+ * block comment that spans lines is read as code past its first line.
+ */
+function partsOf(line: string): LineParts {
+  return BLOCK_COMMENT_CONTINUATION.test(line) ? { code: "", comments: [line] } : scan(line, "");
+}
 
 interface Sides {
   added: Array<string>;
@@ -40,8 +97,19 @@ function sidesOf(patch: string | undefined): Sides {
   return sides;
 }
 
-const matching = (lines: ReadonlyArray<string>, pattern: RegExp): Array<string> =>
-  lines.filter((line) => pattern.test(line)).map((line) => line.trim());
+const inCode = (pattern: RegExp) => (line: string) => pattern.test(partsOf(line).code);
+const isDisabling = inCode(DISABLING_MARKER);
+const isAssertion = inCode(ASSERTION);
+function isSuppression(line: string): boolean {
+  const { code, comments } = partsOf(line);
+  return (
+    comments.some((comment) => SUPPRESSION_DIRECTIVE.test(comment)) ||
+    SUPPRESSION_ATTRIBUTE.test(code)
+  );
+}
+
+const matching = (lines: ReadonlyArray<string>, holds: (line: string) => boolean): Array<string> =>
+  lines.filter(holds).map((line) => line.trim());
 
 function hasRewrittenAssertion(removed: ReadonlyArray<string>, added: ReadonlyArray<string>) {
   const left = new Map<string, number>();
@@ -56,8 +124,8 @@ function hasRewrittenAssertion(removed: ReadonlyArray<string>, added: ReadonlyAr
 function detectFileChanges(file: PrFile, sides: Sides, risks: Array<FactRiskSignal>): void {
   const evidence = [{ path: file.path }];
   if (isTestCodePath(file.path) && file.status !== "deleted") {
-    const disabledAdded = matching(sides.added, DISABLING_MARKER).length;
-    const disabledRemoved = matching(sides.removed, DISABLING_MARKER).length;
+    const disabledAdded = matching(sides.added, isDisabling).length;
+    const disabledRemoved = matching(sides.removed, isDisabling).length;
     if (disabledAdded > disabledRemoved) {
       risks.push({
         kind: "test-disabled",
@@ -67,8 +135,8 @@ function detectFileChanges(file: PrFile, sides: Sides, risks: Array<FactRiskSign
         evidence,
       });
     }
-    const added = matching(sides.added, ASSERTION);
-    const removed = matching(sides.removed, ASSERTION);
+    const added = matching(sides.added, isAssertion);
+    const removed = matching(sides.removed, isAssertion);
     const detail = `Assertions: +${added.length} -${removed.length}`;
     if (removed.length > added.length) {
       risks.push({
@@ -89,8 +157,8 @@ function detectFileChanges(file: PrFile, sides: Sides, risks: Array<FactRiskSign
     }
   }
   if (!isDocPath(file.path)) {
-    const added = matching(sides.added, SUPPRESSION).length;
-    const removed = matching(sides.removed, SUPPRESSION).length;
+    const added = matching(sides.added, isSuppression).length;
+    const removed = matching(sides.removed, isSuppression).length;
     if (added > removed) {
       risks.push({
         kind: "check-suppressed",
@@ -113,9 +181,9 @@ export function detectVerificationChanges(
   const risks: Array<FactRiskSignal> = [];
   const snapshotPaths: Array<string> = [];
   let snapshotLines = 0;
-  for (const { file, included } of files) {
+  for (const { file, exclusionReason } of files) {
     const sides = sidesOf(file.patch);
-    if (included) {
+    if (exclusionReason === undefined) {
       detectFileChanges(file, sides, risks);
     }
     // GitHub omits the patch of a large diff but still counts its lines.

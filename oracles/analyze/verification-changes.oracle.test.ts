@@ -40,6 +40,13 @@
  * `require.`, `XCTAssert`, `.should`), and suppressions (`@ts-ignore`, `@ts-expect-error`,
  * `@ts-nocheck`, `eslint-disable`, `biome-ignore`, `# noqa`, `# type: ignore`, `pylint: disable`,
  * `#[allow(`, `#![allow(`, `//nolint`, `@SuppressWarnings`, `c8 ignore`, `istanbul ignore`).
+ * The place on the line decides whether a marker counts. Disabling markers and assertions count
+ * only in code: never inside a string, a template, a regex literal, or a comment (`//`, a block
+ * comment, a `#` that opens a comment, a line that continues a block comment with `*`). So a
+ * fixture that quotes `"it.only(...)"` raises nothing, and commenting an assertion out removes it.
+ * Suppressions count as directives right after the `//`, `/*`, or `#` that opens a comment, as the
+ * tools that read them require, or as the code attributes `#[allow(`, `#![allow(`, and
+ * `@SuppressWarnings`; a suppression quoted in a string, a regex, or comment prose is data.
  *
  * For every PR, `test-disabled` fires for an included test-code file that remains at head iff its
  * added lines hold more disabling markers than its removed lines. For every such file,
@@ -56,12 +63,18 @@
  * The model reads each history's construction: each file's role, status, and lines, where every
  * line is drawn from a catalog by kind. It never matches the rendered text, so a rule that
  * production gets wrong in its patterns shows up as a missing or extra signal. Neutral lines are
- * look-alikes (`skipped = true`, `assertion_count = 0`, `it('works', ...)`, `# type: str`). The
+ * look-alikes (`skipped = true`, `assertion_count = 0`, `it('works', ...)`, `# type: str`) and
+ * markers out of place (`"it.only('a', run);"` in a string, `// expect(result).toBe(1);`,
+ * `/\beslint-disable/` in a regex); catalog markers also sit beside strings and comments that
+ * hold `//` or `#`, and beside a division (`a / b`) that is not a regex. The
  * driver renders a unified diff for each file, runs `analyzePr` on the files and on their
  * reverse, and records the verification-change signals of both runs.
  *
- * Limits: one marker kind per line, from the catalog above, with or without leading spaces; up to
- * 4 files of 24 lines each; paths from fixed shapes per role, whose classification is owned by
+ * Limits: one marker kind per line, from the catalog above, with or without leading spaces; each
+ * line is read alone, so a string or a block comment that spans lines (a Python docstring, a
+ * multi-line template) is read as code past its first line; a directive later in a comment, as in
+ * flake8's `# reason  # noqa`, is prose; up to 4 files of 32 lines each;
+ * paths from fixed shapes per role, whose classification is owned by
  * risk-file-roles.oracle.test.ts and analyze-pr.oracle.test.ts.
  */
 
@@ -72,14 +85,16 @@ import type { FactRiskSignal, PrData } from "../../src/core/schemas/index.js";
 
 const DECISION =
   "docs/adr/0016-mapping-behavior-to-verification.md; issue #46; Decision by Kei-naga (GitHub Kei-naga), 2026-12-16";
-const AUTHORITY_DISABLED = `${DECISION}: test-disabled (high) fires for an included test-code file that remains at head when its added lines hold more disabling markers than its removed lines`;
-const AUTHORITY_ASSERTIONS = `${DECISION}: in the same files, assertion-removed (medium) fires when removed lines hold more assertions than added lines; otherwise a rewritten assertion is expectation-changed (low), a change of promise, not a weakening`;
+const PLACE =
+  "Decision by Kei-naga (GitHub Kei-naga), 2026-12-16: disabling markers and assertions count only in code, outside strings, templates, regex literals and comments; suppressions count only as directives right after the opener of a comment or as the code attributes #[allow(, #![allow( and @SuppressWarnings";
+const AUTHORITY_DISABLED = `${DECISION}; ${PLACE}: test-disabled (high) fires for an included test-code file that remains at head when its added lines hold more disabling markers than its removed lines`;
+const AUTHORITY_ASSERTIONS = `${DECISION}; ${PLACE}: in the same files, assertion-removed (medium) fires when removed lines hold more assertions than added lines; otherwise a rewritten assertion is expectation-changed (low), a change of promise, not a weakening`;
 const AUTHORITY_SNAPSHOTS = `${DECISION}: snapshot-bulk-update (medium) fires when snapshot paths, noise or not, lose at least 20 lines in all`;
-const AUTHORITY_SUPPRESSED = `${DECISION}: check-suppressed (medium) fires for an included file that is not a doc, production code and tests alike, when its added lines hold more suppression comments than its removed lines`;
+const AUTHORITY_SUPPRESSED = `${DECISION}; ${PLACE}: check-suppressed (medium) fires for an included file that is not a doc, production code and tests alike, when its added lines hold more suppression comments than its removed lines`;
 const AUTHORITY_ORDER =
   "docs/adr/0005-deterministic-shallow-analysis.md; docs/adr/0010-test-strategy.md: analysis does not depend on the order of its input files";
 const LIMITS =
-  "One catalog marker kind per line, with or without leading spaces; up to 4 files of 24 lines; paths from fixed shapes per role (their classification is owned by risk-file-roles.oracle.test.ts and analyze-pr.oracle.test.ts).";
+  "One catalog marker kind per line, with or without leading spaces; each line read alone, so a string or block comment that spans lines is code past its first line; up to 4 files of 32 lines; paths from fixed shapes per role (their classification is owned by risk-file-roles.oracle.test.ts and analyze-pr.oracle.test.ts).";
 
 const VERIFICATION_KINDS: ReadonlySet<string> = new Set([
   "test-disabled",
@@ -90,7 +105,7 @@ const VERIFICATION_KINDS: ReadonlySet<string> = new Set([
 ]);
 const SNAPSHOT_THRESHOLD = 20;
 const MAX_FILES = 4;
-const MAX_LINES = 24;
+const MAX_LINES = 32;
 
 // ---------------------------------------------------------------------------------------------
 // The catalog: the approved markers, one kind per line. The model reads the kind, never the text.
@@ -121,6 +136,11 @@ const CATALOG = {
     "bench.todo('b');",
     't.Skipf("needs %s", dep)',
     "t.SkipNow()",
+    'const name = "a // b"; it.skip(name, run);',
+    'xit("it\'s fine", () => {',
+    "/* flaky */ it.skip('a', run);",
+    "x = this.#y; it.skip('a', run);",
+    'const s = "\\\\"; it.skip(s, run);',
   ],
   assert: [
     "expect(result).toBe(1);",
@@ -144,6 +164,9 @@ const CATALOG = {
     't.Fatalf("got %v", err)',
     "t.Fail()",
     "t.FailNow()",
+    'expect(parse("x // y")).toBe(1);',
+    "assert a / b == c  # rounding",
+    "expect(url).toMatch(/^https:\\/\\//);",
   ],
   suppress: [
     "// @ts-ignore",
@@ -161,6 +184,9 @@ const CATALOG = {
     "/* c8 ignore next */",
     "/* istanbul ignore next */",
     "#![allow(clippy::all)]",
+    'const url = "http://x"; // @ts-ignore',
+    "run(); /* eslint-disable-line */",
+    "x = a / b  # noqa",
   ],
   neutral: [
     "const result = run();",
@@ -183,10 +209,53 @@ const CATALOG = {
     "chat.Skip(msg)",
     "model.fit(X, y)",
     "-- keeps order",
+    "const fixture = \"it.only('a', run);\";",
+    "const line = 'xit(\"a\")';",
+    "const src = `@pytest.mark.skip`;",
+    "// it.only was removed here",
+    "# @pytest.mark.skip is not used here",
+    " * it.skip is reported as test-disabled",
+    "const R = /it.skip/;",
+    "const R = /[/]it.skip/;",
+    "run(a, /it.skip/);",
+    "const opts = { re: /it.skip/ };",
+    "const list = [/it.only/];",
+    "if (!/it.skip/.test(s)) return;",
+    "ok = ready && /it.skip/.test(s);",
+    "ok = ready || /it.skip/.test(s);",
+    "re = flag ? /it.skip/ : null;",
+    "return /it.only/.test(line);",
+    "/it.skip/.test(line) && run();",
+    // Escaped so that no tool reading this file sees a template or comment left open.
+    "const src = \u0060it.skip('a', run);",
+    "\u002F* it.only('a', run);",
+    "run(); \u002F* it.only('a', run);",
+    "const R = /[a/]it.skip/;",
+    "const R = /a\\/it.skip/;",
+    "const R = /[\\]/]it.skip/;",
+    'const s = "say \\"it.skip(\\" here";',
+    '/* t.Skip("x") */ run();',
+    'const doc = "expect(result).toBe(1);";',
+    "// expect(result).toBe(1);",
+    "# assert result == 1",
+    "if (/assert result/.test(line)) count++;",
+    '"find": "eslint-disable",',
+    'const msg = "add // @ts-ignore to silence";',
+    "pattern = '# noqa'",
+    "const R = /\\beslint-disable|@SuppressWarnings\\b/;",
+    "const doc = `/* istanbul ignore next */`;",
+    " * suppressions such as `@ts-ignore` are flagged",
+    "// prefer a fix over eslint-disable",
+    "x = 1  # do not add noqa here",
+    ' * analyzePr(pr("src/m0.ts", "+// @ts-ignore"))',
+    "// write `# noqa` only with a reason",
+    " * `#[allow(`, `//nolint`, `# type: ignore`",
   ],
 } as const;
 
 type LineKind = keyof typeof CATALOG;
+// Every variant of the longest list is reachable; shorter lists wrap around.
+const MAX_VARIANT = Math.max(...Object.values(CATALOG).map((list) => list.length)) - 1;
 type Sign = "+" | "-" | " ";
 type Role = "test" | "code" | "doc" | "snapshot" | "noise-test" | "noise-code";
 type Status = "modified" | "added" | "deleted" | "renamed";
@@ -220,7 +289,7 @@ const KINDS: ReadonlyArray<LineKind> = ["neutral", "disable", "assert", "suppres
 const lineArb: fc.Arbitrary<LinePlan> = fc.record({
   sign: fc.constantFrom<Sign>("+", "-", " "),
   kind: fc.constantFrom<LineKind>(...KINDS),
-  variant: fc.nat({ max: 23 }),
+  variant: fc.nat({ max: MAX_VARIANT }),
   indent: fc.boolean(),
 });
 
@@ -512,6 +581,8 @@ const file = (
   shape = 0,
   form: Form = "plain",
 ): FilePlan => ({ role, shape, status, form, lines });
+// The look-alikes outnumber one file's lines, so a construction spreads them over two files.
+const HALF = Math.ceil(CATALOG.neutral.length / 2);
 const repeat = (count: number, line: LinePlan): Array<LinePlan> =>
   Array.from({ length: count }, (_, i) => ({
     ...line,
@@ -630,7 +701,12 @@ const DISABLED_CASES: ReadonlyArray<Construction> = [
   },
   {
     state: "look-alikes in test silent",
-    plan: { files: [file("test", repeat(CATALOG.neutral.length, ln("+", "neutral", 0)))] },
+    plan: {
+      files: [
+        file("test", repeat(HALF, ln("+", "neutral", 0))),
+        file("test", repeat(HALF, ln("+", "neutral", HALF)), "modified", 1),
+      ],
+    },
     holds: silentOn("test-disabled"),
   },
 ];
@@ -746,7 +822,12 @@ const ASSERTION_CASES: ReadonlyArray<Construction> = [
   },
   {
     state: "look-alikes removed silent",
-    plan: { files: [file("test", repeat(CATALOG.neutral.length, ln("-", "neutral", 0)))] },
+    plan: {
+      files: [
+        file("test", repeat(HALF, ln("-", "neutral", 0))),
+        file("test", repeat(HALF, ln("-", "neutral", HALF)), "modified", 1),
+      ],
+    },
     holds: (plan) => silentOn("assertion-removed")(plan) && silentOn("expectation-changed")(plan),
   },
   {
@@ -882,8 +963,8 @@ const SNAPSHOT_CASES: ReadonlyArray<Construction> = [
     state: "other noise losing lines silent",
     plan: {
       files: [
-        file("noise-code", repeat(CATALOG.neutral.length, ln("-", "neutral", 0))),
-        file("noise-test", repeat(CATALOG.neutral.length, ln("-", "neutral", 0))),
+        file("noise-code", repeat(HALF, ln("-", "neutral", 0))),
+        file("noise-test", repeat(HALF, ln("-", "neutral", HALF))),
       ],
     },
     holds: (plan) => silentOn("snapshot-bulk-update")(plan) && plan.files.length === 2,
@@ -999,7 +1080,12 @@ const SUPPRESSED_CASES: ReadonlyArray<Construction> = [
   },
   {
     state: "look-alikes in code silent",
-    plan: { files: [file("code", repeat(CATALOG.neutral.length, ln("+", "neutral", 0)))] },
+    plan: {
+      files: [
+        file("code", repeat(HALF, ln("+", "neutral", 0))),
+        file("code", repeat(HALF, ln("+", "neutral", HALF)), "modified", 1),
+      ],
+    },
     holds: silentOn("check-suppressed"),
   },
 ];
@@ -1057,9 +1143,9 @@ const ORDER_CASES: ReadonlyArray<Construction> = [
     state: "several signals in reverse",
     plan: {
       files: [
-        file("snapshot", repeat(CATALOG.neutral.length, ln("-", "neutral", 0)), "modified", 1),
+        file("snapshot", repeat(HALF, ln("-", "neutral", 0)), "modified", 1),
         file("test", [ln("+", "disable", 0), ln("-", "assert", 0), ln("+", "suppress", 0)]),
-        file("snapshot", repeat(CATALOG.neutral.length, ln("-", "neutral", 0))),
+        file("snapshot", repeat(HALF, ln("-", "neutral", 0))),
         file("code", [ln("+", "suppress", 1)], "modified", 2),
       ],
     },
