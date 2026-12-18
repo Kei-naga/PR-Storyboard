@@ -44,7 +44,9 @@
       "severity": "high",
       "title": "Authentication path modified",
       "detail": "Changes touch src/auth/session.ts",
-      "evidence": [{ "path": "src/auth/session.ts", "startLine": 12, "endLine": 48 }]
+      "evidence": [{ "path": "src/auth/session.ts", "startLine": 12, "endLine": 48 }],
+      "constraint": "permission",
+      "hardToReverse": false
     }
   ],
   "stats": {

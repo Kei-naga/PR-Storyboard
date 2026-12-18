@@ -60,6 +60,12 @@
     "limits": "Paths come from 29 root directories, 10 areas, 5 stems, both separators, and the approved naming conventions (with look-alikes) of 37 extensions; up to 5 files per PR. A bare .env name is judged by the analyze-pr oracle."
   },
   {
+    "id": "constraint-area-by-kind",
+    "statement": "For every risk signal in facts.risks, constraint is \"public-api\" for public-api, \"data-structure\" for db-migration and schema-definition, \"config\" for config-env, \"permission\" for auth-permission, \"dependency\" for dependency-new and dependency-major, \"ci-deploy\" for ci-deploy, and absent for every other kind.",
+    "authority": "docs/adr/0002-board-checks-behavior-against-purpose.md; issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: a risk signal names the specification or constraint area that ADR-0002 lists (public API, data structure, configuration, permission, dependency, CI/deploy) by its kind, and a signal about code or verification names none",
+    "limits": "File names matched case-sensitively; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; up to 5 files."
+  },
+  {
     "id": "db-migration-follows-file-role",
     "statement": "For every PR, db-migration is raised only for migration paths and SQL files that are neither tests nor docs, including comment-only edits.",
     "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: db-migration skips test and doc files and still fires on comment-only edits",
@@ -108,6 +114,12 @@
     "limits": "Valid UTC timestamps from 1970-01-01T00:00:00.000Z to 2100-01-01T00:00:00.000Z, ±HH:MM offsets in [-12:00, +14:00], and integer millisecond offsets within ±10 years."
   },
   {
+    "id": "hard-to-reverse-signals",
+    "statement": "For every risk signal in facts.risks, hardToReverse is true iff it is db-migration, a public-api signal whose file removes or changes an existing export, or a schema-definition signal whose file loses at least one line; otherwise it is false.",
+    "authority": "docs/adr/0002-board-checks-behavior-against-purpose.md; issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: hard to reverse means a migration or a public contract that loses or changes a part (ADR-0002: migrations and public contracts are emphasized); additions, permissions and CI are not",
+    "limits": "File names matched case-sensitively; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; up to 5 files."
+  },
+  {
     "id": "over-engineering-single-implementation-abstraction",
     "statement": "For every repository snapshot and PR, detectOverEngineeringSignals emits an over-engineering signal for a newly added abstraction iff it did not exist in base and has strictly 1 implementation across the repository snapshot (including tests).",
     "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: over-engineering fires for a newly added abstraction with strictly 1 implementation across repoFiles (including tests), ignoring 0-impl DTOs, 2+-impl abstractions, and pre-existing abstractions",
@@ -154,6 +166,12 @@
     "statement": "For every optional URL candidate, isSafeHttpUrl(url) returns true iff url is a defined string starting with http:// or https:// (case-insensitive) immediately followed by a valid host character (not whitespace, /, ?, or #) and parseable as a URL, rejecting undefined, empty strings, bare schemes, hostless URLs, malformed hosts, leading-whitespace URLs, protocol-relative URLs, and non-HTTP schemes deterministically without throwing.",
     "authority": "docs/adr/0003-untrusted-ai-output.md; Issue #26; PR #30 review; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: isSafeHttpUrl accepts only defined http:// or https:// URLs with a real parseable host (rejecting bare, hostless, malformed, leading-whitespace, protocol-relative, and non-HTTP URLs)",
     "limits": "Representative safe HTTP(S) URLs and unsafe scheme, hostless, or malformed URL candidates."
+  },
+  {
+    "id": "schema-definition-files",
+    "statement": "For every changed file that is neither a test nor a doc and whose path is an interface definition (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi.{yaml,yml,json}, swagger.{yaml,yml,json}), schema-definition fires once: high when the file loses a line, medium otherwise.",
+    "authority": "docs/adr/0002-board-checks-behavior-against-purpose.md; issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: interface definition files (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi and swagger in YAML or JSON) are a data-structure change, detected by path; schemas written as values in code, such as Zod, are not detected",
+    "limits": "File names matched case-sensitively; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; up to 5 files."
   },
   {
     "id": "snapshot-bulk-update-at-20",

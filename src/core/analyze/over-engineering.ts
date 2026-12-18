@@ -1,5 +1,6 @@
 import type { FactRiskSignal } from "../schemas/index.js";
 import type { CodeParser } from "./code-parser.js";
+import { classifyRisk, type RiskDraft } from "./constraint-signals.js";
 import {
   normalizeRepoPath,
   type RepoFileSnapshot,
@@ -72,7 +73,7 @@ export function detectOverEngineeringSignals(
     }
   }
 
-  const byTitle = new Map<string, FactRiskSignal>();
+  const byTitle = new Map<string, RiskDraft>();
 
   for (const file of changedFiles) {
     if (file.headContent === undefined) {
@@ -159,5 +160,5 @@ export function detectOverEngineeringSignals(
     }
   }
 
-  return [...byTitle.keys()].sort().map((title) => byTitle.get(title) as FactRiskSignal);
+  return [...byTitle.keys()].sort().map((title) => classifyRisk(byTitle.get(title) as RiskDraft));
 }
