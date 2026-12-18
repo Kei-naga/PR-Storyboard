@@ -36,18 +36,19 @@
  * or as one it shows although the module already had it.
  *
  * The model reads each history's construction: sixteen path slots over three source directories
- * and a docs directory, each slot's status, its previous directory when renamed, the side it
- * cannot be read on, and the slots it imports on each side. It decides which imports resolve by
- * whether the target slot is readable at that path on that side; it never parses the rendered
- * code. The driver renders the files as TypeScript with relative imports, builds a snapshot the
+ * and a docs directory, each slot's status, where it lived when renamed (in some directory, or at
+ * the head path of a slot that is new at head), the side it cannot be read on, and the slots it
+ * imports on each side. It decides which imports resolve by whether a readable file lives at the
+ * imported path on that side; it never parses the rendered code. The driver renders the files as TypeScript with relative imports, builds a snapshot the
  * way the git loader does (base content for every changed file it can read, none at all without
  * the base commit), runs `analyzePrDeep` with and without it, and records the
  * module-dependency-new signals of both runs.
  *
  * Limits: TypeScript files with relative imports only (resolution across languages is owned by
  * dependency-graph.oracle.test.ts); a snapshot without its base commit, and a run without a
- * snapshot, raise nothing; unchanged files are not classified as noise, so an unchanged
- * `*.mock.*` file counts as module code.
+ * snapshot, raise nothing; a PR that changes only noise files raises nothing, since
+ * `analyzePrDeep` skips deep analysis for it; unchanged files are not classified as noise, so an
+ * unchanged `*.mock.*` file counts as module code.
  */
 
 import { posix } from "node:path";
@@ -66,7 +67,7 @@ const LAW = "module-dependency-new-on-new-edge";
 const AUTHORITY =
   "docs/adr/0002-board-checks-behavior-against-purpose.md (architecture boundaries are a specification and constraint change); issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: module-dependency-new (medium) fires for each new directory pair whose importer is neither a test, a doc, nor a changed noise file, only with the base commit; a file the snapshot cannot read is absent on that side";
 const LIMITS =
-  "TypeScript files with relative imports only; three source directories, a docs directory and four names per directory; a snapshot without its base commit, or a run without a snapshot, raises nothing; unchanged files are not classified as noise.";
+  "TypeScript files with relative imports only; three source directories, a docs directory and four names per directory; a snapshot without its base commit, or a run without a snapshot, raises nothing; a PR that changes only noise files raises nothing, since deep analysis is skipped for it; unchanged files are not classified as noise.";
 
 const DIRS = ["src/a", "src/b", "src/c", "docs/d"] as const;
 const NAMES = ["m0", "m1", "m0.test", "m0.mock"] as const;
@@ -82,6 +83,8 @@ type Side = "base" | "head";
 interface SlotPlan {
   status: Status;
   prevDir: number;
+  /** A renamed file may have lived where another slot, new at head, now lives. */
+  prevAs: number | null;
   unreadable: Side | null;
   baseImports: Array<number>;
   headImports: Array<number>;
@@ -97,6 +100,10 @@ const importsArb = fc.array(fc.nat({ max: SLOTS - 1 }), { maxLength: 3 });
 const slotArb: fc.Arbitrary<SlotPlan> = fc.record({
   status: fc.constantFrom<Status>("absent", "unchanged", "modified", "added", "deleted", "renamed"),
   prevDir: fc.nat({ max: DIRS.length - 1 }),
+  prevAs: fc.oneof(
+    { arbitrary: fc.constant<number | null>(null), weight: 3 },
+    { arbitrary: fc.nat({ max: SLOTS - 1 }), weight: 1 },
+  ),
   unreadable: fc.oneof(
     { arbitrary: fc.constant<Side | null>(null), weight: 6 },
     { arbitrary: fc.constantFrom<Side | null>("base", "head"), weight: 1 },
@@ -117,12 +124,23 @@ const planArb: fc.Arbitrary<Plan> = fc.record({
 const nameOf = (i: number): string => NAMES[i % NAMES.length] as string;
 const headPath = (i: number): string => `${DIRS[Math.floor(i / NAMES.length)]}/${nameOf(i)}.ts`;
 
-// A renamed file lived under a name no other slot uses, so the two sides never collide.
+// A renamed file lived under a name no other slot uses, unless it claims the head path of a slot
+// that is not there at base; the first renamed slot to claim a path takes it.
+function claims(plan: Plan, i: number): number | null {
+  const slot = plan.slots[i] as SlotPlan;
+  const k = slot.prevAs;
+  if (slot.status !== "renamed" || k === null || k === i) return null;
+  const target = (plan.slots[k] as SlotPlan).status;
+  if (target !== "added" && target !== "absent") return null;
+  const first = plan.slots.findIndex((other) => other.status === "renamed" && other.prevAs === k);
+  return first === i ? k : null;
+}
+
 function pathOn(plan: Plan, i: number, side: Side): string {
   const slot = plan.slots[i] as SlotPlan;
-  return side === "base" && slot.status === "renamed"
-    ? `${DIRS[slot.prevDir]}/old${i}.ts`
-    : headPath(i);
+  if (side === "head" || slot.status !== "renamed") return headPath(i);
+  const k = claims(plan, i);
+  return k === null ? `${DIRS[slot.prevDir]}/old${i}.ts` : headPath(k);
 }
 
 const ON_SIDE: Record<Side, ReadonlySet<Status>> = {
@@ -145,9 +163,9 @@ function importsOn(plan: Plan, i: number, side: Side): Array<number> {
   return side === "base" && slot.status !== "unchanged" ? slot.baseImports : slot.headImports;
 }
 
-// An import names the target's head path, so it resolves only where the target is readable there.
+// An import names the target's head path, so it resolves to whichever readable file lives there.
 const resolves = (plan: Plan, j: number, side: Side): boolean =>
-  readable(plan, j, side) && pathOn(plan, j, side) === headPath(j);
+  plan.slots.some((_, i) => readable(plan, i, side) && pathOn(plan, i, side) === headPath(j));
 
 function contentOn(plan: Plan, i: number, side: Side): string {
   const from = posix.dirname(pathOn(plan, i, side));
@@ -198,8 +216,12 @@ function pairsOn(plan: Plan, side: Side): Map<string, Set<string>> {
   return pairs;
 }
 
+// Limit: a PR whose changed files are all noise gets no deep analysis.
+const onlyNoise = (plan: Plan): boolean =>
+  plan.slots.every((slot, i) => !CHANGED.has(slot.status) || nameOf(i).endsWith(".mock"));
+
 function model(plan: Plan): Array<ExpectedSignal> {
-  if (!plan.baseKnown) return [];
+  if (!plan.baseKnown || onlyNoise(plan)) return [];
   const base = pairsOn(plan, "base");
   return [...pairsOn(plan, "head")]
     .filter(([key]) => !base.has(key))
@@ -342,6 +364,7 @@ const D0 = 12;
 const empty = (): SlotPlan => ({
   status: "absent",
   prevDir: 0,
+  prevAs: null,
   unreadable: null,
   baseImports: [],
   headImports: [],
@@ -456,6 +479,32 @@ const CASES: ReadonlyArray<Construction> = [
       [B0]: { status: "unchanged" },
     }),
     holds: (plan) => fires(plan) && model(plan).every((s) => s.evidence.length === 1),
+  },
+  {
+    state: "new file at the old path of a renamed mock fires",
+    plan: repo({
+      [A0_MOCK]: { status: "renamed", prevAs: A0 },
+      [A0]: { status: "added", headImports: [B0] },
+      [B0]: { status: "unchanged" },
+    }),
+    holds: (plan) => fires(plan) && claims(plan, A0_MOCK) === A0,
+  },
+  {
+    state: "module renamed from where a new mock lives silent",
+    plan: repo({
+      [A0]: { status: "renamed", prevAs: A0_MOCK, baseImports: [B0], headImports: [B0] },
+      [A0_MOCK]: { status: "added" },
+      [B0]: { status: "unchanged" },
+    }),
+    holds: (plan) => silent(plan) && claims(plan, A0) === A0_MOCK,
+  },
+  {
+    state: "noise-only PR silent",
+    plan: repo({
+      [A0]: { status: "unchanged", headImports: [B0_MOCK] },
+      [B0_MOCK]: { status: "added" },
+    }),
+    holds: (plan) => onlyNoise(plan) && pairsOn(plan, "head").size > pairsOn(plan, "base").size,
   },
   {
     state: "existing dependency silent",

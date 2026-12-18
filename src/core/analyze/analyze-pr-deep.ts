@@ -84,17 +84,18 @@ function detectModuleDependencyRisks(
   if (snapshot?.baseFiles === undefined) {
     return [];
   }
-  const noisePaths = facts.files
-    .filter((file) => file.classification === "noise")
-    .flatMap((file) =>
-      file.previousPath === undefined ? [file.path] : [file.path, file.previousPath],
-    );
+  // A renamed noise file is noise at both of its paths, and only there: another file may take
+  // either path on the other side.
+  const noise = facts.files.filter((file) => file.classification === "noise");
   return detectNewModuleDependencies(
     {
       headFiles: snapshot.repoFiles,
       baseFiles: snapshot.baseFiles,
       changedPaths: pr.files.map((file) => file.path),
-      noisePaths: new Set(noisePaths),
+      baseNoisePaths: noise
+        .filter((file) => file.status !== "added")
+        .map((file) => file.previousPath ?? file.path),
+      headNoisePaths: noise.filter((file) => file.status !== "deleted").map((file) => file.path),
     },
     parser,
   );

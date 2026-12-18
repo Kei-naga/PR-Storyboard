@@ -224,8 +224,10 @@ export interface ModuleSides {
   baseFiles: ReadonlyArray<RepoFileSnapshot>;
   /** The head path of every file the PR changed. */
   changedPaths: ReadonlyArray<string>;
-  /** Changed files, at either path, that import as noise rather than as module code. */
-  noisePaths: ReadonlySet<string>;
+  /** Where the changed noise files lived at base; they import as noise, not as module code. */
+  baseNoisePaths: ReadonlyArray<string>;
+  /** Where the changed noise files live at head. */
+  headNoisePaths: ReadonlyArray<string>;
 }
 
 interface ParsedRepoFile {
@@ -275,15 +277,20 @@ export function detectNewModuleDependencies(
     specifiers: parser.parse(file.path, file.content).imports.map((imp) => imp.specifier),
   });
   const changedPaths = new Set(sides.changedPaths.map(normalizeRepoPath));
-  const noisePaths = new Set([...sides.noisePaths].map(normalizeRepoPath));
   const head = sides.headFiles.map(parse);
   // An unchanged file is the same at base, so its head parse serves both sides.
   const base = [
     ...head.filter((file) => !changedPaths.has(file.path)),
     ...sides.baseFiles.map(parse),
   ];
-  const baseImporters = collectModuleImporters(base, noisePaths);
-  const headImporters = collectModuleImporters(head, noisePaths);
+  const baseImporters = collectModuleImporters(
+    base,
+    new Set(sides.baseNoisePaths.map(normalizeRepoPath)),
+  );
+  const headImporters = collectModuleImporters(
+    head,
+    new Set(sides.headNoisePaths.map(normalizeRepoPath)),
+  );
 
   return [...headImporters.keys()]
     .filter((key) => !baseImporters.has(key))
