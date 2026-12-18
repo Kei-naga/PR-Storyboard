@@ -308,6 +308,11 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(html).toContain('data-jump-file="src/cache.test.ts" data-test-origin="changed"');
     expect(html).not.toContain('data-jump-file="src/store.test.ts"');
     expect(html).toContain("既存の検証（PR で未変更・推定）");
+    // The attention callout links each signal to the view that lists it.
+    expect(section("attention-signals")).toContain(
+      'Test disabled in src/cache.test.ts</strong> — Disabling markers: +1 -0 <button type="button" class="link-btn" data-jump-view="checks">',
+    );
+    expect(section("attention-signals")).not.toContain('data-jump-view="risks"');
     // Each fact signal is listed in exactly one group.
     expect(section("verification-changes")).toContain("test-disabled");
     expect(section("constraint-changes")).toContain("db-migration");

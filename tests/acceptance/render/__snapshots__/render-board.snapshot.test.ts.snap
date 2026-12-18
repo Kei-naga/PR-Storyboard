@@ -434,9 +434,8 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       <section class="card card-attention" id="attention-signals">
       <div class="section-head">
         <h2>Signals to Check First</h2>
-        <button type="button" class="link-btn" data-jump-view="risks">View details →</button>
       </div>
-      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">Fact</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong></li><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">Fact</span> <strong>Test disabled in src/auth/session.test.ts</strong> — Disabling markers: +1 -0</li></ul>
+      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">Fact</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong> <button type="button" class="link-btn" data-jump-view="checks">View details →</button></li><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">Fact</span> <strong>Test disabled in src/auth/session.test.ts</strong> — Disabling markers: +1 -0 <button type="button" class="link-btn" data-jump-view="checks">View details →</button></li></ul>
     </section>
       
       
@@ -1265,9 +1264,8 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       <section class="card card-attention" id="attention-signals">
       <div class="section-head">
         <h2>最初に確認したいシグナル</h2>
-        <button type="button" class="link-btn" data-jump-view="risks">詳細を見る →</button>
       </div>
-      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong></li><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Test disabled in src/auth/session.test.ts</strong> — Disabling markers: +1 -0</li><li class="attention-item attention-discrepancy" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <strong>説明のつかない変更:</strong> Lockfile updated alongside auth code.</li></ul>
+      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong> <button type="button" class="link-btn" data-jump-view="checks">詳細を見る →</button></li><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Test disabled in src/auth/session.test.ts</strong> — Disabling markers: +1 -0 <button type="button" class="link-btn" data-jump-view="checks">詳細を見る →</button></li><li class="attention-item attention-discrepancy" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <strong>説明のつかない変更:</strong> Lockfile updated alongside auth code. <button type="button" class="link-btn" data-jump-view="risks">詳細を見る →</button></li></ul>
     </section>
       <section class="card" id="summary" data-source="ai">
   <div class="section-head">

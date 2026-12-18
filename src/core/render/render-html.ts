@@ -368,6 +368,8 @@ interface UnifiedRiskItem {
   title: string;
   detail?: string;
   evidence: ReadonlyArray<EvidenceRef>;
+  /** The view that lists the item with its evidence. */
+  view: "checks" | "risks";
 }
 
 const SEVERITY_ORDER: Record<RiskSeverity, number> = {
@@ -773,6 +775,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   const groups = groupSignals(facts.risks);
   const verification = narrative === null ? null : assessVerification(narrative, facts);
   const hardToReverseCount = groups.constraint.filter((risk) => risk.hardToReverse).length;
+  const onChecksView = new Set([...groups.constraint, ...groups.verification]);
   const fromFact = (risk: FactRiskSignal): UnifiedRiskItem => ({
     source: "fact",
     severity: risk.severity,
@@ -780,6 +783,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     title: risk.title,
     ...(risk.detail !== undefined ? { detail: risk.detail } : {}),
     evidence: risk.evidence,
+    view: onChecksView.has(risk) ? "checks" : "risks",
   });
   const aiRisks: Array<UnifiedRiskItem> = (narrative?.risks ?? []).map((risk) => ({
     source: "ai",
@@ -788,6 +792,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     title: risk.title,
     detail: risk.detail,
     evidence: risk.evidence,
+    view: "risks",
   }));
   const bySeverity = (a: UnifiedRiskItem, b: UnifiedRiskItem) =>
     SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
@@ -925,10 +930,13 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   // Overview: Attention Callout (elevated high risks + discrepancies)
   let attentionHtml = "";
   if (attentionRisks.length > 0 || discrepancyCount > 0) {
+    // The callout gathers signals from two views, so each item links to the one that lists it.
+    const viewDetails = (view: "checks" | "risks") =>
+      `<button type="button" class="link-btn" data-jump-view="${view}">${escapeHtml(labels.attentionViewDetails)} →</button>`;
     const highList = attentionRisks
       .map(
         (risk) =>
-          `<li class="attention-item attention-high" data-source="${risk.source}">${badge(risk.source, labels)} <strong>${escapeHtml(risk.title)}</strong>${risk.detail !== undefined ? ` — ${escapeHtml(risk.detail)}` : ""}</li>`,
+          `<li class="attention-item attention-high" data-source="${risk.source}">${badge(risk.source, labels)} <strong>${escapeHtml(risk.title)}</strong>${risk.detail !== undefined ? ` — ${escapeHtml(risk.detail)}` : ""} ${viewDetails(risk.view)}</li>`,
       )
       .join("");
     const discList =
@@ -937,17 +945,16 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
         : [
             ...narrative.discrepancies.unexplainedChanges.map(
               (c) =>
-                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.unexplainedChanges)}:</strong> ${escapeHtml(c.description)}</li>`,
+                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.unexplainedChanges)}:</strong> ${escapeHtml(c.description)} ${viewDetails("risks")}</li>`,
             ),
             ...narrative.discrepancies.unimplementedClaims.map(
               (c) =>
-                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.unimplementedClaims)}:</strong> ${escapeHtml(c.description)}</li>`,
+                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.unimplementedClaims)}:</strong> ${escapeHtml(c.description)} ${viewDetails("risks")}</li>`,
             ),
           ].join("");
     attentionHtml = `<section class="card card-attention" id="attention-signals">
       <div class="section-head">
         <h2>${escapeHtml(labels.attentionHeading)}</h2>
-        <button type="button" class="link-btn" data-jump-view="risks">${escapeHtml(labels.attentionViewDetails)} →</button>
       </div>
       <ul class="attention-list">${highList}${discList}</ul>
     </section>`;
