@@ -5,11 +5,8 @@ import {
   createRegexCodeParser,
   createTreeSitterCodeParser,
 } from "./code-parser.js";
-import {
-  buildDependencyGraph,
-  detectNewModuleDependencies,
-  type RepoFileSnapshot,
-} from "./dependency-graph.js";
+import { buildDependencyGraph, type RepoFileSnapshot } from "./dependency-graph.js";
+import { detectModuleDependencyRisks } from "./module-dependencies.js";
 import { detectOverEngineeringSignals } from "./over-engineering.js";
 import { detectPublicApiChanges, type FileContentPair } from "./public-api.js";
 import { type RepoAnalysisSnapshot, tryLoadRepoAnalysisSnapshotFromGit } from "./worktree.js";
@@ -72,33 +69,6 @@ function mergeRisks(
     byTitle.set(risk.title, risk);
   }
   return [...byTitle.values()].sort((a, b) => compareUtf16(a.title, b.title));
-}
-
-// New module dependencies need the repository at both sides, so only a snapshot with its base.
-function detectModuleDependencyRisks(
-  pr: PrData,
-  facts: Facts,
-  snapshot: RepoAnalysisSnapshot | undefined,
-  parser: CodeParser,
-): Array<FactRiskSignal> {
-  if (snapshot?.baseFiles === undefined) {
-    return [];
-  }
-  // A renamed noise file is noise at both of its paths, and only there: another file may take
-  // either path on the other side.
-  const noise = facts.files.filter((file) => file.classification === "noise");
-  return detectNewModuleDependencies(
-    {
-      headFiles: snapshot.repoFiles,
-      baseFiles: snapshot.baseFiles,
-      changedPaths: pr.files.map((file) => file.path),
-      baseNoisePaths: noise
-        .filter((file) => file.status !== "added")
-        .map((file) => file.previousPath ?? file.path),
-      headNoisePaths: noise.filter((file) => file.status !== "deleted").map((file) => file.path),
-    },
-    parser,
-  );
 }
 
 export async function resolveCodeParser(

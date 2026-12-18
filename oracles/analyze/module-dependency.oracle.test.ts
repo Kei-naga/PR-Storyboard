@@ -1,8 +1,7 @@
 /**
  * This oracle owns the promise that `Facts.risks` shows where a PR makes one module depend on
  * another for the first time, checked on the module-dependency-new signals that
- * `analyzePrDeep(pr, { repoSnapshot })` returns. It owns `detectNewModuleDependencies` in
- * `src/core/analyze/dependency-graph.ts` and `detectModuleDependencyRisks`, which calls it.
+ * `analyzePrDeep(pr, { repoSnapshot })` returns. It owns `src/core/analyze/module-dependencies.ts`.
  *
  * ```ts
  * analyzePrDeep(pr("src/a/m0.ts", '+import { v } from "../b/m0";'), { repoSnapshot })
@@ -591,10 +590,7 @@ const CASES: ReadonlyArray<Construction> = [
 
 oracleProperty({
   id: LAW,
-  owns: [
-    "src/core/analyze/dependency-graph.ts#detectNewModuleDependencies",
-    "src/core/analyze/analyze-pr-deep.ts#detectModuleDependencyRisks",
-  ],
+  owns: ["src/core/analyze/module-dependencies.ts"],
   law: {
     statement:
       "For every repository snapshot with its base commit, module-dependency-new (medium) fires once per directory pair (from, to) such that some file in from that is neither a test, a doc, nor a changed file classified as noise imports a file in to at head and no such file in from did at base, citing those files; a file whose content the snapshot could not read on a side is absent on that side.",
