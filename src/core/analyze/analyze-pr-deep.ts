@@ -74,21 +74,30 @@ function mergeRisks(
   return [...byTitle.values()].sort((a, b) => compareUtf16(a.title, b.title));
 }
 
-// The public API diff reads the patches alone; the rest compares the whole repository at both sides.
-function detectSnapshotRisks(
-  repoFiles: ReadonlyArray<RepoFileSnapshot>,
-  changedFilePairs: ReadonlyArray<FileContentPair>,
+// New module dependencies need the repository at both sides, so only a snapshot with its base.
+function detectModuleDependencyRisks(
+  pr: PrData,
+  facts: Facts,
+  snapshot: RepoAnalysisSnapshot | undefined,
   parser: CodeParser,
-  hasFullRepoSnapshot: boolean,
 ): Array<FactRiskSignal> {
-  const risks = detectPublicApiChanges(changedFilePairs, parser);
-  if (hasFullRepoSnapshot) {
-    risks.push(
-      ...detectOverEngineeringSignals(repoFiles, changedFilePairs, parser),
-      ...detectNewModuleDependencies(repoFiles, changedFilePairs, parser),
-    );
+  if (snapshot?.baseFiles === undefined) {
+    return [];
   }
-  return risks;
+  const noisePaths = facts.files
+    .filter((file) => file.classification === "noise")
+    .flatMap((file) =>
+      file.previousPath === undefined ? [file.path] : [file.path, file.previousPath],
+    );
+  return detectNewModuleDependencies(
+    {
+      headFiles: snapshot.repoFiles,
+      baseFiles: snapshot.baseFiles,
+      changedPaths: pr.files.map((file) => file.path),
+      noisePaths: new Set(noisePaths),
+    },
+    parser,
+  );
 }
 
 export async function resolveCodeParser(
@@ -148,10 +157,17 @@ export async function analyzePrDeep(
   }
 
   const dependencyGraph = buildDependencyGraph(repoFiles, includedPathsList, parser);
-  const mergedRisks = mergeRisks(
-    baseFacts.risks,
-    detectSnapshotRisks(repoFiles, changedFilePairs, parser, hasFullRepoSnapshot),
-  );
+  const publicApiRisks = detectPublicApiChanges(changedFilePairs, parser);
+  const overEngineeringRisks = hasFullRepoSnapshot
+    ? detectOverEngineeringSignals(repoFiles, changedFilePairs, parser)
+    : [];
+  const moduleRisks = detectModuleDependencyRisks(pr, baseFacts, snapshot, parser);
+
+  const mergedRisks = mergeRisks(baseFacts.risks, [
+    ...publicApiRisks,
+    ...overEngineeringRisks,
+    ...moduleRisks,
+  ]);
 
   return {
     ...baseFacts,

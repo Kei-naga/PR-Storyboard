@@ -3,7 +3,6 @@ import type { DependencyGraph, FactRiskSignal } from "../schemas/index.js";
 import type { CodeParser } from "./code-parser.js";
 import { classifyRisk } from "./constraint-signals.js";
 import { isDocPath, isTestPath } from "./file-roles.js";
-import type { FileContentPair } from "./public-api.js";
 
 export interface RepoFileSnapshot {
   path: string;
@@ -217,17 +216,32 @@ export function buildDependencyGraph(
 // Tests and docs reach across modules without being part of the architecture.
 const isModuleCode = (filePath: string): boolean => !isTestPath(filePath) && !isDocPath(filePath);
 
+/** The repository on both sides of a PR, as far as the snapshot could read it. */
+export interface ModuleSides {
+  /** Every readable repository file at head. */
+  headFiles: ReadonlyArray<RepoFileSnapshot>;
+  /** The readable base content of every file the PR changed, at its base path. */
+  baseFiles: ReadonlyArray<RepoFileSnapshot>;
+  /** The head path of every file the PR changed. */
+  changedPaths: ReadonlyArray<string>;
+  /** Changed files, at either path, that import as noise rather than as module code. */
+  noisePaths: ReadonlySet<string>;
+}
+
 interface ParsedRepoFile {
   path: string;
   specifiers: ReadonlyArray<string>;
 }
 
 /** Maps each `from\0to` directory pair to the module-code files in `from` that import `to`. */
-function collectModuleImporters(files: ReadonlyArray<ParsedRepoFile>): Map<string, Set<string>> {
+function collectModuleImporters(
+  files: ReadonlyArray<ParsedRepoFile>,
+  noisePaths: ReadonlySet<string>,
+): Map<string, Set<string>> {
   const pathSet = new Set(files.map((file) => file.path));
   const importers = new Map<string, Set<string>>();
   for (const file of files) {
-    if (!isModuleCode(file.path)) {
+    if (!isModuleCode(file.path) || noisePaths.has(file.path)) {
       continue;
     }
     const fromDir = toModuleDir(file.path);
@@ -253,29 +267,23 @@ function collectModuleImporters(files: ReadonlyArray<ParsedRepoFile>): Map<strin
 }
 
 export function detectNewModuleDependencies(
-  repoFiles: ReadonlyArray<RepoFileSnapshot>,
-  changedFiles: ReadonlyArray<FileContentPair>,
+  sides: ModuleSides,
   parser: CodeParser,
 ): Array<FactRiskSignal> {
-  // Without the base of every file the PR changed, no dependency can be told apart as new.
-  if (changedFiles.some((file) => file.status !== "added" && file.baseContent === undefined)) {
-    return [];
-  }
-  const parse = (filePath: string, content: string): ParsedRepoFile => ({
-    path: normalizeRepoPath(filePath),
-    specifiers: parser.parse(filePath, content).imports.map((imp) => imp.specifier),
+  const parse = (file: RepoFileSnapshot): ParsedRepoFile => ({
+    path: normalizeRepoPath(file.path),
+    specifiers: parser.parse(file.path, file.content).imports.map((imp) => imp.specifier),
   });
-  const changedPaths = new Set(changedFiles.map((file) => normalizeRepoPath(file.path)));
-  const head = repoFiles.map((file) => parse(file.path, file.content));
+  const changedPaths = new Set(sides.changedPaths.map(normalizeRepoPath));
+  const noisePaths = new Set([...sides.noisePaths].map(normalizeRepoPath));
+  const head = sides.headFiles.map(parse);
   // An unchanged file is the same at base, so its head parse serves both sides.
   const base = [
     ...head.filter((file) => !changedPaths.has(file.path)),
-    ...changedFiles
-      .filter((file) => file.status !== "added")
-      .map((file) => parse(file.previousPath ?? file.path, file.baseContent as string)),
+    ...sides.baseFiles.map(parse),
   ];
-  const baseImporters = collectModuleImporters(base);
-  const headImporters = collectModuleImporters(head);
+  const baseImporters = collectModuleImporters(base, noisePaths);
+  const headImporters = collectModuleImporters(head, noisePaths);
 
   return [...headImporters.keys()]
     .filter((key) => !baseImporters.has(key))

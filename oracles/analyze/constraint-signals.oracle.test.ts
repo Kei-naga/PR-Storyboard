@@ -487,6 +487,9 @@ async function drive(
         ...(file.head !== undefined ? { headContent: file.head } : {}),
         ...(file.patch !== undefined ? { patch: file.patch } : {}),
       })),
+      baseFiles: rendered.flatMap((file) =>
+        file.base === undefined ? [] : [{ path: file.path, content: file.base }],
+      ),
     };
     observe("full", toObserved((await analyzePrDeep(pr, { parser, repoSnapshot })).risks));
   } catch (error) {
