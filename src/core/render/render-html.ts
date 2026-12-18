@@ -3,10 +3,18 @@ import type {
   BehaviorFlowChangeStatus,
   BehaviorFlowKind,
   Board,
+  ConstraintArea,
   EvidenceRef,
   FactFile,
+  FactRiskSignal,
   RiskSeverity,
 } from "../schemas/index.js";
+import {
+  assessVerification,
+  type BehaviorVerification,
+  groupSignals,
+  type VerificationStatus,
+} from "./board-checks.js";
 import { type BuildBoardOptions, buildBoard } from "./build-board.js";
 import { renderBehaviorFlowSvg, renderDependencyGraphSvg } from "./render-flow-svg.js";
 import { escapeHtml, isSafeHttpUrl } from "./sanitize.js";
@@ -39,12 +47,17 @@ interface Labels {
   tabOverview: string;
   tabFlow: string;
   tabReading: string;
+  tabChecks: string;
   tabRisks: string;
   tabAll: string;
   kpiUserImpact: string;
   kpiDiscrepancies: string;
+  kpiUncovered: string;
+  kpiWeakened: string;
+  kpiConstraints: string;
+  kpiHardToReverse: string;
   kpiRisks: string;
-  kpiMustRead: string;
+  kpiStartingPoints: string;
   impactYes: string;
   impactNo: string;
   notAvailable: string;
@@ -60,7 +73,7 @@ interface Labels {
   asIsLabel: string;
   toBeLabel: string;
   actorPrefix: string;
-  mustReadPreviewHeading: string;
+  startingPointsHint: string;
   openReadingGuide: string;
   behaviorFlowHeading: string;
   behaviorFlowInspectorHint: string;
@@ -73,12 +86,12 @@ interface Labels {
   moduleClickHint: string;
   moduleFilesUnit: string;
   readingGuideHeading: string;
-  mustRead: string;
+  startingPoints: string;
   includedFiles: string;
   excludedFiles: string;
   fileSearchPlaceholder: string;
   filterAll: string;
-  filterMustRead: string;
+  filterStartingPoints: string;
   filterWithRisks: string;
   filterDirPrefix: string;
   clearFilter: string;
@@ -96,8 +109,20 @@ interface Labels {
   unimplementedClaims: string;
   noneFound: string;
   evidence: string;
-  keyFileBadge: string;
+  startingPointBadge: string;
   riskBadgeLabel: string;
+  verificationHeading: string;
+  verificationStatusLabels: Record<VerificationStatus, string>;
+  verifiedBy: string;
+  changedTestBadge: string;
+  existingTestBadge: string;
+  weakenedBy: string;
+  verificationChangesHeading: string;
+  noVerificationChanges: string;
+  constraintChangesHeading: string;
+  noConstraintChanges: string;
+  hardToReverseBadge: string;
+  constraintAreaLabels: Record<ConstraintArea, string>;
 }
 
 const LABELS: Record<BoardLanguage, Labels> = {
@@ -114,12 +139,17 @@ const LABELS: Record<BoardLanguage, Labels> = {
     tabOverview: "概要",
     tabFlow: "流れと影響",
     tabReading: "変更ファイル",
+    tabChecks: "検証と制約",
     tabRisks: "リスクと乖離",
     tabAll: "すべて表示",
     kpiUserImpact: "利用者・呼び出し元影響",
     kpiDiscrepancies: "PR 説明との乖離",
+    kpiUncovered: "裏付けのない振る舞い変化",
+    kpiWeakened: "弱まった",
+    kpiConstraints: "仕様・制約の変化",
+    kpiHardToReverse: "戻しにくい",
     kpiRisks: "リスクシグナル",
-    kpiMustRead: "主要ファイル",
+    kpiStartingPoints: "最初にたどる根拠",
     impactYes: "あり",
     impactNo: "なし",
     notAvailable: "—",
@@ -135,7 +165,8 @@ const LABELS: Record<BoardLanguage, Labels> = {
     asIsLabel: "変更前（As-Is）",
     toBeLabel: "変更後（To-Be）",
     actorPrefix: "対象",
-    mustReadPreviewHeading: "主要ファイル",
+    startingPointsHint:
+      "振る舞いの根拠として最初に開くファイルです。読む順番の指示ではありません。",
     openReadingGuide: "全ファイルを見る →",
     behaviorFlowHeading: "振る舞い・状態遷移フロー",
     behaviorFlowInspectorHint: "ノードにホバーまたはクリックすると詳細と根拠を表示します。",
@@ -157,12 +188,12 @@ const LABELS: Record<BoardLanguage, Labels> = {
     moduleClickHint: "タイルをクリックすると「変更ファイル」をそのディレクトリで絞り込みます。",
     moduleFilesUnit: "ファイル",
     readingGuideHeading: "変更ファイル",
-    mustRead: "主要ファイル",
+    startingPoints: "最初にたどる根拠ファイル",
     includedFiles: "対象ファイル一覧",
     excludedFiles: "除外ファイル（ノイズ）",
     fileSearchPlaceholder: "ファイルパスや要約で絞り込み…",
     filterAll: "すべて",
-    filterMustRead: "主要のみ",
+    filterStartingPoints: "起点のみ",
     filterWithRisks: "リスク関連",
     filterDirPrefix: "ディレクトリ",
     clearFilter: "解除",
@@ -180,8 +211,32 @@ const LABELS: Record<BoardLanguage, Labels> = {
     unimplementedClaims: "本文にあるが未実装の主張",
     noneFound: "該当なし",
     evidence: "根拠",
-    keyFileBadge: "主要",
+    startingPointBadge: "起点",
     riskBadgeLabel: "リスクあり",
+    verificationHeading: "振る舞いごとの検証の裏付け",
+    verificationStatusLabels: {
+      covered: "裏付けあり",
+      uncovered: "裏付けなし",
+      weakened: "裏付けが弱まった",
+    },
+    verifiedBy: "守る検証",
+    changedTestBadge: "PR で変更",
+    existingTestBadge: "既存の検証（PR で未変更・推定）",
+    weakenedBy: "弱体化のシグナル",
+    verificationChangesHeading: "検証の変化",
+    noVerificationChanges: "検証の変化は検出されませんでした。",
+    constraintChangesHeading: "仕様・制約の変化",
+    noConstraintChanges: "仕様・制約の変化は検出されませんでした。",
+    hardToReverseBadge: "戻しにくい",
+    constraintAreaLabels: {
+      "public-api": "公開 API",
+      "data-structure": "データ構造",
+      config: "設定",
+      permission: "権限",
+      dependency: "依存",
+      "ci-deploy": "CI／デプロイ",
+      architecture: "アーキテクチャの境界",
+    },
   },
   en: {
     factBadge: "Fact",
@@ -196,12 +251,17 @@ const LABELS: Record<BoardLanguage, Labels> = {
     tabOverview: "Overview",
     tabFlow: "Flow & Map",
     tabReading: "Changed Files",
-    tabRisks: "Risks & Checks",
+    tabChecks: "Checks & Constraints",
+    tabRisks: "Risks & Discrepancies",
     tabAll: "All Views",
     kpiUserImpact: "User / Caller Impact",
     kpiDiscrepancies: "Description Discrepancies",
+    kpiUncovered: "Unverified Behavior Changes",
+    kpiWeakened: "weakened",
+    kpiConstraints: "Spec & Constraint Changes",
+    kpiHardToReverse: "hard to reverse",
     kpiRisks: "Risk Signals",
-    kpiMustRead: "Key Files",
+    kpiStartingPoints: "Evidence Starting Points",
     impactYes: "Yes",
     impactNo: "No",
     notAvailable: "—",
@@ -217,7 +277,8 @@ const LABELS: Record<BoardLanguage, Labels> = {
     asIsLabel: "Before (As-Is)",
     toBeLabel: "After (To-Be)",
     actorPrefix: "Scope",
-    mustReadPreviewHeading: "Key Files",
+    startingPointsHint:
+      "Files to open first as evidence of the behavior changes; not a reading order.",
     openReadingGuide: "View all files →",
     behaviorFlowHeading: "Behavior & State Flow",
     behaviorFlowInspectorHint: "Hover or click a node to inspect its detail and grounded evidence.",
@@ -239,12 +300,12 @@ const LABELS: Record<BoardLanguage, Labels> = {
     moduleClickHint: "Click a module tile to filter Changed Files to that directory.",
     moduleFilesUnit: "files",
     readingGuideHeading: "Changed Files",
-    mustRead: "Key Files",
+    startingPoints: "Evidence Starting Points",
     includedFiles: "Included Files",
     excludedFiles: "Excluded Files (Noise)",
     fileSearchPlaceholder: "Filter by file path or summary…",
     filterAll: "All",
-    filterMustRead: "Key",
+    filterStartingPoints: "Starting points",
     filterWithRisks: "Has Risks",
     filterDirPrefix: "Directory",
     clearFilter: "Clear",
@@ -262,8 +323,32 @@ const LABELS: Record<BoardLanguage, Labels> = {
     unimplementedClaims: "Unimplemented Claims",
     noneFound: "None",
     evidence: "Evidence",
-    keyFileBadge: "Key",
+    startingPointBadge: "Starting point",
     riskBadgeLabel: "Has risk",
+    verificationHeading: "Verification per Behavior Change",
+    verificationStatusLabels: {
+      covered: "Verified",
+      uncovered: "Unverified",
+      weakened: "Verification weakened",
+    },
+    verifiedBy: "Verified by",
+    changedTestBadge: "Changed in PR",
+    existingTestBadge: "Existing test (unchanged in PR, inferred)",
+    weakenedBy: "Weakening signals",
+    verificationChangesHeading: "Changes to Verification",
+    noVerificationChanges: "No changes to verification detected.",
+    constraintChangesHeading: "Specification & Constraint Changes",
+    noConstraintChanges: "No specification or constraint changes detected.",
+    hardToReverseBadge: "Hard to reverse",
+    constraintAreaLabels: {
+      "public-api": "Public API",
+      "data-structure": "Data structure",
+      config: "Configuration",
+      permission: "Permission",
+      dependency: "Dependency",
+      "ci-deploy": "CI / Deploy",
+      architecture: "Architecture boundary",
+    },
   },
 };
 
@@ -273,7 +358,7 @@ interface ModuleTile {
   additions: number;
   deletions: number;
   hasRisk: boolean;
-  mustReadCount: number;
+  startingPointCount: number;
 }
 
 interface UnifiedRiskItem {
@@ -325,6 +410,61 @@ function renderEvidenceList(refs: ReadonlyArray<EvidenceRef>, labels: Labels): s
   return `<div class="evidence"><span class="evidence-label">${escapeHtml(labels.evidence)}:</span> ${items}</div>`;
 }
 
+// A test the PR left unchanged has no row among the changed files, so its chip does not jump.
+function renderCitedVerification(behavior: BehaviorVerification, labels: Labels): string {
+  if (behavior.cited.length === 0) {
+    return "";
+  }
+  const chips = behavior.cited
+    .map(({ ref, changedInPr }) =>
+      changedInPr
+        ? `<button type="button" class="evidence-chip" data-jump-file="${escapeHtml(ref.path)}" data-test-origin="changed"><code>${escapeHtml(formatEvidenceRef(ref))}</code> <span class="origin-tag">${escapeHtml(labels.changedTestBadge)}</span></button>`
+        : `<span class="evidence-chip evidence-chip-static" data-test-origin="existing" data-source="ai"><code>${escapeHtml(formatEvidenceRef(ref))}</code> <span class="origin-tag">${escapeHtml(labels.existingTestBadge)}</span></span>`,
+    )
+    .join(" ");
+  return `<div class="evidence"><span class="evidence-label">${escapeHtml(labels.verifiedBy)}:</span> ${chips}</div>`;
+}
+
+// "Weakened" is a fact the board lays over the AI's claim (ADR-0016); the other statuses are claims.
+function renderVerification(behavior: BehaviorVerification, labels: Labels): string {
+  const source = behavior.status === "weakened" ? "fact" : "ai";
+  const weakenedBy =
+    behavior.weakenedBy.length === 0
+      ? ""
+      : `<div class="weakened-by" data-source="fact"><span class="evidence-label">${escapeHtml(labels.weakenedBy)}:</span> ${behavior.weakenedBy
+          .map(
+            (signal) =>
+              `<span class="weakened-signal"><span class="kind-pill">${escapeHtml(signal.kind)}</span> ${escapeHtml(signal.title)}</span>`,
+          )
+          .join(" ")}</div>`;
+  return `<div class="verification verification-${behavior.status}" data-verification-status="${behavior.status}">
+        <span class="verification-pill verification-pill-${behavior.status}" data-source="${source}">${badge(source, labels)} ${escapeHtml(labels.verificationStatusLabels[behavior.status])}</span>
+        ${renderCitedVerification(behavior, labels)}
+        ${weakenedBy}
+      </div>`;
+}
+
+function renderFactSignal(signal: FactRiskSignal, labels: Labels): string {
+  const area =
+    signal.constraint === undefined
+      ? ""
+      : `<span class="area-pill">${escapeHtml(labels.constraintAreaLabels[signal.constraint])}</span>`;
+  const hard = signal.hardToReverse
+    ? `<span class="hard-pill">${escapeHtml(labels.hardToReverseBadge)}</span>`
+    : "";
+  return `<li class="risk risk-${escapeHtml(signal.severity)}${signal.hardToReverse ? " risk-hard" : ""}" data-source="fact">
+          <div class="risk-head">
+            ${badge("fact", labels)}
+            <span class="sev-pill sev-${escapeHtml(signal.severity)}">${escapeHtml(signal.severity.toUpperCase())}</span>
+            ${hard}${area}
+            <span class="kind-pill">${escapeHtml(signal.kind)}</span>
+            <strong>${escapeHtml(signal.title)}</strong>
+          </div>
+          ${signal.detail !== undefined ? `<p class="risk-detail">${escapeHtml(signal.detail)}</p>` : ""}
+          ${renderEvidenceList(signal.evidence, labels)}
+        </li>`;
+}
+
 function renderDiffBar(additions: number, deletions: number): string {
   const total = additions + deletions;
   if (total === 0) {
@@ -337,7 +477,7 @@ function renderDiffBar(additions: number, deletions: number): string {
 
 function buildModuleTiles(
   included: ReadonlyArray<FactFile>,
-  mustReadPaths: ReadonlySet<string>,
+  startingPointPaths: ReadonlySet<string>,
   riskPaths: ReadonlySet<string>,
 ): Array<ModuleTile> {
   const byDir = new Map<string, ModuleTile>();
@@ -349,13 +489,13 @@ function buildModuleTiles(
       additions: 0,
       deletions: 0,
       hasRisk: false,
-      mustReadCount: 0,
+      startingPointCount: 0,
     };
     existing.fileCount += 1;
     existing.additions += file.additions;
     existing.deletions += file.deletions;
     if (riskPaths.has(file.path)) existing.hasRisk = true;
-    if (mustReadPaths.has(file.path)) existing.mustReadCount += 1;
+    if (startingPointPaths.has(file.path)) existing.startingPointCount += 1;
     byDir.set(dir, existing);
   }
   return [...byDir.values()].sort(
@@ -450,10 +590,10 @@ const CLIENT_SCRIPT = `(function () {
       var path = (row.getAttribute("data-file-path") || "").toLowerCase();
       var dir = row.getAttribute("data-file-dir") || "";
       var summary = (row.getAttribute("data-file-summary") || "").toLowerCase();
-      var isMustRead = row.getAttribute("data-must-read") === "true";
+      var isStartingPoint = row.getAttribute("data-starting-point") === "true";
       var hasRisk = row.getAttribute("data-has-risk") === "true";
       var ok = true;
-      if (fileFilterState.mode === "must-read" && !isMustRead) ok = false;
+      if (fileFilterState.mode === "starting-point" && !isStartingPoint) ok = false;
       if (fileFilterState.mode === "risk" && !hasRisk) ok = false;
       if (fileFilterState.dir && dir !== fileFilterState.dir) ok = false;
       if (q && path.indexOf(q) === -1 && summary.indexOf(q) === -1) ok = false;
@@ -628,40 +768,48 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   const excluded = facts.files.filter((file) => file.classification === "noise");
   const fileByPath = new Map(facts.files.map((file) => [file.path, file]));
 
-  const unifiedRisks: Array<UnifiedRiskItem> = [
-    ...facts.risks.map((risk) => ({
-      source: "fact" as const,
-      severity: risk.severity,
-      kind: risk.kind,
-      title: risk.title,
-      ...(risk.detail !== undefined ? { detail: risk.detail } : {}),
-      evidence: risk.evidence,
-    })),
-    ...(narrative?.risks ?? []).map((risk) => ({
-      source: "ai" as const,
-      severity: risk.severity,
-      kind: risk.kind,
-      title: risk.title,
-      detail: risk.detail,
-      evidence: risk.evidence,
-    })),
-  ].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
+  // Specification and constraint changes and changes of verification have views of their own
+  // (ADR-0002); the risk list keeps the rest, while the attention callout reads every signal.
+  const groups = groupSignals(facts.risks);
+  const verification = narrative === null ? null : assessVerification(narrative, facts);
+  const hardToReverseCount = groups.constraint.filter((risk) => risk.hardToReverse).length;
+  const fromFact = (risk: FactRiskSignal): UnifiedRiskItem => ({
+    source: "fact",
+    severity: risk.severity,
+    kind: risk.kind,
+    title: risk.title,
+    ...(risk.detail !== undefined ? { detail: risk.detail } : {}),
+    evidence: risk.evidence,
+  });
+  const aiRisks: Array<UnifiedRiskItem> = (narrative?.risks ?? []).map((risk) => ({
+    source: "ai",
+    severity: risk.severity,
+    kind: risk.kind,
+    title: risk.title,
+    detail: risk.detail,
+    evidence: risk.evidence,
+  }));
+  const bySeverity = (a: UnifiedRiskItem, b: UnifiedRiskItem) =>
+    SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
+  const unifiedRisks = [...groups.risk.map(fromFact), ...aiRisks].sort(bySeverity);
+  const everySignal = [...facts.risks.map(fromFact), ...aiRisks];
 
   const highRisks = unifiedRisks.filter((r) => r.severity === "high");
   const mediumRisks = unifiedRisks.filter((r) => r.severity === "medium");
   const lowRisks = unifiedRisks.filter((r) => r.severity === "low");
+  const attentionRisks = everySignal.filter((r) => r.severity === "high");
 
   const riskPaths = new Set<string>();
-  for (const risk of unifiedRisks) {
+  for (const risk of everySignal) {
     for (const ref of risk.evidence) {
       riskPaths.add(ref.path);
     }
   }
 
-  const mustReadPaths = new Set(
+  const startingPointPaths = new Set(
     (narrative?.readingGuide.startingPoints ?? []).map((item) => item.path),
   );
-  const moduleTiles = buildModuleTiles(included, mustReadPaths, riskPaths);
+  const moduleTiles = buildModuleTiles(included, startingPointPaths, riskPaths);
   const maxModuleChurn = Math.max(1, ...moduleTiles.map((tile) => tile.additions + tile.deletions));
 
   const discrepancyCount =
@@ -712,7 +860,17 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
           ${lowRisks.length > 0 ? `<span class="sev-pill sev-low">L ${lowRisks.length}</span>` : ""}
         </span>`;
 
-  const mustReadValueHtml =
+  const uncoveredValueHtml =
+    verification === null
+      ? `<span class="kpi-value kpi-muted">${escapeHtml(labels.notAvailable)}</span>`
+      : `<span class="kpi-value ${verification.uncovered + verification.weakened > 0 ? "kpi-warn" : "kpi-ok"}">${verification.uncovered} <span class="kpi-sub">/ ${verification.behaviors.length}</span>${verification.weakened > 0 ? ` <span class="kpi-sub">· ${escapeHtml(labels.kpiWeakened)} ${verification.weakened}</span>` : ""}</span>`;
+
+  const constraintValueHtml =
+    groups.constraint.length === 0
+      ? `<span class="kpi-value kpi-ok">0</span>`
+      : `<span class="kpi-value${hardToReverseCount > 0 ? " kpi-warn" : ""}">${groups.constraint.length}${hardToReverseCount > 0 ? ` <span class="kpi-sub">· ${escapeHtml(labels.kpiHardToReverse)} ${hardToReverseCount}</span>` : ""}</span>`;
+
+  const startingPointsValueHtml =
     narrative === null
       ? `<span class="kpi-value kpi-muted">${included.length}</span>`
       : `<span class="kpi-value">${narrative.readingGuide.startingPoints.length} <span class="kpi-sub">/ ${included.length}</span></span>`;
@@ -726,13 +884,21 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       <span class="kpi-label">${escapeHtml(labels.kpiDiscrepancies)}</span>
       ${discrepancyValueHtml}
     </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">${escapeHtml(labels.kpiUncovered)}</span>
+      ${uncoveredValueHtml}
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">${escapeHtml(labels.kpiConstraints)}</span>
+      ${constraintValueHtml}
+    </button>
     <button type="button" class="kpi-card" data-jump-view="risks">
       <span class="kpi-label">${escapeHtml(labels.kpiRisks)}</span>
       ${riskPillsHtml}
     </button>
     <button type="button" class="kpi-card" data-jump-view="reading">
-      <span class="kpi-label">${escapeHtml(labels.kpiMustRead)}</span>
-      ${mustReadValueHtml}
+      <span class="kpi-label">${escapeHtml(labels.kpiStartingPoints)}</span>
+      ${startingPointsValueHtml}
     </button>
   </div>`;
 
@@ -741,20 +907,25 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     facts.dependencyGraph !== undefined && facts.dependencyGraph.modules.length > 0;
   const flowBadgeCount =
     (narrative?.behaviorFlow !== undefined ? 1 : 0) + (hasDependencyGraph ? 1 : 0);
+  const checksCount =
+    (verification === null ? 0 : verification.uncovered + verification.weakened) +
+    groups.verification.length +
+    groups.constraint.length;
   const viewTabsHtml = `<nav class="view-nav" aria-label="${escapeHtml(labels.navAriaLabel)}">
     <div class="view-tablist" role="tablist" aria-label="${escapeHtml(labels.navAriaLabel)}">
       <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">${escapeHtml(labels.tabOverview)}</button>
       <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">${escapeHtml(labels.tabFlow)}${flowBadgeCount > 0 ? ` <span class="tab-count">${flowBadgeCount}</span>` : ""}</button>
+      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">${escapeHtml(labels.tabChecks)}${checksCount > 0 ? ` <span class="tab-count">${checksCount}</span>` : ""}</button>
       <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">${escapeHtml(labels.tabReading)} <span class="tab-count">${included.length}</span></button>
       <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">${escapeHtml(labels.tabRisks)} <span class="tab-count">${unifiedRisks.length + discrepancyCount}</span></button>
     </div>
-    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-reading panel-risks" data-view-all>${escapeHtml(labels.tabAll)}</button>
+    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all>${escapeHtml(labels.tabAll)}</button>
   </nav>`;
 
   // Overview: Attention Callout (elevated high risks + discrepancies)
   let attentionHtml = "";
-  if (highRisks.length > 0 || discrepancyCount > 0) {
-    const highList = highRisks
+  if (attentionRisks.length > 0 || discrepancyCount > 0) {
+    const highList = attentionRisks
       .map(
         (risk) =>
           `<li class="attention-item attention-high" data-source="${risk.source}">${badge(risk.source, labels)} <strong>${escapeHtml(risk.title)}</strong>${risk.detail !== undefined ? ` — ${escapeHtml(risk.detail)}` : ""}</li>`,
@@ -824,7 +995,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   <div class="comparison-list">
     ${narrative.asIsToBe
       .map(
-        (item) => `<article class="comparison-card" data-source="ai">
+        (item, idx) => `<article class="comparison-card" data-source="ai">
       <div class="comparison-head">
         <h3 class="comparison-topic">${escapeHtml(item.topic)}</h3>
         ${item.actor !== undefined ? `<span class="actor-pill">${escapeHtml(labels.actorPrefix)}: ${escapeHtml(item.actor)}</span>` : ""}
@@ -841,6 +1012,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
         </div>
       </div>
       ${renderEvidenceList(item.evidence, labels)}
+      ${verification?.behaviors[idx] !== undefined ? renderVerification(verification.behaviors[idx], labels) : ""}
     </article>`,
       )
       .join("\n    ")}
@@ -848,32 +1020,32 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
 </section>`;
 
   // Overview: Must-Read Quick Preview
-  const mustReadPreviewSection =
+  const startingPointsPreviewSection =
     narrative === null || narrative.readingGuide.startingPoints.length === 0
       ? ""
-      : `<section class="card" id="must-read-preview" data-source="ai">
+      : `<section class="card" id="starting-points-preview" data-source="ai">
   <div class="section-head">
-    <h2>${escapeHtml(labels.mustReadPreviewHeading)} ${badge("ai", labels)}</h2>
+    <h2>${escapeHtml(labels.startingPoints)} ${badge("ai", labels)}</h2>
     <button type="button" class="link-btn" data-jump-view="reading">${escapeHtml(labels.openReadingGuide)}</button>
   </div>
-  <ol class="must-read-preview-list">
+  <p class="muted hint-text">${escapeHtml(labels.startingPointsHint)}</p>
+  <ul class="starting-point-preview-list">
     ${narrative.readingGuide.startingPoints
-      .map((item, idx) => {
+      .map((item) => {
         const meta = fileByPath.get(item.path);
         const diffHtml = meta ? renderDiffBar(meta.additions, meta.deletions) : "";
-        return `<li class="must-read-preview-item">
-      <span class="must-read-rank">${idx + 1}</span>
-      <div class="must-read-body">
-        <div class="must-read-top">
+        return `<li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
           <button type="button" class="file-link-btn" data-jump-file="${escapeHtml(item.path)}"><code>${escapeHtml(item.path)}</code></button>
           ${diffHtml}
         </div>
-        <p class="must-read-reason">${escapeHtml(item.reason)}</p>
+        <p class="starting-point-reason">${escapeHtml(item.reason)}</p>
       </div>
     </li>`;
       })
       .join("")}
-  </ol>
+  </ul>
 </section>`;
 
   // Flow & Map View: Structured BehaviorFlow SVG + Interactive Inspector
@@ -976,46 +1148,46 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     (narrative?.readingGuide.fileSummaries ?? []).map((entry) => [entry.path, entry.summary]),
   );
 
-  const mustReadFullHtml =
+  const startingPointsFullHtml =
     narrative === null
       ? ""
-      : `<div class="subsection" id="must-read" data-source="ai">
-  <h3>${escapeHtml(labels.mustRead)} ${badge("ai", labels)}</h3>
+      : `<div class="subsection" id="starting-point" data-source="ai">
+  <h3>${escapeHtml(labels.startingPoints)} ${badge("ai", labels)}</h3>
+  <p class="muted hint-text">${escapeHtml(labels.startingPointsHint)}</p>
   ${
     narrative.readingGuide.startingPoints.length === 0
       ? `<p class="muted">${escapeHtml(labels.noneFound)}</p>`
-      : `<ol class="must-read-cards">${narrative.readingGuide.startingPoints
-          .map((item, idx) => {
+      : `<ul class="starting-point-cards">${narrative.readingGuide.startingPoints
+          .map((item) => {
             const meta = fileByPath.get(item.path);
             const diffHtml = meta ? renderDiffBar(meta.additions, meta.deletions) : "";
-            return `<li class="must-read-card" data-source="ai">
-              <div class="must-read-card-head">
-                <span class="must-read-rank">${idx + 1}</span>
+            return `<li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
                 <button type="button" class="file-link-btn" data-jump-file="${escapeHtml(item.path)}"><code>${escapeHtml(item.path)}</code></button>
                 ${diffHtml}
               </div>
-              <p class="must-read-reason">${escapeHtml(item.reason)}</p>
+              <p class="starting-point-reason">${escapeHtml(item.reason)}</p>
               ${renderEvidenceList(item.evidence ?? [], labels)}
             </li>`;
           })
-          .join("")}</ol>`
+          .join("")}</ul>`
   }
 </div>`;
 
   const includedRows = included
     .map((file) => {
       const aiSummary = summaryByPath.get(file.path);
-      const isMustRead = mustReadPaths.has(file.path);
+      const isStartingPoint = startingPointPaths.has(file.path);
       const hasRisk = riskPaths.has(file.path);
       const dir = getDirectory(file.path);
       const summaryCell =
         aiSummary !== undefined
           ? `<span data-source="ai">${escapeHtml(aiSummary)}</span>`
           : `<span class="muted">—</span>`;
-      return `<tr data-file-row data-file-path="${escapeHtml(file.path)}" data-file-dir="${escapeHtml(dir)}" data-file-summary="${escapeHtml(aiSummary ?? "")}" data-must-read="${isMustRead ? "true" : "false"}" data-has-risk="${hasRisk ? "true" : "false"}">
+      return `<tr data-file-row data-file-path="${escapeHtml(file.path)}" data-file-dir="${escapeHtml(dir)}" data-file-summary="${escapeHtml(aiSummary ?? "")}" data-starting-point="${isStartingPoint ? "true" : "false"}" data-has-risk="${hasRisk ? "true" : "false"}">
         <td>
           <code>${escapeHtml(file.path)}</code>
-          ${isMustRead ? `<span class="mini-pill mini-pill-priority">${escapeHtml(labels.keyFileBadge)}</span>` : ""}
+          ${isStartingPoint ? `<span class="mini-pill mini-pill-priority">${escapeHtml(labels.startingPointBadge)}</span>` : ""}
           ${hasRisk ? `<span class="mini-pill mini-pill-risk">${escapeHtml(labels.riskBadgeLabel)}</span>` : ""}
         </td>
         <td><span class="file-status file-status-${escapeHtml(file.status)}">${escapeHtml(file.status)}</span></td>
@@ -1042,7 +1214,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   <div class="section-head">
     <h2>${escapeHtml(labels.readingGuideHeading)} ${badge("fact", labels)}</h2>
   </div>
-  ${mustReadFullHtml}
+  ${startingPointsFullHtml}
   <div class="subsection" id="included-files">
     <h3>${escapeHtml(labels.includedFiles)} (${included.length})</h3>
     ${
@@ -1052,7 +1224,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       <input type="search" class="search-input" data-file-search placeholder="${escapeHtml(labels.fileSearchPlaceholder)}" aria-label="${escapeHtml(labels.fileSearchPlaceholder)}">
       <div class="filter-group" role="group">
         <button type="button" class="filter-btn is-active" data-file-filter="all">${escapeHtml(labels.filterAll)}</button>
-        <button type="button" class="filter-btn" data-file-filter="must-read">${escapeHtml(labels.filterMustRead)}</button>
+        <button type="button" class="filter-btn" data-file-filter="starting-point">${escapeHtml(labels.filterStartingPoints)}</button>
         <button type="button" class="filter-btn" data-file-filter="risk">${escapeHtml(labels.filterWithRisks)}</button>
       </div>
       <div class="active-dir-chip" data-active-dir-banner hidden>
@@ -1114,7 +1286,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     <div class="filter-group" role="group" aria-label="${escapeHtml(labels.riskFilterSource)}">
       <span class="filter-label">${escapeHtml(labels.riskFilterSource)}:</span>
       <button type="button" class="filter-btn is-active" data-risk-source-filter="all">${escapeHtml(labels.filterAll)}</button>
-      <button type="button" class="filter-btn" data-risk-source-filter="fact">${escapeHtml(labels.factBadge)} (${facts.risks.length})</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="fact">${escapeHtml(labels.factBadge)} (${groups.risk.length})</button>
       <button type="button" class="filter-btn" data-risk-source-filter="ai">${escapeHtml(labels.aiBadge)} (${narrative?.risks.length ?? 0})</button>
     </div>
   </div>
@@ -1159,6 +1331,53 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     </div>
   </div>
 </section>`;
+
+  // Checks & Constraints View
+  const verificationSection =
+    narrative === null || verification === null
+      ? ""
+      : `<section class="card" id="verification" data-source="ai">
+  <div class="section-head">
+    <h2>${escapeHtml(labels.verificationHeading)} ${badge("ai", labels)}</h2>
+  </div>
+  <ul class="verification-list">${narrative.asIsToBe
+    .map((item, idx) => {
+      const behavior = verification.behaviors[idx];
+      return `<li class="verification-item">
+      <strong class="comparison-topic">${escapeHtml(item.topic)}</strong>
+      ${behavior !== undefined ? renderVerification(behavior, labels) : ""}
+    </li>`;
+    })
+    .join("")}</ul>
+</section>`;
+
+  const renderSignalSection = (
+    id: string,
+    heading: string,
+    empty: string,
+    signals: ReadonlyArray<FactRiskSignal>,
+  ) => `<section class="card" id="${id}" data-source="fact">
+  <div class="section-head">
+    <h2>${escapeHtml(heading)} (${signals.length}) ${badge("fact", labels)}</h2>
+  </div>
+  ${
+    signals.length === 0
+      ? `<p class="muted">${escapeHtml(empty)}</p>`
+      : `<ul class="risk-list">${signals.map((signal) => renderFactSignal(signal, labels)).join("")}</ul>`
+  }
+</section>`;
+  const constraintSection = renderSignalSection(
+    "constraint-changes",
+    labels.constraintChangesHeading,
+    labels.noConstraintChanges,
+    groups.constraint,
+  );
+  const verificationChangesSection = renderSignalSection(
+    "verification-changes",
+    labels.verificationChangesHeading,
+    labels.noVerificationChanges,
+    groups.verification,
+  );
 
   const pageTitle = `PR-Storyboard: ${facts.pr.repo}#${facts.pr.number} — ${facts.pr.title}`;
 
@@ -1302,7 +1521,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     header.board-header h1 { margin: 8px 0 6px; font-size: 1.45rem; letter-spacing: -0.01em; line-height: 1.3; }
     .board-headline { margin: 6px 0 12px; font-size: 1rem; color: var(--fg); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; background: var(--surface); border-left: 3px solid var(--ai-fg); padding: 8px 12px; border-radius: 6px; }
     .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.83rem; color: var(--muted); }
-    .triage-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .triage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
     .kpi-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
     .kpi-card:hover { border-color: var(--accent); transform: translateY(-1px); }
     .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
@@ -1390,13 +1609,32 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     .evidence-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
 
     /* Must-Read */
-    .must-read-preview-list, .must-read-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-    .must-read-preview-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-    .must-read-rank { flex: 0 0 24px; height: 24px; border-radius: 999px; background: var(--accent); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; }
-    .must-read-body { flex: 1; min-width: 0; }
-    .must-read-top, .must-read-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .must-read-reason { margin: 4px 0 0; font-size: 0.91rem; }
-    .must-read-card { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .starting-point-preview-list, .starting-point-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .starting-point-preview-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .starting-point-body { flex: 1; min-width: 0; }
+    .starting-point-top, .starting-point-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .starting-point-reason { margin: 4px 0 0; font-size: 0.91rem; }
+    .starting-point-card { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+
+    /* Verification & Constraints */
+    .verification { display: grid; gap: 6px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; background: var(--card); }
+    .verification-covered { border-left-color: var(--ok); }
+    .verification-uncovered { border-left-color: var(--med); }
+    .verification-weakened { border-left-color: var(--high); }
+    .verification .evidence { margin-top: 0; }
+    .verification-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 700; }
+    .verification-pill-covered { color: var(--ok); }
+    .verification-pill-uncovered { color: var(--med); }
+    .verification-pill-weakened { color: var(--high); }
+    .verification-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+    .verification-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .weakened-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+    .weakened-signal { display: inline-flex; align-items: center; gap: 4px; color: var(--high); }
+    .evidence-chip-static { cursor: default; color: var(--muted); border-style: dashed; }
+    .origin-tag { font-size: 0.7rem; font-weight: 600; color: var(--muted); }
+    .area-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border-strong); }
+    .hard-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; background: var(--high); color: #ffffff; }
+    .risk.risk-hard { border-color: var(--high); background: var(--high-bg); }
 
     /* SVG Flow & Dependency Graph */
     .flow-title { margin: 0 0 8px; font-size: 0.98rem; }
@@ -1542,11 +1780,16 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       ${attentionHtml}
       ${summarySection}
       ${asIsToBeSection}
-      ${mustReadPreviewSection}
+      ${startingPointsPreviewSection}
     </div>
     <div class="view-panel" id="panel-flow" data-view-panel="flow" role="tabpanel" aria-labelledby="tab-flow">
       ${behaviorFlowSection}
       ${changeMapSection}
+    </div>
+    <div class="view-panel" id="panel-checks" data-view-panel="checks" role="tabpanel" aria-labelledby="tab-checks">
+      ${verificationSection}
+      ${verificationChangesSection}
+      ${constraintSection}
     </div>
     <div class="view-panel" id="panel-reading" data-view-panel="reading" role="tabpanel" aria-labelledby="tab-reading">
       ${readingGuideSection}

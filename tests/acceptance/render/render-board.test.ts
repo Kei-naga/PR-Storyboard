@@ -168,10 +168,13 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(saved.html).toContain(
       'id="panel-flow" data-view-panel="flow" role="tabpanel" aria-labelledby="tab-flow"',
     );
+    expect(saved.html).toContain(
+      'id="panel-checks" data-view-panel="checks" role="tabpanel" aria-labelledby="tab-checks"',
+    );
     expect(saved.html).toContain('data-view-tab="reading"');
     expect(saved.html).toContain('data-view-tab="risks"');
     expect(saved.html).toContain(
-      'aria-pressed="false" aria-controls="panel-overview panel-flow panel-reading panel-risks" data-view-all',
+      'aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all',
     );
     expect(saved.html).not.toContain('role="tab" class="view-tab view-tab-all"');
     expect(saved.html).toContain(
@@ -189,6 +192,132 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(saved.html).toContain('data-jump-file="src/auth/session.ts"');
     expect(saved.html).toContain("package-lock.json");
     expect(saved.html).toContain("lockfile");
+  });
+
+  it("shows each behavior's verification, the changes to verification, and the specification and constraint changes apart from risks", async () => {
+    const world = createTestWorld({ initialTime: "2026-06-15T09:30:00.000Z" });
+    const pr = {
+      ...buildPr()
+        .withRepo("example/app")
+        .withNumber(48)
+        .withTitle("Cache session lookups")
+        .withShas("aaa", "bbb")
+        .withFiles([
+          {
+            path: "src/cache.ts",
+            status: "modified",
+            additions: 2,
+            deletions: 0,
+            patch: "@@ -1,1 +1,3 @@\n export const a = 1;\n+export const ttl = 5;\n",
+          },
+          {
+            path: "src/cache.test.ts",
+            status: "modified",
+            additions: 1,
+            deletions: 1,
+            patch: "@@ -1,1 +1,1 @@\n-it('expires', run);\n+it.skip('expires', run);\n",
+          },
+          {
+            path: "migrations/001_add_ttl.sql",
+            status: "added",
+            additions: 1,
+            deletions: 0,
+            patch: "@@ -0,0 +1,1 @@\n+alter table t add ttl int;\n",
+          },
+        ])
+        .build(),
+      headFiles: [
+        "src/cache.ts",
+        "src/cache.test.ts",
+        "src/store.test.ts",
+        "migrations/001_add_ttl.sql",
+      ],
+    };
+    const facts = analyzePr(pr);
+    const narrative: Narrative = {
+      schemaVersion: 2,
+      summary: {
+        headline: "Session lookups are cached for five seconds.",
+        why: "Lookups are slow",
+        approach: "Add a TTL cache",
+        what: "Caches lookups",
+        userImpact: { hasImpact: false, description: "None" },
+        evidence: [{ path: "src/cache.ts", startLine: 2, endLine: 2 }],
+      },
+      asIsToBe: [
+        {
+          topic: 'Cache expiry <script>alert("v")</script>',
+          asIs: "No expiry",
+          toBe: "Expires after 5s",
+          evidence: [{ path: "src/cache.ts", startLine: 2, endLine: 2 }],
+          verification: { status: "covered", evidence: [{ path: "src/cache.test.ts" }] },
+        },
+        {
+          topic: "Store fallback",
+          asIs: "Reads the store",
+          toBe: "Reads the store on a miss",
+          evidence: [{ path: "src/cache.ts", startLine: 2, endLine: 2 }],
+          verification: { status: "covered", evidence: [{ path: "src/store.test.ts" }] },
+        },
+        {
+          topic: "TTL column",
+          asIs: "No column",
+          toBe: "ttl column",
+          evidence: [{ path: "migrations/001_add_ttl.sql" }],
+          verification: { status: "uncovered" },
+        },
+      ],
+      discrepancies: { unexplainedChanges: [], unimplementedClaims: [] },
+      readingGuide: {
+        startingPoints: [{ path: "src/cache.ts", reason: "The TTL" }],
+        fileSummaries: facts.files.map((file) => ({ path: file.path, summary: "Changed" })),
+      },
+      risks: [],
+    };
+    const validated = validateNarrative(narrative, facts);
+    expect(validated.ok).toBe(true);
+    if (!validated.ok) return;
+
+    const { html } = await renderAndSaveBoard({
+      facts,
+      narrative: validated.value,
+      clock: world.clock,
+      generation: { mode: "manual", generator: "test" },
+      store: world.boardStore,
+      language: "ja",
+    });
+    const section = (id: string) => html.split(`id="${id}"`)[1]?.split("</section>")[0] ?? "";
+
+    // Triage: one of three behavior changes is unverified, one weakened; one hard-to-reverse change.
+    expect(html).toContain(
+      '<span class="kpi-label">裏付けのない振る舞い変化</span>\n      <span class="kpi-value kpi-warn">1 <span class="kpi-sub">/ 3</span> <span class="kpi-sub">· 弱まった 1</span></span>',
+    );
+    expect(html).toContain(
+      '<span class="kpi-label">仕様・制約の変化</span>\n      <span class="kpi-value kpi-warn">1 <span class="kpi-sub">· 戻しにくい 1</span></span>',
+    );
+    // As-Is → To-Be cards carry the status; the disabled test is weakened, as a fact.
+    expect(section("as-is-to-be").match(/data-verification-status="(\w+)"/g)).toEqual([
+      'data-verification-status="weakened"',
+      'data-verification-status="covered"',
+      'data-verification-status="uncovered"',
+    ]);
+    expect(section("verification")).toContain("Cache expiry &lt;script&gt;");
+    expect(section("verification")).toContain('data-source="fact"><span class="badge badge-fact"');
+    expect(section("verification")).toContain("Test disabled in src/cache.test.ts");
+    // A changed test jumps to its row; an existing one is marked inferred and does not jump.
+    expect(html).toContain('data-jump-file="src/cache.test.ts" data-test-origin="changed"');
+    expect(html).not.toContain('data-jump-file="src/store.test.ts"');
+    expect(html).toContain("既存の検証（PR で未変更・推定）");
+    // Each fact signal is listed in exactly one group.
+    expect(section("verification-changes")).toContain("test-disabled");
+    expect(section("constraint-changes")).toContain("db-migration");
+    expect(section("constraint-changes")).toContain('<span class="hard-pill">戻しにくい</span>');
+    expect(section("risks")).not.toContain("db-migration");
+    expect(section("risks")).not.toContain("test-disabled");
+    // Starting points are evidence to trace first, not a reading order.
+    expect(html).not.toContain("主要ファイル");
+    expect(html).not.toContain("starting-point-rank");
+    expect(html).toContain("最初にたどる根拠ファイル");
   });
 
   it("renders a degraded facts-only board and persists board.json + board.html via LocalFileBoardStore", async () => {
