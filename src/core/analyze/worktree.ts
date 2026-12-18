@@ -49,6 +49,11 @@ export interface ReadOnlyWorktreeHandle {
 export interface RepoAnalysisSnapshot {
   repoFiles: ReadonlyArray<RepoFileSnapshot>;
   changedFilePairs: ReadonlyArray<FileContentPair>;
+  /**
+   * The readable base content of every file the PR changed, noise included, at its base path.
+   * Absent when the base commit is not available.
+   */
+  baseFiles?: ReadonlyArray<RepoFileSnapshot>;
 }
 
 export function validateGitSha(sha: string): string {
@@ -268,6 +273,22 @@ export async function tryLoadRepoAnalysisSnapshotFromGit(
         }
       }
 
+      const baseFiles: Array<RepoFileSnapshot> = [];
+      const baseContentByPath = new Map<string, string>();
+      if (hasBase) {
+        for (const file of pr.files) {
+          if (file.status === "added") {
+            continue;
+          }
+          const basePath = file.previousPath ?? file.path;
+          const content = await wt.readFileAtRef(pr.baseSha, basePath);
+          if (content !== undefined) {
+            baseFiles.push({ path: basePath, content });
+            baseContentByPath.set(file.path, content);
+          }
+        }
+      }
+
       const changedFilePairs: Array<FileContentPair> = [];
       for (const file of pr.files) {
         if (!includedChangedPaths.has(file.path)) {
@@ -277,23 +298,19 @@ export async function tryLoadRepoAnalysisSnapshotFromGit(
           file.status === "deleted"
             ? ""
             : (headContentByPath.get(file.path) ?? (await wt.readFile(file.path)));
-        let baseContent: string | undefined;
-        if (file.status === "added") {
-          baseContent = "";
-        } else if (hasBase) {
-          baseContent = await wt.readFileAtRef(pr.baseSha, file.previousPath ?? file.path);
-        }
+        const baseContent = file.status === "added" ? "" : baseContentByPath.get(file.path);
 
         changedFilePairs.push({
           path: file.path,
           status: file.status,
+          ...(file.previousPath !== undefined ? { previousPath: file.previousPath } : {}),
           ...(baseContent !== undefined ? { baseContent } : {}),
           ...(headContent !== undefined ? { headContent } : {}),
           ...(file.patch !== undefined ? { patch: file.patch } : {}),
         });
       }
 
-      return { repoFiles, changedFilePairs };
+      return { repoFiles, changedFilePairs, ...(hasBase ? { baseFiles } : {}) };
     });
   } catch {
     return undefined;

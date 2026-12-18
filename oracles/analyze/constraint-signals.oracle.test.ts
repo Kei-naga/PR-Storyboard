@@ -22,11 +22,11 @@
  *
  * Three parts decide each signal. The area is fixed by the kind: ADR-0002 lists the specification
  * and constraint areas (public API, data structure, configuration, permission, dependency,
- * CI/deploy), and every kind that is about code or verification has none. The loss is read from
- * the file: an export removed or rewritten, or a line removed from an interface definition. The
- * interface definitions are the files named `openapi`/`swagger` with a YAML or JSON extension and
- * the files ending in `.proto`, `.graphql`, `.gql`, `.avsc`, or `.schema.json`, unless the file is
- * a test or a doc.
+ * CI/deploy, architecture boundaries), and every kind that is about code or verification has
+ * none. The loss is read from the file: an export removed or rewritten, or a line removed from an
+ * interface definition. The interface definitions are the files named `openapi`/`swagger` with a
+ * YAML or JSON extension and the files ending in `.proto`, `.graphql`, `.gql`, `.avsc`, or
+ * `.schema.json`, unless the file is a test or a doc.
  *
  * For every risk signal in `facts.risks`, `constraint` names its area by kind and is absent for
  * the other kinds. For every risk signal, `hardToReverse` is true iff it is db-migration, a
@@ -62,7 +62,7 @@ import type { FactRiskSignal, PrData } from "../../src/core/schemas/index.js";
 
 const DECISION =
   "docs/adr/0002-board-checks-behavior-against-purpose.md; issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18";
-const AUTHORITY_AREA = `${DECISION}: a risk signal names the specification or constraint area that ADR-0002 lists (public API, data structure, configuration, permission, dependency, CI/deploy) by its kind, and a signal about code or verification names none`;
+const AUTHORITY_AREA = `${DECISION}: a risk signal names the specification or constraint area that ADR-0002 lists (public API, data structure, configuration, permission, dependency, CI/deploy, architecture boundary) by its kind, and a signal about code or verification names none`;
 const AUTHORITY_HARD = `${DECISION}: hard to reverse means a migration or a public contract that loses or changes a part (ADR-0002: migrations and public contracts are emphasized); additions, permissions and CI are not`;
 const AUTHORITY_SCHEMA = `${DECISION}: interface definition files (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi and swagger in YAML or JSON) are a data-structure change, detected by path; schemas written as values in code, such as Zod, are not detected`;
 const LIMITS =
@@ -80,6 +80,7 @@ const AREA_BY_KIND: Readonly<Record<string, string>> = {
   "dependency-new": "dependency",
   "dependency-major": "dependency",
   "ci-deploy": "ci-deploy",
+  "module-dependency-new": "architecture",
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -100,7 +101,8 @@ type Role =
   | "test"
   | "secret"
   | "bulk"
-  | "snapshot";
+  | "snapshot"
+  | "importer";
 type Status = "modified" | "added" | "deleted";
 
 interface FilePlan {
@@ -129,6 +131,7 @@ const ROLES: ReadonlyArray<Role> = [
   "secret",
   "bulk",
   "snapshot",
+  "importer",
 ];
 
 // Path shapes by role; the index keeps paths distinct. Each IDL shape names one approved pattern.
@@ -181,6 +184,7 @@ const SHAPES: Record<Role, ReadonlyArray<(i: number) => string>> = {
   secret: [(i) => `src/keys${i}.ts`],
   bulk: [(i) => `src/bulk${i}.ts`],
   snapshot: [(i) => `src/__snapshots__/m${i}.test.ts.snap`],
+  importer: [(i) => `src/use${i}/main.ts`],
 };
 const MAX_SHAPE = Math.max(...Object.values(SHAPES).map((list) => list.length)) - 1;
 
@@ -285,6 +289,9 @@ function linesOf(file: FilePlan, index: number): Lines {
         lost: [],
         gained: Array.from({ length: 50 }, (_, k) => `const v${k} = ${k};`),
       };
+    case "importer":
+      // Imports the shared module that every full snapshot holds, so src/use<i> depends on it.
+      return { kept: [], lost: [], gained: [`import { shared } from "../shared/base";`] };
     case "snapshot":
       return {
         kept: [],
@@ -466,9 +473,13 @@ async function drive(
     observe("shallow", toObserved(analyzePr(pr).risks));
     observe("patch", toObserved((await analyzePrDeep(pr, { parser })).risks));
     const repoSnapshot = {
-      repoFiles: rendered.flatMap((file) =>
-        file.head === undefined ? [] : [{ path: file.path, content: file.head }],
-      ),
+      // Every full snapshot holds an unchanged shared module for the importer role to depend on.
+      repoFiles: [
+        { path: "src/shared/base.ts", content: "export const shared = 1;" },
+        ...rendered.flatMap((file) =>
+          file.head === undefined ? [] : [{ path: file.path, content: file.head }],
+        ),
+      ],
       changedFilePairs: rendered.map((file) => ({
         path: file.path,
         status: file.status,
@@ -476,6 +487,9 @@ async function drive(
         ...(file.head !== undefined ? { headContent: file.head } : {}),
         ...(file.patch !== undefined ? { patch: file.patch } : {}),
       })),
+      baseFiles: rendered.flatMap((file) =>
+        file.base === undefined ? [] : [{ path: file.path, content: file.base }],
+      ),
     };
     observe("full", toObserved((await analyzePrDeep(pr, { parser, repoSnapshot })).risks));
   } catch (error) {
@@ -585,6 +599,11 @@ const AREA_CASES: ReadonlyArray<Construction> = [
   },
   { state: "ci-deploy area", plan: { files: [file("ci")] }, holds: has("ci") },
   {
+    state: "architecture area",
+    plan: { files: [file("importer")] },
+    holds: has("importer", (f) => f.status !== "deleted"),
+  },
+  {
     state: "test-disabled has none",
     plan: { files: [file("test", "modified", 0)] },
     holds: has("test", (f) => f.status !== "deleted" && f.variant === 0),
@@ -655,7 +674,7 @@ oracleProperty({
   owns: ["src/core/analyze/constraint-signals.ts"],
   law: {
     statement:
-      'For every risk signal in facts.risks, constraint is "public-api" for public-api, "data-structure" for db-migration and schema-definition, "config" for config-env, "permission" for auth-permission, "dependency" for dependency-new and dependency-major, "ci-deploy" for ci-deploy, and absent for every other kind.',
+      'For every risk signal in facts.risks, constraint is "public-api" for public-api, "data-structure" for db-migration and schema-definition, "config" for config-env, "permission" for auth-permission, "dependency" for dependency-new and dependency-major, "ci-deploy" for ci-deploy, "architecture" for module-dependency-new, and absent for every other kind.',
     authority: AUTHORITY_AREA,
     limits: LIMITS,
   },
@@ -744,6 +763,11 @@ const HARD_CASES: ReadonlyArray<Construction> = [
     state: "added schema easy",
     plan: { files: [file("idl", "added", 1)] },
     holds: has("idl", (f) => f.status === "added"),
+  },
+  {
+    state: "module dependency easy",
+    plan: { files: [file("importer", "added")] },
+    holds: has("importer", (f) => f.status !== "deleted"),
   },
   {
     state: "permission and ci easy",

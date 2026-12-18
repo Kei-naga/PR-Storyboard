@@ -151,6 +151,60 @@ describe("disposable read-only git worktree", () => {
     expect(snapshot).toBeUndefined();
   });
 
+  it("keeps where a renamed file lived at base, with its base content", async () => {
+    const repoDir = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-rename-repo-"));
+    tempDirs.push(repoDir);
+    await git(["init", "-b", "main"], repoDir);
+    await git(["config", "user.email", "test@example.com"], repoDir);
+    await git(["config", "user.name", "Test User"], repoDir);
+    await mkdir(path.join(repoDir, "src", "old"), { recursive: true });
+    await writeFile(path.join(repoDir, "src", "old", "mod.ts"), "export const a = 1;\n", "utf8");
+    await git(["add", "."], repoDir);
+    await git(["commit", "-m", "base commit"], repoDir);
+    const baseSha = await git(["rev-parse", "HEAD"], repoDir);
+    await mkdir(path.join(repoDir, "src", "new"), { recursive: true });
+    await git(["mv", "src/old/mod.ts", "src/new/mod.ts"], repoDir);
+    await git(["commit", "-m", "move"], repoDir);
+    const headSha = await git(["rev-parse", "HEAD"], repoDir);
+
+    const snapshot = await tryLoadRepoAnalysisSnapshotFromGit(
+      repoDir,
+      {
+        schemaVersion: 2,
+        repo: "example/app",
+        number: 2,
+        title: "Move a module",
+        body: "",
+        baseSha,
+        headSha,
+        commits: [],
+        files: [
+          {
+            path: "src/new/mod.ts",
+            previousPath: "src/old/mod.ts",
+            status: "renamed",
+            additions: 0,
+            deletions: 0,
+          },
+        ],
+      },
+      new Set(["src/new/mod.ts"]),
+    );
+
+    expect(snapshot?.changedFilePairs).toEqual([
+      {
+        path: "src/new/mod.ts",
+        status: "renamed",
+        previousPath: "src/old/mod.ts",
+        baseContent: "export const a = 1;\n",
+        headContent: "export const a = 1;\n",
+      },
+    ]);
+    expect(snapshot?.baseFiles).toEqual([
+      { path: "src/old/mod.ts", content: "export const a = 1;\n" },
+    ]);
+  });
+
   it("skips oversized and binary base blobs in readFileAtRef and skips escaping symlinks in readFile", async () => {
     const repoDir = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-guards-repo-"));
     const outsideDir = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-outside-"));

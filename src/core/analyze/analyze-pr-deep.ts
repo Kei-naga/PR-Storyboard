@@ -6,6 +6,7 @@ import {
   createTreeSitterCodeParser,
 } from "./code-parser.js";
 import { buildDependencyGraph, type RepoFileSnapshot } from "./dependency-graph.js";
+import { detectModuleDependencyRisks } from "./module-dependencies.js";
 import { detectOverEngineeringSignals } from "./over-engineering.js";
 import { detectPublicApiChanges, type FileContentPair } from "./public-api.js";
 import { type RepoAnalysisSnapshot, tryLoadRepoAnalysisSnapshotFromGit } from "./worktree.js";
@@ -131,8 +132,13 @@ export async function analyzePrDeep(
   const overEngineeringRisks = hasFullRepoSnapshot
     ? detectOverEngineeringSignals(repoFiles, changedFilePairs, parser)
     : [];
+  const moduleRisks = detectModuleDependencyRisks(pr, baseFacts, snapshot, parser);
 
-  const mergedRisks = mergeRisks(baseFacts.risks, [...publicApiRisks, ...overEngineeringRisks]);
+  const mergedRisks = mergeRisks(baseFacts.risks, [
+    ...publicApiRisks,
+    ...overEngineeringRisks,
+    ...moduleRisks,
+  ]);
 
   return {
     ...baseFacts,

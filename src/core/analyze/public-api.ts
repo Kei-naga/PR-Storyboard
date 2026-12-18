@@ -6,6 +6,8 @@ import { isDocPath, isTestPath } from "./file-roles.js";
 export interface FileContentPair {
   path: string;
   status: PrFileStatus;
+  /** Where a renamed file lived at base. */
+  previousPath?: string;
   baseContent?: string;
   headContent?: string;
   patch?: string;
