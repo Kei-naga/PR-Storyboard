@@ -5,7 +5,11 @@ import {
   createRegexCodeParser,
   createTreeSitterCodeParser,
 } from "./code-parser.js";
-import { buildDependencyGraph, type RepoFileSnapshot } from "./dependency-graph.js";
+import {
+  buildDependencyGraph,
+  detectNewModuleDependencies,
+  type RepoFileSnapshot,
+} from "./dependency-graph.js";
 import { detectOverEngineeringSignals } from "./over-engineering.js";
 import { detectPublicApiChanges, type FileContentPair } from "./public-api.js";
 import { type RepoAnalysisSnapshot, tryLoadRepoAnalysisSnapshotFromGit } from "./worktree.js";
@@ -70,6 +74,23 @@ function mergeRisks(
   return [...byTitle.values()].sort((a, b) => compareUtf16(a.title, b.title));
 }
 
+// The public API diff reads the patches alone; the rest compares the whole repository at both sides.
+function detectSnapshotRisks(
+  repoFiles: ReadonlyArray<RepoFileSnapshot>,
+  changedFilePairs: ReadonlyArray<FileContentPair>,
+  parser: CodeParser,
+  hasFullRepoSnapshot: boolean,
+): Array<FactRiskSignal> {
+  const risks = detectPublicApiChanges(changedFilePairs, parser);
+  if (hasFullRepoSnapshot) {
+    risks.push(
+      ...detectOverEngineeringSignals(repoFiles, changedFilePairs, parser),
+      ...detectNewModuleDependencies(repoFiles, changedFilePairs, parser),
+    );
+  }
+  return risks;
+}
+
 export async function resolveCodeParser(
   explicitParser?: CodeParser,
   loadDefaultParser: () => Promise<CodeParser> = createTreeSitterCodeParser,
@@ -127,12 +148,10 @@ export async function analyzePrDeep(
   }
 
   const dependencyGraph = buildDependencyGraph(repoFiles, includedPathsList, parser);
-  const publicApiRisks = detectPublicApiChanges(changedFilePairs, parser);
-  const overEngineeringRisks = hasFullRepoSnapshot
-    ? detectOverEngineeringSignals(repoFiles, changedFilePairs, parser)
-    : [];
-
-  const mergedRisks = mergeRisks(baseFacts.risks, [...publicApiRisks, ...overEngineeringRisks]);
+  const mergedRisks = mergeRisks(
+    baseFacts.risks,
+    detectSnapshotRisks(repoFiles, changedFilePairs, parser, hasFullRepoSnapshot),
+  );
 
   return {
     ...baseFacts,

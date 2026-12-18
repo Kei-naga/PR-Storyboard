@@ -287,6 +287,7 @@ export async function tryLoadRepoAnalysisSnapshotFromGit(
         changedFilePairs.push({
           path: file.path,
           status: file.status,
+          ...(file.previousPath !== undefined ? { previousPath: file.previousPath } : {}),
           ...(baseContent !== undefined ? { baseContent } : {}),
           ...(headContent !== undefined ? { headContent } : {}),
           ...(file.patch !== undefined ? { patch: file.patch } : {}),

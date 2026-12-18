@@ -41,6 +41,7 @@ export const DeterministicRiskKindSchema = z.enum([
   "snapshot-bulk-update",
   "check-suppressed",
   "schema-definition",
+  "module-dependency-new",
 ]);
 
 /** The specification or constraint area a signal is about (ADR-0002); code-level signals have none. */
@@ -51,6 +52,7 @@ export const ConstraintAreaSchema = z.enum([
   "permission",
   "dependency",
   "ci-deploy",
+  "architecture",
 ]);
 
 export const FactRiskSignalSchema = z

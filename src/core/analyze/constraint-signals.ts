@@ -19,6 +19,7 @@ const AREA_BY_KIND: Partial<Record<DeterministicRiskKind, ConstraintArea>> = {
   "dependency-new": "dependency",
   "dependency-major": "dependency",
   "ci-deploy": "ci-deploy",
+  "module-dependency-new": "architecture",
 };
 
 // Both detectors raise high exactly when the contract loses or rewrites a part, which breaks its

@@ -1,6 +1,9 @@
 import path from "node:path";
-import type { DependencyGraph } from "../schemas/index.js";
+import type { DependencyGraph, FactRiskSignal } from "../schemas/index.js";
 import type { CodeParser } from "./code-parser.js";
+import { classifyRisk } from "./constraint-signals.js";
+import { isDocPath, isTestPath } from "./file-roles.js";
+import type { FileContentPair } from "./public-api.js";
 
 export interface RepoFileSnapshot {
   path: string;
@@ -209,4 +212,81 @@ export function buildDependencyGraph(
   });
 
   return { modules, edges };
+}
+
+// Tests and docs reach across modules without being part of the architecture.
+const isModuleCode = (filePath: string): boolean => !isTestPath(filePath) && !isDocPath(filePath);
+
+interface ParsedRepoFile {
+  path: string;
+  specifiers: ReadonlyArray<string>;
+}
+
+/** Maps each `from\0to` directory pair to the module-code files in `from` that import `to`. */
+function collectModuleImporters(files: ReadonlyArray<ParsedRepoFile>): Map<string, Set<string>> {
+  const pathSet = new Set(files.map((file) => file.path));
+  const importers = new Map<string, Set<string>>();
+  for (const file of files) {
+    if (!isModuleCode(file.path)) {
+      continue;
+    }
+    const fromDir = toModuleDir(file.path);
+    for (const specifier of file.specifiers) {
+      const targetPath = resolveImportToFilePath(file.path, specifier, pathSet);
+      if (targetPath === undefined) {
+        continue;
+      }
+      const toDir = toModuleDir(targetPath);
+      if (toDir === fromDir) {
+        continue;
+      }
+      const key = `${fromDir}\0${toDir}`;
+      const paths = importers.get(key);
+      if (paths === undefined) {
+        importers.set(key, new Set([file.path]));
+      } else {
+        paths.add(file.path);
+      }
+    }
+  }
+  return importers;
+}
+
+export function detectNewModuleDependencies(
+  repoFiles: ReadonlyArray<RepoFileSnapshot>,
+  changedFiles: ReadonlyArray<FileContentPair>,
+  parser: CodeParser,
+): Array<FactRiskSignal> {
+  // Without the base of every file the PR changed, no dependency can be told apart as new.
+  if (changedFiles.some((file) => file.status !== "added" && file.baseContent === undefined)) {
+    return [];
+  }
+  const parse = (filePath: string, content: string): ParsedRepoFile => ({
+    path: normalizeRepoPath(filePath),
+    specifiers: parser.parse(filePath, content).imports.map((imp) => imp.specifier),
+  });
+  const changedPaths = new Set(changedFiles.map((file) => normalizeRepoPath(file.path)));
+  const head = repoFiles.map((file) => parse(file.path, file.content));
+  // An unchanged file is the same at base, so its head parse serves both sides.
+  const base = [
+    ...head.filter((file) => !changedPaths.has(file.path)),
+    ...changedFiles
+      .filter((file) => file.status !== "added")
+      .map((file) => parse(file.previousPath ?? file.path, file.baseContent as string)),
+  ];
+  const baseImporters = collectModuleImporters(base);
+  const headImporters = collectModuleImporters(head);
+
+  return [...headImporters.keys()]
+    .filter((key) => !baseImporters.has(key))
+    .sort()
+    .map((key) => {
+      const [from, to] = key.split("\0") as [string, string];
+      return classifyRisk({
+        kind: "module-dependency-new",
+        severity: "medium",
+        title: `New module dependency: ${from} -> ${to}`,
+        evidence: [...(headImporters.get(key) as Set<string>)].sort().map((path) => ({ path })),
+      });
+    });
 }
