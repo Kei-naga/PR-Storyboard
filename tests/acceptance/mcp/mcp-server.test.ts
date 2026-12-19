@@ -167,6 +167,11 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     expect(schemaPayload.instructions).toContain("Behavior-First, Code-as-Evidence");
     expect(schemaPayload.instructions).toContain("asIsToBe");
     expect(schemaPayload.instructions).toContain("behaviorFlow");
+    expect(schemaPayload.instructions).toContain("Write `summary.why` as the purpose of the PR");
+    expect(schemaPayload.instructions).toContain(
+      "never call a change safe because its tests or checks pass",
+    );
+    expect(schemaPayload.instructions).not.toMatch(/reviewer/i);
 
     const invalidRenderRes = await client.callTool({
       name: "render_board",
