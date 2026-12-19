@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { type Board, BoardSchema } from "../schemas/index.js";
-import { publishToGitHubPages, stageActionsArtifact } from "./targets.js";
+import { publishToGitHubPages, stageActionsArtifact, verifyPublishableBoard } from "./targets.js";
 
 const tempDirs: Array<string> = [];
 
@@ -120,5 +120,77 @@ describe("stageActionsArtifact", () => {
     });
     expect(readFileSync(path.join(outDir, "index.html"), "utf8")).toBe("<p>board</p>");
     expect(readdirSync(outDir).sort()).toEqual(["board.json", "index.html"]);
+  });
+});
+
+describe("verifyPublishableBoard", () => {
+  const evidence = [{ path: "src/a.ts" }];
+  const narrative = {
+    schemaVersion: 2 as const,
+    summary: {
+      headline: "h",
+      why: "w",
+      approach: "a",
+      what: "w",
+      userImpact: { hasImpact: false, description: "d" },
+      evidence,
+    },
+    asIsToBe: [
+      {
+        topic: "t",
+        asIs: "a",
+        toBe: "b",
+        evidence,
+        verification: { status: "uncovered" as const },
+      },
+    ],
+    discrepancies: { unexplainedChanges: [], unimplementedClaims: [] },
+    readingGuide: {
+      startingPoints: [{ path: "src/a.ts", reason: "r" }],
+      fileSummaries: [{ path: "src/a.ts", summary: "s" }],
+    },
+    risks: [],
+  };
+  function withNarrative(overrides: { path?: string; truncated?: boolean; degraded?: boolean }) {
+    const base = boardFor(1, "abc");
+    return {
+      ...base,
+      generation: { mode: "manual" as const, generator: "claude-code" },
+      degraded: overrides.degraded ?? false,
+      degradedReason: undefined,
+      facts: {
+        ...base.facts,
+        files: [
+          {
+            path: "src/a.ts",
+            status: "modified" as const,
+            additions: 1,
+            deletions: 0,
+            classification: "included" as const,
+            changedLineRanges: [{ start: 1, end: 1 }],
+          },
+        ],
+        stats: { ...base.facts.stats, truncated: overrides.truncated ?? false },
+      },
+      narrative: {
+        ...narrative,
+        summary: { ...narrative.summary, evidence: [{ path: overrides.path ?? "src/a.ts" }] },
+      },
+    };
+  }
+
+  it("accepts a facts-only board and a narrative grounded in its facts", () => {
+    expect(verifyPublishableBoard(boardFor(1, "abc")).narrative).toBeNull();
+    expect(verifyPublishableBoard(withNarrative({})).narrative?.summary.headline).toBe("h");
+  });
+
+  it.each([
+    ["evidence outside the facts", withNarrative({ path: "src/elsewhere.ts" }), /does not hold/],
+    ["a narrative on a truncated PR", withNarrative({ truncated: true }), /must not carry/],
+    ["a narrative on a degraded board", withNarrative({ degraded: true }), /must not carry/],
+    ["no narrative on a full board", { ...boardFor(1, "abc"), degraded: false }, /degraded/],
+    ["an unsafe commit SHA", boardFor(1, "a`b"), /Unsafe commit SHA/],
+  ])("refuses %s", (_name, board, message) => {
+    expect(() => verifyPublishableBoard(board)).toThrow(message);
   });
 });

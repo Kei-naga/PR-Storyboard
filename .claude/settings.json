@@ -71,7 +71,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/storyboard-on-push.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/storyboard-on-pr-create.mjs\"",
             "timeout": 15
           }
         ]

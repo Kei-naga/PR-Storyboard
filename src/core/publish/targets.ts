@@ -3,6 +3,7 @@ import path from "node:path";
 import { validateBoardKey } from "../ports/index.js";
 import { isSafeHttpUrl } from "../render/index.js";
 import { type Board, BoardSchema } from "../schemas/index.js";
+import { validateNarrative } from "../validate/index.js";
 
 export type PublishTarget = "github-pages" | "actions-artifact";
 
@@ -29,13 +30,32 @@ export interface ActionsArtifactInput extends PublishInput {
   outDir: string;
 }
 
-function checkedBoard(board: Board): Board {
+/**
+ * Checks a board read back from disk as untrusted (ADR-0003): its shape, a key that is safe in
+ * paths and comments, and a narrative that still passes validation against its own facts.
+ */
+export function verifyPublishableBoard(board: unknown): Board {
   const parsed = BoardSchema.parse(board);
   validateBoardKey({
     repo: parsed.facts.pr.repo,
     prNumber: parsed.facts.pr.number,
     sha: parsed.facts.pr.headSha,
   });
+  if (parsed.narrative === null) {
+    if (!parsed.degraded) {
+      throw new RangeError("A board without a narrative must be marked degraded.");
+    }
+    return parsed;
+  }
+  if (parsed.degraded || parsed.facts.stats.truncated) {
+    throw new RangeError("A degraded board or a truncated PR must not carry a narrative.");
+  }
+  const checked = validateNarrative(parsed.narrative, parsed.facts);
+  if (!checked.ok) {
+    throw new RangeError(
+      `The board's narrative does not hold against its facts: ${JSON.stringify(checked.issues)}`,
+    );
+  }
   return parsed;
 }
 
@@ -52,7 +72,7 @@ async function writeBoardFiles(dir: string, board: Board, html: string): Promise
 
 /** Places the board at `pr-<number>/` of a Pages checkout, replacing the board of an older push. */
 export async function publishToGitHubPages(input: GitHubPagesInput): Promise<PublishedBoard> {
-  const board = checkedBoard(input.board);
+  const board = verifyPublishableBoard(input.board);
   if (!isSafeHttpUrl(input.baseUrl) || new URL(input.baseUrl).protocol !== "https:") {
     throw new RangeError(`GitHub Pages base URL must be an https URL: "${input.baseUrl}".`);
   }
@@ -71,7 +91,7 @@ export async function publishToGitHubPages(input: GitHubPagesInput): Promise<Pub
 
 /** Lays out the files of an Actions artifact; the workflow uploads the directory. */
 export async function stageActionsArtifact(input: ActionsArtifactInput): Promise<PublishedBoard> {
-  const board = checkedBoard(input.board);
+  const board = verifyPublishableBoard(input.board);
   const files = await writeBoardFiles(input.outDir, board, input.html);
   return { target: "actions-artifact", files };
 }

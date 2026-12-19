@@ -24,4 +24,5 @@ export {
   type PublishTarget,
   publishToGitHubPages,
   stageActionsArtifact,
+  verifyPublishableBoard,
 } from "./targets.js";

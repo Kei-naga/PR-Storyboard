@@ -7,7 +7,6 @@ import {
   analyzePrDeep,
   type Board,
   type BoardLanguage,
-  BoardSchema,
   type BoardStore,
   buildStickyComment,
   type Clock,
@@ -32,6 +31,7 @@ import {
   stageActionsArtifact,
   upsertStickyComment,
   validateNarrative,
+  verifyPublishableBoard,
 } from "../core/index.js";
 import { startHttpMcpServer, startStdioMcpServer } from "../mcp/index.js";
 
@@ -145,7 +145,7 @@ async function readBoard(cwd: string, boardPath: string | undefined): Promise<Bo
   if (boardPath === undefined) {
     throw new RangeError("Option --board <board.json> is required.");
   }
-  return BoardSchema.parse(JSON.parse(await readFile(path.resolve(cwd, boardPath), "utf8")));
+  return verifyPublishableBoard(JSON.parse(await readFile(path.resolve(cwd, boardPath), "utf8")));
 }
 
 export async function runCli(

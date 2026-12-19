@@ -1,4 +1,4 @@
-import type { IssueCommentsPort, PullRequestRef } from "../ports/index.js";
+import { type IssueCommentsPort, type PullRequestRef, validateBoardKey } from "../ports/index.js";
 import {
   assessVerification,
   type BoardLanguage,
@@ -101,6 +101,12 @@ function safeLink(label: string, url: string | undefined): string | undefined {
 
 /** The comment body: the gist, the signals to check, and where the board is (ADR-0002). */
 export function buildStickyComment(board: Board, options: StickyCommentOptions = {}): string {
+  // The SHA goes into a code span unescaped, so it must be one that cannot leave it.
+  validateBoardKey({
+    repo: board.facts.pr.repo,
+    prNumber: board.facts.pr.number,
+    sha: board.facts.pr.headSha,
+  });
   const labels = LABELS[options.language ?? "ja"];
   const { facts, narrative } = board;
   const groups = groupSignals(facts.risks);

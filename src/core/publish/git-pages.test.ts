@@ -144,3 +144,64 @@ describe("defaultGitHubPagesUrl", () => {
     );
   });
 });
+
+describe("pushToGitHubPages, when git gets in the way", () => {
+  it("starts the branch again when the first push fails before the branch exists", async () => {
+    const { origin, clone } = repos();
+    let failed = false;
+    const flakyGit: GitRunner = async (args, cwd) => {
+      if (args[0] === "push" && !failed) {
+        failed = true;
+        throw new Error("remote hung up");
+      }
+      return runGit(args, cwd);
+    };
+
+    await pushToGitHubPages({
+      board: boardFor(83, "b2"),
+      html: "83",
+      repoDir: clone,
+      git: flakyGit,
+    });
+
+    expect(failed).toBe(true);
+    expect(pagesTree(origin)).toEqual([".nojekyll", "pr-83/board.json", "pr-83/index.html"]);
+    expect(git(clone, "branch", "--list").trim()).toBe("* main");
+  });
+
+  it("publishes even when the repository's hooks would reject the commit or the push", async () => {
+    const { origin, clone } = repos();
+    const hooks = path.join(clone, ".git", "hooks");
+    for (const hook of ["pre-commit", "commit-msg", "pre-push"]) {
+      writeFileSync(path.join(hooks, hook), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    }
+
+    await pushToGitHubPages({ board: boardFor(83, "b2"), html: "83", repoDir: clone });
+
+    expect(git(origin, "show", "gh-pages:pr-83/index.html")).toBe("83");
+  });
+
+  it.each([
+    [{ remote: "--upload-pack=touch x" }, /Unsafe git remote/],
+    [{ branch: "-delete" }, /Unsafe Pages branch/],
+    [{ branch: "a..b" }, /Unsafe Pages branch/],
+    [{ branch: "pages*" }, /Unsafe Pages branch/],
+  ])("refuses %j before running git", async (option, message) => {
+    const calls: Array<ReadonlyArray<string>> = [];
+    const recording: GitRunner = async (args, cwd) => {
+      calls.push(args);
+      return runGit(args, cwd);
+    };
+
+    await expect(
+      pushToGitHubPages({
+        board: boardFor(1, "a"),
+        html: "",
+        repoDir: ".",
+        git: recording,
+        ...option,
+      }),
+    ).rejects.toThrow(message);
+    expect(calls).toEqual([]);
+  });
+});

@@ -1,19 +1,37 @@
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { removeWorktreeAdminDir } from "../analyze/worktree.js";
 import { parseRepoSlug } from "../ports/index.js";
 import { type GitHubPagesInput, type PublishedBoard, publishToGitHubPages } from "./targets.js";
 
 const execFileAsync = promisify(execFile);
 const PUSH_ATTEMPTS = 3;
+const SAFE_REMOTE = /^[A-Za-z0-9][\w.-]*$/;
+const SAFE_BRANCH = /^[A-Za-z0-9][\w./-]*$/;
+
+// The Pages worktree holds no source, so the repository's hooks (lint-staged, pre-push) cannot
+// run there and must not block the publish.
+const PAGES_GIT_CONFIG: ReadonlyArray<string> = [
+  "-c",
+  "core.hooksPath=",
+  "-c",
+  "core.fsmonitor=false",
+  "-c",
+  "submodule.recurse=false",
+];
 
 /** Runs git with `args` in `cwd` and resolves to its stdout. */
 export type GitRunner = (args: ReadonlyArray<string>, cwd: string) => Promise<string>;
 
 export const runGit: GitRunner = async (args, cwd) => {
-  const { stdout } = await execFileAsync("git", [...args], { cwd, encoding: "utf8" });
+  const { stdout } = await execFileAsync("git", [...PAGES_GIT_CONFIG, ...args], {
+    cwd,
+    encoding: "utf8",
+  });
   return stdout;
 };
 
@@ -37,6 +55,15 @@ export function defaultGitHubPagesUrl(repo: string): string {
   return `https://${owner.toLowerCase()}.github.io/${name}/`;
 }
 
+function checkedRemoteAndBranch(remote: string, branch: string): void {
+  if (!SAFE_REMOTE.test(remote)) {
+    throw new RangeError(`Unsafe git remote name "${remote}".`);
+  }
+  if (!SAFE_BRANCH.test(branch) || branch.includes("..") || branch.endsWith("/")) {
+    throw new RangeError(`Unsafe Pages branch name "${branch}".`);
+  }
+}
+
 async function remoteBranchExists(
   git: GitRunner,
   repoDir: string,
@@ -55,23 +82,32 @@ export async function pushToGitHubPages(input: PushToGitHubPagesInput): Promise<
   const git = input.git ?? runGit;
   const remote = input.remote ?? "origin";
   const branch = input.branch ?? "gh-pages";
+  checkedRemoteAndBranch(remote, branch);
   const baseUrl = input.baseUrl ?? defaultGitHubPagesUrl(input.board.facts.pr.repo);
   const { number, headSha } = input.board.facts.pr;
-  const orphan = `pr-storyboard-pages-${process.pid}`;
-  const siteDir = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-pages-"));
-  await git(["worktree", "add", "--detach", "--no-checkout", siteDir], input.repoDir);
+  // Unique per call, so a retry or a concurrent publish never meets a branch it did not start.
+  const orphan = `pr-storyboard-pages-${randomUUID()}`;
+  let siteDir: string | undefined;
+  let worktreeAdded = false;
   try {
+    siteDir = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-pages-"));
+    await git(["worktree", "add", "--detach", "--no-checkout", siteDir], input.repoDir);
+    worktreeAdded = true;
     for (let attempt = 1; ; attempt += 1) {
       if (await remoteBranchExists(git, input.repoDir, remote, branch)) {
         await git(["fetch", remote, `refs/heads/${branch}`], siteDir);
         await git(["checkout", "--detach", "--force", "FETCH_HEAD"], siteDir);
-        await git(["clean", "-fdx"], siteDir);
       } else {
+        if (attempt > 1) {
+          // Leave the orphan of the lost attempt before starting it again from nothing.
+          await git(["checkout", "--detach", "--force"], siteDir);
+          await git(["branch", "-D", orphan], siteDir);
+        }
         // The worktree starts from the current commit; an orphan keeps source out of Pages.
         await git(["checkout", "--orphan", orphan], siteDir);
-        await git(["rm", "-r", "-f", "--quiet", "--ignore-unmatch", "."], siteDir);
-        await git(["clean", "-fdx"], siteDir);
+        await git(["rm", "-r", "-f", "--quiet", "--cached", "--ignore-unmatch", "."], siteDir);
       }
+      await git(["clean", "-fdx"], siteDir);
       const published = await publishToGitHubPages({ ...input, siteDir, baseUrl });
       await git(["add", "--all"], siteDir);
       if ((await git(["status", "--porcelain"], siteDir)).trim().length === 0) {
@@ -91,10 +127,15 @@ export async function pushToGitHubPages(input: PushToGitHubPagesInput): Promise<
       return { ...published, commit };
     }
   } finally {
-    await git(["worktree", "remove", "--force", siteDir], input.repoDir).catch(() => undefined);
-    await rm(siteDir, { recursive: true, force: true });
-    await git(["worktree", "prune"], input.repoDir).catch(() => undefined);
-    // Only exists when the branch was started here; the remote branch is the record.
+    if (siteDir !== undefined) {
+      const dir = siteDir;
+      if (worktreeAdded) {
+        await git(["worktree", "remove", "--force", dir], input.repoDir).catch(() =>
+          removeWorktreeAdminDir(dir, input.repoDir),
+        );
+      }
+      await rm(dir, { recursive: true, force: true });
+    }
     await git(["branch", "-D", orphan], input.repoDir).catch(() => undefined);
   }
 }

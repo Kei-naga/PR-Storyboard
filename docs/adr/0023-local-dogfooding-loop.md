@@ -20,7 +20,8 @@ ADR-0022 は、#83 の最小の自動配信を GitHub Pages と Actions Artifact
   - 公開に使う HTML は、検証した `board.json` から描き直す。
   - 認証は、利用者の git と `gh` の認証を使う。外部への書き込みは決定的な CLI が行い、エージェントがそれを実行するたびに利用者のクライアントの権限確認を通る（ADR-0003 の手動生成の例外）。
 - **きっかけは Claude Code の PostToolUse フックが作る。**
-  - `git push` か `gh pr create` が成功し、そのブランチに open な PR があり、その head の SHA のボードが `.storyboard/` にまだないとき、生成と公開の手順を `additionalContext` でエージェントに渡す。
+  - `gh pr create` が成功し、そのブランチに open な PR があり、その head の SHA のボードが `.storyboard/` にまだないとき、生成と公開の手順を `additionalContext` でエージェントに渡す。
+  - push のたびには促さない。まずは PR を作った時点の 1 枚で回し、push ごとに作り直すかは運用してから決める。
   - フック自身は AI を呼ばず、公開もしない。PR がない・閉じている・ボードがある・`gh` が使えないときは何も出さない。
 - **MCP サーバは `.mcp.json` で登録し、起動のたびに作業中のチェックアウトからビルドする。** 作業中のブランチのコードでボードを作ることが、そのままドッグフーディングになる。
 - `actions-artifact` アダプタは、Artifact に置くファイルを並べるところまで作る。Private リポジトリ向けの CI からの配信（ADR-0022 の 2）で使う。
@@ -28,6 +29,6 @@ ADR-0022 は、#83 の最小の自動配信を GitHub Pages と Actions Artifact
 ## 結果
 
 - ADR-0022 の公開方式のロードマップと優先度は変わらない。変わるのは、#83 で narrative を書く場所と、Pages に公開する主体（Actions ではなく手元）だけである。
-- ボードは、エージェントが作った PR にだけ付く。人が手で push した PR には付かない。人が作った PR にも付けたくなったら、CI からの事実のみ版の配信を、別の判断として足す。
+- ボードは、エージェントが作った PR にだけ付く。人が作った PR には付かず、PR を作った後の push でも作り直さない。それらにも付けたくなったら、CI からの事実のみ版の配信を、別の判断として足す。
 - Pages の有効化（`gh-pages` ブランチからの配信）は、リポジトリの設定で一度だけ行う。
-- 手順の正本は、`.claude/hooks/storyboard-on-push.mjs`・`scripts/storyboard-mcp.mjs`・`src/core/publish/` である。
+- 手順の正本は、`.claude/hooks/storyboard-on-pr-create.mjs`・`scripts/storyboard-mcp.mjs`・`src/core/publish/` である。

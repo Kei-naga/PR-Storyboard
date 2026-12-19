@@ -280,3 +280,12 @@ describe("upsertStickyComment", () => {
     );
   });
 });
+
+describe("buildStickyComment on an unsafe board", () => {
+  it("refuses a commit SHA that could leave its code span", () => {
+    const board = boardOf({ narrative: null });
+    board.facts.pr.headSha = "abc`<b>";
+
+    expect(() => buildStickyComment(board)).toThrow(/Unsafe commit SHA/);
+  });
+});

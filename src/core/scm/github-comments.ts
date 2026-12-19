@@ -23,6 +23,13 @@ function toIssueComment(comment: RestIssueComment): IssueComment {
   };
 }
 
+function checkedId(value: number, label: string): number {
+  if (!Number.isInteger(value) || value < 1) {
+    throw new RangeError(`Invalid ${label}: ${String(value)}`);
+  }
+  return value;
+}
+
 export class GitHubIssueComments implements IssueCommentsPort {
   private readonly octokit: Octokit;
 
@@ -39,7 +46,7 @@ export class GitHubIssueComments implements IssueCommentsPort {
     const comments = await this.octokit.paginate(this.octokit.rest.issues.listComments, {
       owner,
       repo: name,
-      issue_number: ref.prNumber,
+      issue_number: checkedId(ref.prNumber, "pull request number"),
       per_page: 100,
     });
     return comments.map(toIssueComment);
@@ -50,7 +57,7 @@ export class GitHubIssueComments implements IssueCommentsPort {
     const { data } = await this.octokit.rest.issues.createComment({
       owner,
       repo: name,
-      issue_number: ref.prNumber,
+      issue_number: checkedId(ref.prNumber, "pull request number"),
       body,
     });
     return toIssueComment(data);
@@ -61,7 +68,7 @@ export class GitHubIssueComments implements IssueCommentsPort {
     const { data } = await this.octokit.rest.issues.updateComment({
       owner,
       repo: name,
-      comment_id: commentId,
+      comment_id: checkedId(commentId, "comment id"),
       body,
     });
     return toIssueComment(data);
