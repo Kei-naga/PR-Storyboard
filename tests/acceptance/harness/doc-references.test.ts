@@ -136,6 +136,15 @@ describe("Documentation references", () => {
       "AGENTS.md:1: .claude/**/SKILL.md does not exist",
     ],
     [
+      "a path inside a nested worktree",
+      {
+        "AGENTS.md": "Guide: `.claude/worktrees/feature/AGENTS.md`.\n",
+        ".claude/worktrees/feature/.git": "gitdir: ../../../.git/worktrees/feature\n",
+        ".claude/worktrees/feature/AGENTS.md": "# Guide\n",
+      },
+      "AGENTS.md:1: .claude/worktrees/feature/AGENTS.md does not exist",
+    ],
+    [
       "a Markdown link to a missing file",
       { "CONTRIBUTING.md": "\nSee [the guide](docs/guide.md).\n" },
       "CONTRIBUTING.md:2: docs/guide.md does not exist",

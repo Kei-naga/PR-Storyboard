@@ -212,6 +212,7 @@ function pathResolves(root: string, target: string): boolean {
   for (const [i, segment] of fixed.entries()) {
     if (segment === ".." || !safeReaddir(dir).includes(segment)) return false;
     dir = path.join(dir, segment);
+    if (isNestedCheckout(dir)) return false;
     const isLast = i === fixed.length - 1;
     if (!isLast || target.endsWith("/") || firstGlob !== -1) {
       if (!statSync(dir).isDirectory()) return false;
@@ -244,21 +245,24 @@ function listFiles(root: string, dir: string): string[] {
   return [...walkFiles(root, dir)].sort();
 }
 
-/**
- * Files under `dir`, lazily, as `/`-separated paths relative to `root`. A directory holding its
- * own `.git` (a nested worktree such as `.claude/worktrees/<name>`) is another checkout, not part
- * of this repository, so it is not entered.
- */
+/** Files under `dir`, lazily, as `/`-separated paths relative to `root`, outside nested checkouts. */
 function* walkFiles(root: string, dir: string): Generator<string> {
   const absolute = path.join(root, dir);
   if (!statSync(absolute, { throwIfNoEntry: false })?.isDirectory()) return;
-  const entries = readdirSync(absolute, { withFileTypes: true });
-  if (dir !== "." && entries.some((entry) => entry.name === ".git")) return;
-  for (const entry of entries) {
+  for (const entry of readdirSync(absolute, { withFileTypes: true })) {
     const child = dir === "." ? entry.name : `${dir}/${entry.name}`;
-    if (entry.isDirectory()) yield* walkFiles(root, child);
-    else if (entry.isFile()) yield child;
+    if (entry.isDirectory() && !isNestedCheckout(path.join(root, child))) {
+      yield* walkFiles(root, child);
+    } else if (entry.isFile()) yield child;
   }
+}
+
+/**
+ * A directory below the repository root that holds its own `.git`, such as a worktree under
+ * `.claude/worktrees/<name>`: another checkout, so its files are not this repository's.
+ */
+function isNestedCheckout(absoluteDir: string): boolean {
+  return safeReaddir(absoluteDir).includes(".git");
 }
 
 function safeReaddir(dir: string): string[] {
