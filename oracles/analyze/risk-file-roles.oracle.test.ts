@@ -3,45 +3,30 @@
  * do not raise path-based risks, comment-only edits do not raise the auth keyword risk, and the
  * verification files are exactly the test files at head. It checks `Facts.risks` and
  * `Facts.verificationFiles` from `analyzePr` and the arrays from `detectPublicApiChanges` and
- * `detectOverEngineeringSignals`, and owns `file-roles.ts` together with `analyze-pr.ts`,
- * `public-api.ts`, and `over-engineering.ts`, which consult it.
+ * `detectOverEngineeringSignals`, and owns `analyze-pr.ts`, `public-api.ts`, and
+ * `over-engineering.ts`, where each detector consults the role.
  *
  * ```ts
- * analyzePr(prTouching("pkg/cmd/auth/auth_config_test.go")) // → no auth-permission signal
- * analyzePr(prEditingOnlyComments("pkg/auth/credential.go")) // → no auth-permission signal
- * analyzePr(prCommentingOutCode("src/auth/verify.ts")) // → auth-permission: not comment-only
- * analyzePr(prDeleting("src/foo.ts", "src/foo.test.ts")) // → test-deletion "low", detail names src/foo.ts
- * detectPublicApiChanges([changedFile("tests/test_testing.py")], parser) // → []
- * detectPublicApiChanges([changedFile("docs/examples/client.ts")], parser) // → []
- * analyzePr({ ...pr, headFiles: ["tests/a.test.ts", "tests/README.md", "src/a.ts"] }).verificationFiles
- * // → ["tests/a.test.ts", ...the PR's surviving test files]
+ * analyzePr(prTouching("tests/auth/engine.ts")) // → no auth-permission signal
+ * analyzePr(prEditingOnlyComments("auth/engine.py")) // → no auth-permission signal
+ * analyzePr(prMixingCommentAndCode("auth/engine.ts")) // → auth-permission: not comment-only
+ * analyzePr(prDeleting("core/engine.ts", "core/engine.test.ts")) // → test-deletion "low", detail names core/engine.ts
+ * detectPublicApiChanges([changedFile("docs/core/engine.ts")], parser) // → []
+ * analyzePr({ ...pr, headFiles: ["tests/a.ts", "tests/README.md", "core/a.ts"] }).verificationFiles
+ * // → ["tests/a.ts", ...the PR's surviving test files]
  * ```
  *
- * Why does `api/spec/openapi.yaml` keep its signals while `spec/models/user_spec.rb` loses them,
- * and why does `+++ retries;` inside a hunk count as code? A file is a test by its language's
- * convention, not by a substring: `spec/` is a test directory for Ruby only, `testing/` and
- * `src/abTest/` never are, `engineTest.ts` is not a test while `EngineTest.java` is, and a file
- * named `test` is not the directory `test/`. A comment is a comment in the file's own language:
- * `#isAdmin = true;` is code in TypeScript, `-->` is an operator in Haskell, a C++ `//` comment
- * ending in `\` swallows the next line, `<!-->` closes an HTML comment at once, and `---`/`+++`
- * are file headers only before the first hunk.
+ * Why does `testdata/core/engine.ts` not silence `test-insufficient`, while `tests/core/engine.ts`
+ * does? Both are in a test directory, but `testdata/` holds test inputs, not tests, so its files
+ * hold no test code; and `.env.test.engine`, though test-named, is a data file that raises
+ * `config-env` whatever its role.
  *
- * Three roles decide every rule here. A test file follows the approved per-language conventions
- * (names such as `*.test.*`, `*.spec.*`, `*.cy.*`, `*.test-d.*`, `*_test.*`, `test_*.py`,
- * `conftest.py`, `*_spec.*`, `*_unittest.*`, each JVM/.NET/PHP/Swift/Haskell language's
- * own CamelCase suffixes among `*Test`, `*Tests`, `*IT`, `*Spec`, `*Suite`; directories `tests/`, `test/`, `Tests/`, `__tests__/`, `e2e/`, `testdata/`,
- * `integration_test/`, `test_driver/`, all eleven Gradle and Kotlin Multiplatform test source
- * sets such as `src/androidTest/` and `src/jvmTest/`, `*.Tests/`, `*.UnitTests/`, `*.IntegrationTests/`, and
- * Ruby's `spec/`). A doc file is `*.md`, `*.mdx`, `*.rst`, `*.adoc`, or under `docs/`, and a data
- * file is yml/yaml/json/toml/ini/cfg or a `.env` file; both compare without regard to case. Paths
- * read `\` as `/`. A test that is also a doc or data file (`tests/README.md`, `testdata/*.json`,
- * `.env.test.local`) holds no test code, and neither does anything under `testdata/`. A comment-only diff has a changed line inside a hunk, and
- * every changed line is blank or a whole comment in the file's language: `//` lines and
- * slash-star blocks for C-family files (a C or C++ `//` line must not end in `\`), `#` for hash
- * languages and extensionless names, `--` for SQL, `--` followed by a non-symbol for Haskell, and
- * `<!--` blocks for markup. A block comment must open and close within consecutive added (or
- * removed) lines with nothing after its close, so commenting out unchanged code is not
- * comment-only, and an unknown extension never is.
+ * Three roles decide every rule here: a test file, a doc file, and a data file, and a diff is
+ * comment-only when every changed line is a whole comment in the file's own language. Which paths
+ * and diffs take each role, across every language's conventions, look-alikes, comment syntaxes,
+ * file headers, and disguised lines, is `file-roles.ts`'s promise, checked against the same model
+ * by `src/core/analyze/file-roles.test.ts`. This oracle checks how each detector follows the role
+ * it is given, so it draws each role from a few representative paths.
  *
  * For every PR, the built-in auth keyword rule raises `auth-permission` only for a file that is
  * neither a test nor a doc and whose diff is not comment-only, while a `risk.authPaths` match
@@ -52,29 +37,28 @@
  * `.github/**`, or noise), fires at 50 such lines when no included test-code file changed, and
  * cites only code files. For every deleted test-code file, `test-deletion` is `low` and names the
  * implementations when an included code file with the same subject is deleted in the same PR, and
- * `high` otherwise; a noise file (a snapshot, mock, or fixture) raises none. The subject is the name without its extension, a TypeScript `.d`, and the test
- * marker its language uses: a CamelCase suffix only where that language's convention lists it,
- * and `test_` only for Python. For every changed file, `detectPublicApiChanges` and
- * `detectOverEngineeringSignals` emit nothing for a test or doc file. For every PR and head
- * listing, `verificationFiles` lists once each, in UTF-16 order, the test-code paths that the
- * listing names or that the PR keeps (not deletes): a PR's own test counts even when the listing
- * is missing or truncated (docs/adr/0016-mapping-behavior-to-verification.md). All of these rest on
- * docs/adr/0005-deterministic-shallow-analysis.md and the decision recorded in each law's authority. A break shows up as
- * a high-severity signal on a test or doc, or as a missing signal on production code.
+ * `high` otherwise; a noise file (a snapshot, mock, or fixture) raises none. For every changed
+ * file, `detectPublicApiChanges` and `detectOverEngineeringSignals` emit nothing for a test or doc
+ * file. For every PR and head listing, `verificationFiles` lists once each, in UTF-16 order, the
+ * test-code paths that the listing names or that the PR keeps (not deletes): a PR's own test
+ * counts even when the listing is missing or truncated
+ * (docs/adr/0016-mapping-behavior-to-verification.md). All of these rest on
+ * docs/adr/0005-deterministic-shallow-analysis.md and the decision recorded in each law's
+ * authority. A break shows up as a high-severity signal on a test or doc, or as a missing signal on
+ * production code.
  *
  * The model reads each history's construction: the directory, the naming convention, the
  * extension, the stem, the separator, and the content kind. It never matches the rendered path,
- * so it shares no glob with production. Constructed histories enter each test directory and naming
- * convention, each look-alike, each doc and data extension, each comment syntax with and without
- * file headers, every disguised line alone among comments, commenting out and back in, each way
- * of breaking a block comment, a hunk with
- * no changed line, noise areas, and the deletion pairings; each is merged with the generated
- * history when the merge keeps it in its state. The driver records every signal of the law's kind
- * with its severity, title, detail, and evidence, and the check compares them exactly.
+ * so it shares no glob with production. Constructed histories enter each representative role, the
+ * `//`, `#`, and `--` comment syntaxes, a hunk with no changed line, a diff without a patch, noise
+ * areas, backslash paths, and the deletion pairings; each is merged with the generated history
+ * when the merge keeps it in its state. The driver records every signal of the law's kind with its
+ * severity, title, detail, and evidence, and the check compares them exactly.
  *
- * Limits: roles come from paths and diff lines only, so Rust inline `#[cfg(test)]` modules are not
- * tests here; `test-deletion` pairs by file name, so a test named after a different subject stays
- * `high`. Rendered paths use five stems and up to five files per PR.
+ * Limits: each role comes from a few representative paths (see above); roles come from paths and
+ * diff lines only, so Rust inline `#[cfg(test)]` modules are not tests here; `test-deletion` pairs
+ * by file name, so a test named after a different subject stays `high`. Rendered paths use five
+ * stems and up to five files per PR.
  */
 
 import { differs, type Observation, oracleProperty, pass, violation } from "@tanstack/oracles";
@@ -86,7 +70,6 @@ import {
 } from "../../src/core/analyze/index.js";
 import type { FactRiskSignal, PrData } from "../../src/core/schemas/index.js";
 import {
-  ALL_FLAVORS,
   declaresAbstraction,
   EXPORT_FLAVORS,
   type ExpectedRisk,
@@ -109,6 +92,8 @@ import {
   isTestNaming,
   MAX_FILES,
   MAX_HEAD_ONLY_FILES,
+  ORACLE_FLAVORS,
+  ORACLE_PREFIXES,
   type Prefix,
   pathKey,
   type RoleFile,
@@ -118,7 +103,6 @@ import {
   renderPath,
   roleFile,
   rolePlanArbitrary,
-  type Stem,
   splitFlavor,
   subjectOf,
   type VerificationPlan,
@@ -137,57 +121,16 @@ const AUTHORITY_DELETION = `${DECISION}: a deleted test-code file whose implemen
 const AUTHORITY_API = `${DECISION}: public-api skips test and doc files for every kind of change`;
 const AUTHORITY_OVER = `${DECISION}: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr`;
 const ROLE_LIMITS =
-  "Paths come from 29 root directories, 10 areas, 5 stems, both separators, and the approved naming conventions (with look-alikes) of 37 extensions; up to 5 files per PR.";
+  "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR.";
 
-const TEST_PREFIXES: ReadonlyArray<Prefix> = [
-  "tests",
-  "test",
-  "__tests__",
-  "e2e",
-  "testdata",
-  "integration_test",
-  "test_driver",
-  "Tests",
-  "src/test",
-  "src/androidTest",
-  "src/commonTest",
-  "src/jvmTest",
-  "src/androidUnitTest",
-  "src/androidInstrumentedTest",
-  "src/jsTest",
-  "src/iosTest",
-  "src/nativeTest",
-  "src/unitTest",
-  "src/integrationTest",
-  "src/functionalTest",
-  "Foo.Tests",
-  "Foo.UnitTests",
-  "Foo.IntegrationTests",
-];
+const TEST_PREFIXES: ReadonlyArray<Prefix> = ORACLE_PREFIXES.filter((p) => p.startsWith("test"));
 const isTestFlavor = (flavor: string): boolean => {
   const { ext, naming } = splitFlavor(flavor);
   return isTestNaming(ext, naming);
 };
-const TEST_FLAVORS = ALL_FLAVORS.filter(isTestFlavor);
-const LOOK_ALIKE_FLAVORS = [
-  "ts:camel-test",
-  "ts:camel-tests",
-  "ts:camel-spec",
-  "ts:test-prefix",
-  "py:camel-test",
-  "java:camel-spec",
-  "scala:camel-test",
-] as const;
-// Look-alikes in a test directory, each with the plain name a stripped marker would wrongly match.
-const PAIRING_LOOK_ALIKES = [
-  ["ts:camel-test", "ts:plain"],
-  ["ts:test-prefix", "ts:plain"],
-  ["java:camel-spec", "java:plain"],
-  ["scala:camel-test", "scala:plain"],
-] as const;
-const DOC_EXTS = ["md", "MD", "mdx", "rst", "adoc"] as const;
-const DATA_EXTS = ["yml", "yaml", "YAML", "json", "toml", "ini", "cfg", "dotenv"] as const;
-const STEMS: ReadonlyArray<Stem> = ["engine", "security", "session", "latest", "widget"];
+const TEST_FLAVORS = ORACLE_FLAVORS.filter(isTestFlavor);
+const DOC_EXTS = ["md"] as const;
+const DATA_EXTS = ["json", "dotenv"] as const;
 
 interface ObservedRisk {
   kind: string;
@@ -338,49 +281,14 @@ const flavorOf = (file: RoleFile) => splitFlavor(file.flavor);
 // Law: auth-permission follows the file's role.
 // ---------------------------------------------------------------------------------------------
 
-// One disguised line per stem (see `disguisedLine` in the model): each family's lines in order.
-const DISGUISED_COUNTS = [
-  ["ts", 5],
-  ["cc", 5],
-  ["py", 4],
-  ["sql", 3],
-  ["hs", 5],
-  ["html", 4],
-] as const;
-const DISGUISED_CASES = DISGUISED_COUNTS.flatMap(([ext, count]) =>
-  STEMS.slice(0, count).map((stem) => ({ ext, stem })),
-);
-const COMMENTED_OUT_CASES = [
-  { ext: "ts", status: "added" },
-  { ext: "ts", status: "deleted" },
-  { ext: "html", status: "added" },
-  { ext: "html", status: "deleted" },
-  { ext: "py", status: "modified" },
-] as const;
-const BROKEN_BLOCK_CASES = (["ts", "html"] as const).flatMap((ext) =>
-  STEMS.slice(0, 3).map((stem) => ({ ext, stem })),
-);
-const COMMENT_EXTS = [
-  "cc",
-  "py",
-  "sql",
-  "hs",
-  "html",
-  "none",
-  "dotfile",
-  "dotenv",
-  "DOTENV",
-] as const;
+// Comment-only diffs in the line syntaxes the grammar renders: `//`, `#`, and `--`.
+const COMMENT_EXTS = ["py", "sql", "dotenv"] as const;
 
 const AUTH_CASES: ReadonlyArray<Construction> = [
   ...TEST_PREFIXES.map((prefix) => ({
     state: `auth skipped in test dir ${prefix}`,
     plan: one({ prefix, area: "auth" }),
   })),
-  {
-    state: "auth skipped in ruby spec dir",
-    plan: one({ prefix: "spec", area: "auth", flavor: "rb:plain" }),
-  },
   ...TEST_FLAVORS.map((flavor) => ({
     state: `auth skipped for test naming ${flavor}`,
     plan: one({ area: "auth", flavor }),
@@ -389,28 +297,9 @@ const AUTH_CASES: ReadonlyArray<Construction> = [
     state: `auth skipped for doc ext ${ext}`,
     plan: one({ area: "auth", flavor: `${ext}:plain` }),
   })),
-  ...(["docs", "Docs"] as const).map((prefix) => ({
+  ...(["docs"] as const).map((prefix) => ({
     state: `auth skipped in docs dir ${prefix}`,
     plan: one({ prefix, area: "auth" }),
-  })),
-  { state: "auth fires in non-ruby spec dir", plan: one({ prefix: "spec", area: "auth" }) },
-  { state: "auth fires in testing dir", plan: one({ prefix: "testing", area: "auth" }) },
-  { state: "auth fires in src/abTest dir", plan: one({ prefix: "src/abTest", area: "auth" }) },
-  ...LOOK_ALIKE_FLAVORS.map((flavor) => ({
-    state: `auth fires for look-alike ${flavor}`,
-    plan: one({ area: "auth", flavor }),
-  })),
-  {
-    state: "auth fires for declaration file",
-    plan: one({ area: "auth", flavor: "ts:declaration" }),
-  },
-  {
-    state: "auth fires for Latest.java",
-    plan: one({ area: "auth", stem: "latest", flavor: "java:plain" }),
-  },
-  ...(["bare-test", "bare-docs"] as const).map((naming) => ({
-    state: `auth fires for extensionless file ${naming}`,
-    plan: one({ area: "auth", flavor: `none:${naming}` }),
   })),
   { state: "auth fires for backslash path", plan: one({ area: "auth", sep: "\\" }) },
   {
@@ -427,33 +316,9 @@ const AUTH_CASES: ReadonlyArray<Construction> = [
     plan: one({ area: "auth", content: "comment", flavor: `${ext}:plain` }),
   })),
   {
-    state: "auth fires for comments in unknown syntax",
-    plan: one({ area: "auth", content: "comment", flavor: "txt:plain" }),
-  },
-  {
     state: "auth skipped for removed dash comments",
     plan: one({ area: "auth", content: "comment", flavor: "sql:plain", status: "deleted" }),
   },
-  {
-    state: "auth skipped for comment-only with diff headers",
-    plan: one({ area: "auth", content: "headed-comment" }),
-  },
-  {
-    state: "auth skipped for removed dash comments with diff headers",
-    plan: one({ area: "auth", content: "headed-comment", flavor: "sql:plain", status: "deleted" }),
-  },
-  ...DISGUISED_CASES.map(({ ext, stem }) => ({
-    state: `auth fires for disguised ${ext} line ${stem}`,
-    plan: one({ area: "auth", content: "disguised", flavor: `${ext}:plain`, stem }),
-  })),
-  ...COMMENTED_OUT_CASES.map(({ ext, status }) => ({
-    state: `auth fires for commented-out ${ext} ${status}`,
-    plan: one({ area: "auth", content: "commented-out", flavor: `${ext}:plain`, status }),
-  })),
-  ...BROKEN_BLOCK_CASES.map(({ ext, stem }) => ({
-    state: `auth fires for broken ${ext} block ${stem}`,
-    plan: one({ area: "auth", content: "broken-block", flavor: `${ext}:plain`, stem }),
-  })),
   { state: "auth fires for mixed diff", plan: one({ area: "auth", content: "mixed" }) },
   { state: "auth fires for context-only hunk", plan: one({ area: "auth", content: "context" }) },
   { state: "auth fires without patch", plan: one({ area: "auth", content: "none" }) },
@@ -475,8 +340,6 @@ const AUTH_PREDICATES: Predicates = {
       (plan: RolePlan) => anyFile(plan, (f) => keywordFile(f) && f.prefix === prefix),
     ]),
   ),
-  "auth skipped in ruby spec dir": (plan) =>
-    anyFile(plan, (f) => keywordFile(f) && f.prefix === "spec" && flavorOf(f).ext === "rb"),
   ...Object.fromEntries(
     TEST_FLAVORS.map((flavor) => [
       `auth skipped for test naming ${flavor}`,
@@ -490,31 +353,9 @@ const AUTH_PREDICATES: Predicates = {
     ]),
   ),
   ...Object.fromEntries(
-    (["docs", "Docs"] as const).map((prefix) => [
+    (["docs"] as const).map((prefix) => [
       `auth skipped in docs dir ${prefix}`,
       (plan: RolePlan) => anyFile(plan, (f) => keywordFile(f) && f.prefix === prefix),
-    ]),
-  ),
-  "auth fires in non-ruby spec dir": (plan) =>
-    anyFile(plan, (f) => firingKeyword(f) && f.prefix === "spec"),
-  "auth fires in testing dir": (plan) =>
-    anyFile(plan, (f) => firingKeyword(f) && f.prefix === "testing"),
-  "auth fires in src/abTest dir": (plan) =>
-    anyFile(plan, (f) => firingKeyword(f) && f.prefix === "src/abTest"),
-  ...Object.fromEntries(
-    LOOK_ALIKE_FLAVORS.map((flavor) => [
-      `auth fires for look-alike ${flavor}`,
-      (plan: RolePlan) => anyFile(plan, (f) => firingKeyword(f) && f.flavor === flavor),
-    ]),
-  ),
-  "auth fires for declaration file": (plan) =>
-    anyFile(plan, (f) => firingKeyword(f) && f.flavor === "ts:declaration"),
-  "auth fires for Latest.java": (plan) =>
-    anyFile(plan, (f) => firingKeyword(f) && f.stem === "latest" && f.flavor === "java:plain"),
-  ...Object.fromEntries(
-    (["bare-test", "bare-docs"] as const).map((naming) => [
-      `auth fires for extensionless file ${naming}`,
-      (plan: RolePlan) => anyFile(plan, (f) => firingKeyword(f) && f.flavor === `none:${naming}`),
     ]),
   ),
   "auth fires for backslash path": (plan) =>
@@ -535,66 +376,8 @@ const AUTH_PREDICATES: Predicates = {
       (plan: RolePlan) => anyFile(plan, (f) => skippedComment(f) && flavorOf(f).ext === ext),
     ]),
   ),
-  "auth fires for comments in unknown syntax": (plan) =>
-    anyFile(plan, (f) => firingKeyword(f) && f.content === "comment" && flavorOf(f).ext === "txt"),
   "auth skipped for removed dash comments": (plan) =>
-    anyFile(
-      plan,
-      (f) => skippedComment(f) && ["sql", "hs"].includes(flavorOf(f).ext) && f.status === "deleted",
-    ),
-  "auth skipped for comment-only with diff headers": (plan) =>
-    anyFile(plan, (f) => skippedComment(f) && f.content === "headed-comment"),
-  "auth skipped for removed dash comments with diff headers": (plan) =>
-    anyFile(
-      plan,
-      (f) =>
-        skippedComment(f) &&
-        f.content === "headed-comment" &&
-        ["sql", "hs"].includes(flavorOf(f).ext) &&
-        f.status === "deleted",
-    ),
-  ...Object.fromEntries(
-    DISGUISED_CASES.map(({ ext, stem }) => [
-      `auth fires for disguised ${ext} line ${stem}`,
-      (plan: RolePlan) =>
-        anyFile(
-          plan,
-          (f) =>
-            firingKeyword(f) &&
-            f.content === "disguised" &&
-            flavorOf(f).ext === ext &&
-            f.stem === stem,
-        ),
-    ]),
-  ),
-  ...Object.fromEntries(
-    COMMENTED_OUT_CASES.map(({ ext, status }) => [
-      `auth fires for commented-out ${ext} ${status}`,
-      (plan: RolePlan) =>
-        anyFile(
-          plan,
-          (f) =>
-            firingKeyword(f) &&
-            f.content === "commented-out" &&
-            flavorOf(f).ext === ext &&
-            f.status === status,
-        ),
-    ]),
-  ),
-  ...Object.fromEntries(
-    BROKEN_BLOCK_CASES.map(({ ext, stem }) => [
-      `auth fires for broken ${ext} block ${stem}`,
-      (plan: RolePlan) =>
-        anyFile(
-          plan,
-          (f) =>
-            firingKeyword(f) &&
-            f.content === "broken-block" &&
-            flavorOf(f).ext === ext &&
-            f.stem === stem,
-        ),
-    ]),
-  ),
+    anyFile(plan, (f) => skippedComment(f) && flavorOf(f).ext === "sql" && f.status === "deleted"),
   "auth fires for mixed diff": (plan) =>
     anyFile(plan, (f) => firingKeyword(f) && f.content === "mixed"),
   "auth fires for context-only hunk": (plan) =>
@@ -609,7 +392,7 @@ const AUTH_PREDICATES: Predicates = {
 
 oracleProperty({
   id: "auth-permission-follows-file-role",
-  owns: ["src/core/analyze/analyze-pr.ts", "src/core/analyze/file-roles.ts"],
+  owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
       "For every PR, the built-in auth keyword rule raises auth-permission only for a file that is neither a test nor a doc and whose diff is not comment-only in the file's own comment syntax, while a risk.authPaths match raises it for any file.",
@@ -630,9 +413,9 @@ oracleProperty({
     checkKind("auth-permission", "auth-permission-follows-file-role", observations, expected),
   calibrations: [
     {
-      name: "rejects auth-permission on a Go test file",
+      name: "rejects auth-permission on a TypeScript test file",
       law: "auth-permission-follows-file-role",
-      history: { constructed: "auth skipped for test naming go:underscore-test" },
+      history: { constructed: "auth skipped for test naming ts:dot-test" },
       driver: (plan, observe) => {
         const path = renderPath(plan.files[0] as RoleFile);
         observe("risks", [
@@ -647,9 +430,9 @@ oracleProperty({
       },
     },
     {
-      name: "rejects a missing auth-permission when code is commented out",
+      name: "rejects a missing auth-permission when a comment sits beside code",
       law: "auth-permission-follows-file-role",
-      history: { constructed: "auth fires for commented-out ts added" },
+      history: { constructed: "auth fires for mixed diff" },
       driver: (_plan, observe) => {
         observe("risks", []);
       },
@@ -666,20 +449,19 @@ const CONFIG_CASES: ReadonlyArray<Construction> = [
   { state: "config dir fires for comment-only", plan: one({ area: "config", content: "comment" }) },
   { state: "config dir skipped for test", plan: one({ prefix: "tests", area: "config" }) },
   { state: "config dir skipped for doc", plan: one({ area: "config", flavor: "md:plain" }) },
-  ...(["ts", "tsx", "go", "py", "rb"] as const).map((ext) => ({
+  ...(["ts", "py"] as const).map((ext) => ({
     state: `env reference fires in ${ext}`,
     plan: one({ content: "env", flavor: `${ext}:plain` }),
   })),
   {
     state: "env reference skipped for test",
-    plan: one({ content: "env", flavor: "go:underscore-test" }),
+    plan: one({ content: "env", flavor: "ts:dot-test" }),
   },
   { state: "env reference skipped for doc", plan: one({ prefix: "docs", content: "env" }) },
   { state: "env reference removed only", plan: one({ content: "env", status: "deleted" }) },
   { state: "dotenv fires for code role", plan: one({ flavor: "dotenv:plain" }) },
   { state: "dotenv fires in test dir", plan: one({ prefix: "tests", flavor: "dotenv:plain" }) },
   { state: "dotenv fires with test name", plan: one({ flavor: "dotenv:dot-test" }) },
-  { state: "dotenv fires in upper case", plan: one({ flavor: "DOTENV:plain" }) },
   { state: "dotenv fires in docs dir", plan: one({ prefix: "docs", flavor: "dotenv:plain" }) },
 ];
 
@@ -694,7 +476,7 @@ const CONFIG_PREDICATES: Predicates = {
   "config dir skipped for doc": (plan) =>
     anyFile(plan, (f) => f.area === "config" && !isTestFile(f) && isDocFile(f) && !isDotenv(f)),
   ...Object.fromEntries(
-    (["ts", "tsx", "go", "py", "rb"] as const).map((ext) => [
+    (["ts", "py"] as const).map((ext) => [
       `env reference fires in ${ext}`,
       (plan: RolePlan) =>
         anyFile(
@@ -733,8 +515,6 @@ const CONFIG_PREDICATES: Predicates = {
         !isDotenv(f),
     ),
   "dotenv fires for code role": (plan) => anyFile(plan, (f) => isDotenv(f) && plainRole(f)),
-  "dotenv fires in upper case": (plan) =>
-    anyFile(plan, (f) => flavorOf(f).ext === "DOTENV" && plainRole(f)),
   "dotenv fires in test dir": (plan) =>
     anyFile(plan, (f) => isDotenv(f) && TEST_PREFIXES.includes(f.prefix)),
   "dotenv fires with test name": (plan) =>
@@ -744,7 +524,7 @@ const CONFIG_PREDICATES: Predicates = {
 
 oracleProperty({
   id: "config-env-follows-file-role",
-  owns: ["src/core/analyze/analyze-pr.ts", "src/core/analyze/file-roles.ts"],
+  owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
       "For every PR, config-env from a config/ directory or an added environment reference is raised only for files that are neither tests nor docs, a comment-only diff in config/ still raises it, and a .env file raises it whatever its role.",
@@ -831,7 +611,7 @@ const DB_PREDICATES: Predicates = {
 
 oracleProperty({
   id: "db-migration-follows-file-role",
-  owns: ["src/core/analyze/analyze-pr.ts", "src/core/analyze/file-roles.ts"],
+  owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
       "For every PR, db-migration is raised only for migration paths and SQL files that are neither tests nor docs, including comment-only edits.",
@@ -895,7 +675,7 @@ const INSUFFICIENT_CASES: ReadonlyArray<Construction> = [
     state: `non-code ext ${ext} not counted`,
     plan: many({ ...code40 }, { ...code40, flavor: `${ext}:plain` }),
   })),
-  ...(["docs", "Docs"] as const).map((prefix) => ({
+  ...(["docs"] as const).map((prefix) => ({
     state: `docs dir ${prefix} not counted`,
     plan: many({ ...code40 }, { ...code40, prefix }),
   })),
@@ -911,24 +691,13 @@ const INSUFFICIENT_CASES: ReadonlyArray<Construction> = [
     [
       ["doc in test dir", { prefix: "tests", flavor: "md:plain" }],
       ["data in testdata dir", { prefix: "testdata", flavor: "json:plain" }],
-      ["code in testdata dir", { prefix: "testdata", flavor: "go:plain" }],
+      ["code in testdata dir", { prefix: "testdata", flavor: "ts:plain" }],
       ["dotenv test name", { flavor: "dotenv:dot-test" }],
       ["noise test name", { area: "fixtures", flavor: "ts:dot-test" }],
     ] as const
   ).map(([label, file]) => ({
     state: `${label} does not silence`,
     plan: many({ ...code25 }, { ...code25, stem: "latest" }, file),
-  })),
-  ...(
-    [
-      ["extensionless file named test", { flavor: "none:bare-test" }],
-      ["extensionless file named docs", { flavor: "none:bare-docs" }],
-      ["src/abTest dir", { prefix: "src/abTest" }],
-      ["look-alike ts:camel-test", { flavor: "ts:camel-test" }],
-    ] as const
-  ).map(([label, file]) => ({
-    state: `${label} counted as code`,
-    plan: many({ ...code25 }, { ...code25, stem: "latest", ...file }),
   })),
   {
     state: "evidence cites code only",
@@ -965,7 +734,7 @@ const INSUFFICIENT_PREDICATES: Predicates = {
     ]),
   ),
   ...Object.fromEntries(
-    (["docs", "Docs"] as const).map((prefix) => [
+    (["docs"] as const).map((prefix) => [
       `docs dir ${prefix} not counted`,
       (plan: RolePlan) => nonCodeTipsOver(plan, (f) => f.prefix === prefix),
     ]),
@@ -987,20 +756,12 @@ const INSUFFICIENT_PREDICATES: Predicates = {
     firesWith(plan, (f) => isNoiseFile(f) && isTestFile(f)),
   "dotenv test name does not silence": (plan) =>
     firesWith(plan, (f) => isDotenv(f) && flavorOf(f).naming === "dot-test"),
-  "extensionless file named test counted as code": (plan) =>
-    firesWith(plan, (f) => isCodeFile(f) && f.flavor === "none:bare-test"),
-  "extensionless file named docs counted as code": (plan) =>
-    firesWith(plan, (f) => isCodeFile(f) && f.flavor === "none:bare-docs"),
-  "src/abTest dir counted as code": (plan) =>
-    firesWith(plan, (f) => isCodeFile(f) && f.prefix === "src/abTest"),
-  "look-alike ts:camel-test counted as code": (plan) =>
-    firesWith(plan, (f) => isCodeFile(f) && f.flavor === "ts:camel-test"),
   "evidence cites code only": (plan) => firesWith(plan, (f) => !isCodeFile(f)),
 };
 
 oracleProperty({
   id: "test-insufficient-counts-code-files",
-  owns: ["src/core/analyze/analyze-pr.ts", "src/core/analyze/file-roles.ts"],
+  owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
       "For every PR, test-insufficient fires iff the included code files (not tests, docs, data files including .env, .github/**, or noise) change at least 50 lines and no included test file holding test code (not a doc, a data file, or under testdata/) changed, and it cites only those code files.",
@@ -1049,11 +810,7 @@ const DELETION_CASES: ReadonlyArray<Construction> = [
   ...(
     [
       ["ts:dot-test", "ts:plain"],
-      ["go:underscore-test", "go:plain"],
-      ["py:test-prefix", "py:plain"],
-      ["java:camel-test", "java:plain"],
-      ["rb:underscore-spec", "rb:plain"],
-      ["ts:dot-test-d", "ts:declaration"],
+      ["sql:dot-test", "sql:plain"],
     ] as const
   ).map(([test, impl]) => ({
     state: `paired deletion low ${test} with ${impl}`,
@@ -1070,20 +827,12 @@ const DELETION_CASES: ReadonlyArray<Construction> = [
       { sep: "\\", ...gone },
     ),
   },
-  ...PAIRING_LOOK_ALIKES.map(([flavor]) => ({
-    state: `look-alike ${flavor} in test dir pairs by whole name`,
-    plan: many({ prefix: "tests", flavor, ...gone }, { flavor, ...gone }),
-  })),
-  ...PAIRING_LOOK_ALIKES.map(([flavor, plainFlavor]) => ({
-    state: `look-alike ${flavor} in test dir keeps high`,
-    plan: many({ prefix: "tests", flavor, ...gone }, { flavor: plainFlavor, ...gone }),
-  })),
   {
     state: "two implementations listed",
     plan: many(
       { flavor: "ts:dot-test", ...gone },
       { flavor: "ts:plain", ...gone },
-      { flavor: "go:plain", ...gone },
+      { flavor: "sql:plain", ...gone },
     ),
   },
   ...(
@@ -1107,28 +856,14 @@ const DELETION_CASES: ReadonlyArray<Construction> = [
     plan: many({ flavor: "ts:dot-test", ...gone }, { stem: "latest", ...gone }),
   },
   {
-    state: "paired dotfile deletion low",
-    plan: many(
-      { prefix: "tests", flavor: "dotfile:plain", ...gone },
-      { flavor: "dotfile:plain", ...gone },
-    ),
-  },
-  {
-    state: "other dotfile keeps high",
-    plan: many(
-      { prefix: "tests", flavor: "dotfile:plain", ...gone },
-      { stem: "latest", flavor: "dotfile:plain", ...gone },
-    ),
-  },
-  {
     state: "deleted test namesake keeps high",
-    plan: many({ flavor: "ts:dot-test", ...gone }, { flavor: "ts:dot-spec", ...gone }),
+    plan: many({ flavor: "ts:dot-test", ...gone }, { flavor: "sql:dot-test", ...gone }),
   },
   ...(
     [
       ["doc in test dir", { prefix: "tests", flavor: "md:plain" }],
       ["data in testdata dir", { prefix: "testdata", flavor: "json:plain" }],
-      ["code in testdata dir", { prefix: "testdata", flavor: "go:plain" }],
+      ["code in testdata dir", { prefix: "testdata", flavor: "ts:plain" }],
       ["dotenv test name", { flavor: "dotenv:dot-test" }],
       ["noise test name", { area: "fixtures", flavor: "ts:dot-test" }],
     ] as const
@@ -1167,11 +902,7 @@ const DELETION_PREDICATES: Predicates = {
     (
       [
         ["ts:dot-test", "ts:plain"],
-        ["go:underscore-test", "go:plain"],
-        ["py:test-prefix", "py:plain"],
-        ["java:camel-test", "java:plain"],
-        ["rb:underscore-spec", "rb:plain"],
-        ["ts:dot-test-d", "ts:declaration"],
+        ["sql:dot-test", "sql:plain"],
       ] as const
     ).map(([test, impl]) => [
       `paired deletion low ${test} with ${impl}`,
@@ -1192,31 +923,6 @@ const DELETION_PREDICATES: Predicates = {
         t.prefix !== "" &&
         pairedImpls(plan, t).some((f) => f.sep === "\\" && f.prefix !== t.prefix),
     ),
-  ...Object.fromEntries(
-    PAIRING_LOOK_ALIKES.map(([flavor]) => [
-      `look-alike ${flavor} in test dir pairs by whole name`,
-      (plan: RolePlan) =>
-        deletedTests(plan).some((t) => t.flavor === flavor && pairedImpls(plan, t).length > 0),
-    ]),
-  ),
-  ...Object.fromEntries(
-    PAIRING_LOOK_ALIKES.map(([flavor, plainFlavor]) => [
-      `look-alike ${flavor} in test dir keeps high`,
-      (plan: RolePlan) =>
-        deletedTests(plan).some(
-          (t) =>
-            t.flavor === flavor &&
-            pairedImpls(plan, t).length === 0 &&
-            plan.files.some(
-              (f) =>
-                f.status === "deleted" &&
-                isCodeFile(f) &&
-                f.flavor === plainFlavor &&
-                f.stem === t.stem,
-            ),
-        ),
-    ]),
-  ),
   "two implementations listed": (plan) =>
     deletedTests(plan).some((t) => pairedImpls(plan, t).length >= 2),
   "doc namesake keeps high": (plan) =>
@@ -1240,23 +946,6 @@ const DELETION_PREDICATES: Predicates = {
         (f) => f.status === "deleted" && isCodeFile(f) && subjectOf(f) !== subjectOf(t),
       ),
     ),
-  "paired dotfile deletion low": (plan) =>
-    deletedTests(plan).some(
-      (t) => flavorOf(t).ext === "dotfile" && pairedImpls(plan, t).length > 0,
-    ),
-  "other dotfile keeps high": (plan) =>
-    unpaired(
-      plan,
-      (t) =>
-        flavorOf(t).ext === "dotfile" &&
-        plan.files.some(
-          (f) =>
-            f.status === "deleted" &&
-            isCodeFile(f) &&
-            flavorOf(f).ext === "dotfile" &&
-            subjectOf(f) !== subjectOf(t),
-        ),
-    ),
   "deleted test namesake keeps high": (plan) =>
     keepsHighBeside(plan, (f) => f.status === "deleted" && isTestCodeFile(f)),
   "doc in test dir deletion silent": (plan) => silentDeletion(plan, (f) => isDocFile(f)),
@@ -1270,7 +959,7 @@ const DELETION_PREDICATES: Predicates = {
 
 oracleProperty({
   id: "test-deletion-pairs-implementation",
-  owns: ["src/core/analyze/analyze-pr.ts", "src/core/analyze/file-roles.ts"],
+  owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
       "For every deleted, included test file holding test code (not a doc, a data file, or under testdata/), test-deletion is low and names the deleted implementations when an included code file with the same subject is deleted in the same PR, and high without detail otherwise.",
@@ -1321,7 +1010,6 @@ interface ExportCase {
 
 const CHANGES: ReadonlyArray<ExportChange> = ["added", "modified", "deleted", "patch-only"];
 const EXPORT_TEST_FLAVORS = EXPORT_FLAVORS.filter(isTestFlavor);
-const EXPORT_LOOK_ALIKES = LOOK_ALIKE_FLAVORS.filter((flavor) => EXPORT_FLAVORS.includes(flavor));
 // A change both detectors judge by role: an added plain export.
 const JUDGED = { change: "added", shape: "export" } as const;
 const EXPORT_CASES: ReadonlyArray<ExportCase> = [
@@ -1349,22 +1037,10 @@ const EXPORT_CASES: ReadonlyArray<ExportCase> = [
     state: "abstraction judged in plain file",
     set: { prefix: "", flavor: "ts:plain", change: "added", shape: "abstraction" },
   },
-  { state: "export flagged in plain file", set: { prefix: "", flavor: "go:plain", ...JUDGED } },
-  {
-    state: "export flagged in non-ruby spec dir",
-    set: { prefix: "spec", flavor: "ts:plain", ...JUDGED },
-  },
-  ...(["docs", "Docs"] as const).map((prefix) => ({
+  { state: "export flagged in plain file", set: { prefix: "", flavor: "py:plain", ...JUDGED } },
+  ...(["docs"] as const).map((prefix) => ({
     state: `export skipped in docs dir ${prefix}`,
     set: { prefix, flavor: "ts:plain", ...JUDGED },
-  })),
-  {
-    state: "export flagged in src/abTest dir",
-    set: { prefix: "src/abTest", flavor: "js:plain", ...JUDGED },
-  },
-  ...EXPORT_LOOK_ALIKES.map((flavor) => ({
-    state: `export flagged for look-alike ${flavor}`,
-    set: { prefix: "" as const, flavor, ...JUDGED },
   })),
 ];
 
@@ -1381,7 +1057,7 @@ function exportReached(plan: ExportPlan): Array<string> {
   if (judged && TEST_PREFIXES.includes(file.prefix)) {
     states.push(`export skipped in test dir ${file.prefix}`);
   }
-  if (judged && (file.prefix === "docs" || file.prefix === "Docs")) {
+  if (judged && file.prefix === "docs") {
     states.push(`export skipped in docs dir ${file.prefix}`);
   }
   states.push(test ? `test file skipped when ${change}` : `plain file judged when ${change}`);
@@ -1390,11 +1066,6 @@ function exportReached(plan: ExportPlan): Array<string> {
   }
   if (judged && !test) {
     if (file.prefix === "") states.push("export flagged in plain file");
-    if (file.prefix === "spec") states.push("export flagged in non-ruby spec dir");
-    if (file.prefix === "src/abTest") states.push("export flagged in src/abTest dir");
-    if (EXPORT_LOOK_ALIKES.some((flavor) => flavor === file.flavor)) {
-      states.push(`export flagged for look-alike ${file.flavor}`);
-    }
   }
   return states;
 }
@@ -1511,7 +1182,7 @@ const EXPORT_HISTORIES = {
   })),
 };
 const EXPORT_LIMITS =
-  "One changed TS/TSX/JS/Python/Go/Rust file per history (added, modified, deleted, or patch-only), named after the approved conventions and their look-alikes; abstractions are TypeScript only.";
+  "One changed TS or Python file per history (added, modified, deleted, or patch-only) from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names); which paths take each role is checked by src/core/analyze/file-roles.test.ts; abstractions are TypeScript only.";
 
 function checkExport(
   detect: "public-api" | "over-engineering",
@@ -1534,7 +1205,7 @@ function checkExport(
 
 oracleProperty({
   id: "public-api-skips-test-files",
-  owns: ["src/core/analyze/public-api.ts", "src/core/analyze/file-roles.ts"],
+  owns: ["src/core/analyze/public-api.ts"],
   law: {
     statement:
       "For every changed file (added, modified, deleted, or patch-only), detectPublicApiChanges emits the public-api signal for its export change iff the file is neither a test nor a doc file.",
@@ -1549,9 +1220,9 @@ oracleProperty({
     checkExport("public-api", "public-api-skips-test-files", observations, expected),
   calibrations: [
     {
-      name: "rejects public-api for a pytest module",
+      name: "rejects public-api for a TypeScript test",
       law: "public-api-skips-test-files",
-      history: { constructed: "export skipped for test naming py:test-prefix" },
+      history: { constructed: "export skipped for test naming ts:dot-test" },
       driver: (plan, observe) => {
         observe(
           "risks",
@@ -1564,7 +1235,7 @@ oracleProperty({
 
 oracleProperty({
   id: "over-engineering-skips-test-files",
-  owns: ["src/core/analyze/over-engineering.ts", "src/core/analyze/file-roles.ts"],
+  owns: ["src/core/analyze/over-engineering.ts"],
   law: {
     statement:
       "For every changed file with head content, detectOverEngineeringSignals emits no over-engineering signal for a test or doc file, and for any other file emits the unused-export signal for a new export nothing references or the single-implementation signal for a new abstraction with one implementation.",
@@ -1579,9 +1250,9 @@ oracleProperty({
     checkExport("over-engineering", "over-engineering-skips-test-files", observations, expected),
   calibrations: [
     {
-      name: "rejects an unused-export signal for a pytest module",
+      name: "rejects an unused-export signal for a TypeScript test",
       law: "over-engineering-skips-test-files",
-      history: { constructed: "export skipped for test naming py:test-prefix" },
+      history: { constructed: "export skipped for test naming ts:dot-test" },
       driver: (plan, observe) => {
         observe(
           "risks",
@@ -1621,12 +1292,14 @@ const VERIFICATION_CASES: ReadonlyArray<VerificationConstruction> = [
   { state: "untouched production file not listed", plan: listed([{ stem: "widget" }]) },
   {
     state: "changed test listed without a head listing",
-    plan: { ...listed([], { flavor: "go:underscore-test" }), hasListing: false },
+    plan: { ...listed([], { flavor: "sql:dot-test" }), hasListing: false },
   },
   {
     state: "changed test missing from a truncated listing still listed",
     plan: {
-      ...listed([{ stem: "latest", flavor: "py:test-prefix" }], { flavor: "ts:dot-spec" }),
+      ...listed([{ stem: "latest", prefix: "tests", flavor: "py:plain" }], {
+        flavor: "ts:dot-test",
+      }),
       listsChangedFiles: false,
     },
   },
@@ -1645,9 +1318,8 @@ const VERIFICATION_CASES: ReadonlyArray<VerificationConstruction> = [
   },
   {
     state: "code in testdata dir not listed",
-    plan: listed([{ prefix: "testdata", flavor: "go:plain" }]),
+    plan: listed([{ prefix: "testdata", flavor: "ts:plain" }]),
   },
-  { state: "look-alike not listed", plan: listed([{ flavor: "ts:camel-test" }]) },
   {
     state: "test-named noise file listed",
     plan: listed([{ area: "fixtures", flavor: "ts:dot-test" }]),
@@ -1658,10 +1330,11 @@ const VERIFICATION_CASES: ReadonlyArray<VerificationConstruction> = [
   },
   {
     state: "listing sorted in utf-16 order",
+    // `.` sorts before `_` in UTF-16 order, and after it in ICU's collation.
     plan: listed([
-      { prefix: "tests", stem: "widget", flavor: "ts:dot-test" },
-      { prefix: "Tests", stem: "session", flavor: "cs:camel-test" },
-      { prefix: "tests", stem: "engine", flavor: "ts:dot-test" },
+      { prefix: "tests", flavor: "ts:dot-test" },
+      { area: "mocks", flavor: "ts:dot-test" },
+      { area: "github-scripts", flavor: "ts:dot-test" },
     ]),
   },
 ];
@@ -1693,17 +1366,15 @@ const VERIFICATION_PREDICATES: Record<string, (plan: VerificationPlan) => boolea
     atHead(plan).some((f) => isTestFile(f) && isDataFile(f) && !isDocFile(f)),
   "code in testdata dir not listed": (plan) =>
     atHead(plan).some((f) => f.prefix === "testdata" && !isDataFile(f) && !isDocFile(f)),
-  "look-alike not listed": (plan) =>
-    atHead(plan).some(
-      (f) => LOOK_ALIKE_FLAVORS.some((flavor) => flavor === f.flavor) && !isTestFile(f),
-    ),
   "test-named noise file listed": (plan) =>
     atHead(plan).some((f) => isNoiseFile(f) && isTestCodeFile(f)),
   "backslash test path listed": (plan) =>
     atHead(plan).some((f) => f.sep === "\\" && f.prefix !== "" && isTestCodeFile(f)),
   "listing sorted in utf-16 order": (plan) => {
+    // Only a listing that a locale-aware sort would order differently tells the two apart.
     const paths = expectedVerificationFiles(plan);
-    return paths.length >= 3 && paths.some((path) => /^[A-Z]/.test(path));
+    const byLocale = [...paths].sort((a, b) => a.localeCompare(b));
+    return paths.some((path, index) => path !== byLocale[index]);
   },
 };
 
@@ -1716,7 +1387,7 @@ function toPrWithListing(plan: VerificationPlan): PrData {
 
 oracleProperty({
   id: "verification-files-follow-file-role",
-  owns: ["src/core/analyze/analyze-pr.ts", "src/core/analyze/file-roles.ts"],
+  owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
       "For every PR and head file listing, facts.verificationFiles lists once each, in UTF-16 order, every path in pr.headFiles or among the PR's files that are not deleted that is a test file holding test code (not a doc, a data file, or under testdata/).",
