@@ -108,6 +108,7 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     if (promptText?.type === "text") {
       expect(promptText.text).toContain("get_pr_facts");
       expect(promptText.text).toContain("get_board_schema");
+      expect(promptText.text).toContain("summary.why");
       expect(promptText.text).toContain("asIsToBe");
       expect(promptText.text).toContain("behaviorFlow");
       expect(promptText.text).toContain("render_board");
@@ -167,7 +168,9 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     expect(schemaPayload.instructions).toContain("Behavior-First, Code-as-Evidence");
     expect(schemaPayload.instructions).toContain("asIsToBe");
     expect(schemaPayload.instructions).toContain("behaviorFlow");
-    expect(schemaPayload.instructions).toContain("Write `summary.why` as the purpose of the PR");
+    expect(schemaPayload.instructions).toContain(
+      "Write `summary.why` as the background of the PR and its purpose",
+    );
     expect(schemaPayload.instructions).toContain(
       "never call a change safe because its tests or checks pass",
     );
