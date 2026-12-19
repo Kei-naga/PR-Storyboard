@@ -1,0 +1,163 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { runCli } from "../../../src/cli/index.js";
+import { STICKY_COMMENT_MARKER } from "../../../src/core/index.js";
+import { buildPr } from "../../support/builders/index.js";
+import { InMemoryIssueComments } from "../../support/fakes/index.js";
+import { createTestWorld } from "../../support/world.js";
+
+const tempDirs: Array<string> = [];
+
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+async function setup() {
+  const workDir = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-publish-cli-"));
+  tempDirs.push(workDir);
+  const world = createTestWorld({ initialTime: "2026-12-20T00:00:00.000Z" });
+  world.scm.register(
+    buildPr()
+      .withRepo("Example/App")
+      .withNumber(83)
+      .withTitle("Publish boards <script>alert(1)</script> @octocat")
+      .withShas("111aaa", "222bbb")
+      .build(),
+  );
+  const comments = new InMemoryIssueComments();
+  const run = async (args: ReadonlyArray<string>) => {
+    const out: Array<string> = [];
+    const err: Array<string> = [];
+    const code = await runCli(args, {
+      scm: world.scm,
+      clock: world.clock,
+      cwd: workDir,
+      createIssueComments: () => comments,
+      stdout: (line) => out.push(line),
+      stderr: (line) => err.push(line),
+      detectRepo: () => undefined,
+    });
+    return { code, stdout: out.join("\n"), stderr: err.join("\n") };
+  };
+
+  const collected = await run(["collect", "--pr", "83", "--repo", "Example/App", "--out", "sb"]);
+  const analyzed = await run(["analyze", JSON.parse(collected.stdout).outputPath]);
+  const rendered = await run([
+    "render",
+    "--facts",
+    JSON.parse(analyzed.stdout).outputPath,
+    "--mode",
+    "facts-only",
+    "--out",
+    "sb",
+  ]);
+  expect(rendered.code).toBe(0);
+  const boardPath: string = JSON.parse(rendered.stdout).boardPath;
+  return { workDir, run, comments, boardPath };
+}
+
+describe("pr-storyboard publish and comment", () => {
+  it("publishes the board to a Pages checkout and an artifact directory, rendered from board.json", async () => {
+    const { workDir, run, boardPath } = await setup();
+
+    const pages = await run([
+      "publish",
+      "--board",
+      boardPath,
+      "--target",
+      "github-pages",
+      "--site-dir",
+      "site",
+      "--base-url",
+      "https://example.github.io/App/",
+      "--lang",
+      "en",
+    ]);
+    const artifact = await run([
+      "publish",
+      "--board",
+      boardPath,
+      "--target",
+      "actions-artifact",
+      "--out",
+      "artifact",
+    ]);
+
+    expect(pages.code).toBe(0);
+    expect(JSON.parse(pages.stdout).url).toBe("https://example.github.io/App/pr-83/");
+    const pagesHtml = readFileSync(path.join(workDir, "site", "pr-83", "index.html"), "utf8");
+    expect(pagesHtml).toContain("<!DOCTYPE html>");
+    expect(pagesHtml).toContain('lang="en"');
+    expect(pagesHtml).not.toContain("<script>alert(1)</script>");
+    expect(readFileSync(path.join(workDir, "site", "pr-83", "board.json"), "utf8")).toBe(
+      readFileSync(boardPath, "utf8"),
+    );
+    expect(artifact.code).toBe(0);
+    expect(JSON.parse(artifact.stdout).target).toBe("actions-artifact");
+    expect(readFileSync(path.join(workDir, "artifact", "index.html"), "utf8")).toContain(
+      'lang="ja"',
+    );
+  });
+
+  it.each([
+    [["--target", "github-pages"], /--site-dir/],
+    [["--target", "actions-artifact"], /--out/],
+    [["--target", "gist"], /Unsupported --target "gist"/],
+    [["--target", "github-pages", "--site-dir", "s", "--base-url", "http://x.example/"], /https/],
+  ])("refuses publish %j", async (args, message) => {
+    const { run, boardPath } = await setup();
+
+    const result = await run(["publish", "--board", boardPath, ...args]);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toMatch(message);
+  });
+
+  it("keeps one sticky comment on the pull request and overwrites it on the next push", async () => {
+    const { run, comments, boardPath } = await setup();
+    const ref = { repo: "Example/App", prNumber: 83 };
+
+    const first = await run([
+      "comment",
+      "--board",
+      boardPath,
+      "--board-url",
+      "https://example.github.io/App/pr-83/",
+      "--author",
+      "github-actions[bot]",
+    ]);
+    const second = await run([
+      "comment",
+      "--board",
+      boardPath,
+      "--artifact-url",
+      "https://github.com/Example/App/actions/runs/1/artifacts/2",
+      "--author",
+      "github-actions[bot]",
+      "--lang",
+      "en",
+    ]);
+
+    expect(JSON.parse(first.stdout).action).toBe("created");
+    expect(JSON.parse(second.stdout).action).toBe("updated");
+    const thread = comments.comments(ref);
+    expect(thread).toHaveLength(1);
+    const body = thread[0]?.body ?? "";
+    expect(body.startsWith(STICKY_COMMENT_MARKER)).toBe(true);
+    expect(body).toContain("Degraded board");
+    expect(body).toContain("`222bbb`");
+    expect(body).toContain("(https://github.com/Example/App/actions/runs/1/artifacts/2)");
+    expect(body).not.toContain("pr-83");
+  });
+
+  it("refuses comment without a board", async () => {
+    const { run } = await setup();
+
+    const result = await run(["comment"]);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("--board");
+  });
+});

@@ -5,6 +5,8 @@ export {
   type BoardStore,
   type Clock,
   type IdGenerator,
+  type IssueComment,
+  type IssueCommentsPort,
   type PullRequestRef,
   parseRepoSlug,
   RandomIdGenerator,
@@ -15,6 +17,7 @@ export {
   SystemClock,
   validateBoardKey,
 } from "./ports/index.js";
+export * from "./publish/index.js";
 export * from "./render/index.js";
 export * from "./schemas/index.js";
 export * from "./scm/index.js";

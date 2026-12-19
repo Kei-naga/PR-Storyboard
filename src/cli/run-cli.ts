@@ -5,21 +5,32 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import {
   analyzePrDeep,
+  type Board,
   type BoardLanguage,
+  BoardSchema,
   type BoardStore,
+  buildStickyComment,
   type Clock,
   collectPr,
+  defaultGitHubPagesUrl,
   FactsSchema,
   type GenerationMode,
+  GitHubIssueComments,
   GitHubScmClient,
+  type IssueCommentsPort,
   LocalFileBoardStore,
   type Narrative,
   PrDataSchema,
   parseStoryboardConfig,
+  publishToGitHubPages,
+  pushToGitHubPages,
   renderAndSaveBoard,
+  renderBoardHtml,
   type ScmClient,
   type StoryboardConfig,
   SystemClock,
+  stageActionsArtifact,
+  upsertStickyComment,
   validateNarrative,
 } from "../core/index.js";
 import { startHttpMcpServer, startStdioMcpServer } from "../mcp/index.js";
@@ -28,6 +39,7 @@ export interface CliRuntimeDeps {
   scm?: ScmClient;
   createScm?: () => ScmClient;
   createBoardStore?: (outDir: string) => BoardStore;
+  createIssueComments?: () => IssueCommentsPort;
   clock?: Clock;
   cwd?: string;
   stdout?: (text: string) => void;
@@ -42,6 +54,9 @@ Usage:
   pr-storyboard analyze  <pr.json> [--config <file>] [--gitattributes <file>] [--repo-dir <dir>] [--out <facts.json>]
   pr-storyboard validate <narrative.json> --facts <facts.json>
   pr-storyboard render   --facts <facts.json> [--narrative <narrative.json>] [--out <dir>] [--lang ja|en] [--mode auto|manual|facts-only] [--generator <name>] [--model <name>]
+  pr-storyboard publish  --board <board.json> --target github-pages (--push [--remote <name>] [--branch <name>] | --site-dir <dir>) [--base-url <url>] [--lang ja|en]
+  pr-storyboard publish  --board <board.json> --target actions-artifact --out <dir> [--lang ja|en]
+  pr-storyboard comment  --board <board.json> [--board-url <url>] [--artifact-url <url>] [--author <login>] [--lang ja|en]
   pr-storyboard mcp      [--transport stdio|http] [--port <port>] [--repo <owner/name>] [--out <dir>] [--lang ja|en] [--config <file>] [--gitattributes <file>]
 `;
 
@@ -124,6 +139,13 @@ function parseGenerationMode(raw: string | undefined): GenerationMode {
   if (raw === undefined) return "manual";
   if (raw === "auto" || raw === "manual" || raw === "facts-only") return raw;
   throw new RangeError(`Unsupported --mode "${raw}": expected "auto", "manual", or "facts-only".`);
+}
+
+async function readBoard(cwd: string, boardPath: string | undefined): Promise<Board> {
+  if (boardPath === undefined) {
+    throw new RangeError("Option --board <board.json> is required.");
+  }
+  return BoardSchema.parse(JSON.parse(await readFile(path.resolve(cwd, boardPath), "utf8")));
 }
 
 export async function runCli(
@@ -298,6 +320,105 @@ export async function runCli(
             degraded: saved.board.degraded,
           }),
         );
+        return 0;
+      }
+
+      case "publish": {
+        const { values } = parseArgs({
+          args: [...rest],
+          options: {
+            board: { type: "string" },
+            target: { type: "string" },
+            "site-dir": { type: "string" },
+            "base-url": { type: "string" },
+            push: { type: "boolean" },
+            remote: { type: "string" },
+            branch: { type: "string" },
+            out: { type: "string" },
+            lang: { type: "string" },
+          },
+          allowPositionals: false,
+        });
+        const board = await readBoard(cwd, values.board);
+        const language = parseLanguage(values.lang);
+        // Rendering again from the validated board.json means the published HTML never depends on
+        // files the generating job (where the AI ran) could have left behind.
+        const html = renderBoardHtml(board, language !== undefined ? { language } : {});
+        if (values.target === "github-pages") {
+          const baseUrl = values["base-url"] ?? defaultGitHubPagesUrl(board.facts.pr.repo);
+          if (values.push === true) {
+            if (values["site-dir"] !== undefined) {
+              throw new RangeError("Option --push cannot be combined with --site-dir.");
+            }
+            const pushed = await pushToGitHubPages({
+              board,
+              html,
+              repoDir: cwd,
+              baseUrl,
+              ...(values.remote !== undefined ? { remote: values.remote } : {}),
+              ...(values.branch !== undefined ? { branch: values.branch } : {}),
+            });
+            stdout(JSON.stringify(pushed));
+            return 0;
+          }
+          if (values["site-dir"] === undefined) {
+            throw new RangeError(
+              "Option --push or --site-dir <dir> is required for --target github-pages.",
+            );
+          }
+          const published = await publishToGitHubPages({
+            board,
+            html,
+            siteDir: path.resolve(cwd, values["site-dir"]),
+            baseUrl,
+          });
+          stdout(JSON.stringify(published));
+          return 0;
+        }
+        if (values.target === "actions-artifact") {
+          if (values.out === undefined) {
+            throw new RangeError("Option --out <dir> is required for --target actions-artifact.");
+          }
+          const published = await stageActionsArtifact({
+            board,
+            html,
+            outDir: path.resolve(cwd, values.out),
+          });
+          stdout(JSON.stringify(published));
+          return 0;
+        }
+        throw new RangeError(
+          `Unsupported --target "${values.target ?? ""}": expected "github-pages" or "actions-artifact".`,
+        );
+      }
+
+      case "comment": {
+        const { values } = parseArgs({
+          args: [...rest],
+          options: {
+            board: { type: "string" },
+            "board-url": { type: "string" },
+            "artifact-url": { type: "string" },
+            author: { type: "string" },
+            lang: { type: "string" },
+          },
+          allowPositionals: false,
+        });
+        const board = await readBoard(cwd, values.board);
+        const language = parseLanguage(values.lang);
+        const body = buildStickyComment(board, {
+          ...(values["board-url"] !== undefined ? { boardUrl: values["board-url"] } : {}),
+          ...(values["artifact-url"] !== undefined ? { artifactUrl: values["artifact-url"] } : {}),
+          ...(language !== undefined ? { language } : {}),
+        });
+        const comments = deps.createIssueComments?.() ?? new GitHubIssueComments();
+        const result = await upsertStickyComment(
+          comments,
+          { repo: board.facts.pr.repo, prNumber: board.facts.pr.number },
+          body,
+          values.author !== undefined ? { author: values.author } : {},
+        );
+        stdout(JSON.stringify(result));
         return 0;
       }
 
