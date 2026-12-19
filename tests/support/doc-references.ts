@@ -212,6 +212,7 @@ function pathResolves(root: string, target: string): boolean {
   for (const [i, segment] of fixed.entries()) {
     if (segment === ".." || !safeReaddir(dir).includes(segment)) return false;
     dir = path.join(dir, segment);
+    if (isNestedCheckout(dir)) return false;
     const isLast = i === fixed.length - 1;
     if (!isLast || target.endsWith("/") || firstGlob !== -1) {
       if (!statSync(dir).isDirectory()) return false;
@@ -219,7 +220,10 @@ function pathResolves(root: string, target: string): boolean {
   }
   if (firstGlob === -1) return true;
   const pattern = globToRegExp(segments.slice(firstGlob).join("/"));
-  return listFiles(dir, ".").some((f) => pattern.test(f));
+  for (const file of walkFiles(dir, ".")) {
+    if (pattern.test(file)) return true;
+  }
+  return false;
 }
 
 function globToRegExp(glob: string): RegExp {
@@ -236,16 +240,29 @@ function globToRegExp(glob: string): RegExp {
   return new RegExp(`^${source}$`);
 }
 
-/** Files under `dir`, as `/`-separated paths relative to `root`. */
+/** Files under `dir`, as sorted `/`-separated paths relative to `root`. */
 function listFiles(root: string, dir: string): string[] {
+  return [...walkFiles(root, dir)].sort();
+}
+
+/** Files under `dir`, lazily, as `/`-separated paths relative to `root`, outside nested checkouts. */
+function* walkFiles(root: string, dir: string): Generator<string> {
   const absolute = path.join(root, dir);
-  if (!statSync(absolute, { throwIfNoEntry: false })?.isDirectory()) return [];
-  return readdirSync(absolute, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) =>
-      path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"),
-    )
-    .sort();
+  if (!statSync(absolute, { throwIfNoEntry: false })?.isDirectory()) return;
+  for (const entry of readdirSync(absolute, { withFileTypes: true })) {
+    const child = dir === "." ? entry.name : `${dir}/${entry.name}`;
+    if (entry.isDirectory() && !isNestedCheckout(path.join(root, child))) {
+      yield* walkFiles(root, child);
+    } else if (entry.isFile()) yield child;
+  }
+}
+
+/**
+ * A directory below the repository root that holds its own `.git`, such as a worktree under
+ * `.claude/worktrees/<name>`: another checkout, so its files are not this repository's.
+ */
+function isNestedCheckout(absoluteDir: string): boolean {
+  return safeReaddir(absoluteDir).includes(".git");
 }
 
 function safeReaddir(dir: string): string[] {
