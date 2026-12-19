@@ -89,6 +89,7 @@ export async function pushToGitHubPages(input: PushToGitHubPagesInput): Promise<
   const orphan = `pr-storyboard-pages-${randomUUID()}`;
   let siteDir: string | undefined;
   let worktreeAdded = false;
+  let orphanStarted = false;
   try {
     siteDir = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-pages-"));
     await git(["worktree", "add", "--detach", "--no-checkout", siteDir], input.repoDir);
@@ -98,13 +99,14 @@ export async function pushToGitHubPages(input: PushToGitHubPagesInput): Promise<
         await git(["fetch", remote, `refs/heads/${branch}`], siteDir);
         await git(["checkout", "--detach", "--force", "FETCH_HEAD"], siteDir);
       } else {
-        if (attempt > 1) {
+        if (orphanStarted) {
           // Leave the orphan of the lost attempt before starting it again from nothing.
           await git(["checkout", "--detach", "--force"], siteDir);
           await git(["branch", "-D", orphan], siteDir);
         }
         // The worktree starts from the current commit; an orphan keeps source out of Pages.
         await git(["checkout", "--orphan", orphan], siteDir);
+        orphanStarted = true;
         await git(["rm", "-r", "-f", "--quiet", "--cached", "--ignore-unmatch", "."], siteDir);
       }
       await git(["clean", "-fdx"], siteDir);
