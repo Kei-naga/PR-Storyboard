@@ -1,0 +1,233 @@
+import { describe, expect, it } from "vitest";
+import {
+  ALL_CONTENTS,
+  ALL_FLAVORS,
+  ALL_PREFIXES,
+  type Area,
+  expectedRisks,
+  GUARDED_AUTH_PATHS,
+  isCodeFile,
+  isCommentOnly,
+  isDataFile,
+  isDocFile,
+  isDotenvFile,
+  isTestCodeFile,
+  isTestFile,
+  type RoleFile,
+  renderPatch,
+  renderPath,
+  STEMS,
+  type Status,
+  subjectOf,
+} from "../../../oracles/analyze/file-roles-model.js";
+import { analyzePr } from "./analyze-pr.js";
+import {
+  fileSubject,
+  isCodePath,
+  isCommentOnlyPatch,
+  isDocPath,
+  isDotenvPath,
+  isTestCodePath,
+  isTestPath,
+} from "./file-roles.js";
+
+// The approved role conventions, every one of them, checked against the model that
+// oracles/analyze/risk-file-roles.oracle.test.ts uses with a few representative paths.
+
+const PREFIXED_AREAS: ReadonlyArray<Area> = [
+  "core",
+  "auth",
+  "config",
+  "migrations",
+  "migrate",
+  "guarded",
+];
+// `.github/` and the noise areas exist only at the repository root.
+const ROOT_AREAS: ReadonlyArray<Area> = ["github-workflows", "github-scripts", "fixtures", "mocks"];
+const STATUSES: ReadonlyArray<Status> = ["added", "modified", "deleted"];
+
+function file(overrides: Partial<RoleFile>): RoleFile {
+  return {
+    prefix: "",
+    area: "core",
+    stem: "engine",
+    flavor: "ts:plain",
+    status: "modified",
+    content: "code",
+    additions: 5,
+    deletions: 1,
+    sep: "/",
+    ...overrides,
+  };
+}
+
+function* everyPath(): Generator<RoleFile> {
+  for (const flavor of ALL_FLAVORS) {
+    for (const stem of STEMS) {
+      for (const sep of ["/", "\\"] as const) {
+        for (const prefix of ALL_PREFIXES) {
+          for (const area of PREFIXED_AREAS) yield file({ prefix, area, stem, flavor, sep });
+        }
+        for (const area of ROOT_AREAS) yield file({ area, stem, flavor, sep });
+      }
+    }
+  }
+}
+
+// Collects every disagreement so that one failure names all the paths it affects.
+function mismatches(files: Iterable<RoleFile>, differs: (f: RoleFile) => string | undefined) {
+  const found: Array<string> = [];
+  for (const f of files) {
+    const difference = differs(f);
+    if (difference !== undefined) found.push(difference);
+  }
+  return found;
+}
+
+const compare = (name: string, actual: unknown, expected: unknown) =>
+  actual === expected ? undefined : `${name}: got ${String(actual)}, expected ${String(expected)}`;
+
+describe("path roles", () => {
+  it("decide test, doc, test code, code, and .env files by every approved convention", () => {
+    const found = mismatches(everyPath(), (f) => {
+      const path = renderPath(f);
+      const code =
+        !isTestFile(f) && !isDocFile(f) && !isDataFile(f) && !f.area.startsWith("github-");
+      const differences = [
+        compare("test", isTestPath(path), isTestFile(f)),
+        compare("doc", isDocPath(path), isDocFile(f)),
+        compare("test code", isTestCodePath(path), isTestCodeFile(f)),
+        compare("code", isCodePath(path), code),
+        compare(".env", isDotenvPath(path), isDotenvFile(f)),
+      ].filter((d) => d !== undefined);
+      return differences.length === 0 ? undefined : `${path}: ${differences.join("; ")}`;
+    });
+    expect(found).toEqual([]);
+  });
+
+  it("name the subject a test deletion pairs by, for test code and code files", () => {
+    const paired = [...everyPath()].filter((f) => isTestCodeFile(f) || isCodeFile(f));
+    const found = mismatches(paired, (f) => {
+      const path = renderPath(f);
+      const difference = compare("subject", fileSubject(path), subjectOf(f));
+      return difference === undefined ? undefined : `${path}: ${difference}`;
+    });
+    expect(found).toEqual([]);
+  });
+});
+
+describe("comment-only diffs", () => {
+  it("are whole comments in the file's own syntax, with a changed line inside a hunk", () => {
+    const diffs = ALL_FLAVORS.flatMap((flavor) =>
+      STEMS.flatMap((stem) =>
+        ALL_CONTENTS.flatMap((content) =>
+          STATUSES.map((status) => file({ flavor, stem, content, status })),
+        ),
+      ),
+    ).filter((f) => !isDocFile(f));
+    const found = mismatches(diffs, (f) => {
+      const difference = compare(
+        "comment-only",
+        isCommentOnlyPatch(renderPath(f), renderPatch(f)),
+        isCommentOnly(f),
+      );
+      return difference === undefined
+        ? undefined
+        : `${f.flavor} ${f.stem} ${f.content} ${f.status}: ${difference}`;
+    });
+    expect(found).toEqual([]);
+  });
+});
+
+describe("analyzePr follows the role under every convention", () => {
+  const KINDS = ["auth-permission", "config-env", "db-migration"];
+
+  function signals(f: RoleFile) {
+    const patch = renderPatch(f);
+    const facts = analyzePr(
+      {
+        schemaVersion: 2,
+        repo: "example/pr-storyboard",
+        number: 32,
+        title: "Touch one file",
+        body: "",
+        baseSha: "1111111",
+        headSha: "2222222",
+        commits: [{ sha: "2222222", message: "Touch one file" }],
+        files: [
+          {
+            path: renderPath(f),
+            status: f.status,
+            additions: f.additions,
+            deletions: f.deletions,
+            ...(patch !== undefined ? { patch } : {}),
+          },
+        ],
+      },
+      {
+        config: {
+          language: "ja",
+          noise: { extra: [] },
+          risk: { authPaths: [...GUARDED_AUTH_PATHS] },
+          limits: { maxChangedLines: 20_000 },
+        },
+      },
+    );
+    const actual = facts.risks
+      .filter((risk) => KINDS.includes(risk.kind))
+      .map((risk) => `${risk.kind} ${risk.severity}`)
+      .sort();
+    const expected = expectedRisks({ files: [f] })
+      .filter((risk) => KINDS.includes(risk.kind))
+      .map((risk) => `${risk.kind} ${risk.severity}`)
+      .sort();
+    const same = actual.join(",") === expected.join(",");
+    return same
+      ? undefined
+      : `${renderPath(f)} ${f.content} ${f.status}: got [${actual}], expected [${expected}]`;
+  }
+
+  it("for every path, in the areas that raise auth, config, and migration signals", () => {
+    const files = ALL_FLAVORS.flatMap((flavor) =>
+      ALL_PREFIXES.flatMap((prefix) =>
+        (["core", "auth", "config", "migrations"] as const).flatMap((area) =>
+          (["engine", "security"] as const).map((stem) => file({ prefix, area, stem, flavor })),
+        ),
+      ),
+    );
+    expect(mismatches(files, signals)).toEqual([]);
+  });
+
+  it("for every kind of diff, including comments, disguised lines, and broken blocks", () => {
+    const files = ALL_FLAVORS.flatMap((flavor) =>
+      STEMS.flatMap((stem) =>
+        ALL_CONTENTS.flatMap((content) =>
+          STATUSES.flatMap((status) =>
+            (["auth", "config"] as const).map((area) =>
+              file({ area, stem, flavor, content, status }),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(mismatches(files, signals)).toEqual([]);
+  });
+});
+
+// Names and diffs the model does not render, at the edges of the same rules.
+describe("edges outside the model's grammar", () => {
+  it.each([
+    // Not a test, so its marker-like ending is part of the name.
+    ["bin/engine_test", "engine_test"],
+    // A dotted test marker is removed even where the language also has CamelCase markers.
+    ["src/engine.test.kt", "engine"],
+    ["src/Engine_test.java", "Engine"],
+  ])("fileSubject(%s) is %s", (path, subject) => {
+    expect(fileSubject(path)).toBe(subject);
+  });
+
+  it("does not take a block comment that a new hunk interrupts for comment-only", () => {
+    const patch = ["@@ -1,0 +1,1 @@", "+/* start", "@@ -10,0 +11,1 @@", "+end */"].join("\n");
+    expect(isCommentOnlyPatch("src/auth/engine.ts", patch)).toBe(false);
+  });
+});

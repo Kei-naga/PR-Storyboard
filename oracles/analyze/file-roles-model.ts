@@ -570,7 +570,7 @@ function renderCommentedOut(file: RoleFile): string {
     : ["@@ -1,1 +1,3 @@", `+${open}`, " value_one = 1", `+${close}`].join("\n");
 }
 
-const STEMS: ReadonlyArray<Stem> = ["engine", "security", "session", "latest", "widget"];
+export const STEMS: ReadonlyArray<Stem> = ["engine", "security", "session", "latest", "widget"];
 
 // One disguised line per diff, picked by the stem, so that each line is the only non-comment line
 // of some history: a detector that skips just one of them still has to accept the others.
@@ -810,7 +810,8 @@ export function expectedRisks(plan: RolePlan): Array<ExpectedRisk> {
 // The grammar. Every arbitrary maps back, so fixed and constructed histories round-trip.
 // ---------------------------------------------------------------------------------------------
 
-const prefixArb: fc.Arbitrary<Prefix> = fc.constantFrom<Prefix>(
+/** Every root directory the role conventions speak of, for `src/core/analyze/file-roles.test.ts`. */
+export const ALL_PREFIXES: ReadonlyArray<Prefix> = [
   "",
   "tests",
   "test",
@@ -840,11 +841,24 @@ const prefixArb: fc.Arbitrary<Prefix> = fc.constantFrom<Prefix>(
   "docs",
   "Docs",
   "testing",
-);
-const stemArb: fc.Arbitrary<Stem> = fc.constantFrom<Stem>(...STEMS);
-const flavorArb: fc.Arbitrary<string> = fc.constantFrom(...ALL_FLAVORS);
-const statusArb: fc.Arbitrary<Status> = fc.constantFrom<Status>("added", "modified", "deleted");
-const contentArb: fc.Arbitrary<Content> = fc.constantFrom<Content>(
+];
+
+// The oracle draws each role from a few representative paths; which paths take which role across
+// every convention is checked by `src/core/analyze/file-roles.test.ts`.
+export const ORACLE_PREFIXES: ReadonlyArray<Prefix> = ["", "tests", "testdata", "docs"];
+export const ORACLE_FLAVORS: ReadonlyArray<string> = [
+  "ts:plain",
+  "ts:dot-test",
+  "py:plain",
+  "md:plain",
+  "json:plain",
+  "dotenv:plain",
+  "dotenv:dot-test",
+  "sql:plain",
+  "sql:dot-test",
+];
+/** Every kind of diff the model renders, for `src/core/analyze/file-roles.test.ts`. */
+export const ALL_CONTENTS: ReadonlyArray<Content> = [
   "code",
   "comment",
   "headed-comment",
@@ -853,6 +867,21 @@ const contentArb: fc.Arbitrary<Content> = fc.constantFrom<Content>(
   "disguised",
   "commented-out",
   "broken-block",
+  "context",
+  "none",
+];
+
+const prefixArb: fc.Arbitrary<Prefix> = fc.constantFrom<Prefix>(...ORACLE_PREFIXES);
+const stemArb: fc.Arbitrary<Stem> = fc.constantFrom<Stem>(...STEMS);
+const flavorArb: fc.Arbitrary<string> = fc.constantFrom(...ORACLE_FLAVORS);
+const statusArb: fc.Arbitrary<Status> = fc.constantFrom<Status>("added", "modified", "deleted");
+// Comment-only diffs in other syntaxes, and code disguised as comments, are checked by
+// `src/core/analyze/file-roles.test.ts`.
+const contentArb: fc.Arbitrary<Content> = fc.constantFrom<Content>(
+  "code",
+  "comment",
+  "mixed",
+  "env",
   "context",
   "none",
 );
@@ -991,12 +1020,7 @@ export interface ExportPlan {
   shape: ExportShape;
 }
 
-const EXPORT_EXTS: ReadonlySet<Ext> = new Set<Ext>(["ts", "tsx", "js", "py", "go", "rs"]);
-export const EXPORT_FLAVORS: ReadonlyArray<string> = ALL_FLAVORS.filter((flavor) => {
-  const { ext, naming } = splitFlavor(flavor);
-  // A declaration file holds no implementation code, so it never declares exports here.
-  return EXPORT_EXTS.has(ext) && naming !== "declaration";
-});
+export const EXPORT_FLAVORS: ReadonlyArray<string> = ["ts:plain", "ts:dot-test", "py:plain"];
 
 export const exportPlanArbitrary: fc.Arbitrary<ExportPlan> = fc.record({
   file: fc.record({
