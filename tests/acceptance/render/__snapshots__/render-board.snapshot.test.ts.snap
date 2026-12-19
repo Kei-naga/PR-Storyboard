@@ -141,7 +141,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     header.board-header h1 { margin: 8px 0 6px; font-size: 1.45rem; letter-spacing: -0.01em; line-height: 1.3; }
     .board-headline { margin: 6px 0 12px; font-size: 1rem; color: var(--fg); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; background: var(--surface); border-left: 3px solid var(--ai-fg); padding: 8px 12px; border-radius: 6px; }
     .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.83rem; color: var(--muted); }
-    .triage-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .triage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
     .kpi-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
     .kpi-card:hover { border-color: var(--accent); transform: translateY(-1px); }
     .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
@@ -229,13 +229,32 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     .evidence-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
 
     /* Must-Read */
-    .must-read-preview-list, .must-read-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-    .must-read-preview-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-    .must-read-rank { flex: 0 0 24px; height: 24px; border-radius: 999px; background: var(--accent); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; }
-    .must-read-body { flex: 1; min-width: 0; }
-    .must-read-top, .must-read-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .must-read-reason { margin: 4px 0 0; font-size: 0.91rem; }
-    .must-read-card { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .starting-point-preview-list, .starting-point-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .starting-point-preview-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .starting-point-body { flex: 1; min-width: 0; }
+    .starting-point-top, .starting-point-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .starting-point-reason { margin: 4px 0 0; font-size: 0.91rem; }
+    .starting-point-card { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+
+    /* Verification & Constraints */
+    .verification { display: grid; gap: 6px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; background: var(--card); }
+    .verification-covered { border-left-color: var(--ok); }
+    .verification-uncovered { border-left-color: var(--med); }
+    .verification-weakened { border-left-color: var(--high); }
+    .verification .evidence { margin-top: 0; }
+    .verification-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 700; }
+    .verification-pill-covered { color: var(--ok); }
+    .verification-pill-uncovered { color: var(--med); }
+    .verification-pill-weakened { color: var(--high); }
+    .verification-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+    .verification-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .weakened-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+    .weakened-signal { display: inline-flex; align-items: center; gap: 4px; color: var(--high); }
+    .evidence-chip-static { cursor: default; color: var(--muted); border-style: dashed; }
+    .origin-tag { font-size: 0.7rem; font-weight: 600; color: var(--muted); }
+    .area-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border-strong); }
+    .hard-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; background: var(--high); color: #ffffff; }
+    .risk.risk-hard { border-color: var(--high); background: var(--high-bg); }
 
     /* SVG Flow & Dependency Graph */
     .flow-title { margin: 0 0 8px; font-size: 0.98rem; }
@@ -371,7 +390,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
         <span>Range: <code>aaaa1111…bbbb2222</code></span>
         <span>Generated: <code>2026-06-15T09:30:00.000Z</code></span>
         <span>Generator: <code>facts-only / github-action</code></span>
-        <span>+104 / -50 (1/2)</span>
+        <span>+105 / -51 (2/3)</span>
       </div>
       <div class="triage-grid" aria-label="Triage summary">
     <button type="button" class="kpi-card" data-jump-view="overview">
@@ -382,17 +401,21 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       <span class="kpi-label">Description Discrepancies</span>
       <span class="kpi-value kpi-muted">—</span>
     </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">Unverified Behavior Changes</span>
+      <span class="kpi-value kpi-muted">—</span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">Spec &amp; Constraint Changes</span>
+      <span class="kpi-value">1</span>
+    </button>
     <button type="button" class="kpi-card" data-jump-view="risks">
       <span class="kpi-label">Risk Signals</span>
-      <span class="kpi-pills">
-          <span class="sev-pill sev-high">H 1</span>
-          
-          
-        </span>
+      <span class="kpi-value kpi-ok">0</span>
     </button>
     <button type="button" class="kpi-card" data-jump-view="reading">
-      <span class="kpi-label">Key Files</span>
-      <span class="kpi-value kpi-muted">1</span>
+      <span class="kpi-label">Evidence Starting Points</span>
+      <span class="kpi-value kpi-muted">2</span>
     </button>
   </div>
     </header>
@@ -401,18 +424,18 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     <div class="view-tablist" role="tablist" aria-label="Board view navigation">
       <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">Overview</button>
       <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">Flow &amp; Map</button>
-      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">Changed Files <span class="tab-count">1</span></button>
-      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">Risks &amp; Checks <span class="tab-count">1</span></button>
+      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">Checks &amp; Constraints <span class="tab-count">2</span></button>
+      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">Changed Files <span class="tab-count">2</span></button>
+      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">Risks &amp; Discrepancies <span class="tab-count">0</span></button>
     </div>
-    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-reading panel-risks" data-view-all>All Views</button>
+    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all>All Views</button>
   </nav>
     <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
       <section class="card card-attention" id="attention-signals">
       <div class="section-head">
         <h2>Signals to Check First</h2>
-        <button type="button" class="link-btn" data-jump-view="risks">View details →</button>
       </div>
-      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">Fact</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong></li></ul>
+      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">Fact</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong> <button type="button" class="link-btn" data-jump-view="checks">View details →</button></li><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">Fact</span> <strong>Test disabled in src/auth/session.test.ts</strong> — Disabling markers: +1 -0 <button type="button" class="link-btn" data-jump-view="checks">View details →</button></li></ul>
     </section>
       
       
@@ -434,12 +457,47 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
             <span class="mini-pill mini-pill-risk">Has risk</span>
           </div>
           <div class="module-tile-meta">
-            <span>1 files</span>
-            <span>+24 / -10</span>
+            <span>2 files</span>
+            <span>+25 / -11</span>
           </div>
           <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:100%"></div></div>
         </button>
       </div>
+</section>
+    </div>
+    <div class="view-panel" id="panel-checks" data-view-panel="checks" role="tabpanel" aria-labelledby="tab-checks">
+      
+      <section class="card" id="verification-changes" data-source="fact">
+  <div class="section-head">
+    <h2>Changes to Verification (1) <span class="badge badge-fact" data-source="fact">Fact</span></h2>
+  </div>
+  <ul class="risk-list"><li class="risk risk-high" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">Fact</span>
+            <span class="sev-pill sev-high">HIGH</span>
+            
+            <span class="kind-pill">test-disabled</span>
+            <strong>Test disabled in src/auth/session.test.ts</strong>
+          </div>
+          <p class="risk-detail">Disabling markers: +1 -0</p>
+          <div class="evidence"><span class="evidence-label">Evidence:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.test.ts"><code>src/auth/session.test.ts</code></button></div>
+        </li></ul>
+</section>
+      <section class="card" id="constraint-changes" data-source="fact">
+  <div class="section-head">
+    <h2>Specification &amp; Constraint Changes (1) <span class="badge badge-fact" data-source="fact">Fact</span></h2>
+  </div>
+  <ul class="risk-list"><li class="risk risk-high" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">Fact</span>
+            <span class="sev-pill sev-high">HIGH</span>
+            <span class="area-pill">Permission</span>
+            <span class="kind-pill">auth-permission</span>
+            <strong>Authentication or permission path changed: src/auth/session.ts</strong>
+          </div>
+          
+          <div class="evidence"><span class="evidence-label">Evidence:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts</code></button></div>
+        </li></ul>
 </section>
     </div>
     <div class="view-panel" id="panel-reading" data-view-panel="reading" role="tabpanel" aria-labelledby="tab-reading">
@@ -449,12 +507,12 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   </div>
   
   <div class="subsection" id="included-files">
-    <h3>Included Files (1)</h3>
+    <h3>Included Files (2)</h3>
     <div class="toolbar">
       <input type="search" class="search-input" data-file-search placeholder="Filter by file path or summary…" aria-label="Filter by file path or summary…">
       <div class="filter-group" role="group">
         <button type="button" class="filter-btn is-active" data-file-filter="all">All</button>
-        <button type="button" class="filter-btn" data-file-filter="must-read">Key</button>
+        <button type="button" class="filter-btn" data-file-filter="starting-point">Starting points</button>
         <button type="button" class="filter-btn" data-file-filter="risk">Has Risks</button>
       </div>
       <div class="active-dir-chip" data-active-dir-banner hidden>
@@ -472,7 +530,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
             <th>Behavior &amp; Role Summary</th>
           </tr>
         </thead>
-        <tbody><tr data-file-row data-file-path="src/auth/session.ts" data-file-dir="src/auth" data-file-summary="" data-must-read="false" data-has-risk="true">
+        <tbody><tr data-file-row data-file-path="src/auth/session.ts" data-file-dir="src/auth" data-file-summary="" data-starting-point="false" data-has-risk="true">
         <td>
           <code>src/auth/session.ts</code>
           
@@ -480,6 +538,15 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
         </td>
         <td><span class="file-status file-status-modified">modified</span></td>
         <td><span class="diff-stat"><span class="diff-add">+24</span><span class="diff-del">-10</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:71%"></span><span class="diff-bar-del" style="width:29%"></span></span></span></td>
+        <td><span class="muted">—</span></td>
+      </tr><tr data-file-row data-file-path="src/auth/session.test.ts" data-file-dir="src/auth" data-file-summary="" data-starting-point="false" data-has-risk="true">
+        <td>
+          <code>src/auth/session.test.ts</code>
+          
+          <span class="mini-pill mini-pill-risk">Has risk</span>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
         <td><span class="muted">—</span></td>
       </tr></tbody>
       </table>
@@ -495,34 +562,9 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     <div class="view-panel" id="panel-risks" data-view-panel="risks" role="tabpanel" aria-labelledby="tab-risks">
       <section class="card" id="risks">
   <div class="section-head">
-    <h2>Risk &amp; Side-Effect Signals (1)</h2>
+    <h2>Risk &amp; Side-Effect Signals (0)</h2>
   </div>
-  <div class="toolbar">
-    <div class="filter-group" role="group" aria-label="Severity">
-      <span class="filter-label">Severity:</span>
-      <button type="button" class="filter-btn is-active" data-risk-severity-filter="all">All</button>
-      <button type="button" class="filter-btn" data-risk-severity-filter="high">High (1)</button>
-      <button type="button" class="filter-btn" data-risk-severity-filter="medium">Medium (0)</button>
-      <button type="button" class="filter-btn" data-risk-severity-filter="low">Low (0)</button>
-    </div>
-    <div class="filter-group" role="group" aria-label="Source">
-      <span class="filter-label">Source:</span>
-      <button type="button" class="filter-btn is-active" data-risk-source-filter="all">All</button>
-      <button type="button" class="filter-btn" data-risk-source-filter="fact">Fact (1)</button>
-      <button type="button" class="filter-btn" data-risk-source-filter="ai">AI Inference (0)</button>
-    </div>
-  </div>
-  <ul class="risk-list"><li class="risk risk-high" data-risk-item data-severity="high" data-source="fact">
-          <div class="risk-head">
-            <span class="badge badge-fact" data-source="fact">Fact</span>
-            <span class="sev-pill sev-high">HIGH</span>
-            <span class="kind-pill">auth-permission</span>
-            <strong>Authentication or permission path changed: src/auth/session.ts</strong>
-          </div>
-          
-          <div class="evidence"><span class="evidence-label">Evidence:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts</code></button></div>
-        </li></ul>
-  <p class="muted empty-notice" data-risk-empty hidden>No items match the active filter.</p>
+  <p class="muted">No risk signals detected.</p>
 </section>
       
     </div>
@@ -610,10 +652,10 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       var path = (row.getAttribute("data-file-path") || "").toLowerCase();
       var dir = row.getAttribute("data-file-dir") || "";
       var summary = (row.getAttribute("data-file-summary") || "").toLowerCase();
-      var isMustRead = row.getAttribute("data-must-read") === "true";
+      var isStartingPoint = row.getAttribute("data-starting-point") === "true";
       var hasRisk = row.getAttribute("data-has-risk") === "true";
       var ok = true;
-      if (fileFilterState.mode === "must-read" && !isMustRead) ok = false;
+      if (fileFilterState.mode === "starting-point" && !isStartingPoint) ok = false;
       if (fileFilterState.mode === "risk" && !hasRisk) ok = false;
       if (fileFilterState.dir && dir !== fileFilterState.dir) ok = false;
       if (q && path.indexOf(q) === -1 && summary.indexOf(q) === -1) ok = false;
@@ -925,7 +967,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     header.board-header h1 { margin: 8px 0 6px; font-size: 1.45rem; letter-spacing: -0.01em; line-height: 1.3; }
     .board-headline { margin: 6px 0 12px; font-size: 1rem; color: var(--fg); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; background: var(--surface); border-left: 3px solid var(--ai-fg); padding: 8px 12px; border-radius: 6px; }
     .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.83rem; color: var(--muted); }
-    .triage-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .triage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
     .kpi-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
     .kpi-card:hover { border-color: var(--accent); transform: translateY(-1px); }
     .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
@@ -1013,13 +1055,32 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     .evidence-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
 
     /* Must-Read */
-    .must-read-preview-list, .must-read-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-    .must-read-preview-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-    .must-read-rank { flex: 0 0 24px; height: 24px; border-radius: 999px; background: var(--accent); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; }
-    .must-read-body { flex: 1; min-width: 0; }
-    .must-read-top, .must-read-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .must-read-reason { margin: 4px 0 0; font-size: 0.91rem; }
-    .must-read-card { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .starting-point-preview-list, .starting-point-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .starting-point-preview-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .starting-point-body { flex: 1; min-width: 0; }
+    .starting-point-top, .starting-point-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .starting-point-reason { margin: 4px 0 0; font-size: 0.91rem; }
+    .starting-point-card { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+
+    /* Verification & Constraints */
+    .verification { display: grid; gap: 6px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; background: var(--card); }
+    .verification-covered { border-left-color: var(--ok); }
+    .verification-uncovered { border-left-color: var(--med); }
+    .verification-weakened { border-left-color: var(--high); }
+    .verification .evidence { margin-top: 0; }
+    .verification-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 700; }
+    .verification-pill-covered { color: var(--ok); }
+    .verification-pill-uncovered { color: var(--med); }
+    .verification-pill-weakened { color: var(--high); }
+    .verification-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+    .verification-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .weakened-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+    .weakened-signal { display: inline-flex; align-items: center; gap: 4px; color: var(--high); }
+    .evidence-chip-static { cursor: default; color: var(--muted); border-style: dashed; }
+    .origin-tag { font-size: 0.7rem; font-weight: 600; color: var(--muted); }
+    .area-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border-strong); }
+    .hard-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; background: var(--high); color: #ffffff; }
+    .risk.risk-hard { border-color: var(--high); background: var(--high-bg); }
 
     /* SVG Flow & Dependency Graph */
     .flow-title { margin: 0 0 8px; font-size: 0.98rem; }
@@ -1155,7 +1216,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
         <span>対象範囲: <code>aaaa1111…bbbb2222</code></span>
         <span>生成日時: <code>2026-06-15T09:30:00.000Z</code></span>
         <span>生成手段: <code>manual / claude-code (claude-sonnet)</code></span>
-        <span>+104 / -50 (1/2)</span>
+        <span>+105 / -51 (2/3)</span>
       </div>
       <div class="triage-grid" aria-label="トリアージ要約">
     <button type="button" class="kpi-card" data-jump-view="overview">
@@ -1166,17 +1227,25 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       <span class="kpi-label">PR 説明との乖離</span>
       <span class="kpi-value kpi-warn">1</span>
     </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">裏付けのない振る舞い変化</span>
+      <span class="kpi-value kpi-warn">1 <span class="kpi-sub">/ 2</span> <span class="kpi-sub">· 弱まった 1</span></span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">仕様・制約の変化</span>
+      <span class="kpi-value">1</span>
+    </button>
     <button type="button" class="kpi-card" data-jump-view="risks">
       <span class="kpi-label">リスクシグナル</span>
       <span class="kpi-pills">
-          <span class="sev-pill sev-high">H 1</span>
+          
           <span class="sev-pill sev-medium">M 1</span>
           
         </span>
     </button>
     <button type="button" class="kpi-card" data-jump-view="reading">
-      <span class="kpi-label">主要ファイル</span>
-      <span class="kpi-value">1 <span class="kpi-sub">/ 1</span></span>
+      <span class="kpi-label">最初にたどる根拠</span>
+      <span class="kpi-value">1 <span class="kpi-sub">/ 2</span></span>
     </button>
   </div>
     </header>
@@ -1185,18 +1254,18 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     <div class="view-tablist" role="tablist" aria-label="ボードビュー切替">
       <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">概要</button>
       <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">流れと影響 <span class="tab-count">1</span></button>
-      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">1</span></button>
-      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">3</span></button>
+      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約 <span class="tab-count">4</span></button>
+      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">2</span></button>
+      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">2</span></button>
     </div>
-    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-reading panel-risks" data-view-all>すべて表示</button>
+    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all>すべて表示</button>
   </nav>
     <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
       <section class="card card-attention" id="attention-signals">
       <div class="section-head">
         <h2>最初に確認したいシグナル</h2>
-        <button type="button" class="link-btn" data-jump-view="risks">詳細を見る →</button>
       </div>
-      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong></li><li class="attention-item attention-discrepancy" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <strong>説明のつかない変更:</strong> Lockfile updated alongside auth code.</li></ul>
+      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong> <button type="button" class="link-btn" data-jump-view="checks">詳細を見る →</button></li><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Test disabled in src/auth/session.test.ts</strong> — Disabling markers: +1 -0 <button type="button" class="link-btn" data-jump-view="checks">詳細を見る →</button></li><li class="attention-item attention-discrepancy" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <strong>説明のつかない変更:</strong> Lockfile updated alongside auth code. <button type="button" class="link-btn" data-jump-view="risks">詳細を見る →</button></li></ul>
     </section>
       <section class="card" id="summary" data-source="ai">
   <div class="section-head">
@@ -1244,26 +1313,54 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
         </div>
       </div>
       <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts:L10-L20</code></button></div>
+      <div class="verification verification-uncovered" data-verification-status="uncovered">
+        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 裏付けなし</span>
+        
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic">Session expiry</h3>
+        
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>Tokens never expired in the browser.</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>Cookies expire after the session lifetime.</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts:L10-L20</code></button></div>
+      <div class="verification verification-weakened" data-verification-status="weakened">
+        <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 裏付けが弱まった</span>
+        <div class="evidence"><span class="evidence-label">守る検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.test.ts" data-test-origin="changed"><code>src/auth/session.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">test-disabled</span> Test disabled in src/auth/session.test.ts</span></div>
+      </div>
     </article>
   </div>
 </section>
-      <section class="card" id="must-read-preview" data-source="ai">
+      <section class="card" id="starting-points-preview" data-source="ai">
   <div class="section-head">
-    <h2>主要ファイル <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+    <h2>最初にたどる根拠ファイル <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
     <button type="button" class="link-btn" data-jump-view="reading">全ファイルを見る →</button>
   </div>
-  <ol class="must-read-preview-list">
-    <li class="must-read-preview-item">
-      <span class="must-read-rank">1</span>
-      <div class="must-read-body">
-        <div class="must-read-top">
+  <p class="muted hint-text">振る舞いの根拠として最初に開くファイルです。読む順番の指示ではありません。</p>
+  <ul class="starting-point-preview-list">
+    <li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
           <button type="button" class="file-link-btn" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts</code></button>
           <span class="diff-stat"><span class="diff-add">+24</span><span class="diff-del">-10</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:71%"></span><span class="diff-bar-del" style="width:29%"></span></span></span>
         </div>
-        <p class="must-read-reason">Verifies HttpOnly cookie issuance and expiration rules replacing localStorage.</p>
+        <p class="starting-point-reason">Verifies HttpOnly cookie issuance and expiration rules replacing localStorage.</p>
       </div>
     </li>
-  </ol>
+  </ul>
 </section>
     </div>
     <div class="view-panel" id="panel-flow" data-view-panel="flow" role="tabpanel" aria-labelledby="tab-flow">
@@ -1329,12 +1426,66 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
             <span class="mini-pill mini-pill-risk">リスクあり</span>
           </div>
           <div class="module-tile-meta">
-            <span>1 ファイル</span>
-            <span>+24 / -10</span>
+            <span>2 ファイル</span>
+            <span>+25 / -11</span>
           </div>
           <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:100%"></div></div>
         </button>
       </div>
+</section>
+    </div>
+    <div class="view-panel" id="panel-checks" data-view-panel="checks" role="tabpanel" aria-labelledby="tab-checks">
+      <section class="card" id="verification" data-source="ai">
+  <div class="section-head">
+    <h2>振る舞いごとの検証の裏付け <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  </div>
+  <ul class="verification-list"><li class="verification-item">
+      <strong class="comparison-topic">Session token persistence</strong>
+      <div class="verification verification-uncovered" data-verification-status="uncovered">
+        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 裏付けなし</span>
+        
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">Session expiry</strong>
+      <div class="verification verification-weakened" data-verification-status="weakened">
+        <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 裏付けが弱まった</span>
+        <div class="evidence"><span class="evidence-label">守る検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.test.ts" data-test-origin="changed"><code>src/auth/session.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">test-disabled</span> Test disabled in src/auth/session.test.ts</span></div>
+      </div>
+    </li></ul>
+</section>
+      <section class="card" id="verification-changes" data-source="fact">
+  <div class="section-head">
+    <h2>検証の変化 (1) <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <ul class="risk-list"><li class="risk risk-high" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">事実</span>
+            <span class="sev-pill sev-high">HIGH</span>
+            
+            <span class="kind-pill">test-disabled</span>
+            <strong>Test disabled in src/auth/session.test.ts</strong>
+          </div>
+          <p class="risk-detail">Disabling markers: +1 -0</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.test.ts"><code>src/auth/session.test.ts</code></button></div>
+        </li></ul>
+</section>
+      <section class="card" id="constraint-changes" data-source="fact">
+  <div class="section-head">
+    <h2>仕様・制約の変化 (1) <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <ul class="risk-list"><li class="risk risk-high" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">事実</span>
+            <span class="sev-pill sev-high">HIGH</span>
+            <span class="area-pill">権限</span>
+            <span class="kind-pill">auth-permission</span>
+            <strong>Authentication or permission path changed: src/auth/session.ts</strong>
+          </div>
+          
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts</code></button></div>
+        </li></ul>
 </section>
     </div>
     <div class="view-panel" id="panel-reading" data-view-panel="reading" role="tabpanel" aria-labelledby="tab-reading">
@@ -1342,25 +1493,25 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   <div class="section-head">
     <h2>変更ファイル <span class="badge badge-fact" data-source="fact">事実</span></h2>
   </div>
-  <div class="subsection" id="must-read" data-source="ai">
-  <h3>主要ファイル <span class="badge badge-ai" data-source="ai">AI 推定</span></h3>
-  <ol class="must-read-cards"><li class="must-read-card" data-source="ai">
-              <div class="must-read-card-head">
-                <span class="must-read-rank">1</span>
+  <div class="subsection" id="starting-point" data-source="ai">
+  <h3>最初にたどる根拠ファイル <span class="badge badge-ai" data-source="ai">AI 推定</span></h3>
+  <p class="muted hint-text">振る舞いの根拠として最初に開くファイルです。読む順番の指示ではありません。</p>
+  <ul class="starting-point-cards"><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
                 <button type="button" class="file-link-btn" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts</code></button>
                 <span class="diff-stat"><span class="diff-add">+24</span><span class="diff-del">-10</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:71%"></span><span class="diff-bar-del" style="width:29%"></span></span></span>
               </div>
-              <p class="must-read-reason">Verifies HttpOnly cookie issuance and expiration rules replacing localStorage.</p>
+              <p class="starting-point-reason">Verifies HttpOnly cookie issuance and expiration rules replacing localStorage.</p>
               <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts:L10-L20</code></button></div>
-            </li></ol>
+            </li></ul>
 </div>
   <div class="subsection" id="included-files">
-    <h3>対象ファイル一覧 (1)</h3>
+    <h3>対象ファイル一覧 (2)</h3>
     <div class="toolbar">
       <input type="search" class="search-input" data-file-search placeholder="ファイルパスや要約で絞り込み…" aria-label="ファイルパスや要約で絞り込み…">
       <div class="filter-group" role="group">
         <button type="button" class="filter-btn is-active" data-file-filter="all">すべて</button>
-        <button type="button" class="filter-btn" data-file-filter="must-read">主要のみ</button>
+        <button type="button" class="filter-btn" data-file-filter="starting-point">起点のみ</button>
         <button type="button" class="filter-btn" data-file-filter="risk">リスク関連</button>
       </div>
       <div class="active-dir-chip" data-active-dir-banner hidden>
@@ -1378,15 +1529,24 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
             <th>振る舞い・役割の要約</th>
           </tr>
         </thead>
-        <tbody><tr data-file-row data-file-path="src/auth/session.ts" data-file-dir="src/auth" data-file-summary="Switches session persistence to HttpOnly cookies." data-must-read="true" data-has-risk="true">
+        <tbody><tr data-file-row data-file-path="src/auth/session.ts" data-file-dir="src/auth" data-file-summary="Switches session persistence to HttpOnly cookies." data-starting-point="true" data-has-risk="true">
         <td>
           <code>src/auth/session.ts</code>
-          <span class="mini-pill mini-pill-priority">主要</span>
+          <span class="mini-pill mini-pill-priority">起点</span>
           <span class="mini-pill mini-pill-risk">リスクあり</span>
         </td>
         <td><span class="file-status file-status-modified">modified</span></td>
         <td><span class="diff-stat"><span class="diff-add">+24</span><span class="diff-del">-10</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:71%"></span><span class="diff-bar-del" style="width:29%"></span></span></span></td>
         <td><span data-source="ai">Switches session persistence to HttpOnly cookies.</span></td>
+      </tr><tr data-file-row data-file-path="src/auth/session.test.ts" data-file-dir="src/auth" data-file-summary="Skips the expiry test." data-starting-point="false" data-has-risk="true">
+        <td>
+          <code>src/auth/session.test.ts</code>
+          
+          <span class="mini-pill mini-pill-risk">リスクあり</span>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">Skips the expiry test.</span></td>
       </tr></tbody>
       </table>
       <p class="muted empty-notice" data-file-empty hidden>条件に一致する項目はありません。</p>
@@ -1401,33 +1561,24 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     <div class="view-panel" id="panel-risks" data-view-panel="risks" role="tabpanel" aria-labelledby="tab-risks">
       <section class="card" id="risks">
   <div class="section-head">
-    <h2>リスク・副作用シグナル (2)</h2>
+    <h2>リスク・副作用シグナル (1)</h2>
   </div>
   <div class="toolbar">
     <div class="filter-group" role="group" aria-label="深刻度">
       <span class="filter-label">深刻度:</span>
       <button type="button" class="filter-btn is-active" data-risk-severity-filter="all">すべて</button>
-      <button type="button" class="filter-btn" data-risk-severity-filter="high">High (1)</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="high">High (0)</button>
       <button type="button" class="filter-btn" data-risk-severity-filter="medium">Medium (1)</button>
       <button type="button" class="filter-btn" data-risk-severity-filter="low">Low (0)</button>
     </div>
     <div class="filter-group" role="group" aria-label="出所">
       <span class="filter-label">出所:</span>
       <button type="button" class="filter-btn is-active" data-risk-source-filter="all">すべて</button>
-      <button type="button" class="filter-btn" data-risk-source-filter="fact">事実 (1)</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="fact">事実 (0)</button>
       <button type="button" class="filter-btn" data-risk-source-filter="ai">AI 推定 (1)</button>
     </div>
   </div>
-  <ul class="risk-list"><li class="risk risk-high" data-risk-item data-severity="high" data-source="fact">
-          <div class="risk-head">
-            <span class="badge badge-fact" data-source="fact">事実</span>
-            <span class="sev-pill sev-high">HIGH</span>
-            <span class="kind-pill">auth-permission</span>
-            <strong>Authentication or permission path changed: src/auth/session.ts</strong>
-          </div>
-          
-          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts</code></button></div>
-        </li><li class="risk risk-medium" data-risk-item data-severity="medium" data-source="ai">
+  <ul class="risk-list"><li class="risk risk-medium" data-risk-item data-severity="medium" data-source="ai">
           <div class="risk-head">
             <span class="badge badge-ai" data-source="ai">AI 推定</span>
             <span class="sev-pill sev-medium">MEDIUM</span>
@@ -1539,10 +1690,10 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       var path = (row.getAttribute("data-file-path") || "").toLowerCase();
       var dir = row.getAttribute("data-file-dir") || "";
       var summary = (row.getAttribute("data-file-summary") || "").toLowerCase();
-      var isMustRead = row.getAttribute("data-must-read") === "true";
+      var isStartingPoint = row.getAttribute("data-starting-point") === "true";
       var hasRisk = row.getAttribute("data-has-risk") === "true";
       var ok = true;
-      if (fileFilterState.mode === "must-read" && !isMustRead) ok = false;
+      if (fileFilterState.mode === "starting-point" && !isStartingPoint) ok = false;
       if (fileFilterState.mode === "risk" && !hasRisk) ok = false;
       if (fileFilterState.dir && dir !== fileFilterState.dir) ok = false;
       if (q && path.indexOf(q) === -1 && summary.indexOf(q) === -1) ok = false;

@@ -1,3 +1,12 @@
+export {
+  assessVerification,
+  type BehaviorVerification,
+  type CitedVerification,
+  groupSignals,
+  type SignalGroups,
+  type VerificationStatus,
+  type VerificationSummary,
+} from "./board-checks.js";
 export { type BuildBoardOptions, buildBoard } from "./build-board.js";
 export { LocalFileBoardStore } from "./local-board-store.js";
 export {

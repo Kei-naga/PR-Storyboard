@@ -21,6 +21,13 @@ function createDeterministicPr() {
         patch: "@@ -10,4 +10,12 @@\n+export const cookieOpts = { httpOnly: true };\n",
       },
       {
+        path: "src/auth/session.test.ts",
+        status: "modified",
+        additions: 1,
+        deletions: 1,
+        patch: "@@ -4,1 +4,1 @@\n-it('expires', run);\n+it.skip('expires', run);\n",
+      },
+      {
         path: "package-lock.json",
         status: "modified",
         additions: 80,
@@ -52,6 +59,13 @@ const sampleNarrative: Narrative = {
       evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
       verification: { status: "uncovered" },
     },
+    {
+      topic: "Session expiry",
+      asIs: "Tokens never expired in the browser.",
+      toBe: "Cookies expire after the session lifetime.",
+      evidence: [{ path: "src/auth/session.ts", startLine: 10, endLine: 20 }],
+      verification: { status: "covered", evidence: [{ path: "src/auth/session.test.ts" }] },
+    },
   ],
   discrepancies: {
     unexplainedChanges: [
@@ -74,6 +88,10 @@ const sampleNarrative: Narrative = {
       {
         path: "src/auth/session.ts",
         summary: "Switches session persistence to HttpOnly cookies.",
+      },
+      {
+        path: "src/auth/session.test.ts",
+        summary: "Skips the expiry test.",
       },
     ],
   },
