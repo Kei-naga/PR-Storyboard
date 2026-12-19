@@ -144,6 +144,12 @@
     "limits": "One changed TS/TSX/JS/Python/Go/Rust file per history (added, modified, deleted, or patch-only), named after the approved conventions and their look-alikes; abstractions are TypeScript only."
   },
   {
+    "id": "schema-definition-files",
+    "statement": "For every changed file that is neither a test nor a doc and whose path is an interface definition (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi.{yaml,yml,json}, swagger.{yaml,yml,json}), schema-definition fires once: high when the file loses a line, medium otherwise.",
+    "authority": "docs/adr/0002-board-checks-behavior-against-purpose.md; issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: interface definition files (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi and swagger in YAML or JSON) are a data-structure change, detected by path; schemas written as values in code, such as Zod, are not detected",
+    "limits": "File names matched case-sensitively; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; up to 5 files."
+  },
+  {
     "id": "snapshot-bulk-update-at-20",
     "statement": "For every PR, snapshot-bulk-update (medium) fires once iff the snapshot paths (*.snap and __snapshots__/, noise or not) lose at least 20 lines in all, and it cites each snapshot path that lost a line, in UTF-16 order.",
     "authority": "docs/adr/0016-mapping-behavior-to-verification.md; issue #46; Decision by Kei-naga (GitHub Kei-naga), 2026-12-16: snapshot-bulk-update (medium) fires when snapshot paths, noise or not, lose at least 20 lines in all",
