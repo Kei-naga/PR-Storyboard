@@ -1330,10 +1330,11 @@ const VERIFICATION_CASES: ReadonlyArray<VerificationConstruction> = [
   },
   {
     state: "listing sorted in utf-16 order",
+    // `.` sorts before `_` in UTF-16 order, and after it in ICU's collation.
     plan: listed([
-      { prefix: "tests", stem: "widget", flavor: "ts:dot-test" },
-      { prefix: "tests", stem: "session", flavor: "ts:dot-test", sep: "\\" },
-      { prefix: "tests", stem: "engine", flavor: "ts:dot-test" },
+      { prefix: "tests", flavor: "ts:dot-test" },
+      { area: "mocks", flavor: "ts:dot-test" },
+      { area: "github-scripts", flavor: "ts:dot-test" },
     ]),
   },
 ];
@@ -1370,9 +1371,10 @@ const VERIFICATION_PREDICATES: Record<string, (plan: VerificationPlan) => boolea
   "backslash test path listed": (plan) =>
     atHead(plan).some((f) => f.sep === "\\" && f.prefix !== "" && isTestCodeFile(f)),
   "listing sorted in utf-16 order": (plan) => {
+    // Only a listing that a locale-aware sort would order differently tells the two apart.
     const paths = expectedVerificationFiles(plan);
-    // A backslash sorts after the letters in UTF-16 order, but before them in most locales.
-    return paths.length >= 3 && paths.some((path) => path.includes("\\"));
+    const byLocale = [...paths].sort((a, b) => a.localeCompare(b));
+    return paths.some((path, index) => path !== byLocale[index]);
   },
 };
 
