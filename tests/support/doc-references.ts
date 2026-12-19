@@ -219,7 +219,10 @@ function pathResolves(root: string, target: string): boolean {
   }
   if (firstGlob === -1) return true;
   const pattern = globToRegExp(segments.slice(firstGlob).join("/"));
-  return listFiles(dir, ".").some((f) => pattern.test(f));
+  for (const file of walkFiles(dir, ".")) {
+    if (pattern.test(file)) return true;
+  }
+  return false;
 }
 
 function globToRegExp(glob: string): RegExp {
@@ -236,16 +239,26 @@ function globToRegExp(glob: string): RegExp {
   return new RegExp(`^${source}$`);
 }
 
-/** Files under `dir`, as `/`-separated paths relative to `root`. */
+/** Files under `dir`, as sorted `/`-separated paths relative to `root`. */
 function listFiles(root: string, dir: string): string[] {
+  return [...walkFiles(root, dir)].sort();
+}
+
+/**
+ * Files under `dir`, lazily, as `/`-separated paths relative to `root`. A directory holding its
+ * own `.git` (a nested worktree such as `.claude/worktrees/<name>`) is another checkout, not part
+ * of this repository, so it is not entered.
+ */
+function* walkFiles(root: string, dir: string): Generator<string> {
   const absolute = path.join(root, dir);
-  if (!statSync(absolute, { throwIfNoEntry: false })?.isDirectory()) return [];
-  return readdirSync(absolute, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) =>
-      path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"),
-    )
-    .sort();
+  if (!statSync(absolute, { throwIfNoEntry: false })?.isDirectory()) return;
+  const entries = readdirSync(absolute, { withFileTypes: true });
+  if (dir !== "." && entries.some((entry) => entry.name === ".git")) return;
+  for (const entry of entries) {
+    const child = dir === "." ? entry.name : `${dir}/${entry.name}`;
+    if (entry.isDirectory()) yield* walkFiles(root, child);
+    else if (entry.isFile()) yield child;
+  }
 }
 
 function safeReaddir(dir: string): string[] {

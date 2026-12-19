@@ -127,6 +127,15 @@ describe("Documentation references", () => {
       "AGENTS.md:1: oracles/**/*.law.ts does not exist",
     ],
     [
+      "a glob that only a file in a nested worktree matches",
+      {
+        "AGENTS.md": "Skills: `.claude/**/SKILL.md`.\n",
+        ".claude/worktrees/feature/.git": "gitdir: ../../../.git/worktrees/feature\n",
+        ".claude/worktrees/feature/.claude/skills/review/SKILL.md": "# Review\n",
+      },
+      "AGENTS.md:1: .claude/**/SKILL.md does not exist",
+    ],
+    [
       "a Markdown link to a missing file",
       { "CONTRIBUTING.md": "\nSee [the guide](docs/guide.md).\n" },
       "CONTRIBUTING.md:2: docs/guide.md does not exist",
