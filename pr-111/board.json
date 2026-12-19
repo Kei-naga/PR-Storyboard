@@ -1,0 +1,1357 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T17:36:42.469Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/PR-Storyboard",
+      "number": 111,
+      "title": "Publish boards from the working agent after gh pr create",
+      "body": "## Summary\n\nStarts the dogfooding loop of #83 without a team server and without running AI in CI (ADR-0023).\n\n- **`pr-storyboard publish`** — publish adapters (ADR-0022, #49):\n  - `--target github-pages --push`: checks the Pages branch (`gh-pages` by default) out into a throwaway worktree, places the board at `pr-<number>/`, commits and pushes. Starts the branch as an orphan when it is missing, and starts over from the new tip when a push loses a race. Repository hooks are disabled there; remote and branch names are validated.\n  - `--target github-pages --site-dir <dir>`: only places the files.\n  - `--target actions-artifact --out <dir>`: lays out `index.html` + `board.json` for a future CI upload (Private repositories).\n  - The HTML is always re-rendered from `board.json` after `verifyPublishableBoard`: schema, safe key, degraded/truncated consistency, and `validateNarrative` against the board's own facts.\n- **`pr-storyboard comment`** — keeps a single marked sticky comment (ADR-0002): headline, signal counts (uncovered/weakened behaviors, discrepancies, constraint and verification changes, high-severity signals), board/artifact link, and short SHA. PR and AI text is rendered as inert Markdown (no HTML, links, emphasis, mentions or references). Only a comment by `--author` that starts with the marker gets overwritten.\n- **Claude Code hook** — after a successful `gh pr create` on a branch with an open PR and no board for its head SHA, `storyboard-on-pr-create.mjs` asks the agent to write the board through the MCP `storyboard` prompt (with the context it already has), publish it, and comment. The hook calls no AI and publishes nothing itself.\n- **`.mcp.json`** + `scripts/storyboard-mcp.mjs` serve the MCP server built from the checkout under work.\n\nRefs #83 (the third item, feedback from real use, stays open), refs #49.\n\n## Behavior & Laws\n\n- Oracles / Laws: none added or changed. No oracle-owned code is changed (`board-checks.ts` is only called).\n- Acceptance tests: `tests/acceptance/cli/publish.test.ts`, `tests/acceptance/harness/storyboard-on-pr-create.test.ts`, a new case in `adr-lint-rules.test.ts`. Unit tests in `src/core/publish/*.test.ts` (Pages push against a local bare repo, with race, failed-push retry and hook calibration). Contract test `tests/contract/github-issue-comments.contract.test.ts`.\n- `oracle-gaps` result: not run; no owned source changed.\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0023 (narrative and publishing happen in the working agent's session; refines ADR-0022's consequence for #83, keeps its roadmap)\n\n## Definition of Done\n\n- [ ] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- Harness and lint config changes (need your approval per ADR-0012): `.claude/settings.json` (PostToolUse hook), `.claude/hooks/storyboard-on-pr-create.mjs`, `scripts/storyboard-mcp.mjs`, `.mcp.json`, `eslint.oracle.config.mjs` (offline-fetch rule now also covers `GitHubIssueComments`).\n- Oracle candidate to discuss (not built): \"for every PR/AI string, the sticky comment contains no live HTML, link, mention or reference from it\" — untrusted input, a fit for ADR-0021. Currently a fast-check unit test.\n- agy review: 3 rounds.\n  - Round 1: 10 findings (4 high, 5 medium, 1 low), all fixed — narrative verification before publishing, orphan-branch retry collision, remote/branch validation, worktree cleanup without repo-wide prune, disabled hooks in the Pages worktree, hook using the session cwd, board path from the base repo, gh-pages substring filter (gone with the PR-create-only trigger), unsafe SHA in the comment, contract test for the comment adapter.\n  - Round 2: 1 medium (extend the offline-fetch lint rule), 1 low (orphan deletion on retry), both fixed.\n  - Round 3: 0 findings.\n- Written mostly by an AI agent (Claude Code).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/PR-Storyboard/pull/111",
+      "author": "Kei-naga",
+      "baseSha": "f87269e2ecb782575677e0f2cdb936b7d44693c4",
+      "headSha": "7ba88272b3eda52443180e0f39843f0b140c55d1"
+    },
+    "files": [
+      {
+        "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+        "status": "added",
+        "additions": 72,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 72
+          }
+        ]
+      },
+      {
+        "path": ".claude/settings.json",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 65,
+            "end": 80
+          }
+        ]
+      },
+      {
+        "path": ".mcp.json",
+        "status": "added",
+        "additions": 8,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 8
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0023-local-dogfooding-loop.md",
+        "status": "added",
+        "additions": 34,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 34
+          }
+        ]
+      },
+      {
+        "path": "eslint.oracle.config.mjs",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 131,
+            "end": 137
+          }
+        ]
+      },
+      {
+        "path": "scripts/storyboard-mcp.mjs",
+        "status": "added",
+        "additions": 18,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 18
+          }
+        ]
+      },
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 121,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 45
+          },
+          {
+            "start": 54,
+            "end": 62
+          },
+          {
+            "start": 141,
+            "end": 153
+          },
+          {
+            "start": 323,
+            "end": 427
+          }
+        ]
+      },
+      {
+        "path": "src/core/index.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 12
+          },
+          {
+            "start": 17,
+            "end": 23
+          }
+        ]
+      },
+      {
+        "path": "src/core/ports/index.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 7,
+            "end": 13
+          }
+        ]
+      },
+      {
+        "path": "src/core/ports/issue-comments.ts",
+        "status": "added",
+        "additions": 14,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 14
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/git-pages.test.ts",
+        "status": "added",
+        "additions": 207,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 207
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/git-pages.ts",
+        "status": "added",
+        "additions": 143,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 143
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/index.ts",
+        "status": "added",
+        "additions": 28,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 28
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/sticky-comment.test.ts",
+        "status": "added",
+        "additions": 291,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 291
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/sticky-comment.ts",
+        "status": "added",
+        "additions": 204,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 204
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/targets.test.ts",
+        "status": "added",
+        "additions": 196,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 196
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/targets.ts",
+        "status": "added",
+        "additions": 97,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 97
+          }
+        ]
+      },
+      {
+        "path": "src/core/scm/github-comments.ts",
+        "status": "added",
+        "additions": 76,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 76
+          }
+        ]
+      },
+      {
+        "path": "src/core/scm/index.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 7
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/publish.test.ts",
+        "status": "added",
+        "additions": 163,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 163
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+        "status": "added",
+        "additions": 125,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 125
+          }
+        ]
+      },
+      {
+        "path": "tests/contract/github-issue-comments.contract.test.ts",
+        "status": "added",
+        "additions": 134,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 134
+          }
+        ]
+      },
+      {
+        "path": "tests/fixtures/github/issue-comments-page-1.json",
+        "status": "added",
+        "additions": 14,
+        "deletions": 0,
+        "classification": "noise",
+        "exclusionReason": "fixture",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 14
+          }
+        ]
+      },
+      {
+        "path": "tests/fixtures/github/issue-comments-page-2.json",
+        "status": "added",
+        "additions": 8,
+        "deletions": 0,
+        "classification": "noise",
+        "exclusionReason": "fixture",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 8
+          }
+        ]
+      },
+      {
+        "path": "tests/support/fakes/in-memory-issue-comments.ts",
+        "status": "added",
+        "additions": 50,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 50
+          }
+        ]
+      },
+      {
+        "path": "tests/support/fakes/index.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/.gitkeep",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/e2e/.gitkeep",
+      "tests/fixtures/github/.gitkeep",
+      "tests/fixtures/narratives/.gitkeep",
+      "tests/fixtures/prs/.gitkeep",
+      "tests/support/builders/.gitkeep",
+      "tests/support/builders/index.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/builders/pr-builder.ts",
+      "tests/support/doc-references.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/fakes/fixed-clock.ts",
+      "tests/support/fakes/fixed-id-generator.ts",
+      "tests/support/fakes/in-memory-board-store.ts",
+      "tests/support/fakes/in-memory-issue-comments.ts",
+      "tests/support/fakes/in-memory-scm-client.ts",
+      "tests/support/fakes/index.ts",
+      "tests/support/generators/.gitkeep",
+      "tests/support/world.test.ts",
+      "tests/support/world.ts"
+    ],
+    "risks": [
+      {
+        "kind": "config-env",
+        "severity": "medium",
+        "title": "Environment or configuration changed: .claude/hooks/storyboard-on-pr-create.mjs",
+        "evidence": [
+          {
+            "path": ".claude/hooks/storyboard-on-pr-create.mjs"
+          }
+        ],
+        "constraint": "config",
+        "hardToReverse": false
+      },
+      {
+        "kind": "module-dependency-new",
+        "severity": "medium",
+        "title": "New module dependency: src/core -> src/core/publish",
+        "evidence": [
+          {
+            "path": "src/core/index.ts"
+          }
+        ],
+        "constraint": "architecture",
+        "hardToReverse": false
+      },
+      {
+        "kind": "module-dependency-new",
+        "severity": "medium",
+        "title": "New module dependency: src/core/publish -> src/core/analyze",
+        "evidence": [
+          {
+            "path": "src/core/publish/git-pages.ts"
+          }
+        ],
+        "constraint": "architecture",
+        "hardToReverse": false
+      },
+      {
+        "kind": "module-dependency-new",
+        "severity": "medium",
+        "title": "New module dependency: src/core/publish -> src/core/ports",
+        "evidence": [
+          {
+            "path": "src/core/publish/git-pages.ts"
+          },
+          {
+            "path": "src/core/publish/sticky-comment.ts"
+          },
+          {
+            "path": "src/core/publish/targets.ts"
+          }
+        ],
+        "constraint": "architecture",
+        "hardToReverse": false
+      },
+      {
+        "kind": "module-dependency-new",
+        "severity": "medium",
+        "title": "New module dependency: src/core/publish -> src/core/render",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts"
+          },
+          {
+            "path": "src/core/publish/targets.ts"
+          }
+        ],
+        "constraint": "architecture",
+        "hardToReverse": false
+      },
+      {
+        "kind": "module-dependency-new",
+        "severity": "medium",
+        "title": "New module dependency: src/core/publish -> src/core/schemas",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts"
+          },
+          {
+            "path": "src/core/publish/targets.ts"
+          }
+        ],
+        "constraint": "architecture",
+        "hardToReverse": false
+      },
+      {
+        "kind": "module-dependency-new",
+        "severity": "medium",
+        "title": "New module dependency: src/core/publish -> src/core/validate",
+        "evidence": [
+          {
+            "path": "src/core/publish/targets.ts"
+          }
+        ],
+        "constraint": "architecture",
+        "hardToReverse": false
+      },
+      {
+        "kind": "public-api",
+        "severity": "high",
+        "title": "Public API breaking change in src/cli/run-cli.ts",
+        "detail": "Changed: CliRuntimeDeps",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": true
+      },
+      {
+        "kind": "public-api",
+        "severity": "high",
+        "title": "Public API breaking change in src/core/index.ts",
+        "detail": "Changed: *; Added: IssueComment, IssueCommentsPort",
+        "evidence": [
+          {
+            "path": "src/core/index.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": true
+      },
+      {
+        "kind": "public-api",
+        "severity": "medium",
+        "title": "Public API export added in src/core/ports/index.ts",
+        "detail": "Added: IssueComment, IssueCommentsPort",
+        "evidence": [
+          {
+            "path": "src/core/ports/index.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": false
+      },
+      {
+        "kind": "public-api",
+        "severity": "medium",
+        "title": "Public API export added in src/core/ports/issue-comments.ts",
+        "detail": "Added: IssueComment, IssueCommentsPort",
+        "evidence": [
+          {
+            "path": "src/core/ports/issue-comments.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": false
+      },
+      {
+        "kind": "public-api",
+        "severity": "medium",
+        "title": "Public API export added in src/core/publish/git-pages.ts",
+        "detail": "Added: GitRunner, PushToGitHubPagesInput, PushedBoard, defaultGitHubPagesUrl, pushToGitHubPages, runGit",
+        "evidence": [
+          {
+            "path": "src/core/publish/git-pages.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": false
+      },
+      {
+        "kind": "public-api",
+        "severity": "medium",
+        "title": "Public API export added in src/core/publish/index.ts",
+        "detail": "Added: ActionsArtifactInput, GitHubPagesInput, GitRunner, PublishInput, PublishTarget, PublishedBoard, PushToGitHubPagesInput, PushedBoard, STICKY_COMMENT_MARKER, StickyCommentLinks, StickyCommentOptions, UpsertStickyCommentOptions, UpsertStickyCommentResult, buildStickyComment, defaultGitHubPagesUrl, escapeMarkdownText, publishToGitHubPages, pushToGitHubPages, runGit, stageActionsArtifact, upsertStickyComment, verifyPublishableBoard",
+        "evidence": [
+          {
+            "path": "src/core/publish/index.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": false
+      },
+      {
+        "kind": "public-api",
+        "severity": "medium",
+        "title": "Public API export added in src/core/publish/sticky-comment.ts",
+        "detail": "Added: STICKY_COMMENT_MARKER, StickyCommentLinks, StickyCommentOptions, UpsertStickyCommentOptions, UpsertStickyCommentResult, buildStickyComment, escapeMarkdownText, upsertStickyComment",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": false
+      },
+      {
+        "kind": "public-api",
+        "severity": "medium",
+        "title": "Public API export added in src/core/publish/targets.ts",
+        "detail": "Added: ActionsArtifactInput, GitHubPagesInput, PublishInput, PublishTarget, PublishedBoard, publishToGitHubPages, stageActionsArtifact, verifyPublishableBoard",
+        "evidence": [
+          {
+            "path": "src/core/publish/targets.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": false
+      },
+      {
+        "kind": "public-api",
+        "severity": "medium",
+        "title": "Public API export added in src/core/scm/github-comments.ts",
+        "detail": "Added: GitHubIssueComments",
+        "evidence": [
+          {
+            "path": "src/core/scm/github-comments.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": false
+      },
+      {
+        "kind": "public-api",
+        "severity": "medium",
+        "title": "Public API export added in src/core/scm/index.ts",
+        "detail": "Added: GitHubIssueComments",
+        "evidence": [
+          {
+            "path": "src/core/scm/index.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": false
+      }
+    ],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        },
+        {
+          "id": ".claude",
+          "changed": true
+        },
+        {
+          "id": ".claude/hooks",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "scripts",
+          "changed": true
+        },
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": true
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core/collect",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": true
+        },
+        {
+          "id": "src/core/render",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "src/core/scm",
+          "changed": true
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/collect",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": false
+        },
+        {
+          "id": "tests/contract",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": true
+        }
+      ],
+      "edges": [
+        {
+          "from": ".claude/hooks",
+          "to": "scripts"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/collect"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/publish"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/scm"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/collect",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 26,
+      "includedFiles": 24,
+      "excludedFiles": 2,
+      "totalAdditions": 2020,
+      "totalDeletions": 1,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "PR を作った手元のエージェントが、そのまま PR のボードを書いて GitHub Pages に公開し、PR に 1 つだけのコメントでリンクできるようになる。",
+      "why": "#83 のドッグフーディングを、チームサーバも CI 上の AI も使わずに回すため。PR を作ったエージェントは変更の目的と経緯を会話の文脈として持っており、後から CI で読み直すとその文脈が落ちる（ADR-0023）。ボードは振る舞いと目的の突き合わせが中心なので、目的の文脈を持つ場所で書くことを優先した。",
+      "approach": "決定的な CLI に publish（GitHub Pages / Actions Artifact）と comment を足し、Claude Code の PostToolUse フックが gh pr create の直後に生成と公開の手順をエージェントへ渡す。MCP サーバは .mcp.json から作業中のチェックアウトをビルドして起動する。",
+      "what": "src/core/publish（公開アダプタ・sticky コメント・Pages への push）、GitHub のコメント用アダプタとポート、CLI の publish / comment、フック・MCP 起動スクリプト・ADR-0023、各種テスト。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "レビューする人は PR のコメントからブラウザでボードを開ける。このリポジトリでエージェントが gh pr create すると、ボードの作成と公開を促される。"
+      },
+      "evidence": [
+        {
+          "path": "docs/adr/0023-local-dogfooding-loop.md",
+          "startLine": 1,
+          "endLine": 34
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "startLine": 323,
+          "endLine": 427
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "ボードの届け方",
+        "actor": "レビューする人",
+        "asIs": "ボードは生成した人の手元の .storyboard/ にしかなく、PR から開く手段がなかった。",
+        "toBe": "publish --target github-pages --push が gh-pages の pr-<番号>/ にボードを置いて push し、Pages の URL で開ける。公開する HTML は検証済みの board.json から描き直す。目的のうち「サーバなしで PR から届く」に応える。",
+        "evidence": [
+          {
+            "path": "src/core/publish/git-pages.ts",
+            "startLine": 1,
+            "endLine": 143
+          },
+          {
+            "path": "src/core/publish/targets.ts",
+            "startLine": 1,
+            "endLine": 97
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/git-pages.test.ts"
+            },
+            {
+              "path": "src/core/publish/targets.test.ts"
+            },
+            {
+              "path": "tests/acceptance/cli/publish.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "PR へのコメント",
+        "actor": "PR の参加者",
+        "asIs": "PR-Storyboard は PR にコメントを書かなかった。",
+        "toBe": "comment が、マーカー付きのコメントを 1 つだけ作り、以後は上書きする。中身は要旨・注意シグナルの件数・重大度の高いシグナル・ボードへのリンク・対象 SHA で、PR や AI 由来の文字列はリンクやメンションにならない形で埋め込む。ADR-0002 の「コメントは 1 つ」に応える。",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts",
+            "startLine": 1,
+            "endLine": 204
+          },
+          {
+            "path": "src/core/scm/github-comments.ts",
+            "startLine": 1,
+            "endLine": 76
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.test.ts"
+            },
+            {
+              "path": "tests/contract/github-issue-comments.contract.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "生成のきっかけ",
+        "actor": "このリポジトリで作業するエージェント",
+        "asIs": "ボードを作るかどうかは、人が思い出して MCP の手順を頼むかに任されていた。",
+        "toBe": "gh pr create が成功し、open な PR の head にまだボードがないとき、フックが MCP の storyboard 手順と publish・comment のコマンドを追加の文脈として渡す。push では促さない。フック自身は AI を呼ばず、公開もしない。目的のうち「日々の PR で回す」に応える。",
+        "evidence": [
+          {
+            "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+            "startLine": 1,
+            "endLine": 72
+          },
+          {
+            "path": ".claude/settings.json",
+            "startLine": 65,
+            "endLine": 80
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/storyboard-on-pr-create.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "MCP サーバの起動",
+        "actor": "Claude Code のセッション",
+        "asIs": "このリポジトリ自身には MCP サーバの登録がなく、手動生成には利用者が自分で設定する必要があった。",
+        "toBe": ".mcp.json が scripts/storyboard-mcp.mjs を起動し、作業中のチェックアウトをビルドしてから stdio で MCP サーバを動かす。どのセッションでも、作業中のブランチのコードでボードを作れる。",
+        "evidence": [
+          {
+            "path": ".mcp.json",
+            "startLine": 1,
+            "endLine": 8
+          },
+          {
+            "path": "scripts/storyboard-mcp.mjs",
+            "startLine": 1,
+            "endLine": 18
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": [
+        {
+          "description": "ADR-0022 は #83 を Actions Artifact への保存でも届けると書いているが、この PR は Artifact に置くファイルを並べるところまでで、アップロードするワークフローは足していない（ADR-0023 で Private 向けの将来の配信に回した）。",
+          "evidence": [
+            {
+              "path": "docs/adr/0023-local-dogfooding-loop.md",
+              "startLine": 27,
+              "endLine": 31
+            }
+          ]
+        },
+        {
+          "description": "#83 の 3 つ目（実運用で出た課題のフィードバック）は、この PR では扱っていない。",
+          "evidence": []
+        }
+      ]
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "docs/adr/0023-local-dogfooding-loop.md",
+          "reason": "なぜ CI ではなく手元で書いて公開するかの判断"
+        },
+        {
+          "path": "src/core/publish/git-pages.ts",
+          "reason": "gh-pages への push と競合時のやり直し・後片付け"
+        },
+        {
+          "path": "src/core/publish/targets.ts",
+          "reason": "公開前に board.json を信頼できない入力として検証する境界"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "reason": "コメントの中身とエスケープ、1 つだけを保つ上書き"
+        },
+        {
+          "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+          "reason": "エージェントに生成を促す条件"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+          "summary": "gh pr create の後、open な PR の head にボードがなければ生成と公開の手順を渡す"
+        },
+        {
+          "path": ".claude/settings.json",
+          "summary": "上のフックを PostToolUse（Bash / PowerShell）に登録"
+        },
+        {
+          "path": ".mcp.json",
+          "summary": "pr-storyboard MCP サーバを scripts/storyboard-mcp.mjs で登録"
+        },
+        {
+          "path": "docs/adr/0023-local-dogfooding-loop.md",
+          "summary": "narrative と公開を作業中のエージェントが手元で行う判断"
+        },
+        {
+          "path": "eslint.oracle.config.mjs",
+          "summary": "テストからネットワークにつながない規則を GitHubIssueComments にも広げる"
+        },
+        {
+          "path": "scripts/storyboard-mcp.mjs",
+          "summary": "チェックアウトをビルドしてから MCP サーバを stdio で起動"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "publish（github-pages / actions-artifact）と comment コマンドを追加し、board.json を検証して読む"
+        },
+        {
+          "path": "src/core/index.ts",
+          "summary": "publish モジュールとコメント用ポートを公開"
+        },
+        {
+          "path": "src/core/ports/index.ts",
+          "summary": "IssueCommentsPort を公開"
+        },
+        {
+          "path": "src/core/ports/issue-comments.ts",
+          "summary": "PR の会話へのコメント一覧・作成・更新のポート"
+        },
+        {
+          "path": "src/core/publish/git-pages.test.ts",
+          "summary": "ローカルの bare リポジトリで、orphan 開始・置き換え・競合・失敗後のやり直し・フック無効化・不正な名前を確かめる"
+        },
+        {
+          "path": "src/core/publish/git-pages.ts",
+          "summary": "使い捨て worktree で Pages ブランチに commit・push し、競合したら新しい先端からやり直す"
+        },
+        {
+          "path": "src/core/publish/index.ts",
+          "summary": "publish モジュールの公開口"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.test.ts",
+          "summary": "コメントの中身・エスケープ・上書きの冪等性を確かめる"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "summary": "sticky コメントの本文を組み立て、マーカー付きの 1 つを作成・上書きする"
+        },
+        {
+          "path": "src/core/publish/targets.test.ts",
+          "summary": "Pages / Artifact への配置と、公開前検証が拒むボードを確かめる"
+        },
+        {
+          "path": "src/core/publish/targets.ts",
+          "summary": "ボードを Pages のディレクトリや Artifact に並べ、公開前に narrative を facts と突き合わせて検証"
+        },
+        {
+          "path": "src/core/scm/github-comments.ts",
+          "summary": "Octokit で PR のコメントを一覧・作成・更新するアダプタ"
+        },
+        {
+          "path": "src/core/scm/index.ts",
+          "summary": "GitHubIssueComments を公開"
+        },
+        {
+          "path": "tests/acceptance/cli/publish.test.ts",
+          "summary": "CLI の publish と comment を通しで確かめる"
+        },
+        {
+          "path": "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+          "summary": "フックが促す条件と黙る条件を確かめる"
+        },
+        {
+          "path": "tests/contract/github-issue-comments.contract.test.ts",
+          "summary": "記録したレスポンスでコメント用アダプタの契約を確かめる"
+        },
+        {
+          "path": "tests/support/fakes/in-memory-issue-comments.ts",
+          "summary": "テスト用のメモリ上の PR 会話"
+        },
+        {
+          "path": "tests/support/fakes/index.ts",
+          "summary": "上のフェイクを公開"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "security",
+        "severity": "medium",
+        "title": "手元の認証で gh-pages と PR コメントに書き込む",
+        "detail": "publish --push と comment は利用者の git / gh の認証で外部に書き込む。エージェントが実行するたびにクライアントの権限確認を通る前提（ADR-0003 の手動生成の例外）。Public リポジトリでは Pages のボードを誰でも読める。",
+        "evidence": [
+          {
+            "path": "src/core/publish/git-pages.ts",
+            "startLine": 80,
+            "endLine": 143
+          },
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 323,
+            "endLine": 427
+          }
+        ]
+      },
+      {
+        "kind": "missing-test-for-behavior-change",
+        "severity": "low",
+        "title": "MCP 起動スクリプトにテストがない",
+        "detail": "scripts/storyboard-mcp.mjs のビルドと起動は、手動で initialize と tools/list に応答することを確かめただけで、自動テストはない。",
+        "evidence": [
+          {
+            "path": "scripts/storyboard-mcp.mjs",
+            "startLine": 1,
+            "endLine": 18
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "sequence",
+      "title": "gh pr create からボードの公開まで",
+      "nodes": [
+        {
+          "id": "create",
+          "label": "エージェントが gh pr create",
+          "status": "unchanged"
+        },
+        {
+          "id": "hook",
+          "label": "フックが手順を渡す",
+          "status": "added",
+          "evidence": [
+            {
+              "path": ".claude/hooks/storyboard-on-pr-create.mjs"
+            }
+          ]
+        },
+        {
+          "id": "mcp",
+          "label": "MCP で facts 取得・narrative 作成・render",
+          "status": "unchanged"
+        },
+        {
+          "id": "publish",
+          "label": "publish が gh-pages に push",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/publish/git-pages.ts"
+            }
+          ]
+        },
+        {
+          "id": "comment",
+          "label": "comment が sticky コメントを更新",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.ts"
+            }
+          ]
+        },
+        {
+          "id": "review",
+          "label": "レビューする人がリンクから開く",
+          "status": "added"
+        }
+      ],
+      "edges": [
+        {
+          "from": "create",
+          "to": "hook",
+          "status": "added"
+        },
+        {
+          "from": "hook",
+          "to": "mcp",
+          "status": "added"
+        },
+        {
+          "from": "mcp",
+          "to": "publish",
+          "status": "added"
+        },
+        {
+          "from": "publish",
+          "to": "comment",
+          "label": "URL",
+          "status": "added"
+        },
+        {
+          "from": "comment",
+          "to": "review",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}
