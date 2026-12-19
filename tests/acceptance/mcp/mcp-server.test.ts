@@ -108,6 +108,8 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     if (promptText?.type === "text") {
       expect(promptText.text).toContain("get_pr_facts");
       expect(promptText.text).toContain("get_board_schema");
+      expect(promptText.text).toContain("Gather what states the PR's purpose");
+      expect(promptText.text).toContain("summary.why");
       expect(promptText.text).toContain("asIsToBe");
       expect(promptText.text).toContain("behaviorFlow");
       expect(promptText.text).toContain("render_board");
