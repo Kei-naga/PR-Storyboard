@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pr-storyboard": {
+      "command": "node",
+      "args": ["scripts/storyboard-mcp.mjs"]
+    }
+  }
+}
