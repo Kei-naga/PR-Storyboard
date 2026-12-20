@@ -1,0 +1,291 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { InMemoryIssueComments } from "../../../tests/support/fakes/index.js";
+import type { Board, FactRiskSignal, Narrative } from "../schemas/index.js";
+import {
+  buildStickyComment,
+  escapeMarkdownText,
+  STICKY_COMMENT_MARKER,
+  upsertStickyComment,
+} from "./sticky-comment.js";
+
+const evidence = [{ path: "src/render.ts", startLine: 1, endLine: 40 }];
+
+const narrative: Narrative = {
+  schemaVersion: 2,
+  summary: {
+    headline: "Boards now reach reviewers from the pull request.",
+    why: "Reviewers need the board where they review",
+    approach: "Publish to Pages",
+    what: "Adds a publish step",
+    userImpact: { hasImpact: true, description: "Reviewers open a link" },
+    evidence,
+  },
+  asIsToBe: [
+    {
+      topic: "Delivery",
+      asIs: "Boards stayed on the author's machine.",
+      toBe: "Boards are linked from the pull request.",
+      evidence,
+      verification: { status: "uncovered" },
+    },
+    {
+      topic: "Comment",
+      asIs: "No comment existed.",
+      toBe: "One comment is kept up to date.",
+      evidence,
+      verification: { status: "covered", evidence: [{ path: "src/render.test.ts" }] },
+    },
+  ],
+  discrepancies: {
+    unexplainedChanges: [{ description: "Changes the theme", evidence }],
+    unimplementedClaims: [
+      { description: "Cleans up closed PRs", evidence: [] },
+      { description: "Skips drafts", evidence: [] },
+    ],
+  },
+  readingGuide: {
+    startingPoints: [{ path: "src/render.ts", reason: "Entry" }],
+    fileSummaries: [{ path: "src/render.ts", summary: "Publishes boards" }],
+  },
+  risks: [],
+};
+
+function signal(overrides: Partial<FactRiskSignal>): FactRiskSignal {
+  return {
+    kind: "over-engineering",
+    severity: "medium",
+    title: "Unused abstraction",
+    evidence: [],
+    hardToReverse: false,
+    ...overrides,
+  };
+}
+
+function boardOf(options: { narrative: Narrative | null; risks?: Array<FactRiskSignal> }): Board {
+  const degraded = options.narrative === null;
+  return {
+    schemaVersion: 2,
+    generatedAt: "2026-12-20T00:00:00.000Z",
+    generation: degraded
+      ? { mode: "facts-only", generator: "pr-storyboard-cli" }
+      : { mode: "auto", generator: "claude-code-action", model: "claude-test" },
+    degraded,
+    ...(degraded ? { degradedReason: "No narrative was supplied." } : {}),
+    facts: {
+      schemaVersion: 2,
+      pr: {
+        repo: "example/app",
+        number: 83,
+        title: "Publish boards",
+        body: "",
+        baseSha: "aaaa1111",
+        headSha: "0123456789abcdef",
+      },
+      files: [
+        {
+          path: "src/render.ts",
+          status: "modified",
+          additions: 40,
+          deletions: 0,
+          classification: "included",
+          changedLineRanges: [{ start: 1, end: 40 }],
+        },
+      ],
+      verificationFiles: ["src/render.test.ts"],
+      risks: options.risks ?? [],
+      stats: {
+        totalFiles: 1,
+        includedFiles: 1,
+        excludedFiles: 0,
+        totalAdditions: 40,
+        totalDeletions: 0,
+        truncated: false,
+      },
+    },
+    narrative: options.narrative,
+  };
+}
+
+const ref = { repo: "example/app", prNumber: 83 };
+
+describe("buildStickyComment", () => {
+  it("leads with the marker and gives the gist, the signals, the board link and the commit", () => {
+    const body = buildStickyComment(
+      boardOf({
+        narrative,
+        risks: [
+          signal({
+            kind: "ci-deploy",
+            severity: "high",
+            title: "CI workflow changed",
+            constraint: "ci-deploy",
+          }),
+          signal({
+            kind: "db-migration",
+            severity: "high",
+            title: "Migration added",
+            constraint: "data-structure",
+            hardToReverse: true,
+          }),
+          signal({ kind: "test-deletion", title: "Test deleted" }),
+        ],
+      }),
+      { boardUrl: "https://example.github.io/app/pr-83/", language: "en" },
+    );
+
+    expect(body.startsWith(`${STICKY_COMMENT_MARKER}\n`)).toBe(true);
+    expect(body).toContain("> Boards now reach reviewers from the pull request\\.");
+    expect(body).toContain("- Behavior changes without verification: 1");
+    expect(body).toContain("- Changes the purpose does not explain: 1");
+    expect(body).toContain("- Described changes not implemented: 2");
+    expect(body).toContain("- Specification and constraint changes: 2 (1 hard to reverse)");
+    expect(body).toContain("- Changes to verification itself: 1");
+    expect(body).toContain("  - CI workflow changed");
+    expect(body).toContain("  - Migration added");
+    expect(body).not.toContain("  - Test deleted");
+    expect(body).toContain("[Open the board](https://example.github.io/app/pr-83/)");
+    expect(body).toContain("`0123456`");
+    expect(body).toContain("claude\\-test");
+  });
+
+  it("says the board is facts only and drops the narrative counts when there is no narrative", () => {
+    const body = buildStickyComment(boardOf({ narrative: null }), { language: "en" });
+
+    expect(body).toContain(
+      "> Degraded board (facts only, no narrative): No narrative was supplied\\.",
+    );
+    expect(body).not.toContain("without verification");
+    expect(body).toContain("- Specification and constraint changes: 0 (0 hard to reverse)");
+  });
+
+  it("links the artifact with how to open it, and drops links that are not http(s)", () => {
+    const body = buildStickyComment(boardOf({ narrative }), {
+      boardUrl: "javascript:alert(1)",
+      artifactUrl: "https://github.com/example/app/actions/runs/1/artifacts/2",
+      language: "ja",
+    });
+
+    expect(body).not.toContain("javascript:");
+    expect(body).not.toContain("ボードを開く");
+    expect(body).toContain("[Artifact](https://github.com/example/app/actions/runs/1/artifacts/2)");
+    expect(body).toContain("index.html");
+  });
+
+  it("lists at most five high-severity signals and counts the rest", () => {
+    const risks = Array.from({ length: 7 }, (_, index) =>
+      signal({ severity: "high", title: `Signal ${index}` }),
+    );
+    const body = buildStickyComment(boardOf({ narrative, risks }), { language: "en" });
+
+    expect(body).toContain("  - Signal 4");
+    expect(body).not.toContain("  - Signal 5");
+    expect(body).toContain("  - … +2");
+  });
+});
+
+describe("escapeMarkdownText", () => {
+  it.each([
+    ["an HTML tag", "<img src=x onerror=alert(1)>", "&lt;img src=x onerror=alert\\(1\\)&gt;"],
+    ["a link", "[click](https://evil.example)", "\\[click\\]\\(https:\u200b//evil\\.example\\)"],
+    [
+      "an image",
+      "![x](https://evil.example/a.png)",
+      "\\!\\[x\\]\\(https:\u200b//evil\\.example/a\\.png\\)",
+    ],
+    ["a mention", "ping @octocat", "ping @\u200boctocat"],
+    ["an issue reference", "fixes #12", "fixes #\u200b12"],
+    ["emphasis and code", "*a* _b_ `c`", "\\*a\\* \\_b\\_ \\`c\\`"],
+    ["a block on a new line", "ok\n# Heading\n- item", "ok #\u200b Heading \\- item"],
+    ["an entity", "&lt;", "&amp;lt;"],
+    ["a comment close", "--> <!--", "\\-\\-&gt; &lt;\\!\\-\\-"],
+  ])("neutralizes %s", (_name, input, expected) => {
+    expect(escapeMarkdownText(input, 500)).toBe(expected);
+  });
+
+  it("clips long text to the limit, counting code points", () => {
+    expect(escapeMarkdownText("あいうえお", 3)).toBe("あい…");
+    expect(escapeMarkdownText("あいう", 3)).toBe("あいう");
+  });
+
+  it("never leaves a raw tag, link bracket, line break or live mention in any text", () => {
+    fc.assert(
+      fc.property(fc.string({ unit: "grapheme-ascii", maxLength: 200 }), (text) => {
+        const escaped = escapeMarkdownText(text, 1000);
+        expect(escaped).not.toMatch(/[<>\n\r]/);
+        expect(escaped).not.toMatch(/(?<!\\)[[\]()]/);
+        expect(escaped).not.toMatch(/[@#][^\u200b]/);
+      }),
+      { seed: 83, numRuns: 500 },
+    );
+  });
+});
+
+describe("upsertStickyComment", () => {
+  const body = (text: string) => `${STICKY_COMMENT_MARKER}\n${text}\n`;
+
+  it("creates the comment once, then updates it in place, and leaves an identical body alone", async () => {
+    const comments = new InMemoryIssueComments();
+
+    const created = await upsertStickyComment(comments, ref, body("first"));
+    const updated = await upsertStickyComment(comments, ref, body("second"));
+    const unchanged = await upsertStickyComment(comments, ref, body("second"));
+
+    expect(created.action).toBe("created");
+    expect(updated).toEqual({ action: "updated", commentId: created.commentId });
+    expect(unchanged).toEqual({ action: "unchanged", commentId: created.commentId });
+    expect(comments.comments(ref)).toEqual([
+      { id: created.commentId, body: body("second"), author: "github-actions[bot]" },
+    ]);
+  });
+
+  it("does not take over a comment by someone else or one that only quotes the marker", async () => {
+    const comments = new InMemoryIssueComments();
+    const pasted = comments.seed(ref, { body: body("pasted"), author: "someone" });
+    const quoted = comments.seed(ref, {
+      body: `see ${STICKY_COMMENT_MARKER}`,
+      author: "github-actions[bot]",
+    });
+
+    const result = await upsertStickyComment(comments, ref, body("ours"), {
+      author: "github-actions[bot]",
+    });
+
+    expect(result.action).toBe("created");
+    expect(comments.comments(ref).filter((c) => c.id === pasted.id || c.id === quoted.id)).toEqual([
+      pasted,
+      quoted,
+    ]);
+  });
+
+  it("keeps exactly one comment holding the latest body over any sequence of runs", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(fc.string({ maxLength: 20 }), { minLength: 1, maxLength: 6 }),
+        async (texts) => {
+          const comments = new InMemoryIssueComments();
+          for (const text of texts) {
+            await upsertStickyComment(comments, ref, body(text), { author: "github-actions[bot]" });
+          }
+          expect(comments.comments(ref).map((c) => c.body)).toEqual([body(texts.at(-1) ?? "")]);
+        },
+      ),
+      { seed: 83, numRuns: 100 },
+    );
+  });
+
+  it("refuses a body without the marker, which could never be found again", async () => {
+    await expect(upsertStickyComment(new InMemoryIssueComments(), ref, "hello")).rejects.toThrow(
+      /marker/,
+    );
+  });
+});
+
+describe("buildStickyComment on an unsafe board", () => {
+  it("refuses a commit SHA that could leave its code span", () => {
+    const board = boardOf({ narrative: null });
+    board.facts.pr.headSha = "abc`<b>";
+
+    expect(() => buildStickyComment(board)).toThrow(/Unsafe commit SHA/);
+  });
+});

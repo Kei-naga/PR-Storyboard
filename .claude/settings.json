@@ -65,6 +65,16 @@
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-changed.sh"
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/storyboard-on-pr-create.mjs\"",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "Stop": [

@@ -131,7 +131,7 @@ export default [
         {
           selector:
             // Nested :has, not `:has(> A > B)`: esquery 1.7 matches nothing with a chained child path.
-            "NewExpression[callee.name='GitHubScmClient']:not(:has(> ObjectExpression:has(> Property:matches([key.name='fetch'], [key.value='fetch']))))",
+            "NewExpression[callee.name=/^(GitHubScmClient|GitHubIssueComments)$/]:not(:has(> ObjectExpression:has(> Property:matches([key.name='fetch'], [key.value='fetch']))))",
           message: testsStayOffline,
         },
       ],
