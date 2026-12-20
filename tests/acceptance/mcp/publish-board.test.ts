@@ -1,0 +1,165 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { afterEach, describe, expect, it } from "vitest";
+import { STICKY_COMMENT_MARKER } from "../../../src/core/index.js";
+import { createStoryboardMcpServer } from "../../../src/mcp/index.js";
+import { buildPr } from "../../support/builders/index.js";
+import { InMemoryIssueComments } from "../../support/fakes/in-memory-issue-comments.js";
+import { createTestWorld } from "../../support/world.js";
+
+const cleanups: Array<() => Promise<void> | void> = [];
+
+afterEach(async () => {
+  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+});
+
+function git(cwd: string, ...args: Array<string>): string {
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+}
+
+/** A bare `origin` and a clone of it with one source commit on `main`. */
+function repos(): { origin: string; clone: string } {
+  const root = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-mcp-publish-"));
+  cleanups.push(() => rmSync(root, { recursive: true, force: true }));
+  const origin = path.join(root, "origin.git");
+  const clone = path.join(root, "clone");
+  git(root, "init", "--quiet", "--bare", "--initial-branch=main", origin);
+  git(root, "clone", "--quiet", origin, clone);
+  for (const [key, value] of [
+    ["user.name", "Test"],
+    ["user.email", "test@example.com"],
+    ["commit.gpgsign", "false"],
+  ] as const) {
+    git(clone, "config", key, value);
+  }
+  writeFileSync(path.join(clone, "app.ts"), "export {};\n");
+  git(clone, "add", ".");
+  git(clone, "commit", "--quiet", "-m", "Start");
+  git(clone, "push", "--quiet", "origin", "HEAD:refs/heads/main");
+  return { origin, clone };
+}
+
+function setup(options: { publish: boolean }) {
+  const world = createTestWorld({ initialTime: "2026-12-20T10:00:00.000Z" });
+  world.scm.register(
+    buildPr()
+      .withRepo("Example/App")
+      .withNumber(42)
+      .withShas("aaa1111", "bbb2222")
+      .withFiles([{ path: "src/a.ts", status: "modified", additions: 1, deletions: 0 }])
+      .build(),
+  );
+  const { origin, clone } = repos();
+  const comments = new InMemoryIssueComments("me");
+  const server = createStoryboardMcpServer({
+    scm: world.scm,
+    boardStore: world.boardStore,
+    clock: world.clock,
+    defaultRepo: "Example/App",
+    ...(options.publish ? { publish: { repoDir: clone, comments } } : {}),
+  });
+  return { world, origin, comments, server };
+}
+
+async function connect(server: ReturnType<typeof createStoryboardMcpServer>): Promise<Client> {
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverTransport);
+  const client = new Client({ name: "test-mcp-client", version: "1.0.0" });
+  await client.connect(clientTransport);
+  cleanups.push(async () => {
+    await client.close();
+    await server.close();
+  });
+  return client;
+}
+
+function textOf(result: unknown): string {
+  const first = (result as { content?: Array<{ type: string; text?: string }> }).content?.[0];
+  if (first?.type !== "text" || typeof first.text !== "string") {
+    throw new Error("Expected text content in MCP tool result");
+  }
+  return first.text;
+}
+
+const REF = { repo: "Example/App", prNumber: 42 };
+
+describe("publish_board", () => {
+  it("is offered only when the server is given a way to publish, and declares that it writes outside", async () => {
+    const without = await connect(setup({ publish: false }).server);
+    expect((await without.listTools()).tools.map((tool) => tool.name)).not.toContain(
+      "publish_board",
+    );
+
+    const withPublish = await connect(setup({ publish: true }).server);
+    const tool = (await withPublish.listTools()).tools.find(
+      (entry) => entry.name === "publish_board",
+    );
+    expect(tool?.annotations).toMatchObject({ readOnlyHint: false, openWorldHint: true });
+  });
+
+  it("pushes the saved board to Pages and points one sticky comment at it", async () => {
+    const { origin, comments, server } = setup({ publish: true });
+    const client = await connect(server);
+    const rendered = await client.callTool({
+      name: "render_board",
+      arguments: { pr: 42, narrative: null },
+    });
+    expect(rendered.isError).not.toBe(true);
+
+    const first = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+
+    expect(first.isError).not.toBe(true);
+    const payload = JSON.parse(textOf(first));
+    expect(payload).toMatchObject({
+      repo: "Example/App",
+      pr: 42,
+      headSha: "bbb2222",
+      url: "https://example.github.io/App/pr-42/",
+      comment: { action: "created" },
+    });
+    expect(payload.pagesCommit).toMatch(/^[0-9a-f]{40}$/);
+    expect(git(origin, "rev-parse", "refs/heads/gh-pages").trim()).toBe(payload.pagesCommit);
+    const published = git(origin, "ls-tree", "-r", "--name-only", "gh-pages").split("\n");
+    expect(published).toEqual(expect.arrayContaining(["pr-42/index.html", "pr-42/board.json"]));
+    const thread = comments.comments(REF);
+    expect(thread).toHaveLength(1);
+    expect(thread[0]?.body.startsWith(STICKY_COMMENT_MARKER)).toBe(true);
+    expect(thread[0]?.body).toContain("https://example.github.io/App/pr-42/");
+
+    const again = JSON.parse(
+      textOf(await client.callTool({ name: "publish_board", arguments: { pr: 42 } })),
+    );
+    expect(again.pagesCommit).toBeUndefined();
+    expect(again.comment).toEqual({ action: "unchanged", commentId: thread[0]?.id });
+    expect(git(origin, "rev-parse", "refs/heads/gh-pages").trim()).toBe(payload.pagesCommit);
+    expect(comments.comments(REF)).toHaveLength(1);
+  });
+
+  it("publishes nothing when the PR's current head has no saved board", async () => {
+    const { world, origin, comments, server } = setup({ publish: true });
+    const client = await connect(server);
+    await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
+    world.scm.register(
+      buildPr()
+        .withRepo("Example/App")
+        .withNumber(42)
+        .withShas("aaa1111", "ccc3333")
+        .withFiles([{ path: "src/a.ts", status: "modified", additions: 2, deletions: 0 }])
+        .build(),
+    );
+
+    const result = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+
+    expect(result.isError).toBe(true);
+    const error = JSON.parse(textOf(result));
+    expect(error.error).toBe("BOARD_NOT_FOUND");
+    expect(error.message).toContain("ccc3333");
+    expect(error.message).toContain("render_board");
+    expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).toBe("");
+    expect(comments.comments(REF)).toEqual([]);
+  });
+});

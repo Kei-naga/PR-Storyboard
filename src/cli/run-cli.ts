@@ -91,6 +91,19 @@ function createLazyGitHubScm(): ScmClient {
   };
 }
 
+function createLazyIssueComments(create: () => IssueCommentsPort): IssueCommentsPort {
+  let port: IssueCommentsPort | undefined;
+  const resolve = (): IssueCommentsPort => {
+    port ??= create();
+    return port;
+  };
+  return {
+    list: (ref) => resolve().list(ref),
+    create: (ref, body) => resolve().create(ref, body),
+    update: (ref, commentId, body) => resolve().update(ref, commentId, body),
+  };
+}
+
 function parsePositiveInt(raw: string | undefined, flagName: string): number {
   const num = Number(raw);
   if (raw === undefined || !Number.isInteger(num) || num < 1) {
@@ -158,6 +171,8 @@ export async function runCli(
   const clock = deps.clock ?? new SystemClock();
   const detectRepo = deps.detectRepo ?? defaultDetectRepo;
   const resolveScm = (): ScmClient => deps.scm ?? deps.createScm?.() ?? createLazyGitHubScm();
+  const resolveIssueComments = (): IssueCommentsPort =>
+    deps.createIssueComments?.() ?? new GitHubIssueComments();
   const resolveBoardStore = (outDir: string): BoardStore =>
     deps.createBoardStore?.(outDir) ?? new LocalFileBoardStore(outDir);
 
@@ -411,7 +426,7 @@ export async function runCli(
           ...(values["artifact-url"] !== undefined ? { artifactUrl: values["artifact-url"] } : {}),
           ...(language !== undefined ? { language } : {}),
         });
-        const comments = deps.createIssueComments?.() ?? new GitHubIssueComments();
+        const comments = resolveIssueComments();
         const result = await upsertStickyComment(
           comments,
           { repo: board.facts.pr.repo, prNumber: board.facts.pr.number },
@@ -447,6 +462,9 @@ export async function runCli(
           boardStore: resolveBoardStore(outDir),
           clock,
           repoDir: cwd,
+          // Credentials are resolved on the first publish, so a server that never publishes
+          // starts without a GitHub token.
+          publish: { repoDir: cwd, comments: createLazyIssueComments(resolveIssueComments) },
           ...(defaultRepo !== undefined ? { defaultRepo } : {}),
           ...(config !== undefined ? { config } : {}),
           ...(gitattributes !== undefined ? { gitattributes } : {}),

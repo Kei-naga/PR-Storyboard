@@ -4,15 +4,22 @@ import {
   analyzePrDeep,
   type BoardLanguage,
   type BoardStore,
+  buildStickyComment,
   type Clock,
+  type GitRunner,
   getNarrativeJsonSchema,
+  type IssueCommentsPort,
   type Narrative,
   parseRepoSlug,
+  pushToGitHubPages,
   type RepoAnalysisSnapshot,
   renderAndSaveBoard,
+  renderBoardHtml,
   type ScmClient,
   type StoryboardConfig,
+  upsertStickyComment,
   validateNarrative,
+  verifyPublishableBoard,
 } from "../core/index.js";
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -40,6 +47,15 @@ export interface McpServerDependencies {
   repoSnapshot?: RepoAnalysisSnapshot;
   language?: BoardLanguage;
   pageSize?: number;
+  /** Enables `publish_board`; without it the server writes nothing outside its board store. */
+  publish?: McpPublishDependencies;
+}
+
+export interface McpPublishDependencies {
+  /** A clone of the repository whose remote receives the Pages branch. */
+  repoDir: string;
+  comments: IssueCommentsPort;
+  git?: GitRunner;
 }
 
 function resolveRepoArg(repoArg: string | undefined, defaultRepo: string | undefined): string {
@@ -51,6 +67,13 @@ function resolveRepoArg(repoArg: string | undefined, defaultRepo: string | undef
   }
   parseRepoSlug(resolved);
   return resolved;
+}
+
+function toolError(error: string, message: string, extra: Record<string, unknown> = {}) {
+  return {
+    isError: true,
+    content: [{ type: "text" as const, text: JSON.stringify({ error, message, ...extra }) }],
+  };
 }
 
 function stringifySafeForXmlBoundary(value: unknown): string {
@@ -342,6 +365,88 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
       }
     },
   );
+
+  const publish = deps.publish;
+  if (publish !== undefined) {
+    server.registerTool(
+      "publish_board",
+      {
+        title: "Publish PR Storyboard",
+        description:
+          "Publish the board that render_board saved for the PR's current head: push it to the repository's GitHub Pages branch and create or update the PR's PR-Storyboard comment. This writes to GitHub; call it only when the user wants the board published.",
+        inputSchema: {
+          pr: z.number().int().min(1).describe("Pull request number"),
+          repo: z.string().optional().describe('Repository slug ("owner/name")'),
+          language: z.enum(["ja", "en"]).optional().describe("Board UI label language"),
+        },
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: true,
+        },
+      },
+      async ({ pr, repo, language }) => {
+        try {
+          const resolvedRepo = resolveRepoArg(repo, deps.defaultRepo);
+          const prData = await deps.scm.getPullRequest({ repo: resolvedRepo, prNumber: pr });
+          const saved = await deps.boardStore.loadBoard({
+            repo: prData.repo,
+            prNumber: prData.number,
+            sha: prData.headSha,
+          });
+          if (saved === null) {
+            return toolError(
+              "BOARD_NOT_FOUND",
+              `No saved board for ${prData.repo}#${prData.number} at ${prData.headSha}. Call render_board first.`,
+            );
+          }
+          const board = verifyPublishableBoard(saved);
+          const effectiveLang = language ?? deps.language ?? deps.config?.language ?? "ja";
+          // Rendering again from the validated board means the published HTML never depends on
+          // a board.html that something else could have changed.
+          const pushed = await pushToGitHubPages({
+            board,
+            html: renderBoardHtml(board, { language: effectiveLang }),
+            repoDir: publish.repoDir,
+            ...(publish.git !== undefined ? { git: publish.git } : {}),
+          });
+          const comment = await upsertStickyComment(
+            publish.comments,
+            { repo: board.facts.pr.repo, prNumber: board.facts.pr.number },
+            buildStickyComment(board, {
+              ...(pushed.url !== undefined ? { boardUrl: pushed.url } : {}),
+              language: effectiveLang,
+            }),
+          );
+          return {
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify(
+                  {
+                    repo: board.facts.pr.repo,
+                    pr: board.facts.pr.number,
+                    headSha: board.facts.pr.headSha,
+                    url: pushed.url,
+                    ...(pushed.commit !== undefined ? { pagesCommit: pushed.commit } : {}),
+                    comment,
+                  },
+                  null,
+                  2,
+                ),
+              },
+            ],
+          };
+        } catch (error) {
+          return toolError(
+            "PUBLISH_BOARD_FAILED",
+            error instanceof Error ? error.message : String(error),
+          );
+        }
+      },
+    );
+  }
 
   server.registerPrompt(
     "storyboard",

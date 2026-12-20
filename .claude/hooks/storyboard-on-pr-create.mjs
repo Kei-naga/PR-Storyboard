@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // After `gh pr create`, asks the agent to write the new PR's board with the context it already
-// has, then publish it (ADR-0023). Silent when there is nothing to do.
+// has, then publish it with the MCP server (ADR-0024). Silent when there is nothing to do.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -58,10 +58,9 @@ if (existsSync(path.join(boardDir, "board.json"))) process.exit(0);
 
 const context = [
   `PR #${pr.number} (${pr.url}) was just opened at ${pr.headRefOid}.`,
-  "Before you report back, write and publish its PR-Storyboard board with what you know of this work:",
-  `1. Follow the \`storyboard\` prompt of the \`pr-storyboard\` MCP server for pr=${pr.number}: get_pr_facts, get_board_schema, then render_board with your model name.`,
-  "2. Publish the saved board: `node dist/cli/bin.js publish --board <boardPath> --target github-pages --push`.",
-  "3. Point the PR at it: `node dist/cli/bin.js comment --board <boardPath> --board-url <url printed by publish>`.",
+  "Before you report back, write and publish its PR-Storyboard board with what you know of this work, using the tools of the `pr-storyboard` MCP server:",
+  `1. get_pr_facts and get_board_schema for pr=${pr.number}, then render_board with the narrative and your model name.`,
+  `2. publish_board for pr=${pr.number}, then give the user the board URL it returns.`,
   "If the user said not to, or the MCP server is not available, say so instead.",
 ].join("\n");
 

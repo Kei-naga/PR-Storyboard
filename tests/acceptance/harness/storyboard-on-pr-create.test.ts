@@ -78,9 +78,13 @@ describe("storyboard-on-pr-create hook", () => {
 
     expect(context).toContain("PR #83");
     expect(context).toContain("abc123");
-    expect(context).toContain("`storyboard` prompt of the `pr-storyboard` MCP server for pr=83");
-    expect(context).toContain("--target github-pages --push");
-    expect(context).toContain("comment --board");
+    expect(context).toContain("`pr-storyboard` MCP server");
+    expect(context).toContain("render_board");
+    expect(context).toContain("publish_board for pr=83");
+    // The agent cannot load an MCP prompt itself, and publishing needs no paths or build output.
+    expect(context).not.toContain("prompt");
+    expect(context).not.toContain("boardPath");
+    expect(context).not.toContain("dist/");
   });
 
   it.each(["git push -u origin feat/x", "gh pr view", "gh pr edit --body x", "echo gh-pr-create"])(
