@@ -50,6 +50,7 @@ describe("PR-Storyboard MCP server over stdio", () => {
       expect(tools.tools.map((t) => t.name).sort()).toEqual([
         "get_board_schema",
         "get_pr_facts",
+        "publish_board",
         "render_board",
       ]);
 
