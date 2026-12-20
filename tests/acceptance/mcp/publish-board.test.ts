@@ -48,7 +48,7 @@ function repos(originUrl: string): { origin: string; clone: string } {
   return { origin, clone };
 }
 
-function setup(options: { publish: boolean; originUrl?: string }) {
+function setup(options: { publish: boolean; originUrl?: string; pushUrls?: Array<string> }) {
   const world = createTestWorld({ initialTime: "2026-12-20T10:00:00.000Z" });
   world.scm.register(
     buildPr()
@@ -59,6 +59,9 @@ function setup(options: { publish: boolean; originUrl?: string }) {
       .build(),
   );
   const { origin, clone } = repos(options.originUrl ?? "https://github.com/example/app.git");
+  for (const pushUrl of options.pushUrls ?? []) {
+    git(clone, "config", "--add", "remote.origin.pushurl", pushUrl);
+  }
   const comments = new InMemoryIssueComments("me");
   const server = createStoryboardMcpServer({
     scm: world.scm,
@@ -168,11 +171,15 @@ describe("publish_board", () => {
     expect(comments.comments(REF)).toEqual([]);
   });
 
-  it("publishes nothing from a clone of another repository", async () => {
-    const { origin, comments, server } = setup({
-      publish: true,
-      originUrl: "git@github.com:someone/fork.git",
-    });
+  it.each([
+    ["whose origin is a fork", { originUrl: "git@github.com:someone/fork.git" }],
+    ["that pushes to a fork", { pushUrls: ["git@github.com:someone/fork.git"] }],
+    [
+      "that also pushes to a fork",
+      { pushUrls: ["https://github.com/example/app.git", "git@github.com:someone/fork.git"] },
+    ],
+  ])("publishes nothing from a clone %s", async (_name, remote) => {
+    const { origin, comments, server } = setup({ publish: true, ...remote });
     const client = await connect(server);
     await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
 

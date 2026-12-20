@@ -73,12 +73,25 @@ function resolveRepoArg(repoArg: string | undefined, defaultRepo: string | undef
 const GITHUB_REMOTE =
   /^(?:https:\/\/github\.com\/|ssh:\/\/git@github\.com\/|git@github\.com:)([^/]+\/[^/]+?)(?:\.git)?\/?$/i;
 
-/** The `owner/name` that `origin` of `repoDir` names on GitHub, or undefined for any other remote. */
-async function originRepository(git: GitRunner, repoDir: string): Promise<string | undefined> {
-  // The configured URL, not `git remote get-url`: an insteadOf rewrite says where git connects,
-  // while the configured URL says which repository the clone belongs to.
-  const url = (await git(["config", "--get", "remote.origin.url"], repoDir).catch(() => "")).trim();
-  return GITHUB_REMOTE.exec(url)?.[1];
+async function configValues(git: GitRunner, repoDir: string, key: string): Promise<Array<string>> {
+  // `git config` exits 1 when the key is unset.
+  const out = await git(["config", "--get-all", key], repoDir).catch(() => "");
+  return out.split("\n").flatMap((line) => (line.trim() === "" ? [] : [line.trim()]));
+}
+
+/**
+ * The repositories that `git push origin` in `repoDir` pushes to, as `owner/name` on GitHub, or
+ * undefined for a URL outside GitHub. Configured URLs, not `git remote get-url`: an insteadOf
+ * rewrite says where git connects, while the configured URL says which repository it is.
+ */
+async function originPushRepositories(
+  git: GitRunner,
+  repoDir: string,
+): Promise<Array<string | undefined>> {
+  const pushUrls = await configValues(git, repoDir, "remote.origin.pushurl");
+  const urls =
+    pushUrls.length > 0 ? pushUrls : await configValues(git, repoDir, "remote.origin.url");
+  return urls.map((url) => GITHUB_REMOTE.exec(url)?.[1]);
 }
 
 function toolError(error: string, message: string, extra: Record<string, unknown> = {}) {
@@ -426,11 +439,15 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
             );
           }
           const git = publish.git ?? runGit;
-          const origin = await originRepository(git, publish.repoDir);
-          if (origin?.toLowerCase() !== boardPr.repo.toLowerCase()) {
+          const targets = await originPushRepositories(git, publish.repoDir);
+          if (
+            targets.length === 0 ||
+            targets.some((target) => target?.toLowerCase() !== boardPr.repo.toLowerCase())
+          ) {
+            const named = targets.map((target) => target ?? "a remote outside GitHub").join(", ");
             return toolError(
               "REPOSITORY_MISMATCH",
-              `The origin of ${publish.repoDir} is ${origin ?? "not a GitHub repository"}, not ${boardPr.repo}. Publish from a clone of ${boardPr.repo}.`,
+              `origin of ${publish.repoDir} pushes to ${named || "nowhere"}, not only ${boardPr.repo}. Publish from a clone of ${boardPr.repo}.`,
             );
           }
           const effectiveLang = language ?? deps.language ?? deps.config?.language ?? "ja";
