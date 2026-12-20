@@ -1,0 +1,705 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T06:40:53.380Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "claude-opus-5-5"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/PR-Storyboard",
+      "number": 114,
+      "title": "Publish boards through the MCP server's publish_board tool",
+      "body": "## Summary\n\nCovers the follow-up from https://github.com/Kei-naga/PR-Storyboard/issues/52#issuecomment-7881541622: local publishing goes through an MCP tool, as ADR-0008 requires, and the post-PR hook only asks for MCP tools.\n\n- `publish_board(pr, repo?, language?)` loads the board `render_board` saved for the PR's current head, runs `verifyPublishableBoard`, re-renders the HTML, pushes it with `pushToGitHubPages`, upserts the sticky comment with `upsertStickyComment`, and returns the URL. It shares `src/core/publish/` with the CLI.\n- It writes nothing when:\n  - no board is saved for the current head\n  - the saved board describes another repository, PR or SHA\n  - any push URL of the clone's `origin` (`pushurl`, else `url`) is not the PR's repository\n- The tool declares `readOnlyHint: false` and `openWorldHint: true`, so the client's tool permission prompt is where the user approves.\n- The server offers the tool only when it is given a way to publish. `pr-storyboard mcp` always gives one, and resolves GitHub credentials lazily on the first publish.\n- `.claude/hooks/storyboard-on-pr-create.mjs` now asks the agent to call `get_pr_facts` → `get_board_schema` → `render_board` → `publish_board`. It no longer mentions the `storyboard` prompt, `<boardPath>` or `dist/`.\n- CLI `publish` / `comment` stay for CI delivery (ADR-0022, Private repositories).\n\nRefs #52 (MCP Apps display and the Claude Code plugin remain open there)\n\n## Behavior & Laws\n\n- Oracles / Laws: none. `src/mcp/` and `src/cli/` are not owned by an oracle.\n- Acceptance tests:\n  - `tests/acceptance/mcp/publish-board.test.ts` pushes to a real local bare repository (reached via `insteadOf`). It covers:\n    - the tool appears only with publish deps\n    - Pages files and one sticky comment, with a second publish that changes nothing\n    - a missing board for the current head\n    - fork `url`, fork `pushurl`, and an extra fork `pushurl`\n    - a tampered board\n  - The hook test now expects the new wording. The stdio test now expects `publish_board` in the tool list.\n- `oracle-gaps` result: N/A (no owned module changed)\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0024 (replaces how ADR-0023 publishes locally and what the hook asks for)\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- The hook file is part of the harness. It was changed at the maintainer's request.\n- agy pre-PR review ran 3 rounds:\n  - Round 1: board/PR mismatch and origin repository checks (fixed)\n  - Round 2: push URLs (fixed)\n  - Round 3: no findings\n- An AI agent wrote this change.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/PR-Storyboard/pull/114",
+      "author": "Kei-naga",
+      "baseSha": "913b549ab73129474f26ae5707fdaa2fbbb5db92",
+      "headSha": "9d334dae2217dcd0a1cbab1d01ed291e669a5c52"
+    },
+    "files": [
+      {
+        "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 6
+          },
+          {
+            "start": 58,
+            "end": 66
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0024-publish-board-via-mcp.md",
+        "status": "added",
+        "additions": 33,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 33
+          }
+        ]
+      },
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 19,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 91,
+            "end": 109
+          },
+          {
+            "start": 171,
+            "end": 178
+          },
+          {
+            "start": 426,
+            "end": 432
+          },
+          {
+            "start": 462,
+            "end": 470
+          }
+        ]
+      },
+      {
+        "path": "src/mcp/server.ts",
+        "status": "modified",
+        "additions": 153,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 26
+          },
+          {
+            "start": 48,
+            "end": 62
+          },
+          {
+            "start": 70,
+            "end": 106
+          },
+          {
+            "start": 391,
+            "end": 501
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 78,
+            "end": 90
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 50,
+            "end": 56
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/publish-board.test.ts",
+        "status": "added",
+        "additions": 217,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 217
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/.gitkeep",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/e2e/.gitkeep",
+      "tests/fixtures/github/.gitkeep",
+      "tests/fixtures/narratives/.gitkeep",
+      "tests/fixtures/prs/.gitkeep",
+      "tests/support/builders/.gitkeep",
+      "tests/support/builders/index.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/builders/pr-builder.ts",
+      "tests/support/doc-references.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/fakes/fixed-clock.ts",
+      "tests/support/fakes/fixed-id-generator.ts",
+      "tests/support/fakes/in-memory-board-store.ts",
+      "tests/support/fakes/in-memory-issue-comments.ts",
+      "tests/support/fakes/in-memory-scm-client.ts",
+      "tests/support/fakes/index.ts",
+      "tests/support/generators/.gitkeep",
+      "tests/support/world.test.ts",
+      "tests/support/world.ts"
+    ],
+    "risks": [
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+        "detail": "Assertions: +6 -3",
+        "evidence": [
+          {
+            "path": "tests/acceptance/harness/storyboard-on-pr-create.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "public-api",
+        "severity": "high",
+        "title": "Public API breaking change in src/mcp/server.ts",
+        "detail": "Changed: McpServerDependencies; Added: McpPublishDependencies",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": true
+      },
+      {
+        "kind": "over-engineering",
+        "severity": "low",
+        "title": "Unused new export in src/mcp/server.ts",
+        "detail": "Unused exports: McpPublishDependencies",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".claude/hooks",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "scripts",
+          "changed": false
+        },
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": ".claude/hooks",
+          "to": "scripts"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/fakes"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 7,
+      "includedFiles": 7,
+      "excludedFiles": 0,
+      "totalAdditions": 434,
+      "totalDeletions": 9,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "PR を作ったエージェントは、CLI ではなく MCP の publish_board でボードを Pages に公開し、PR のコメントを更新するようになる。",
+      "why": "ADR-0008 は手元での公開を「MCP のツールで、利用者が承認したときだけ動く」としているが、#111 ではフックがエージェントに CLI（publish / comment）を叩かせていた。その指示は render_board が返した boardPath の受け渡しと dist/ のビルドを前提にし、エージェントが自分では読み込めない MCP の prompt に従うよう求めていた（#52 のコメント）。公開を MCP ツールにまとめ、フックの指示を MCP ツールの呼び出しだけにすることが目的である。",
+      "approach": "MCP サーバに publish_board を足し、src/core/publish の検証・Pages への push・sticky コメントの更新を CLI と共有する。公開の前に、保存済みのボードが PR の今の head のものか、clone の origin の push 先が PR のリポジトリだけかを確かめ、外れたら何も書き込まない。フックの文面は4つの MCP ツールを順に呼ぶ指示に変え、方針を ADR-0024 に残す。",
+      "what": "publish_board ツール（書き込み前の3つの確認を含む）、CLI の mcp コマンドでの有効化と GitHub 認証の遅延解決、フック文面の変更、ADR-0024、受け入れテスト。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "Claude Code で PR を作ると、エージェントは MCP ツールだけでボードを作って公開し、公開の承認は publish_board の実行の権限確認として利用者に出る。別リポジトリ・フォークへの push や、中身の食い違う board.json の公開は拒否される。"
+      },
+      "evidence": [
+        {
+          "path": "src/mcp/server.ts",
+          "startLine": 396,
+          "endLine": 501
+        },
+        {
+          "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+          "startLine": 58,
+          "endLine": 66
+        },
+        {
+          "path": "docs/adr/0024-publish-board-via-mcp.md",
+          "startLine": 1,
+          "endLine": 33
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "公開の手段",
+        "actor": "PR を作ったエージェント",
+        "asIs": "render_board の boardPath を受け取り、node dist/cli/bin.js publish と comment を Bash で順に叩いていた。",
+        "toBe": "publish_board(pr) を1回呼ぶと、今の head の保存済みボードが Pages に置かれ、sticky コメントが作成・更新され、URL が返る。2回目は commit もコメント更新もしない。summary.why の「公開を MCP ツールにまとめる」に応える。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 396,
+            "endLine": 501
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/publish-board.test.ts",
+              "startLine": 112,
+              "endLine": 148
+            }
+          ]
+        }
+      },
+      {
+        "topic": "書き込み前の確認",
+        "actor": "publish_board",
+        "asIs": "CLI は渡された board.json と作業ディレクトリの origin をそのまま信じて公開していた。",
+        "toBe": "今の head のボードがない（BOARD_NOT_FOUND）、ボードの中身が別の PR・SHA（BOARD_MISMATCH）、origin の push 先が PR のリポジトリだけでない（REPOSITORY_MISMATCH）ときは、Pages にもコメントにも何も書かない。ADR-0008 の「利用者が承認したときだけ外部に書く」を、承認した対象以外へ書かない形で支える。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 70,
+            "endLine": 106
+          },
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 420,
+            "endLine": 455
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/publish-board.test.ts",
+              "startLine": 150,
+              "endLine": 217
+            }
+          ]
+        }
+      },
+      {
+        "topic": "フックの指示",
+        "actor": "PostToolUse フック（gh pr create の後）",
+        "asIs": "storyboard prompt に従うよう指示し、<boardPath> と dist/ を使う CLI 手順を渡していた。",
+        "toBe": "pr-storyboard の MCP サーバの get_pr_facts・get_board_schema・render_board・publish_board を順に呼ぶよう指示するだけになり、prompt・boardPath・dist/ に触れない。summary.why の「フックの指示を MCP ツールだけにする」に応える。",
+        "evidence": [
+          {
+            "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+            "startLine": 58,
+            "endLine": 66
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+              "startLine": 78,
+              "endLine": 90
+            }
+          ]
+        }
+      },
+      {
+        "topic": "ツールの提供",
+        "actor": "MCP クライアント",
+        "asIs": "MCP サーバのツールは get_pr_facts・get_board_schema・render_board の3つだった。",
+        "toBe": "公開の手段を渡されたサーバだけが publish_board を出し、readOnlyHint: false と openWorldHint: true を宣言する。pr-storyboard mcp は常に渡し、GitHub の認証は最初の公開まで解決しない。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 48,
+            "endLine": 62
+          },
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 462,
+            "endLine": 470
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/publish-board.test.ts",
+              "startLine": 99,
+              "endLine": 110
+            },
+            {
+              "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+              "startLine": 50,
+              "endLine": 56
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/mcp/server.ts",
+          "reason": "publish_board 本体と、書き込み前の3つの確認。",
+          "evidence": [
+            {
+              "path": "src/mcp/server.ts",
+              "startLine": 396,
+              "endLine": 501
+            }
+          ]
+        },
+        {
+          "path": "tests/acceptance/mcp/publish-board.test.ts",
+          "reason": "実際の git リモートへの公開と、何も書かない場合の振る舞いを示す。"
+        },
+        {
+          "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+          "reason": "エージェントに渡る指示がどう変わったか。"
+        },
+        {
+          "path": "docs/adr/0024-publish-board-via-mcp.md",
+          "reason": "ADR-0023 のどこを置き換えたか。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+          "summary": "PR 作成後の指示を、MCP ツール4つを順に呼ぶ手順に変える。"
+        },
+        {
+          "path": "docs/adr/0024-publish-board-via-mcp.md",
+          "summary": "手元での公開を publish_board で行い、書き込み前の確認とフックの指示を決める ADR。"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "mcp コマンドで publish_board を有効にし、コメントの GitHub クライアントを最初の公開まで作らない。"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "summary": "publish_board ツールと、origin の push 先の確認を足す。"
+        },
+        {
+          "path": "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+          "summary": "フックの文面が MCP ツールだけを指し、prompt・boardPath・dist/ に触れないことを確かめる。"
+        },
+        {
+          "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+          "summary": "CLI 経由の stdio サーバのツール一覧に publish_board が加わる。"
+        },
+        {
+          "path": "tests/acceptance/mcp/publish-board.test.ts",
+          "summary": "ローカルの bare リポジトリへの公開、冪等性、拒否される4つのケースを確かめる。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "low",
+        "title": "McpServerDependencies に任意の publish が加わる",
+        "detail": "任意のフィールドの追加なので既存の呼び出しは壊れない。publish を渡さないサーバ（HTTP の埋め込みなど）は従来どおり外部に書き込まない。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 48,
+            "endLine": 62
+          }
+        ]
+      },
+      {
+        "kind": "security",
+        "severity": "medium",
+        "title": "利用者の承認はクライアントの権限確認に頼る",
+        "detail": "publish_board は利用者の git と gh の認証で Pages とコメントに書き込む。承認はクライアントのツール実行の確認で取るため、クライアント側で MCP ツールを一括で許可すると確認なしで公開される。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 396,
+            "endLine": 420
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "gh pr create から公開まで",
+      "nodes": [
+        {
+          "id": "create",
+          "label": "gh pr create",
+          "status": "unchanged"
+        },
+        {
+          "id": "hook",
+          "label": "フックが MCP ツールの手順を渡す",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+              "startLine": 58,
+              "endLine": 66
+            }
+          ]
+        },
+        {
+          "id": "render",
+          "label": "get_pr_facts / get_board_schema / render_board",
+          "status": "unchanged"
+        },
+        {
+          "id": "publish",
+          "label": "publish_board",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/mcp/server.ts",
+              "startLine": 396,
+              "endLine": 420
+            }
+          ]
+        },
+        {
+          "id": "checks",
+          "label": "ボードと push 先の確認",
+          "detail": "BOARD_NOT_FOUND / BOARD_MISMATCH / REPOSITORY_MISMATCH",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/mcp/server.ts",
+              "startLine": 420,
+              "endLine": 455
+            }
+          ]
+        },
+        {
+          "id": "pages",
+          "label": "gh-pages に push",
+          "status": "unchanged"
+        },
+        {
+          "id": "comment",
+          "label": "sticky コメントを作成・更新",
+          "status": "unchanged"
+        },
+        {
+          "id": "refuse",
+          "label": "何も書かずにエラーを返す",
+          "status": "added"
+        }
+      ],
+      "edges": [
+        {
+          "from": "create",
+          "to": "hook"
+        },
+        {
+          "from": "hook",
+          "to": "render"
+        },
+        {
+          "from": "render",
+          "to": "publish",
+          "status": "added"
+        },
+        {
+          "from": "publish",
+          "to": "checks",
+          "status": "added"
+        },
+        {
+          "from": "checks",
+          "to": "pages",
+          "label": "一致",
+          "status": "added"
+        },
+        {
+          "from": "pages",
+          "to": "comment"
+        },
+        {
+          "from": "checks",
+          "to": "refuse",
+          "label": "不一致",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}
