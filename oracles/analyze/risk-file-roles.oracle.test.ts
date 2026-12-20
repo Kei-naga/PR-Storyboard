@@ -1388,7 +1388,8 @@ const notAtHead = (plan: VerificationPlan, file: RoleFile): boolean =>
   !headListing(plan).some((other) => renderPath(other) === renderPath(file));
 
 // Test code (by the role rule of the test signals) that no runner collects.
-const uncollectedTestCode = (f: RoleFile): boolean => isTestCodeFile(f) && !isCollectedTestFile(f);
+const uncollectedTestCode = (f: RoleFile): boolean =>
+  isTestCodeFile(f) && !isCollectedTestFile(f) && !isSnapshotFile(f);
 
 const VERIFICATION_PREDICATES: Record<string, (plan: VerificationPlan) => boolean> = {
   "untouched test at head listed": (plan) => headOnlyListed(plan, isCollectedTestFile),
@@ -1432,7 +1433,13 @@ const VERIFICATION_PREDICATES: Record<string, (plan: VerificationPlan) => boolea
   "cargo integration test listed": (plan) =>
     atHead(plan).some((f) => splitFlavor(f.flavor).ext === "rs" && isCollectedTestFile(f)),
   "nested rust file in tests not listed": (plan) =>
-    atHead(plan).some((f) => splitFlavor(f.flavor).ext === "rs" && uncollectedTestCode(f)),
+    atHead(plan).some(
+      (f) =>
+        splitFlavor(f.flavor).ext === "rs" &&
+        f.prefix === "tests" &&
+        f.area !== "root" &&
+        uncollectedTestCode(f),
+    ),
   "listing sorted in utf-16 order": (plan) => {
     // Only a listing that a locale-aware sort would order differently tells the two apart.
     const paths = expectedVerificationFiles(plan);
