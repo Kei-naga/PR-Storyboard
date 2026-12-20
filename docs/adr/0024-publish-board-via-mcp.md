@@ -22,6 +22,7 @@ ADR-0023 では、手元での公開を CLI（`pr-storyboard publish --target gi
   - 保存済みのボードが別の PR・別の SHA のものなら、何も書き込まない（ADR-0003。手元の `board.json` も信頼しない）。
   - 公開に使う clone の `origin` の push 先（`pushurl` があればそのすべて、なければ `url`）が PR のリポジトリだけでなければ、何も書き込まない。フォークや別のリポジトリの Pages にボードを置かないためである。
   - 外部に書き込むツールなので、`readOnlyHint: false`・`openWorldHint: true` を宣言する。利用者の承認は、クライアントのツール実行の権限確認で取る。
+  - 既定では公開のたびに承認を求める。常時承認にするかは利用者が自分の設定（Claude Code なら `permissions.allow` に `mcp__pr-storyboard__publish_board`）で選ぶ。リポジトリにコミットする設定では許可しない。
   - 公開の手段（git の clone とコメントの書き込み先）を渡されたサーバだけが、このツールを出す。CLI の `mcp` は常に渡す。GitHub の認証は、最初に公開するときに解決する。
 - **フックは「`pr-storyboard` の MCP ツールでボードを作って公開する」とだけ指示する。** `get_pr_facts`・`get_board_schema`・`render_board`・`publish_board` を順に呼ばせる。`boardPath` の受け渡し、`dist/` の前提、prompt への言及はなくす。
 - CLI の `publish` / `comment` は、CI から配る場面（ADR-0022 の Private 向け）のために残す。
