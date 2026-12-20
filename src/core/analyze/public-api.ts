@@ -51,11 +51,12 @@ const UNSET_SURFACE_NOTE =
   "not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml";
 
 /**
- * Raises one signal per file whose exports changed. Only the configured public API paths make it a
- * contract change: there any change is high, elsewhere it is a low export-change. How an export
- * changed never sets the severity, since telling a compatible change from a breaking one takes each
- * language's type system, which this shallow diff does not have (ADR-0025).
- * `publicApiPaths` left undefined means the repository configured none.
+ * Raises one signal per changed file. Only the configured public API paths (matched by a file's
+ * path or previous path) make it a contract change: there any export change or rename is high,
+ * elsewhere an export change is a low export-change. How an export changed never sets the severity,
+ * since telling a compatible change from a breaking one takes each language's type system, which
+ * this shallow diff does not have (ADR-0025). `publicApiPaths` left undefined means the repository
+ * configured none; an empty list declares that nothing is published.
  */
 export function detectPublicApiChanges(
   changedFiles: ReadonlyArray<FileContentPair>,
@@ -108,34 +109,39 @@ export function detectPublicApiChanges(
       }
     }
 
-    if (removed.length === 0 && changed.length === 0 && added.length === 0) {
-      continue;
-    }
-
     const detailParts: Array<string> = [];
     if (removed.length > 0) detailParts.push(`Removed: ${removed.sort().join(", ")}`);
     if (changed.length > 0) detailParts.push(`Changed: ${changed.sort().join(", ")}`);
     if (added.length > 0) detailParts.push(`Added: ${added.sort().join(", ")}`);
 
-    const draft: RiskDraft = isPublicApiPath(file.path)
-      ? {
-          kind: "public-api",
-          severity: "high",
-          title: `Public API changed in ${file.path}`,
-          detail: detailParts.join("; "),
-          evidence: [{ path: file.path }],
-        }
-      : {
-          kind: "export-change",
-          severity: "low",
-          title: `Exports changed in ${file.path}`,
-          detail: [
-            ...detailParts,
-            ...(publicApiPaths === undefined ? [UNSET_SURFACE_NOTE] : []),
-          ].join("; "),
-          evidence: [{ path: file.path }],
-        };
-    byTitle.set(draft.title, draft);
+    // Callers import a module by its path, so moving a surface file changes the contract by itself.
+    if (
+      isPublicApiPath(file.path) ||
+      (file.previousPath !== undefined && isPublicApiPath(file.previousPath))
+    ) {
+      const renamed = file.previousPath !== undefined ? [`Renamed from ${file.previousPath}`] : [];
+      if (renamed.length + detailParts.length === 0) continue;
+      const title = `Public API changed in ${file.path}`;
+      byTitle.set(title, {
+        kind: "public-api",
+        severity: "high",
+        title,
+        detail: [...renamed, ...detailParts].join("; "),
+        evidence: [{ path: file.path }],
+      });
+    } else if (detailParts.length > 0) {
+      const title = `Exports changed in ${file.path}`;
+      byTitle.set(title, {
+        kind: "export-change",
+        severity: "low",
+        title,
+        detail: [
+          ...detailParts,
+          ...(publicApiPaths === undefined ? [UNSET_SURFACE_NOTE] : []),
+        ].join("; "),
+        evidence: [{ path: file.path }],
+      });
+    }
   }
 
   return [...byTitle.keys()].sort().map((title) => classifyRisk(byTitle.get(title) as RiskDraft));

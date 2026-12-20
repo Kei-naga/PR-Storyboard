@@ -51,6 +51,7 @@ function buildPatchOnlyFallback(
     changedFilePairs.push({
       path: file.path,
       status: file.status,
+      ...(file.previousPath !== undefined ? { previousPath: file.previousPath } : {}),
       ...(file.patch !== undefined ? { patch: file.patch } : {}),
     });
   }

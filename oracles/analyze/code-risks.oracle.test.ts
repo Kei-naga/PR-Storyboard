@@ -48,12 +48,15 @@
  * snapshots are absent), and emits no signal when only internal declarations, comments,
  * whitespace, function bodies, or the order of `export *` lines change
  * (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
- * The signal is `public-api` with severity `"high"` when the file matches a configured public API
- * path, whatever the change, and `export-change` with severity `"low"` otherwise; how an export
- * changed never sets the severity, since telling a compatible change from a breaking one needs each
- * language's type system. `detail` lists sorted removed/changed/added symbols, an `export-change`
- * ends with a note while no public API paths are configured, and `evidence` cites only the changed
- * file path (docs/adr/0025-public-api-surface-from-config.md; Decision by Kei-naga (GitHub
+ * The signal is `public-api` with severity `"high"` when the file's path or previous path matches
+ * a configured public API path, whatever the change, and `export-change` with severity `"low"`
+ * otherwise; how an export changed never sets the severity, since telling a compatible change from a
+ * breaking one needs each language's type system. Callers import a module by its path, so a surface
+ * file that is only renamed still raises `public-api`, its detail starting with
+ * `Renamed from <previous path>`, while a rename off the surface raises nothing. `detail` lists
+ * sorted removed/changed/added symbols, an `export-change` ends with a note while
+ * `risk.public_api_paths` is unset (an explicit empty list declares that nothing is published, so
+ * it carries none), and `evidence` cites only the changed file path (docs/adr/0025-public-api-surface-from-config.md; Decision by Kei-naga (GitHub
  * Kei-naga), 2026-12-20). A caller who sees a high signal for an internal file, or a low one for
  * the configured entry point, gets the hard-to-reverse marker on the wrong change.
  *
@@ -75,10 +78,12 @@
  *
  * The model predicts expected risk signals (kind, severity, title, detail, evidence paths) directly
  * from scenario descriptors without calling either detector or the parser: each public-api
- * scenario states which exports it removed, changed, and added, and the configured surface (unset,
- * a near-miss path, or the file's own path) picks the kind and severity. Constructed histories
+ * scenario states which exports it removed, changed, and added and whether it was renamed, and the
+ * configured surface (unset, an empty list, a near-miss path, the file's own path, or its previous
+ * path) picks the kind and severity. Constructed histories
  * cover added/removed/signature-changed/overloaded exports, added, removed, and reordered
- * `export *` lines, an optional interface member, multi-symbol sorted breakdowns,
+ * `export *` lines, an optional interface member, renames onto and off the surface, multi-symbol
+ * sorted breakdowns,
  * head-only and base-only snapshots, body-only edits, patch-only fallback with diff headers,
  * multi-language exports (TS/Python/Go/Rust fallback), 0/1/2-implementation abstractions including
  * test fakes, partial named imports, Go same-package vs cross-directory references, entrypoint and
@@ -104,7 +109,7 @@ const parser = await createTreeSitterCodeParser();
 const AUTHORITY_PUBLIC_API =
   "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: for files that are neither tests nor docs (issue #32), detectPublicApiChanges emits public-api iff exports are added, removed, or change signature/kind; body-only and non-exported edits emit nothing";
 const AUTHORITY_PUBLIC_API_SEVERITY =
-  "docs/adr/0025-public-api-surface-from-config.md; issue #112; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: severity comes from the configured public API surface (risk.public_api_paths), never from how an export changed: an export change in a file on it is public-api high, any other export change is export-change low with a note while no paths are configured; each export-star source is its own export; detail lists sorted symbol changes and evidence cites only the changed file path";
+  'docs/adr/0025-public-api-surface-from-config.md; issue #112; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: severity comes from the configured public API surface (risk.public_api_paths), never from how an export changed: an export change in a file on it is public-api high, any other export change is export-change low with a note while risk.public_api_paths is unset (an explicit empty list carries none); a renamed file is on the surface when its path or previous path matches, and a rename alone of such a file is public-api high whose detail starts with "Renamed from <previous path>"; each export-star source is its own export; detail lists sorted symbol changes and evidence cites only the changed file path';
 const AUTHORITY_SINGLE_IMPL =
   "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: over-engineering fires for a newly added abstraction with strictly 1 implementation across repoFiles (including tests), ignoring 0-impl DTOs, 2+-impl abstractions, and pre-existing abstractions";
 const AUTHORITY_UNUSED_EXPORT =
@@ -144,11 +149,14 @@ type PublicApiCaseKind =
   | "ts-star-reexport-removed"
   | "ts-star-reexport-reordered"
   | "ts-interface-optional-member-added"
-  | "ts-function-moved-to-reexport";
+  | "ts-function-moved-to-reexport"
+  | "ts-renamed-exports-same"
+  | "ts-renamed-export-changed";
 
-// Where the configured public API paths put the scenario's files: no paths configured, paths that
-// match none of them, or paths that match every one of them.
-type PublicApiSurface = "unset" | "elsewhere" | "this-file";
+// Where the configured public API paths put the scenario's files: no paths configured, an explicit
+// empty list, paths that match none of them, each file's own (new) path, or each file's previous
+// path (its own path when it was not renamed).
+type PublicApiSurface = "unset" | "empty" | "elsewhere" | "this-file" | "previous-path";
 
 interface PublicApiPlan {
   kind: PublicApiCaseKind;
@@ -223,12 +231,20 @@ const publicApiKindArb: fc.Arbitrary<PublicApiCaseKind> = fc.constantFrom(
   "ts-star-reexport-reordered" as const,
   "ts-interface-optional-member-added" as const,
   "ts-function-moved-to-reexport" as const,
+  "ts-renamed-exports-same" as const,
+  "ts-renamed-export-changed" as const,
 );
 
 const publicApiPlanArb: fc.Arbitrary<PublicApiPlan> = fc.record({
   kind: publicApiKindArb,
   variant: fc.integer({ min: 1, max: 5 }),
-  surface: fc.constantFrom("unset" as const, "elsewhere" as const, "this-file" as const),
+  surface: fc.constantFrom(
+    "unset" as const,
+    "empty" as const,
+    "elsewhere" as const,
+    "this-file" as const,
+    "previous-path" as const,
+  ),
 });
 
 const singleImplKindArb: fc.Arbitrary<SingleImplCaseKind> = fc.constantFrom(
@@ -316,9 +332,10 @@ function getObs(
 }
 
 // What one scenario file's exports did between base and head, by export name; a `export * from`
-// line is named by its source.
+// line is named by its source. A renamed file is listed even when its exports did not change.
 interface ExportChange {
   path: string;
+  previousPath?: string;
   removed: ReadonlyArray<string>;
   changed: ReadonlyArray<string>;
   added: ReadonlyArray<string>;
@@ -710,6 +727,40 @@ function materializePublicApiScenario(plan: Pick<PublicApiPlan, "kind" | "varian
         exportChanges: [{ path, removed: [], changed: ["foo"], added: [] }],
       };
     }
+    case "ts-renamed-exports-same": {
+      // Callers import the module by its path, so moving it changes the contract on its own.
+      const previousPath = `src/api/index-${s}.ts`;
+      const path = `src/api/legacy-${s}.ts`;
+      const content = "export function f(a: string): void {}\n";
+      return {
+        files: [
+          {
+            path,
+            previousPath,
+            status: "renamed",
+            baseContent: content,
+            headContent: content,
+          },
+        ],
+        exportChanges: [{ path, previousPath, removed: [], changed: [], added: [] }],
+      };
+    }
+    case "ts-renamed-export-changed": {
+      const previousPath = `src/api/index-${s}.ts`;
+      const path = `src/api/legacy-${s}.ts`;
+      return {
+        files: [
+          {
+            path,
+            previousPath,
+            status: "renamed",
+            baseContent: "export function f(a: string): void {}\n",
+            headContent: "export function f(a: number): void {}\n",
+          },
+        ],
+        exportChanges: [{ path, previousPath, removed: [], changed: ["f"], added: [] }],
+      };
+    }
   }
 }
 
@@ -722,53 +773,66 @@ function publicApiPathsFor(
   switch (plan.surface) {
     case "unset":
       return undefined;
+    case "empty":
+      return [];
     case "elsewhere":
       return files.map((file) => `${file.path}.bak`);
     case "this-file":
       return files.map((file) => file.path);
+    case "previous-path":
+      return files.map((file) => file.previousPath ?? file.path);
   }
 }
 
 const sortedUtf16 = (names: ReadonlyArray<string>): Array<string> =>
   [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-// The note an internal file's signal carries while no public API paths are configured.
+// The note an internal file's signal carries while risk.public_api_paths is unset; an explicit
+// empty list declares that nothing is published, so it carries none.
 const UNSET_SURFACE_NOTE =
   "not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml";
 
 /**
- * The signal each file's export change raises. A file on the configured surface is the contract,
- * so any change to its exports is a high public-api change, an addition included; a file off it is
- * internal, so the same change is a low export-change that names no constraint. Whether a change
- * is compatible is never judged here.
+ * The signal each file's change raises. A file whose path or previous path is on the configured
+ * surface is the contract, so any change to its exports is a high public-api change, an addition
+ * included, and so is a rename alone, since callers import it by its path; a file off it is
+ * internal, so an export change there is a low export-change that names no constraint, and a rename
+ * alone raises nothing. Whether a change is compatible is never judged here.
  */
 function expectedApiSignals(
   changes: ReadonlyArray<ExportChange>,
   surface: PublicApiSurface,
 ): Array<ExpectedRisk> {
+  const onSurface = surface === "this-file" || surface === "previous-path";
   return changes
-    .map(({ path, removed, changed, added }): ExpectedRisk => {
+    .flatMap(({ path, previousPath, removed, changed, added }): Array<ExpectedRisk> => {
       const parts = [
         ...(removed.length > 0 ? [`Removed: ${sortedUtf16(removed).join(", ")}`] : []),
         ...(changed.length > 0 ? [`Changed: ${sortedUtf16(changed).join(", ")}`] : []),
         ...(added.length > 0 ? [`Added: ${sortedUtf16(added).join(", ")}`] : []),
       ];
-      if (surface === "this-file") {
-        return {
-          kind: "public-api",
-          severity: "high",
-          title: `Public API changed in ${path}`,
-          detail: parts.join("; "),
-          evidencePaths: [path],
-        };
+      if (onSurface) {
+        const renamed = previousPath !== undefined ? [`Renamed from ${previousPath}`] : [];
+        return [
+          {
+            kind: "public-api",
+            severity: "high",
+            title: `Public API changed in ${path}`,
+            detail: [...renamed, ...parts].join("; "),
+            evidencePaths: [path],
+          },
+        ];
       }
-      return {
-        kind: "export-change",
-        severity: "low",
-        title: `Exports changed in ${path}`,
-        detail: [...parts, ...(surface === "unset" ? [UNSET_SURFACE_NOTE] : [])].join("; "),
-        evidencePaths: [path],
-      };
+      if (parts.length === 0) return [];
+      return [
+        {
+          kind: "export-change",
+          severity: "low",
+          title: `Exports changed in ${path}`,
+          detail: [...parts, ...(surface === "unset" ? [UNSET_SURFACE_NOTE] : [])].join("; "),
+          evidencePaths: [path],
+        },
+      ];
     })
     .sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
 }
@@ -1207,6 +1271,8 @@ const PUBLIC_API_CASES: ReadonlyArray<readonly [PublicApiCaseKind, string]> = [
     "ts-function-moved-to-reexport",
     "reports a function moved behind a named re-export as a change",
   ],
+  ["ts-renamed-exports-same", "raises nothing for an internal rename that keeps its exports"],
+  ["ts-renamed-export-changed", "judges a renamed file's export change"],
 ];
 
 oracleProperty({
@@ -1214,20 +1280,22 @@ oracleProperty({
   owns: ["src/core/analyze/public-api.ts"],
   law: {
     statement:
-      "For every changed source file that is neither a test nor a doc file, detectPublicApiChanges emits one signal iff its exports changed (an export added or removed, or its kind or normalized signature changed, each `export * from` source counting as its own export): public-api with severity high when the file matches a configured public API path, otherwise export-change with severity low; detail lists the sorted removed, changed, and added exports, and an export-change adds a note while no public API paths are configured; evidence cites only the changed file.",
+      "For every changed source file that is neither a test nor a doc file, detectPublicApiChanges emits public-api with severity high iff its path or previous path matches a configured public API path and its exports changed or it was renamed, and otherwise export-change with severity low iff its exports changed (an export added or removed, or its kind or normalized signature changed, each `export * from` source counting as its own export); detail lists a rename's previous path and the sorted removed, changed, and added exports, and an export-change adds a note while risk.public_api_paths is unset; evidence cites only the changed file.",
     authority: `${AUTHORITY_PUBLIC_API}; ${AUTHORITY_PUBLIC_API_SEVERITY}`,
     limits:
-      "Shallow syntactic export extraction without type-checker resolution, so compatibility is never judged; one changed file per history; configured paths are the file's own path or a near miss, and glob matching itself is checked by src/core/analyze/glob.test.ts.",
+      "Shallow syntactic export extraction without type-checker resolution, so compatibility is never judged; one changed file per history; configured paths are the file's own path, its previous path, or a near miss, and glob matching itself is checked by src/core/analyze/glob.test.ts.",
   },
   histories: {
     arbitrary: publicApiPlanArb,
-    runs: 80,
+    runs: 100,
     fixedSeeds: [42],
     states: [
       ...PUBLIC_API_CASES.map(([kind]) => kind),
       "surface-unset",
+      "surface-empty",
       "surface-elsewhere",
       "surface-this-file",
+      "surface-previous-path",
     ],
     // The case histories pin the surface to unset, the state of a repository that configured
     // nothing; the surface histories pick the case where the surface flips the verdict.
@@ -1262,6 +1330,38 @@ oracleProperty({
           ...base,
           kind: "ts-export-added",
           surface: "this-file",
+        }),
+      },
+      {
+        name: "omits the note when the configured surface is an explicit empty list",
+        enters: ["ts-export-removed", "surface-empty"],
+        build: (base): PublicApiPlan => ({ ...base, kind: "ts-export-removed", surface: "empty" }),
+      },
+      {
+        name: "raises a surface file renamed away with its exports kept to high",
+        enters: ["ts-renamed-exports-same", "surface-previous-path"],
+        build: (base): PublicApiPlan => ({
+          ...base,
+          kind: "ts-renamed-exports-same",
+          surface: "previous-path",
+        }),
+      },
+      {
+        name: "raises a file renamed onto the surface with its exports kept to high",
+        enters: ["ts-renamed-exports-same", "surface-this-file"],
+        build: (base): PublicApiPlan => ({
+          ...base,
+          kind: "ts-renamed-exports-same",
+          surface: "this-file",
+        }),
+      },
+      {
+        name: "raises a surface file renamed away with an export change to high",
+        enters: ["ts-renamed-export-changed", "surface-previous-path"],
+        build: (base): PublicApiPlan => ({
+          ...base,
+          kind: "ts-renamed-export-changed",
+          surface: "previous-path",
         }),
       },
     ],
@@ -1413,6 +1513,36 @@ oracleProperty({
           ],
           allEvidenceKnown: true,
         });
+      },
+    },
+    {
+      name: "rejects the unset-surface note for an explicit empty list",
+      law: "public-api-change-detection-and-severity",
+      history: {
+        constructed: "omits the note when the configured surface is an explicit empty list",
+      },
+      driver: (plan, observe) => {
+        const path = `src/api/rem-v${plan.variant}.ts`;
+        observe("apiRisks", {
+          signatures: [
+            {
+              kind: "export-change",
+              severity: "low",
+              title: `Exports changed in ${path}`,
+              detail: `Removed: legacy; ${UNSET_SURFACE_NOTE}`,
+              evidencePaths: [path],
+            },
+          ],
+          allEvidenceKnown: true,
+        });
+      },
+    },
+    {
+      name: "rejects silence when the declared surface file is renamed away",
+      law: "public-api-change-detection-and-severity",
+      history: { constructed: "raises a surface file renamed away with its exports kept to high" },
+      driver: (_plan, observe) => {
+        observe("apiRisks", { signatures: [], allEvidenceKnown: true });
       },
     },
   ],
