@@ -85,7 +85,9 @@ export function detectPublicApiChanges(
       baseCode = extractPatchSide(file.patch, "-");
       headCode = extractPatchSide(file.patch, "+");
     } else {
-      continue;
+      // Nothing to diff, as for a rename that changes no line; the move itself may still count.
+      baseCode = "";
+      headCode = "";
     }
 
     const baseExports = buildExportMap(parser.parse(file.path, baseCode).exports);

@@ -151,7 +151,8 @@ type PublicApiCaseKind =
   | "ts-interface-optional-member-added"
   | "ts-function-moved-to-reexport"
   | "ts-renamed-exports-same"
-  | "ts-renamed-export-changed";
+  | "ts-renamed-export-changed"
+  | "ts-renamed-without-content";
 
 // Where the configured public API paths put the scenario's files: no paths configured, an explicit
 // empty list, paths that match none of them, each file's own (new) path, or each file's previous
@@ -233,6 +234,7 @@ const publicApiKindArb: fc.Arbitrary<PublicApiCaseKind> = fc.constantFrom(
   "ts-function-moved-to-reexport" as const,
   "ts-renamed-exports-same" as const,
   "ts-renamed-export-changed" as const,
+  "ts-renamed-without-content" as const,
 );
 
 const publicApiPlanArb: fc.Arbitrary<PublicApiPlan> = fc.record({
@@ -761,6 +763,15 @@ function materializePublicApiScenario(plan: Pick<PublicApiPlan, "kind" | "varian
         exportChanges: [{ path, previousPath, removed: [], changed: ["f"], added: [] }],
       };
     }
+    case "ts-renamed-without-content": {
+      // GitHub sends no patch for a rename that changes no line, and no snapshot may be at hand.
+      const previousPath = `src/api/index-${s}.ts`;
+      const path = `src/api/legacy-${s}.ts`;
+      return {
+        files: [{ path, previousPath, status: "renamed" }],
+        exportChanges: [{ path, previousPath, removed: [], changed: [], added: [] }],
+      };
+    }
   }
 }
 
@@ -1273,6 +1284,10 @@ const PUBLIC_API_CASES: ReadonlyArray<readonly [PublicApiCaseKind, string]> = [
   ],
   ["ts-renamed-exports-same", "raises nothing for an internal rename that keeps its exports"],
   ["ts-renamed-export-changed", "judges a renamed file's export change"],
+  [
+    "ts-renamed-without-content",
+    "raises nothing for an internal rename with neither content nor patch",
+  ],
 ];
 
 oracleProperty({
@@ -1353,6 +1368,15 @@ oracleProperty({
           ...base,
           kind: "ts-renamed-exports-same",
           surface: "this-file",
+        }),
+      },
+      {
+        name: "raises a surface file renamed away with neither content nor patch to high",
+        enters: ["ts-renamed-without-content", "surface-previous-path"],
+        build: (base): PublicApiPlan => ({
+          ...base,
+          kind: "ts-renamed-without-content",
+          surface: "previous-path",
         }),
       },
       {
