@@ -684,8 +684,9 @@ export function isDotenvFile(file: RoleFile): boolean {
   return splitFlavor(file.flavor).ext.toLowerCase() === "dotenv";
 }
 
+/** A fixture, a mock, or a snapshot: what the built-in noise rules exclude. */
 export function isNoiseFile(file: RoleFile): boolean {
-  return NOISE_AREAS.has(file.area);
+  return NOISE_AREAS.has(file.area) || isSnapshotFile(file);
 }
 
 /** A code file: included, and not a test, doc, data file, or under `.github/`. */

@@ -1419,7 +1419,12 @@ const VERIFICATION_PREDICATES: Record<string, (plan: VerificationPlan) => boolea
   "snapshot of a test not listed": (plan) =>
     atHead(plan).some((f) => isSnapshotFile(f) && isTestFlavor(f.flavor)),
   "code under snapshot dir not listed": (plan) =>
-    atHead(plan).some((f) => isSnapshotFile(f) && f.prefix === "__tests__"),
+    atHead(plan).some(
+      (f) =>
+        f.prefix === "__tests__" &&
+        f.area === "snapshots" &&
+        ["ts", "tsx", "js"].includes(splitFlavor(f.flavor).ext),
+    ),
   "jest __tests__ file listed": (plan) =>
     atHead(plan).some(
       (f) => f.prefix === "__tests__" && isCollectedTestFile(f) && !isTestFlavor(f.flavor),
