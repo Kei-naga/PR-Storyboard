@@ -21,8 +21,11 @@ function git(cwd: string, ...args: Array<string>): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
-/** A bare `origin` and a clone of it with one source commit on `main`. */
-function repos(): { origin: string; clone: string } {
+/**
+ * A bare `origin` and a clone of it with one source commit on `main`. The clone names
+ * `originUrl` as its origin and reaches the bare repository through an insteadOf rewrite.
+ */
+function repos(originUrl: string): { origin: string; clone: string } {
   const root = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-mcp-publish-"));
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
   const origin = path.join(root, "origin.git");
@@ -40,10 +43,12 @@ function repos(): { origin: string; clone: string } {
   git(clone, "add", ".");
   git(clone, "commit", "--quiet", "-m", "Start");
   git(clone, "push", "--quiet", "origin", "HEAD:refs/heads/main");
+  git(clone, "remote", "set-url", "origin", originUrl);
+  git(clone, "config", `url.${origin}.insteadOf`, originUrl);
   return { origin, clone };
 }
 
-function setup(options: { publish: boolean }) {
+function setup(options: { publish: boolean; originUrl?: string }) {
   const world = createTestWorld({ initialTime: "2026-12-20T10:00:00.000Z" });
   world.scm.register(
     buildPr()
@@ -53,7 +58,7 @@ function setup(options: { publish: boolean }) {
       .withFiles([{ path: "src/a.ts", status: "modified", additions: 1, deletions: 0 }])
       .build(),
   );
-  const { origin, clone } = repos();
+  const { origin, clone } = repos(options.originUrl ?? "https://github.com/example/app.git");
   const comments = new InMemoryIssueComments("me");
   const server = createStoryboardMcpServer({
     scm: world.scm,
@@ -62,7 +67,7 @@ function setup(options: { publish: boolean }) {
     defaultRepo: "Example/App",
     ...(options.publish ? { publish: { repoDir: clone, comments } } : {}),
   });
-  return { world, origin, comments, server };
+  return { world, origin, clone, comments, server };
 }
 
 async function connect(server: ReturnType<typeof createStoryboardMcpServer>): Promise<Client> {
@@ -160,6 +165,46 @@ describe("publish_board", () => {
     expect(error.message).toContain("ccc3333");
     expect(error.message).toContain("render_board");
     expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).toBe("");
+    expect(comments.comments(REF)).toEqual([]);
+  });
+
+  it("publishes nothing from a clone of another repository", async () => {
+    const { origin, comments, server } = setup({
+      publish: true,
+      originUrl: "git@github.com:someone/fork.git",
+    });
+    const client = await connect(server);
+    await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
+
+    const result = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+
+    expect(result.isError).toBe(true);
+    const error = JSON.parse(textOf(result));
+    expect(error.error).toBe("REPOSITORY_MISMATCH");
+    expect(error.message).toContain("someone/fork");
+    expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).toBe("");
+    expect(comments.comments(REF)).toEqual([]);
+  });
+
+  it("publishes nothing when the saved board describes another pull request", async () => {
+    const { world, origin, comments, server } = setup({ publish: true });
+    const client = await connect(server);
+    await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
+    const key = { repo: "Example/App", prNumber: 42, sha: "bbb2222" };
+    const saved = await world.boardStore.loadBoard(key);
+    if (saved === null) throw new Error("render_board saved no board");
+    await world.boardStore.saveBoard(
+      key,
+      { ...saved, facts: { ...saved.facts, pr: { ...saved.facts.pr, number: 7 } } },
+      "",
+    );
+
+    const result = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(textOf(result)).error).toBe("BOARD_MISMATCH");
+    expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).toBe("");
+    expect(comments.comments({ ...REF, prNumber: 7 })).toEqual([]);
     expect(comments.comments(REF)).toEqual([]);
   });
 });

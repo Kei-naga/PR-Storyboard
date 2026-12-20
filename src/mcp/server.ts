@@ -15,6 +15,7 @@ import {
   type RepoAnalysisSnapshot,
   renderAndSaveBoard,
   renderBoardHtml,
+  runGit,
   type ScmClient,
   type StoryboardConfig,
   upsertStickyComment,
@@ -67,6 +68,17 @@ function resolveRepoArg(repoArg: string | undefined, defaultRepo: string | undef
   }
   parseRepoSlug(resolved);
   return resolved;
+}
+
+const GITHUB_REMOTE =
+  /^(?:https:\/\/github\.com\/|ssh:\/\/git@github\.com\/|git@github\.com:)([^/]+\/[^/]+?)(?:\.git)?\/?$/i;
+
+/** The `owner/name` that `origin` of `repoDir` names on GitHub, or undefined for any other remote. */
+async function originRepository(git: GitRunner, repoDir: string): Promise<string | undefined> {
+  // The configured URL, not `git remote get-url`: an insteadOf rewrite says where git connects,
+  // while the configured URL says which repository the clone belongs to.
+  const url = (await git(["config", "--get", "remote.origin.url"], repoDir).catch(() => "")).trim();
+  return GITHUB_REMOTE.exec(url)?.[1];
 }
 
 function toolError(error: string, message: string, extra: Record<string, unknown> = {}) {
@@ -402,6 +414,25 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
             );
           }
           const board = verifyPublishableBoard(saved);
+          const { pr: boardPr } = board.facts;
+          if (
+            boardPr.repo.toLowerCase() !== prData.repo.toLowerCase() ||
+            boardPr.number !== prData.number ||
+            boardPr.headSha !== prData.headSha
+          ) {
+            return toolError(
+              "BOARD_MISMATCH",
+              `The board saved for ${prData.repo}#${prData.number} at ${prData.headSha} describes ${boardPr.repo}#${boardPr.number} at ${boardPr.headSha}. Call render_board again.`,
+            );
+          }
+          const git = publish.git ?? runGit;
+          const origin = await originRepository(git, publish.repoDir);
+          if (origin?.toLowerCase() !== boardPr.repo.toLowerCase()) {
+            return toolError(
+              "REPOSITORY_MISMATCH",
+              `The origin of ${publish.repoDir} is ${origin ?? "not a GitHub repository"}, not ${boardPr.repo}. Publish from a clone of ${boardPr.repo}.`,
+            );
+          }
           const effectiveLang = language ?? deps.language ?? deps.config?.language ?? "ja";
           // Rendering again from the validated board means the published HTML never depends on
           // a board.html that something else could have changed.
@@ -409,7 +440,7 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
             board,
             html: renderBoardHtml(board, { language: effectiveLang }),
             repoDir: publish.repoDir,
-            ...(publish.git !== undefined ? { git: publish.git } : {}),
+            git,
           });
           const comment = await upsertStickyComment(
             publish.comments,
