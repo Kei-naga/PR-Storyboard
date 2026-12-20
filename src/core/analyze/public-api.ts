@@ -2,6 +2,7 @@ import type { FactRiskSignal, PrFileStatus } from "../schemas/index.js";
 import type { CodeParser, ParsedExport } from "./code-parser.js";
 import { classifyRisk, type RiskDraft } from "./constraint-signals.js";
 import { isDocPath, isTestPath } from "./file-roles.js";
+import { createGlobMatcher } from "./glob.js";
 
 export interface FileContentPair {
   path: string;
@@ -22,13 +23,19 @@ function extractPatchSide(patch: string, sign: "+" | "-"): string {
     .join("\n");
 }
 
+// Every `export * from` line is named after its source, so adding one changes no other.
+function exportName({ name, signature }: ParsedExport): string {
+  return name === "*" ? signature.slice("reexport ".length) : name;
+}
+
 function buildExportMap(exports: ReadonlyArray<ParsedExport>): Map<string, string> {
   const grouped = new Map<string, Array<string>>();
   for (const exp of exports) {
-    const entry = grouped.get(exp.name);
+    const name = exportName(exp);
     const tagged = `${exp.kind}:${exp.signature}`;
+    const entry = grouped.get(name);
     if (entry === undefined) {
-      grouped.set(exp.name, [tagged]);
+      grouped.set(name, [tagged]);
     } else {
       entry.push(tagged);
     }
@@ -40,10 +47,22 @@ function buildExportMap(exports: ReadonlyArray<ParsedExport>): Map<string, strin
   return result;
 }
 
+const UNSET_SURFACE_NOTE =
+  "not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml";
+
+/**
+ * Raises one signal per file whose exports changed. Only the configured public API paths make it a
+ * contract change: there any change is high, elsewhere it is a low export-change. How an export
+ * changed never sets the severity, since telling a compatible change from a breaking one takes each
+ * language's type system, which this shallow diff does not have (ADR-0025).
+ * `publicApiPaths` left undefined means the repository configured none.
+ */
 export function detectPublicApiChanges(
   changedFiles: ReadonlyArray<FileContentPair>,
   parser: CodeParser,
+  publicApiPaths?: ReadonlyArray<string>,
 ): Array<FactRiskSignal> {
+  const isPublicApiPath = createGlobMatcher(publicApiPaths ?? []);
   const byTitle = new Map<string, RiskDraft>();
 
   for (const file of changedFiles) {
@@ -98,18 +117,25 @@ export function detectPublicApiChanges(
     if (changed.length > 0) detailParts.push(`Changed: ${changed.sort().join(", ")}`);
     if (added.length > 0) detailParts.push(`Added: ${added.sort().join(", ")}`);
 
-    const isBreaking = removed.length > 0 || changed.length > 0;
-    const title = isBreaking
-      ? `Public API breaking change in ${file.path}`
-      : `Public API export added in ${file.path}`;
-
-    byTitle.set(title, {
-      kind: "public-api",
-      severity: isBreaking ? "high" : "medium",
-      title,
-      detail: detailParts.join("; "),
-      evidence: [{ path: file.path }],
-    });
+    const draft: RiskDraft = isPublicApiPath(file.path)
+      ? {
+          kind: "public-api",
+          severity: "high",
+          title: `Public API changed in ${file.path}`,
+          detail: detailParts.join("; "),
+          evidence: [{ path: file.path }],
+        }
+      : {
+          kind: "export-change",
+          severity: "low",
+          title: `Exports changed in ${file.path}`,
+          detail: [
+            ...detailParts,
+            ...(publicApiPaths === undefined ? [UNSET_SURFACE_NOTE] : []),
+          ].join("; "),
+          evidence: [{ path: file.path }],
+        };
+    byTitle.set(draft.title, draft);
   }
 
   return [...byTitle.keys()].sort().map((title) => classifyRisk(byTitle.get(title) as RiskDraft));

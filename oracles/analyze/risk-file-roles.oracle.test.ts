@@ -1072,33 +1072,29 @@ function exportReached(plan: ExportPlan): Array<string> {
 
 const capitalized = (stem: string): string => `${stem.charAt(0).toUpperCase()}${stem.slice(1)}`;
 
-// What each detector emits for a file that is not a test. A deleted export is a breaking change;
-// any other change adds it. Only a file with its head content is judged for over-engineering.
+// The note an export change carries while no public API paths are configured, as here.
+const UNSET_SURFACE_NOTE =
+  "not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml";
+
+// What each detector emits for a file that is not a test. A deleted export is removed; any other
+// change adds it, and with no public API paths configured either one is a low export change. Only a
+// file with its head content is judged for over-engineering.
 function exportSignals(plan: ExportPlan, kind: "public-api" | "over-engineering"): ExpectedRisk[] {
   const path = renderPath(plan.file);
   const { name } = renderExportSource(plan);
   const abstraction = declaresAbstraction(plan);
   if (kind === "public-api") {
     if (abstraction) return [];
-    return plan.change === "deleted"
-      ? [
-          {
-            kind,
-            severity: "high",
-            title: `Public API breaking change in ${path}`,
-            detail: `Removed: ${name}`,
-            evidence: [path],
-          },
-        ]
-      : [
-          {
-            kind,
-            severity: "medium",
-            title: `Public API export added in ${path}`,
-            detail: `Added: ${name}`,
-            evidence: [path],
-          },
-        ];
+    const change = plan.change === "deleted" ? "Removed" : "Added";
+    return [
+      {
+        kind: "export-change",
+        severity: "low",
+        title: `Exports changed in ${path}`,
+        detail: `${change}: ${name}; ${UNSET_SURFACE_NOTE}`,
+        evidence: [path],
+      },
+    ];
   }
   if (plan.change === "deleted" || plan.change === "patch-only") return [];
   return abstraction
@@ -1184,6 +1180,12 @@ const EXPORT_HISTORIES = {
 const EXPORT_LIMITS =
   "One changed TS or Python file per history (added, modified, deleted, or patch-only) from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names); which paths take each role is checked by src/core/analyze/file-roles.test.ts; abstractions are TypeScript only.";
 
+// The kinds each detector raises: an export change is public-api or export-change by its surface.
+const EXPORT_SIGNAL_KINDS: Record<"public-api" | "over-engineering", ReadonlyArray<string>> = {
+  "public-api": ["public-api", "export-change"],
+  "over-engineering": ["over-engineering"],
+};
+
 function checkExport(
   detect: "public-api" | "over-engineering",
   law: string,
@@ -1196,7 +1198,7 @@ function checkExport(
     differs(
       "risks",
       law,
-      risks.value.filter((risk) => risk.kind === detect),
+      risks.value.filter((risk) => EXPORT_SIGNAL_KINDS[detect].includes(risk.kind)),
       expected,
       `${detect} signals differed from the role model`,
     ) ?? pass
@@ -1208,7 +1210,7 @@ oracleProperty({
   owns: ["src/core/analyze/public-api.ts"],
   law: {
     statement:
-      "For every changed file (added, modified, deleted, or patch-only), detectPublicApiChanges emits the public-api signal for its export change iff the file is neither a test nor a doc file.",
+      "For every changed file (added, modified, deleted, or patch-only), detectPublicApiChanges emits a signal (public-api or export-change) for its export change iff the file is neither a test nor a doc file.",
     authority: AUTHORITY_API,
     limits: EXPORT_LIMITS,
   },

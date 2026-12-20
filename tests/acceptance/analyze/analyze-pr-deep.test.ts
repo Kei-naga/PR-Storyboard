@@ -10,6 +10,7 @@ import {
   analyzePrDeep,
   buildBoard,
   FactsSchema,
+  parseStoryboardConfig,
   renderBoardHtml,
 } from "../../../src/core/index.js";
 import { createMcpHandler } from "../../../src/mcp/index.js";
@@ -17,6 +18,9 @@ import { buildPr } from "../../support/builders/index.js";
 import { FixedClock, InMemoryBoardStore, InMemoryScmClient } from "../../support/fakes/index.js";
 
 const execFileAsync = promisify(execFile);
+
+// A repository that names src/api as its published contract.
+const API_SURFACE_CONFIG = parseStoryboardConfig('risk:\n  public_api_paths: ["src/api/**"]\n');
 
 async function git(args: ReadonlyArray<string>, cwd: string): Promise<string> {
   const { stdout } = await execFileAsync("git", [...args], { cwd, encoding: "utf8" });
@@ -133,10 +137,14 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
       ],
     });
 
-    // Public API breaking change + over-engineering signals emitted
-    const publicApi = facts.risks.find((r) => r.kind === "public-api");
-    expect(publicApi?.severity).toBe("high");
-    expect(publicApi?.detail).toContain("Changed: verify");
+    // With no public API paths configured, the export change is internal; over-engineering still fires
+    expect(facts.risks.some((r) => r.kind === "public-api")).toBe(false);
+    const exportChange = facts.risks.find((r) => r.kind === "export-change");
+    expect(exportChange?.severity).toBe("low");
+    expect(exportChange?.hardToReverse).toBe(false);
+    expect(exportChange?.constraint).toBeUndefined();
+    expect(exportChange?.detail).toContain("Changed: verify");
+    expect(exportChange?.detail).toContain("risk.public_api_paths is not set");
 
     const overEng = facts.risks.filter((r) => r.kind === "over-engineering");
     expect(overEng.some((r) => r.title.includes("TokenCache"))).toBe(true);
@@ -185,7 +193,9 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
       ])
       .build();
 
-    const facts = FactsSchema.parse(await analyzePrDeep(pr, { repoDir: os.tmpdir() }));
+    const facts = FactsSchema.parse(
+      await analyzePrDeep(pr, { repoDir: os.tmpdir(), config: API_SURFACE_CONFIG }),
+    );
     expect(facts.dependencyGraph).toEqual({
       modules: [
         { id: "src/api", changed: true },
@@ -193,7 +203,17 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
       ],
       edges: [{ from: "src/api", to: "src/auth" }],
     });
-    expect(facts.risks.some((r) => r.kind === "public-api" && r.severity === "high")).toBe(true);
+    // src/api is on the configured surface, src/auth is not
+    const publicApi = facts.risks.find((r) => r.kind === "public-api");
+    expect(publicApi).toMatchObject({
+      severity: "high",
+      hardToReverse: true,
+      constraint: "public-api",
+      evidence: [{ path: "src/api/handler.ts" }],
+    });
+    expect(facts.risks.find((r) => r.kind === "export-change")?.evidence).toEqual([
+      { path: "src/auth/check.ts" },
+    ]);
     expect(facts.risks.some((r) => r.kind === "over-engineering")).toBe(false);
   });
 
@@ -219,6 +239,7 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
       boardStore: new InMemoryBoardStore(),
       clock: new FixedClock("2026-12-12T00:00:00Z"),
       defaultRepo: "example/app",
+      config: API_SURFACE_CONFIG,
       repoSnapshot: {
         repoFiles: [
           {
@@ -332,9 +353,9 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
       edges: [{ from: "src/api", to: "src/auth" }],
     });
 
-    const publicApi = facts.risks.find((r) => r.kind === "public-api");
-    expect(publicApi?.severity).toBe("high");
-    expect(publicApi?.detail).toContain("Removed: removedApi");
+    const exportChange = facts.risks.find((r) => r.kind === "export-change");
+    expect(exportChange?.severity).toBe("low");
+    expect(exportChange?.detail).toContain("Removed: removedApi");
     expect(facts.risks.some((r) => r.kind === "over-engineering")).toBe(false);
   });
 });

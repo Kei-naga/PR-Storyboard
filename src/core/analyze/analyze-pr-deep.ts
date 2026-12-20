@@ -128,7 +128,11 @@ export async function analyzePrDeep(
   }
 
   const dependencyGraph = buildDependencyGraph(repoFiles, includedPathsList, parser);
-  const publicApiRisks = detectPublicApiChanges(changedFilePairs, parser);
+  const publicApiRisks = detectPublicApiChanges(
+    changedFilePairs,
+    parser,
+    options.config?.risk.publicApiPaths,
+  );
   const overEngineeringRisks = hasFullRepoSnapshot
     ? detectOverEngineeringSignals(repoFiles, changedFilePairs, parser)
     : [];

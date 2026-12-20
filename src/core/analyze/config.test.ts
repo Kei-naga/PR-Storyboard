@@ -33,6 +33,19 @@ limits:
     });
   });
 
+  it("keeps risk.public_api_paths apart from unset, so an explicit empty list names no surface", () => {
+    expect(
+      parseStoryboardConfig('risk:\n  public_api_paths: ["src/index.ts"]\n').risk.publicApiPaths,
+    ).toEqual(["src/index.ts"]);
+    expect(parseStoryboardConfig("risk:\n  public_api_paths: []\n").risk.publicApiPaths).toEqual(
+      [],
+    );
+    expect(parseStoryboardConfig("risk:\n  auth_paths: []\n").risk).not.toHaveProperty(
+      "publicApiPaths",
+    );
+    expect(() => parseStoryboardConfig('risk:\n  public_api_paths: [""]\n')).toThrow();
+  });
+
   it("rejects invalid limit values, unsupported languages, and unknown keys", () => {
     expect(() => parseStoryboardConfig("limits:\n  max_changed_lines: 0\n")).toThrow();
     expect(() => parseStoryboardConfig("language: EN\n")).toThrow();

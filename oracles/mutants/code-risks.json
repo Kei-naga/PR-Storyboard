@@ -1,11 +1,19 @@
 [
   {
-    "id": "public-api-treats-removal-as-medium",
+    "id": "public-api-severity-from-the-change",
     "source": "src/core/analyze/public-api.ts",
-    "find": "    const isBreaking = removed.length > 0 || changed.length > 0;",
-    "replace": "    const isBreaking = changed.length > 0;",
-    "intent": "downgrade export removal from high breaking severity to medium",
-    "author": "issue-13"
+    "find": "    const draft: RiskDraft = isPublicApiPath(file.path)",
+    "replace": "    const draft: RiskDraft = isPublicApiPath(file.path) || removed.length > 0 || changed.length > 0",
+    "intent": "read severity off how the exports changed, raising removals and signature changes in files off the configured surface to high public-api",
+    "author": "issue-112"
+  },
+  {
+    "id": "public-api-shares-one-name-for-export-star",
+    "source": "src/core/analyze/public-api.ts",
+    "find": "  return name === \"*\" ? signature.slice(\"reexport \".length) : name;",
+    "replace": "  return name;",
+    "intent": "compare every export-star line under the one name *, so adding one reads as changing all",
+    "author": "issue-112"
   },
   {
     "id": "over-engineering-flags-two-impl-port",

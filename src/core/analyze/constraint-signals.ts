@@ -22,8 +22,9 @@ const AREA_BY_KIND: Partial<Record<DeterministicRiskKind, ConstraintArea>> = {
   "module-dependency-new": "architecture",
 };
 
-// Both detectors raise high exactly when the contract loses or rewrites a part, which breaks its
-// callers when it ships and again when it is reverted. A migration changes data a revert leaves.
+// High means a published contract changed: an interface definition lost a part, or a declared
+// public API file changed its exports (ADR-0025). Callers depend on it once it ships, so a revert
+// breaks them again. A migration changes data a revert leaves.
 const isHardToReverse = ({ kind, severity }: RiskDraft): boolean =>
   kind === "db-migration" ||
   ((kind === "public-api" || kind === "schema-definition") && severity === "high");
