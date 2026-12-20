@@ -1,7 +1,7 @@
 /**
  * This oracle owns the promise that deterministic facts follow a file's role: test files and docs
  * do not raise path-based risks, comment-only edits do not raise the auth keyword risk, and the
- * verification files are exactly the test files at head. It checks `Facts.risks` and
+ * verification files are exactly the files at head that a default test runner collects. It checks `Facts.risks` and
  * `Facts.verificationFiles` from `analyzePr` and the arrays from `detectPublicApiChanges` and
  * `detectOverEngineeringSignals`, and owns `analyze-pr.ts`, `public-api.ts`, and
  * `over-engineering.ts`, where each detector consults the role.
@@ -12,8 +12,8 @@
  * analyzePr(prMixingCommentAndCode("auth/engine.ts")) // → auth-permission: not comment-only
  * analyzePr(prDeleting("core/engine.ts", "core/engine.test.ts")) // → test-deletion "low", detail names core/engine.ts
  * detectPublicApiChanges([changedFile("docs/core/engine.ts")], parser) // → []
- * analyzePr({ ...pr, headFiles: ["tests/a.ts", "tests/README.md", "core/a.ts"] }).verificationFiles
- * // → ["tests/a.ts", ...the PR's surviving test files]
+ * analyzePr({ ...pr, headFiles: ["tests/a.test.ts", "tests/fakes/a.ts", "__tests__/b.ts"] })
+ *   .verificationFiles // → ["__tests__/b.ts", "tests/a.test.ts", ...the PR's surviving tests]
  * ```
  *
  * Why does `testdata/core/engine.ts` not silence `test-insufficient`, while `tests/core/engine.ts`
@@ -40,9 +40,12 @@
  * `high` otherwise; a noise file (a snapshot, mock, or fixture) raises none. For every changed
  * file, `detectPublicApiChanges` and `detectOverEngineeringSignals` emit nothing for a test or doc
  * file. For every PR and head listing, `verificationFiles` lists once each, in UTF-16 order, the
- * test-code paths that the listing names or that the PR keeps (not deletes): a PR's own test
- * counts even when the listing is missing or truncated
- * (docs/adr/0016-mapping-behavior-to-verification.md). All of these rest on
+ * paths that the listing names or that the PR keeps (not deletes) and that a default test runner
+ * collects: a test-named file (not `conftest.py`), a JavaScript or TypeScript file under
+ * `__tests__/`, or a `.rs` file directly in `tests/`; never a snapshot, doc, data file, or
+ * `testdata/` file. So `tests/support/fakes/scm.ts` silences `test-insufficient` but is no
+ * evidence that a behavior is verified. A PR's own test counts even when the listing is missing or
+ * truncated (docs/adr/0016-mapping-behavior-to-verification.md). All of these rest on
  * docs/adr/0005-deterministic-shallow-analysis.md and the decision recorded in each law's
  * authority. A break shows up as a high-severity signal on a test or doc, or as a missing signal on
  * production code.
@@ -82,11 +85,13 @@ import {
   hasAuthKeyword,
   headListing,
   isCodeFile,
+  isCollectedTestFile,
   isCommentOnly,
   isDataFile,
   isDocFile,
   isDotenvFile,
   isNoiseFile,
+  isSnapshotFile,
   isTestCodeFile,
   isTestFile,
   isTestNaming,
@@ -1305,7 +1310,7 @@ const VERIFICATION_CASES: ReadonlyArray<VerificationConstruction> = [
   },
   {
     state: "changed test in the listing listed once",
-    plan: listed([], { prefix: "tests", flavor: "ts:plain" }),
+    plan: listed([], { prefix: "tests", flavor: "ts:dot-test" }),
   },
   {
     state: "deleted test not listed",
@@ -1326,7 +1331,39 @@ const VERIFICATION_CASES: ReadonlyArray<VerificationConstruction> = [
   },
   {
     state: "backslash test path listed",
-    plan: listed([{ prefix: "tests", flavor: "ts:plain", sep: "\\" }]),
+    plan: listed([{ prefix: "__tests__", flavor: "ts:plain", sep: "\\" }]),
+  },
+  {
+    state: "support code in test dir not listed",
+    plan: listed([{ prefix: "tests", flavor: "ts:plain" }]),
+  },
+  {
+    state: "placeholder in test dir not listed",
+    plan: listed([{ prefix: "tests", flavor: "dotfile:plain" }]),
+  },
+  {
+    state: "conftest not listed",
+    plan: listed([{ prefix: "tests", flavor: "py:conftest" }]),
+  },
+  {
+    state: "snapshot of a test not listed",
+    plan: listed([{ flavor: "snap:dot-test" }]),
+  },
+  {
+    state: "code under snapshot dir not listed",
+    plan: listed([{ prefix: "__tests__", area: "snapshots", flavor: "ts:plain" }]),
+  },
+  {
+    state: "jest __tests__ file listed",
+    plan: listed([{ prefix: "__tests__", area: "root", flavor: "js:plain" }]),
+  },
+  {
+    state: "cargo integration test listed",
+    plan: listed([{ prefix: "tests", area: "root", flavor: "rs:plain" }]),
+  },
+  {
+    state: "nested rust file in tests not listed",
+    plan: listed([{ prefix: "tests", flavor: "rs:plain" }]),
   },
   {
     state: "listing sorted in utf-16 order",
@@ -1350,26 +1387,47 @@ const survivingChanged = (plan: VerificationPlan, test: (f: RoleFile) => boolean
 const notAtHead = (plan: VerificationPlan, file: RoleFile): boolean =>
   !headListing(plan).some((other) => renderPath(other) === renderPath(file));
 
+// Test code (by the role rule of the test signals) that no runner collects.
+const uncollectedTestCode = (f: RoleFile): boolean => isTestCodeFile(f) && !isCollectedTestFile(f);
+
 const VERIFICATION_PREDICATES: Record<string, (plan: VerificationPlan) => boolean> = {
-  "untouched test at head listed": (plan) => headOnlyListed(plan, isTestCodeFile),
+  "untouched test at head listed": (plan) => headOnlyListed(plan, isCollectedTestFile),
   "untouched production file not listed": (plan) => headOnlyListed(plan, isCodeFile),
   "changed test listed without a head listing": (plan) =>
-    !plan.hasListing && survivingChanged(plan, isTestCodeFile),
+    !plan.hasListing && survivingChanged(plan, isCollectedTestFile),
   "changed test missing from a truncated listing still listed": (plan) =>
-    plan.hasListing && !plan.listsChangedFiles && survivingChanged(plan, isTestCodeFile),
+    plan.hasListing && !plan.listsChangedFiles && survivingChanged(plan, isCollectedTestFile),
   "changed test in the listing listed once": (plan) =>
-    plan.hasListing && plan.listsChangedFiles && survivingChanged(plan, isTestCodeFile),
+    plan.hasListing && plan.listsChangedFiles && survivingChanged(plan, isCollectedTestFile),
   "deleted test not listed": (plan) =>
-    plan.files.some((f) => f.status === "deleted" && isTestCodeFile(f) && notAtHead(plan, f)),
+    plan.files.some((f) => f.status === "deleted" && isCollectedTestFile(f) && notAtHead(plan, f)),
   "doc in test dir not listed": (plan) => atHead(plan).some((f) => isTestFile(f) && isDocFile(f)),
   "data in test dir not listed": (plan) =>
     atHead(plan).some((f) => isTestFile(f) && isDataFile(f) && !isDocFile(f)),
   "code in testdata dir not listed": (plan) =>
     atHead(plan).some((f) => f.prefix === "testdata" && !isDataFile(f) && !isDocFile(f)),
   "test-named noise file listed": (plan) =>
-    atHead(plan).some((f) => isNoiseFile(f) && isTestCodeFile(f)),
+    atHead(plan).some((f) => isNoiseFile(f) && isCollectedTestFile(f)),
   "backslash test path listed": (plan) =>
-    atHead(plan).some((f) => f.sep === "\\" && f.prefix !== "" && isTestCodeFile(f)),
+    atHead(plan).some((f) => f.sep === "\\" && f.prefix !== "" && isCollectedTestFile(f)),
+  "support code in test dir not listed": (plan) =>
+    atHead(plan).some((f) => uncollectedTestCode(f) && splitFlavor(f.flavor).ext === "ts"),
+  "placeholder in test dir not listed": (plan) =>
+    atHead(plan).some((f) => uncollectedTestCode(f) && splitFlavor(f.flavor).ext === "dotfile"),
+  "conftest not listed": (plan) =>
+    atHead(plan).some((f) => uncollectedTestCode(f) && splitFlavor(f.flavor).naming === "conftest"),
+  "snapshot of a test not listed": (plan) =>
+    atHead(plan).some((f) => isSnapshotFile(f) && isTestFlavor(f.flavor)),
+  "code under snapshot dir not listed": (plan) =>
+    atHead(plan).some((f) => isSnapshotFile(f) && f.prefix === "__tests__"),
+  "jest __tests__ file listed": (plan) =>
+    atHead(plan).some(
+      (f) => f.prefix === "__tests__" && isCollectedTestFile(f) && !isTestFlavor(f.flavor),
+    ),
+  "cargo integration test listed": (plan) =>
+    atHead(plan).some((f) => splitFlavor(f.flavor).ext === "rs" && isCollectedTestFile(f)),
+  "nested rust file in tests not listed": (plan) =>
+    atHead(plan).some((f) => splitFlavor(f.flavor).ext === "rs" && uncollectedTestCode(f)),
   "listing sorted in utf-16 order": (plan) => {
     // Only a listing that a locale-aware sort would order differently tells the two apart.
     const paths = expectedVerificationFiles(plan);
@@ -1390,10 +1448,10 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
-      "For every PR and head file listing, facts.verificationFiles lists once each, in UTF-16 order, every path in pr.headFiles or among the PR's files that are not deleted that is a test file holding test code (not a doc, a data file, or under testdata/).",
+      "For every PR and head file listing, facts.verificationFiles lists once each, in UTF-16 order, every path in pr.headFiles or among the PR's files that are not deleted that its ecosystem's default test runner would collect: its file name carries a test marker (*.test.*, *_test.*, test_*.py, *Test.java, ...), or it is a JavaScript or TypeScript file under __tests__/, or a .rs file directly in a tests/ directory. It never lists a snapshot, a doc, a data file, a file under testdata/, or conftest.py.",
     authority:
-      "docs/adr/0016-mapping-behavior-to-verification.md; Issue #45; Decision by Kei-naga (GitHub Kei-naga), 2026-12-17: facts.verificationFiles holds the test files at head, by the role rule that decides test code for the test signals; a file the PR keeps counts even when the head listing is missing or truncated, and a deleted one does not",
-    limits: `${ROLE_LIMITS} Up to ${MAX_HEAD_ONLY_FILES} files at head besides the PR's own.`,
+      "docs/adr/0016-mapping-behavior-to-verification.md; Issue #45; Decision by Kei-naga (GitHub Kei-naga), 2026-12-17: a file the PR keeps counts even when the head listing is missing or truncated, and a deleted one does not; Issue #90; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: facts.verificationFiles holds only the files a default test runner collects, so test support code, placeholders, and snapshots in test directories are not verification evidence",
+    limits: `${ROLE_LIMITS} Collection follows each runner's default; a repository's own runner configuration (Jest testMatch, Cargo [[test]] targets, tests/<dir>/main.rs) is not read. Also drawn: __tests__/, files directly in a directory, __snapshots__/, .rs, .js, conftest.py, .gitkeep-style dotfiles, and .snap. Up to ${MAX_HEAD_ONLY_FILES} files at head besides the PR's own.`,
   },
   histories: {
     arbitrary: verificationPlanArbitrary,
@@ -1465,6 +1523,34 @@ oracleProperty({
       history: { constructed: "untouched production file not listed" },
       driver: (plan, observe) => {
         observe("verificationFiles", headListing(plan).map(renderPath).sort());
+      },
+    },
+    {
+      name: "rejects test support code listed by its directory alone",
+      law: "verification-files-follow-file-role",
+      history: { constructed: "support code in test dir not listed" },
+      driver: (plan, observe) => {
+        observe(
+          "verificationFiles",
+          [...new Set(atHead(plan).filter(isTestCodeFile).map(renderPath))].sort(),
+        );
+      },
+    },
+    {
+      name: "rejects a snapshot listed for its test name",
+      law: "verification-files-follow-file-role",
+      history: { constructed: "snapshot of a test not listed" },
+      driver: (plan, observe) => {
+        const snapshots = atHead(plan).filter(isSnapshotFile).map(renderPath);
+        observe("verificationFiles", [...expectedVerificationFiles(plan), ...snapshots].sort());
+      },
+    },
+    {
+      name: "rejects dropping a file Jest collects from __tests__",
+      law: "verification-files-follow-file-role",
+      history: { constructed: "jest __tests__ file listed" },
+      driver: (_plan, observe) => {
+        observe("verificationFiles", []);
       },
     },
     {

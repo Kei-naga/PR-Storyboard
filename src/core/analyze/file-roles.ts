@@ -1,6 +1,8 @@
 import { createGlobMatcher } from "./glob.js";
 
-const TEST_PATH_PATTERNS: ReadonlyArray<string> = [
+// Names that mark a test file wherever it lives. `conftest.py` is listed apart: it holds pytest
+// fixtures, so it is test code but no runner collects it as a test.
+const TEST_NAME_PATTERNS: ReadonlyArray<string> = [
   // JavaScript / TypeScript, including Vitest type tests and Cypress
   "*.test.*",
   "*.spec.*",
@@ -11,7 +13,6 @@ const TEST_PATH_PATTERNS: ReadonlyArray<string> = [
   "*_spec.*",
   "*_unittest.*",
   "test_*.py",
-  "conftest.py",
   // JVM, .NET, PHP, Swift, Haskell. The CamelCase suffixes stay scoped to these extensions because
   // names such as `AbTest.ts` are production code in JavaScript projects.
   "*Test.java",
@@ -29,6 +30,11 @@ const TEST_PATH_PATTERNS: ReadonlyArray<string> = [
   "*Test.php",
   "*Tests.swift",
   "*Spec.hs",
+];
+
+const TEST_PATH_PATTERNS: ReadonlyArray<string> = [
+  ...TEST_NAME_PATTERNS,
+  "conftest.py",
   // Test directories. `Tests/` is listed apart from `tests/` because globs are case-sensitive.
   "**/tests/**",
   "**/test/**",
@@ -77,6 +83,17 @@ const CI_METADATA_PATH_PATTERNS: ReadonlyArray<string> = [".github/**"];
 /** The built-in snapshot rule: snapshot files are noise, but their churn is a verification change. */
 export const SNAPSHOT_PATH_PATTERNS: ReadonlyArray<string> = ["*.snap", "**/__snapshots__/**"];
 
+// What each ecosystem's default test runner collects besides test-named files: Jest's `testMatch`
+// takes any script under `__tests__/`, and Cargo builds each `.rs` file directly in `tests/` as an
+// integration test. A fake or helper in a test directory matches none of these.
+const COLLECTED_TEST_PATTERNS: ReadonlyArray<string> = [
+  ...TEST_NAME_PATTERNS,
+  ...["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"].map(
+    (ext) => `**/__tests__/**/*.${ext}`,
+  ),
+  "**/tests/*.rs",
+];
+
 // Go's `testdata/` (and its look-alikes elsewhere) holds test inputs, not tests.
 const TEST_INPUT_PATH_PATTERNS: ReadonlyArray<string> = ["**/testdata/**"];
 
@@ -111,6 +128,8 @@ const isCiMetadataPath = createGlobMatcher(CI_METADATA_PATH_PATTERNS);
 
 const isTestInputPath = createGlobMatcher(TEST_INPUT_PATH_PATTERNS);
 
+const isCollectedTest = createGlobMatcher(COLLECTED_TEST_PATTERNS);
+
 export const isSnapshotPath = createGlobMatcher(SNAPSHOT_PATH_PATTERNS);
 
 /** Code that a test is expected to accompany: not a test, a doc, CI metadata, or a data file. */
@@ -130,6 +149,20 @@ export function isCodePath(filePath: string): boolean {
 export function isTestCodePath(filePath: string): boolean {
   return (
     isTestPath(filePath) &&
+    !isDocPath(filePath) &&
+    !isDataPath(filePath) &&
+    !isTestInputPath(filePath)
+  );
+}
+
+/**
+ * A file that its ecosystem's default test runner collects, and so evidence that a behavior is
+ * verified: never a snapshot, a doc, a data file, or a test input.
+ */
+export function isCollectedTestPath(filePath: string): boolean {
+  return (
+    isCollectedTest(filePath) &&
+    !isSnapshotPath(filePath) &&
     !isDocPath(filePath) &&
     !isDataPath(filePath) &&
     !isTestInputPath(filePath)
