@@ -6,8 +6,8 @@ import fc from "fast-check";
 
 /**
  * A file extension. `MD`, `YAML`, and `DOTENV` are upper-case spellings, `none` is a name without
- * any dot, `dotfile` is a name such as `.engine`, `dotenv` is a `.env.*` file, and `txt` is an
- * extension with no known comment syntax.
+ * any dot, `dotfile` is a name such as `.engine`, `dotenv` is a `.env.*` file, `txt` is an
+ * extension with no known comment syntax, and `snap` is a snapshot of a test.
  */
 export type Ext =
   | "ts"
@@ -46,7 +46,8 @@ export type Ext =
   | "dotfile"
   | "dotenv"
   | "DOTENV"
-  | "txt";
+  | "txt"
+  | "snap";
 
 /**
  * How a file is named: `plain`, a TypeScript declaration file, an extensionless file named `test`
@@ -116,7 +117,9 @@ export type Area =
   | "github-workflows"
   | "github-scripts"
   | "fixtures"
-  | "mocks";
+  | "mocks"
+  | "root"
+  | "snapshots";
 
 export type Stem = "engine" | "security" | "session" | "latest" | "widget";
 export type Separator = "/" | "\\";
@@ -171,7 +174,10 @@ export interface ExpectedRisk {
 /** The glob in `risk.authPaths` that every history configures; it names the `guarded` area. */
 export const GUARDED_AUTH_PATHS: ReadonlyArray<string> = ["**/guarded/**"];
 
-const NAMINGS_BY_EXT: Readonly<Record<Ext, ReadonlyArray<Naming>>> = {
+// Snapshots are noise to every risk detector, so the role conventions that the risk laws and
+// `src/core/analyze/file-roles.test.ts` sweep leave them out; only the verification grammar draws
+// them (`VERIFICATION_FLAVORS`).
+const NAMINGS_BY_EXT: Readonly<Record<Exclude<Ext, "snap">, ReadonlyArray<Naming>>> = {
   ts: [
     "plain",
     "declaration",
@@ -535,6 +541,8 @@ const AREA_DIRS: Readonly<Record<Area, string>> = {
   "github-scripts": ".github/scripts",
   fixtures: "fixtures",
   mocks: "__mocks__",
+  root: "",
+  snapshots: "__snapshots__",
 };
 
 export function renderPath(file: RoleFile): string {
@@ -676,8 +684,9 @@ export function isDotenvFile(file: RoleFile): boolean {
   return splitFlavor(file.flavor).ext.toLowerCase() === "dotenv";
 }
 
+/** A fixture, a mock, or a snapshot: what the built-in noise rules exclude. */
 export function isNoiseFile(file: RoleFile): boolean {
-  return NOISE_AREAS.has(file.area);
+  return NOISE_AREAS.has(file.area) || isSnapshotFile(file);
 }
 
 /** A code file: included, and not a test, doc, data file, or under `.github/`. */
@@ -967,13 +976,42 @@ export interface VerificationPlan {
 
 export const MAX_HEAD_ONLY_FILES = 4;
 
+/**
+ * What decides whether a runner collects a file: a test name or none, `conftest.py`, a Jest or
+ * Cargo location, test support code and `.gitkeep`-style placeholders, and snapshots.
+ */
+export const VERIFICATION_FLAVORS: ReadonlyArray<string> = [
+  "ts:plain",
+  "ts:dot-test",
+  "js:plain",
+  "py:plain",
+  "py:conftest",
+  "rs:plain",
+  "dotfile:plain",
+  "snap:plain",
+  "snap:dot-test",
+  "md:plain",
+  "json:plain",
+];
+
+// Files directly in a directory (`root`) and under `__snapshots__/`, beside the role grammar.
+const verificationFileArbitrary: fc.Arbitrary<RoleFile> = fc.oneof(
+  roleFileArbitrary,
+  fc.record({
+    prefix: fc.constantFrom<Prefix>("", "tests", "__tests__", "testdata"),
+    area: fc.constantFrom<Area>("core", "root", "snapshots"),
+    flavor: fc.constantFrom(...VERIFICATION_FLAVORS),
+    ...sharedFields,
+  }),
+);
+
 export const verificationPlanArbitrary: fc.Arbitrary<VerificationPlan> = fc.record({
-  files: fc.uniqueArray(roleFileArbitrary, {
+  files: fc.uniqueArray(verificationFileArbitrary, {
     minLength: 1,
     maxLength: MAX_FILES,
     selector: pathKey,
   }),
-  headOnly: fc.uniqueArray(roleFileArbitrary, {
+  headOnly: fc.uniqueArray(verificationFileArbitrary, {
     minLength: 0,
     maxLength: MAX_HEAD_ONLY_FILES,
     selector: pathKey,
@@ -991,15 +1029,44 @@ export function headListing(plan: VerificationPlan): Array<RoleFile> {
   return [...plan.headOnly, ...survivors];
 }
 
+// Jest's default `testMatch` collects every JavaScript or TypeScript file under `__tests__/`.
+const JEST_EXTS: ReadonlySet<Ext> = new Set<Ext>(["ts", "tsx", "js"]);
+
+/** A snapshot of a test: a `.snap` file, or any file under `__snapshots__/`. */
+export function isSnapshotFile(file: RoleFile): boolean {
+  return splitFlavor(file.flavor).ext === "snap" || file.area === "snapshots";
+}
+
 /**
- * ADR-0016: the verification files are the test files present at head, judged by the same role
- * rule as the test signals (test code, not a doc, a data file, or under `testdata/`). A file the
- * PR keeps is at head even when the listing misses it; one it deletes is not, unless the listing
- * itself names that path. Each path appears once, in UTF-16 order.
+ * Issue #90: a file that its ecosystem's default test runner collects. Its name carries a test
+ * marker (but `conftest.py` holds pytest fixtures, not tests), or Jest collects it from
+ * `__tests__/`, or Cargo builds it as an integration test, a `.rs` file directly in `tests/`. Test
+ * support code beside the tests (fakes, helpers, `.gitkeep`) carries none of these, and a snapshot,
+ * a doc, a data file, or a file under `testdata/` is never one.
+ */
+export function isCollectedTestFile(file: RoleFile): boolean {
+  const { ext, naming } = splitFlavor(file.flavor);
+  const collected =
+    (isTestNaming(ext, naming) && naming !== "conftest") ||
+    (file.prefix === "__tests__" && JEST_EXTS.has(ext)) ||
+    (ext === "rs" && file.prefix === "tests" && file.area === "root");
+  return (
+    collected &&
+    !isSnapshotFile(file) &&
+    !isDocFile(file) &&
+    !isDataFile(file) &&
+    file.prefix !== "testdata"
+  );
+}
+
+/**
+ * ADR-0016 and issue #90: the verification files are the files at head that a default test runner
+ * collects. A file the PR keeps is at head even when the listing misses it; one it deletes is not,
+ * unless the listing itself names that path. Each path appears once, in UTF-16 order.
  */
 export function expectedVerificationFiles(plan: VerificationPlan): Array<string> {
   const atHead = [...headListing(plan), ...plan.files.filter((f) => f.status !== "deleted")];
-  return [...new Set(atHead.filter(isTestCodeFile).map(renderPath))].sort(compareUtf16);
+  return [...new Set(atHead.filter(isCollectedTestFile).map(renderPath))].sort(compareUtf16);
 }
 
 // ---------------------------------------------------------------------------------------------

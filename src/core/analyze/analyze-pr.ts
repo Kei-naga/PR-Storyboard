@@ -16,6 +16,7 @@ import {
   COMMENT_LINE_PATTERN,
   fileSubject,
   isCodePath,
+  isCollectedTestPath,
   isCommentOnlyPatch,
   isDocPath,
   isDotenvPath,
@@ -662,7 +663,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
       pathsAtHead.add(file.path);
     }
   }
-  const verificationFiles = [...pathsAtHead].filter(isTestCodePath).sort();
+  const verificationFiles = [...pathsAtHead].filter(isCollectedTestPath).sort();
 
   return {
     schemaVersion: SCHEMA_VERSION,

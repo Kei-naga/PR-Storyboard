@@ -7,6 +7,7 @@ import {
   expectedRisks,
   GUARDED_AUTH_PATHS,
   isCodeFile,
+  isCollectedTestFile,
   isCommentOnly,
   isDataFile,
   isDocFile,
@@ -24,6 +25,7 @@ import { analyzePr } from "./analyze-pr.js";
 import {
   fileSubject,
   isCodePath,
+  isCollectedTestPath,
   isCommentOnlyPatch,
   isDocPath,
   isDotenvPath,
@@ -41,6 +43,9 @@ const PREFIXED_AREAS: ReadonlyArray<Area> = [
   "migrations",
   "migrate",
   "guarded",
+  // Files directly in the prefix directory, and snapshots under `__snapshots__/`.
+  "root",
+  "snapshots",
 ];
 // `.github/` and the noise areas exist only at the repository root.
 const ROOT_AREAS: ReadonlyArray<Area> = ["github-workflows", "github-scripts", "fixtures", "mocks"];
@@ -97,6 +102,7 @@ describe("path roles", () => {
         compare("test", isTestPath(path), isTestFile(f)),
         compare("doc", isDocPath(path), isDocFile(f)),
         compare("test code", isTestCodePath(path), isTestCodeFile(f)),
+        compare("collected test", isCollectedTestPath(path), isCollectedTestFile(f)),
         compare("code", isCodePath(path), code),
         compare(".env", isDotenvPath(path), isDotenvFile(f)),
       ].filter((d) => d !== undefined);
