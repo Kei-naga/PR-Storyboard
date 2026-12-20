@@ -1,0 +1,698 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T10:59:32.024Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "claude-opus-5-5"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/PR-Storyboard",
+      "number": 121,
+      "title": "Count only runner-collected tests as verification files",
+      "body": "## Summary\n\n`facts.verificationFiles` accepted any file under a test directory, so fakes, helpers, `.gitkeep` placeholders, and snapshots passed the validator as \"the test that protects this behavior\". That weakens ADR-0016's rule that \"covered\" needs evidence.\n\nThis PR lists only the files each ecosystem's default test runner collects:\n\n- a test-named file (`*.test.*`, `*_test.*`, `test_*.py`, `*Test.java`, …)\n- a JS/TS file under `__tests__/` (Jest's default `testMatch`)\n- a `.rs` file directly in `tests/` (Cargo integration tests)\n- never a snapshot, a doc, a data file, a `testdata/` file, or `conftest.py`\n\nThe test signals (`test-insufficient`, `test-deletion`, …) keep the directory rule, so editing a fake still counts as a test change there.\n\nA list of patterns to exclude was considered and rejected. Probing six local repositories (PR-Storyboard plus five others, Dart, TS, C#) found 47 of 432 listed files that only the directory rule admitted (helpers, robots, harnesses, `seed.sql`, `deno.lock`, `.csproj`, `.ico`, …), and none of them was a test. Listing what a runner collects rejects new kinds of non-test files automatically. Running the runner or parsing the files was ruled out by ADR-0010, and because the head listing carries paths only.\n\nBefore → after on those repositories: 74 → 56, 152 → 132, 173 → 165, 4 → 2, 16 → 16, 13 → 13. All 48 dropped files are non-tests.\n\nCloses #90\n\n## Behavior & Laws\n\n- Oracles / Laws: `verification-files-follow-file-role` in `oracles/analyze/risk-file-roles.oracle.test.ts` is rewritten as approved (Decision by Kei-naga, 2026-12-20). There are 8 new constructed states: support code, placeholder, `conftest.py`, test-named snapshot, `__snapshots__/` under `__tests__/`, a Jest `__tests__` file, a Cargo integration test, and a nested `.rs` file. There are 3 new calibrations: the old directory rule, a snapshot listed, and a `__tests__` file dropped.\n- RED: on unchanged production, 44 of 441 tests failed. The shrunk counterexample is `engine.test.snap` listed. GREEN after the fix.\n- Unit: `src/core/analyze/file-roles.test.ts` now compares `isCollectedTestPath` with the model across every convention, prefix, and area, including files directly in a directory and `__snapshots__/`.\n- `oracle-gaps` result: `npm run test:gaps` (owned sources, seed 42): 1317 mutants, 1317 killed, 0 gaps.\n\n- [x] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\nThis PR adds no dependency, no new `src/` area, and no harness change. The rule is recorded in the law's authority and in #90.\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- Start with the law delta in `oracles/laws.lock.json`. The rest follows from it.\n- `src/core/analyze/file-roles.ts` is owned by no oracle, as before. The unit test checks its conventions exhaustively against the model.\n- Limits: a repository's own runner configuration (Jest `testMatch`, Cargo `[[test]]`, `tests/<dir>/main.rs`) is not read. User-configurable patterns are #40.\n- Follow-ups:\n  - Without snapshots in `verificationFiles`, `snapshot-bulk-update` can no longer mark a behavior `weakened`. It used to do so only when the AI cited the `.snap` file itself. Linking it to the test that owns the snapshot is a board-checks law change, tracked in #120.\n  - The test signals' directory rule also misreads production code under `e2e/` (for example a Next.js `src/app/api/e2e/**/route.ts`). This is recorded on #84.\n- agy review (ADR-0014), 2 rounds in one cycle:\n  - Round 1: 1 medium, 2 low. The medium was dismissed: excluding snapshots is the approved law, and its knock-on effect on weakening is tracked in #120. Both lows were fixed (snapshots counted as noise in the model, a tighter `__snapshots__` reach predicate).\n  - Round 2: 2 low, both fixed (tighter reach predicates for support code and nested `.rs`). They went in as a commit with `Agy-Review-Skip`.\n- An AI agent (Claude Code) wrote this change.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/PR-Storyboard/pull/121",
+      "author": "Kei-naga",
+      "baseSha": "5133cde8090e84fbd4ec7438bcf4e9601a8f1b5f",
+      "headSha": "3e824b7cf9b1c6bc03e65c29910cc6b8f1717446"
+    },
+    "files": [
+      {
+        "path": "oracles/analyze/file-roles-model.ts",
+        "status": "modified",
+        "additions": 80,
+        "deletions": 13,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 6,
+            "end": 13
+          },
+          {
+            "start": 46,
+            "end": 53
+          },
+          {
+            "start": 117,
+            "end": 125
+          },
+          {
+            "start": 174,
+            "end": 183
+          },
+          {
+            "start": 541,
+            "end": 548
+          },
+          {
+            "start": 684,
+            "end": 692
+          },
+          {
+            "start": 976,
+            "end": 1017
+          },
+          {
+            "start": 1029,
+            "end": 1072
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+        "status": "modified",
+        "additions": 116,
+        "deletions": 18,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 7
+          },
+          {
+            "start": 12,
+            "end": 19
+          },
+          {
+            "start": 40,
+            "end": 51
+          },
+          {
+            "start": 85,
+            "end": 97
+          },
+          {
+            "start": 1310,
+            "end": 1316
+          },
+          {
+            "start": 1331,
+            "end": 1369
+          },
+          {
+            "start": 1387,
+            "end": 1445
+          },
+          {
+            "start": 1460,
+            "end": 1469
+          },
+          {
+            "start": 1537,
+            "end": 1570
+          }
+        ]
+      },
+      {
+        "path": "oracles/laws.lock.json",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 211,
+            "end": 218
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 16,
+            "end": 22
+          },
+          {
+            "start": 663,
+            "end": 669
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/file-roles.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 7,
+            "end": 13
+          },
+          {
+            "start": 25,
+            "end": 31
+          },
+          {
+            "start": 43,
+            "end": 51
+          },
+          {
+            "start": 102,
+            "end": 108
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/file-roles.ts",
+        "status": "modified",
+        "additions": 35,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 8
+          },
+          {
+            "start": 13,
+            "end": 18
+          },
+          {
+            "start": 30,
+            "end": 40
+          },
+          {
+            "start": 83,
+            "end": 99
+          },
+          {
+            "start": 128,
+            "end": 135
+          },
+          {
+            "start": 155,
+            "end": 174
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/.gitkeep",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/e2e/.gitkeep",
+      "tests/fixtures/github/.gitkeep",
+      "tests/fixtures/narratives/.gitkeep",
+      "tests/fixtures/prs/.gitkeep",
+      "tests/support/builders/.gitkeep",
+      "tests/support/builders/index.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/builders/pr-builder.ts",
+      "tests/support/doc-references.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/fakes/fixed-clock.ts",
+      "tests/support/fakes/fixed-id-generator.ts",
+      "tests/support/fakes/in-memory-board-store.ts",
+      "tests/support/fakes/in-memory-issue-comments.ts",
+      "tests/support/fakes/in-memory-scm-client.ts",
+      "tests/support/fakes/index.ts",
+      "tests/support/generators/.gitkeep",
+      "tests/support/world.test.ts",
+      "tests/support/world.ts"
+    ],
+    "risks": [
+      {
+        "kind": "public-api",
+        "severity": "high",
+        "title": "Public API breaking change in oracles/analyze/file-roles-model.ts",
+        "detail": "Changed: Area, Ext; Added: VERIFICATION_FLAVORS, isCollectedTestFile, isSnapshotFile",
+        "evidence": [
+          {
+            "path": "oracles/analyze/file-roles-model.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": true
+      },
+      {
+        "kind": "public-api",
+        "severity": "medium",
+        "title": "Public API export added in src/core/analyze/file-roles.ts",
+        "detail": "Added: isCollectedTestPath",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts"
+          }
+        ],
+        "constraint": "public-api",
+        "hardToReverse": false
+      },
+      {
+        "kind": "over-engineering",
+        "severity": "low",
+        "title": "Unused new export in oracles/analyze/file-roles-model.ts",
+        "detail": "Unused exports: VERIFICATION_FLAVORS",
+        "evidence": [
+          {
+            "path": "oracles/analyze/file-roles-model.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "oracles",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 6,
+      "includedFiles": 6,
+      "excludedFiles": 0,
+      "totalAdditions": 242,
+      "totalDeletions": 37,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "verificationFiles（AI が「この振る舞いを守るテスト」として引用できるファイル）を、テストディレクトリ下の全ファイルから、各エコシステムの既定のテストランナーが実行するファイルだけに絞る。",
+      "why": "#90 で、PR #89 と PR #111 のボードの verificationFiles に、テストではないファイル（フェイク、`.gitkeep`、スナップショット）が入っていることが分かった。検証器はこの一覧に載っていれば引用を受け付けるので、AI がフェイクを「テスト」として挙げても通ってしまい、ADR-0016 の「『裏付けあり』と言うには根拠が要る」が弱まっていた。目的は、裏付けとして引用できるファイルを本物のテストに限ること。",
+      "approach": "除外リストを積み上げる案は採らなかった。ローカルの 6 リポジトリで調べると、ディレクトリ規則だけで入ったファイルは 432 件中 47 件（helpers、robot、harness、seed.sql、deno.lock、.csproj など）で、どれもテストではなく、種類が多すぎて列挙が終わらない。代わりに、ランナーが既定で集めるもの（テスト名の印、Jest の `__tests__/`、Cargo の `tests/*.rs`）を列挙する方式にした。ランナーを実行する案や中身を解析する案は ADR-0010 に反し、head 側はパスしか持たないので外した。",
+      "what": "`file-roles.ts` で、テスト名のパターンをディレクトリのパターンから分け、`isCollectedTestPath` を追加した（スナップショット、ドキュメント、データ、`testdata/`、`conftest.py` は除く）。`analyzePr` は verificationFiles をこれで選ぶ。テスト関連のシグナルが使う `isTestCodePath` はディレクトリ規則のまま。オラクルの Law・モデル・ヒストリー・較正と、`laws.lock.json` を承認済みの文に更新した。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "ボードの verification 欄に引用できるファイルが減る。テスト支援コード、`.gitkeep`、スナップショットを引用すると、検証器が拒否するようになる。実リポジトリでは 74→56、152→132、173→165、4→2 件になり、外れたのはすべてテストではないファイルだった。テスト関連のシグナル（test-insufficient など）の結果は変わらない。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "startLine": 83,
+          "endLine": 99
+        },
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "startLine": 155,
+          "endLine": 174
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "startLine": 663,
+          "endLine": 669
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "verificationFiles に入るファイル",
+        "actor": "ボードを作る AI と検証器",
+        "asIs": "テストディレクトリ（`tests/`、`test/`、`e2e/` など）の下にあれば、フェイク、ヘルパー、`.gitkeep`、テスト名のスナップショット（`x.test.ts.snap`）も verificationFiles に入り、裏付けとして引用できた。",
+        "toBe": "テスト名の印があるファイル、`__tests__/` 下の JS/TS、`tests/` 直下の `.rs` だけが入る。スナップショット、ドキュメント、データ、`testdata/`、`conftest.py` は入らない。why の「裏付けとして引用できるファイルを本物のテストに限る」に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 155,
+            "endLine": 174
+          },
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 663,
+            "endLine": 669
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+              "startLine": 1331,
+              "endLine": 1369
+            },
+            {
+              "path": "src/core/analyze/file-roles.test.ts",
+              "startLine": 102,
+              "endLine": 108
+            }
+          ]
+        }
+      },
+      {
+        "topic": "テスト関連のシグナルの判定",
+        "actor": "決定的なリスク解析",
+        "asIs": "`test-insufficient`、`test-deletion` などは `isTestCodePath`（ディレクトリ規則）でテストかどうかを判定していた。",
+        "toBe": "変更なし。フェイクを直せば今までどおり「テストを更新した」と数える。verificationFiles 用の判定とは別の関数に分けたので、片方を変えてももう片方に波及しない。why には対応せず、影響範囲を絞るための選択。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 30,
+            "endLine": 40
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/risk-file-roles.oracle.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "verificationFiles の Law",
+        "actor": "メンテナ",
+        "asIs": "Law は「test-code の役割（ドキュメント・データ・testdata/ 以外）にあるファイルを列挙する」だった。",
+        "toBe": "Law は「既定のテストランナーが集めるファイルを列挙する」になった。根拠には Decision by Kei-naga, 2026-12-20 を記し、リポジトリ独自のランナー設定を読まないことを Limits に書いた。why の判断を Law として固定するもの。",
+        "evidence": [
+          {
+            "path": "oracles/laws.lock.json",
+            "startLine": 211,
+            "endLine": 218
+          },
+          {
+            "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+            "startLine": 40,
+            "endLine": 51
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/oracle-laws.test.ts"
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "oracles/laws.lock.json",
+          "reason": "承認済みの Law の変更点。ほかの変更はすべてここから決まる。",
+          "evidence": [
+            {
+              "path": "oracles/laws.lock.json",
+              "startLine": 211,
+              "endLine": 218
+            }
+          ]
+        },
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "reason": "どのパスが「ランナーが集めるテスト」かを決める本体。テスト名のパターンとディレクトリのパターンの分け方を見る。",
+          "evidence": [
+            {
+              "path": "src/core/analyze/file-roles.ts",
+              "startLine": 83,
+              "endLine": 99
+            },
+            {
+              "path": "src/core/analyze/file-roles.ts",
+              "startLine": 155,
+              "endLine": 174
+            }
+          ]
+        },
+        {
+          "path": "oracles/analyze/file-roles-model.ts",
+          "reason": "production とは独立に書いたモデル（`isCollectedTestFile`）と、追加したヒストリーの文法。",
+          "evidence": [
+            {
+              "path": "oracles/analyze/file-roles-model.ts",
+              "startLine": 1029,
+              "endLine": 1072
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "summary": "テスト名のパターンを分け、ランナーが既定で集めるファイルを判定する `isCollectedTestPath` を追加した。"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "summary": "verificationFiles の選び方を `isTestCodePath` から `isCollectedTestPath` に切り替えた。"
+        },
+        {
+          "path": "src/core/analyze/file-roles.test.ts",
+          "summary": "命名規則・接頭辞・置き場所のすべての組み合わせで、`isCollectedTestPath` とモデルが一致することを確かめる比較を足した。"
+        },
+        {
+          "path": "oracles/analyze/file-roles-model.ts",
+          "summary": "モデルに `isCollectedTestFile` と `isSnapshotFile` を足し、`.snap`・ディレクトリ直下・`__snapshots__/` を出すヒストリーの文法を追加した。スナップショットはノイズとして扱う。"
+        },
+        {
+          "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+          "summary": "verificationFiles の Law を書き換え、8 つの構成ヒストリー（フェイク、.gitkeep、conftest、スナップショット、Jest、Cargo など）と 3 つの較正を追加した。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "summary": "承認された新しい Law の文・根拠・Limits を記録した。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "medium",
+        "title": "スナップショットの一括更新が behavior を weakened にしなくなる",
+        "detail": "スナップショットを引用できなくなったため、`snapshot-bulk-update` は引用パスと一致しなくなり、どの behavior も weakened にしない。これまでも、AI が .snap 自体を引用したときにしかつながっていなかった。スナップショットを持つテストへの対応づけは #120 で扱う。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 155,
+            "endLine": 174
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "public-api の high シグナルは誤検知",
+        "detail": "`file-roles-model.ts` の Public API breaking change は、オラクルの補助モジュールで union 型に値を足したことによるもので、利用側を壊さない。#112（changed を一律に破壊的とみなす判定）と同じ種類の誤検知。",
+        "evidence": [
+          {
+            "path": "oracles/analyze/file-roles-model.ts",
+            "startLine": 46,
+            "endLine": 53
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "リポジトリ独自のランナー設定は読まない",
+        "detail": "Jest の `testMatch`、Cargo の `[[test]]`、`tests/<dir>/main.rs` などの独自配置にあるテストは verificationFiles に入らない。利用者が指定できるようにするのは #40。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 83,
+            "endLine": 99
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "head のファイルが verificationFiles に入るまで",
+      "nodes": [
+        {
+          "id": "head",
+          "label": "head のファイル一覧と PR が残すファイル",
+          "status": "unchanged"
+        },
+        {
+          "id": "named",
+          "label": "テスト名の印がある？",
+          "detail": "conftest.py は除く",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/analyze/file-roles.ts",
+              "startLine": 1,
+              "endLine": 8
+            }
+          ]
+        },
+        {
+          "id": "runner",
+          "label": "__tests__/ の JS/TS か tests/*.rs？",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/analyze/file-roles.ts",
+              "startLine": 83,
+              "endLine": 99
+            }
+          ]
+        },
+        {
+          "id": "exclude",
+          "label": "スナップショット・ドキュメント・データ・testdata/ ではない？",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/analyze/file-roles.ts",
+              "startLine": 155,
+              "endLine": 174
+            }
+          ]
+        },
+        {
+          "id": "listed",
+          "label": "verificationFiles に入る",
+          "status": "unchanged"
+        },
+        {
+          "id": "dropped",
+          "label": "入らない（フェイク・.gitkeep・スナップショットなど）",
+          "status": "changed"
+        }
+      ],
+      "edges": [
+        {
+          "from": "head",
+          "to": "named"
+        },
+        {
+          "from": "named",
+          "to": "exclude",
+          "label": "はい"
+        },
+        {
+          "from": "named",
+          "to": "runner",
+          "label": "いいえ"
+        },
+        {
+          "from": "runner",
+          "to": "exclude",
+          "label": "はい",
+          "status": "added"
+        },
+        {
+          "from": "runner",
+          "to": "dropped",
+          "label": "いいえ",
+          "status": "changed"
+        },
+        {
+          "from": "exclude",
+          "to": "listed",
+          "label": "はい"
+        },
+        {
+          "from": "exclude",
+          "to": "dropped",
+          "label": "いいえ"
+        }
+      ]
+    }
+  }
+}
