@@ -16,6 +16,7 @@ const RawStoryboardConfigSchema = z
     risk: z
       .object({
         auth_paths: z.array(NonEmptyStringSchema).optional(),
+        public_api_paths: z.array(NonEmptyStringSchema).optional(),
       })
       .strict()
       .optional(),
@@ -35,6 +36,8 @@ export interface StoryboardConfig {
   };
   risk: {
     authPaths: ReadonlyArray<string>;
+    /** Files whose exports are the published contract; undefined when the repository names none. */
+    publicApiPaths?: ReadonlyArray<string>;
   };
   limits: {
     maxChangedLines: number;
@@ -72,6 +75,9 @@ export function parseStoryboardConfig(yamlText: string): StoryboardConfig {
     },
     risk: {
       authPaths: parsed.risk?.auth_paths ?? [],
+      ...(parsed.risk?.public_api_paths !== undefined
+        ? { publicApiPaths: parsed.risk.public_api_paths }
+        : {}),
     },
     limits: {
       maxChangedLines: parsed.limits?.max_changed_lines ?? DEFAULT_MAX_CHANGED_LINES,

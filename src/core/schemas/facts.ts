@@ -31,6 +31,7 @@ export const DeterministicRiskKindSchema = z.enum([
   "ci-deploy",
   "auth-permission",
   "public-api",
+  "export-change",
   "test-deletion",
   "test-insufficient",
   "secret-suspect",

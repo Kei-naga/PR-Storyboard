@@ -51,6 +51,7 @@ function buildPatchOnlyFallback(
     changedFilePairs.push({
       path: file.path,
       status: file.status,
+      ...(file.previousPath !== undefined ? { previousPath: file.previousPath } : {}),
       ...(file.patch !== undefined ? { patch: file.patch } : {}),
     });
   }
@@ -128,7 +129,11 @@ export async function analyzePrDeep(
   }
 
   const dependencyGraph = buildDependencyGraph(repoFiles, includedPathsList, parser);
-  const publicApiRisks = detectPublicApiChanges(changedFilePairs, parser);
+  const publicApiRisks = detectPublicApiChanges(
+    changedFilePairs,
+    parser,
+    options.config?.risk.publicApiPaths,
+  );
   const overEngineeringRisks = hasFullRepoSnapshot
     ? detectOverEngineeringSignals(repoFiles, changedFilePairs, parser)
     : [];

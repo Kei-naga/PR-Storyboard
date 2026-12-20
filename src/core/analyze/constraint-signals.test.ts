@@ -11,6 +11,7 @@ import {
 import { analyzePr } from "./analyze-pr.js";
 import { analyzePrDeep } from "./analyze-pr-deep.js";
 import { type CodeParser, createTreeSitterCodeParser } from "./code-parser.js";
+import { DEFAULT_STORYBOARD_CONFIG } from "./config.js";
 import { classifyRisk, detectSchemaDefinitionChange } from "./constraint-signals.js";
 
 // ADR-0002 lists the specification and constraint areas; a kind about code or verification has none.
@@ -26,7 +27,7 @@ const AREA: Readonly<Partial<Record<DeterministicRiskKind, ConstraintArea>>> = {
   "module-dependency-new": "architecture",
 };
 
-// Hard to reverse: a migration, or a public contract that loses or changes a part (raised as high).
+// Hard to reverse: a migration, or a published contract that changes (raised as high).
 const hardToReverse = (kind: DeterministicRiskKind, severity: RiskSeverity): boolean =>
   kind === "db-migration" ||
   ((kind === "public-api" || kind === "schema-definition") && severity === "high");
@@ -201,41 +202,46 @@ describe("analyzePrDeep", () => {
     parser = await createTreeSitterCodeParser();
   });
 
-  const contracts: ReadonlyArray<{
+  const changes: ReadonlyArray<{
     name: string;
     base: ReadonlyArray<string>;
     head: ReadonlyArray<string>;
-    hard: boolean;
   }> = [
     {
       name: "only grows",
       base: ["export const keep = 1;"],
       head: ["export const keep = 1;", "export function made(x: string) {}"],
-      hard: false,
     },
     {
       name: "loses an export",
       base: ["export const keep = 1;", "export function gone(x: string) {}"],
       head: ["export const keep = 1;"],
-      hard: true,
     },
     {
       name: "changes an export",
       base: ["export function f(x: string) {}"],
       head: ["export function f(x: number) {}"],
-      hard: true,
     },
   ];
+  // How an export changed never decides; only whether the file is a declared public API path does.
+  const contracts = changes.flatMap((change) => [
+    { ...change, surface: "src/lib/**", kind: "public-api", hard: true },
+    { ...change, surface: "src/other/**", kind: "export-change", hard: false },
+  ]);
 
   it.each(contracts)(
-    "marks public-api hard to reverse ($hard) when the contract $name",
-    async ({ base, head, hard }) => {
+    "raises $kind (hard to reverse: $hard) when public API paths are $surface and the file $name",
+    async ({ base, head, surface, kind, hard }) => {
       const path = "src/lib/m0.ts";
       const removed = base.filter((line) => !head.includes(line));
       const added = head.filter((line) => !base.includes(line));
       const pr = prOf([{ path, removed, added }]);
       const { risks } = await analyzePrDeep(pr, {
         parser,
+        config: {
+          ...DEFAULT_STORYBOARD_CONFIG,
+          risk: { authPaths: [], publicApiPaths: [surface] },
+        },
         repoSnapshot: {
           repoFiles: [{ path, content: head.join("\n") }],
           changedFilePairs: [
@@ -249,10 +255,12 @@ describe("analyzePrDeep", () => {
           baseFiles: [{ path, content: base.join("\n") }],
         },
       });
-      const publicApi = risks.filter((risk) => risk.kind === "public-api");
-      expect(publicApi).not.toHaveLength(0);
+      const exportRisks = risks.filter(
+        (risk) => risk.kind === "public-api" || risk.kind === "export-change",
+      );
+      expect(exportRisks.map((risk) => risk.kind)).toEqual([kind]);
       for (const risk of risks) expectClassified(risk);
-      expect(publicApi.every((risk) => risk.hardToReverse === hard)).toBe(true);
+      expect(exportRisks.every((risk) => risk.hardToReverse === hard)).toBe(true);
     },
   );
 
