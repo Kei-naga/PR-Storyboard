@@ -22,7 +22,7 @@
  * matched secret literals into board output, or emits order-dependent risks when `pr.files` arrives
  * in a different order.
  *
- * Four mechanisms govern `analyzePr`: file classification (`.pr-storyboard.yml` `noise.extra`,
+ * Four mechanisms govern `analyzePr`: file classification (`.behavvy.yml` `noise.extra`,
  * `.gitattributes` `linguist-generated`/`linguist-vendored` with last-match negation, built-in
  * lockfile/snapshot/mock/fixture/generated-path rules, and comment-line generated-code patch
  * markers within the first 5 lines of the new file, or of the old file when it is deleted), unified
@@ -44,7 +44,7 @@
  * 2026-12-11).
  *
  * For every file in `pr.files`, `analyzePr` classifies it as `"noise"` with a deterministic
- * `exclusionReason` iff it matches `.pr-storyboard.yml` `noise.extra`, an active `.gitattributes`
+ * `exclusionReason` iff it matches `.behavvy.yml` `noise.extra`, an active `.gitattributes`
  * `linguist-generated`/`linguist-vendored` rule (last match wins, honoring `-attr`/`=false`), a
  * built-in lockfile/snapshot/mock (including Dart's `*.mocks.dart`)/fixture/generated-path rule, or
  * a generated-code patch marker in a comment line (`//`, `#`, `/*`, `*`, `--`, `<!--`) within the

@@ -21,7 +21,7 @@ function boardFor(prNumber: number, headSha: string): Board {
   return {
     schemaVersion: 2,
     generatedAt: "2026-12-20T00:00:00.000Z",
-    generation: { mode: "facts-only", generator: "pr-storyboard-cli" },
+    generation: { mode: "facts-only", generator: "behavvy-cli" },
     degraded: true,
     degradedReason: "No narrative was supplied.",
     facts: {

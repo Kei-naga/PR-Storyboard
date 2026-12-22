@@ -1398,7 +1398,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     groups.verification,
   );
 
-  const pageTitle = `PR-Storyboard: ${facts.pr.repo}#${facts.pr.number} — ${facts.pr.title}`;
+  const pageTitle = `Behavvy: ${facts.pr.repo}#${facts.pr.number} — ${facts.pr.title}`;
 
   return `<!DOCTYPE html>
 <html lang="${lang}">

@@ -68,7 +68,7 @@ function boardOf(options: { narrative: Narrative | null; risks?: Array<FactRiskS
     schemaVersion: 2,
     generatedAt: "2026-12-20T00:00:00.000Z",
     generation: degraded
-      ? { mode: "facts-only", generator: "pr-storyboard-cli" }
+      ? { mode: "facts-only", generator: "behavvy-cli" }
       : { mode: "auto", generator: "claude-code-action", model: "claude-test" },
     degraded,
     ...(degraded ? { degradedReason: "No narrative was supplied." } : {}),

@@ -47,17 +47,17 @@ export interface CliRuntimeDeps {
   detectRepo?: (cwd: string) => string | undefined;
 }
 
-const HELP_TEXT = `pr-storyboard - Understand pull requests before reading the diff
+const HELP_TEXT = `behavvy - Understand pull requests before reading the diff
 
 Usage:
-  pr-storyboard collect  --pr <number> [--repo <owner/name>] [--out <dir>]
-  pr-storyboard analyze  <pr.json> [--config <file>] [--gitattributes <file>] [--repo-dir <dir>] [--out <facts.json>]
-  pr-storyboard validate <narrative.json> --facts <facts.json>
-  pr-storyboard render   --facts <facts.json> [--narrative <narrative.json>] [--out <dir>] [--lang ja|en] [--mode auto|manual|facts-only] [--generator <name>] [--model <name>]
-  pr-storyboard publish  --board <board.json> --target github-pages (--push [--remote <name>] [--branch <name>] | --site-dir <dir>) [--base-url <url>] [--lang ja|en]
-  pr-storyboard publish  --board <board.json> --target actions-artifact --out <dir> [--lang ja|en]
-  pr-storyboard comment  --board <board.json> [--board-url <url>] [--artifact-url <url>] [--author <login>] [--lang ja|en]
-  pr-storyboard mcp      [--transport stdio|http] [--port <port>] [--repo <owner/name>] [--out <dir>] [--lang ja|en] [--config <file>] [--gitattributes <file>]
+  behavvy collect  --pr <number> [--repo <owner/name>] [--out <dir>]
+  behavvy analyze  <pr.json> [--config <file>] [--gitattributes <file>] [--repo-dir <dir>] [--out <facts.json>]
+  behavvy validate <narrative.json> --facts <facts.json>
+  behavvy render   --facts <facts.json> [--narrative <narrative.json>] [--out <dir>] [--lang ja|en] [--mode auto|manual|facts-only] [--generator <name>] [--model <name>]
+  behavvy publish  --board <board.json> --target github-pages (--push [--remote <name>] [--branch <name>] | --site-dir <dir>) [--base-url <url>] [--lang ja|en]
+  behavvy publish  --board <board.json> --target actions-artifact --out <dir> [--lang ja|en]
+  behavvy comment  --board <board.json> [--board-url <url>] [--artifact-url <url>] [--author <login>] [--lang ja|en]
+  behavvy mcp      [--transport stdio|http] [--port <port>] [--repo <owner/name>] [--out <dir>] [--lang ja|en] [--config <file>] [--gitattributes <file>]
 `;
 
 export function parseGitHubRemoteUrl(remote: string): string | undefined {
@@ -127,7 +127,7 @@ async function loadOptionalConfig(
     const content = await readFile(path.resolve(cwd, explicitPath), "utf8");
     return parseStoryboardConfig(content);
   }
-  const defaultPath = path.join(cwd, ".pr-storyboard.yml");
+  const defaultPath = path.join(cwd, ".behavvy.yml");
   const content = await readOptionalFile(defaultPath);
   return content !== undefined ? parseStoryboardConfig(content) : undefined;
 }
@@ -199,7 +199,7 @@ export async function runCli(
         if (!repo) {
           throw new RangeError("Repository slug is required. Pass `--repo owner/name`.");
         }
-        const outputBaseDir = path.resolve(cwd, values.out ?? ".storyboard");
+        const outputBaseDir = path.resolve(cwd, values.out ?? ".behavvy");
         const result = await collectPr({
           scm: resolveScm(),
           repo,
@@ -223,7 +223,7 @@ export async function runCli(
         });
         const prPathArg = positionals[0];
         if (!prPathArg) {
-          throw new RangeError("Path to pr.json is required: `pr-storyboard analyze <pr.json>`.");
+          throw new RangeError("Path to pr.json is required: `behavvy analyze <pr.json>`.");
         }
         const prPath = path.resolve(cwd, prPathArg);
         const prData = PrDataSchema.parse(JSON.parse(await readFile(prPath, "utf8")));
@@ -257,7 +257,7 @@ export async function runCli(
         const narrativePathArg = positionals[0];
         if (!narrativePathArg || !values.facts) {
           throw new RangeError(
-            "Both <narrative.json> and --facts <facts.json> are required: `pr-storyboard validate <narrative.json> --facts <facts.json>`.",
+            "Both <narrative.json> and --facts <facts.json> are required: `behavvy validate <narrative.json> --facts <facts.json>`.",
           );
         }
         const facts = FactsSchema.parse(
@@ -312,9 +312,9 @@ export async function runCli(
           validatedNarrative = checked.value;
         }
 
-        const outDir = path.resolve(cwd, values.out ?? ".storyboard");
+        const outDir = path.resolve(cwd, values.out ?? ".behavvy");
         const language = parseLanguage(values.lang);
-        const generator = values.generator?.trim() || "pr-storyboard-cli";
+        const generator = values.generator?.trim() || "behavvy-cli";
         const model = values.model?.trim();
         const saved = await renderAndSaveBoard({
           facts,
@@ -452,7 +452,7 @@ export async function runCli(
           allowPositionals: false,
         });
         const transport = values.transport ?? "stdio";
-        const outDir = path.resolve(cwd, values.out ?? ".storyboard");
+        const outDir = path.resolve(cwd, values.out ?? ".behavvy");
         const config = await loadOptionalConfig(values.config, cwd);
         const gitattributes = await loadOptionalGitattributes(values.gitattributes, cwd);
         const language = parseLanguage(values.lang);
@@ -478,7 +478,7 @@ export async function runCli(
         if (transport === "http") {
           const port = values.port !== undefined ? parsePositiveInt(values.port, "--port") : 3100;
           const started = await startHttpMcpServer(mcpDeps, { port });
-          stderr(`PR-Storyboard MCP server listening at ${started.url}`);
+          stderr(`Behavvy MCP server listening at ${started.url}`);
           return 0;
         }
         throw new RangeError(`Unsupported --transport "${transport}": expected "stdio" or "http".`);

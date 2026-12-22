@@ -86,12 +86,12 @@ export async function pushToGitHubPages(input: PushToGitHubPagesInput): Promise<
   const baseUrl = input.baseUrl ?? defaultGitHubPagesUrl(input.board.facts.pr.repo);
   const { number, headSha } = input.board.facts.pr;
   // Unique per call, so a retry or a concurrent publish never meets a branch it did not start.
-  const orphan = `pr-storyboard-pages-${randomUUID()}`;
+  const orphan = `behavvy-pages-${randomUUID()}`;
   let siteDir: string | undefined;
   let worktreeAdded = false;
   let orphanStarted = false;
   try {
-    siteDir = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-pages-"));
+    siteDir = await mkdtemp(path.join(os.tmpdir(), "behavvy-pages-"));
     await git(["worktree", "add", "--detach", "--no-checkout", siteDir], input.repoDir);
     worktreeAdded = true;
     for (let attempt = 1; ; attempt += 1) {

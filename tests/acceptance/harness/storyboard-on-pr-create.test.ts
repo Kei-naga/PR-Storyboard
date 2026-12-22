@@ -53,7 +53,7 @@ function runHook(
     env: {
       ...process.env,
       CLAUDE_PROJECT_DIR: options.projectDir ?? cwd,
-      PR_STORYBOARD_GH: fakeGh(options.pr, cwd),
+      BEHAVVY_GH: fakeGh(options.pr, cwd),
     },
   });
   expect(result.status).toBe(0);
@@ -78,7 +78,7 @@ describe("storyboard-on-pr-create hook", () => {
 
     expect(context).toContain("PR #83");
     expect(context).toContain("abc123");
-    expect(context).toContain("`pr-storyboard` MCP server");
+    expect(context).toContain("`behavvy` MCP server");
     expect(context).toContain("render_board");
     expect(context).toContain("publish_board for pr=83");
     // The agent cannot load an MCP prompt itself, and publishing needs no paths or build output.
@@ -117,7 +117,7 @@ describe("storyboard-on-pr-create hook", () => {
 
   it("stays silent when this commit already has a board under the base repository", () => {
     const cwd = tempDir();
-    const boardDir = path.join(cwd, ".storyboard", "kei-naga", "pr-storyboard", "83-abc123");
+    const boardDir = path.join(cwd, ".behavvy", "kei-naga", "pr-storyboard", "83-abc123");
     mkdirSync(boardDir, { recursive: true });
     writeFileSync(path.join(boardDir, "board.json"), "{}");
 

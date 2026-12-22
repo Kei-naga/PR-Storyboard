@@ -6,7 +6,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PR-Storyboard: example/app#101 — Move session tokens to HttpOnly cookies</title>
+  <title>Behavvy: example/app#101 — Move session tokens to HttpOnly cookies</title>
   <style>
     :root {
       --bg: #f4f6fa;
@@ -833,7 +833,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PR-Storyboard: example/app#101 — Move session tokens to HttpOnly cookies</title>
+  <title>Behavvy: example/app#101 — Move session tokens to HttpOnly cookies</title>
   <style>
     :root {
       --bg: #f4f6fa;

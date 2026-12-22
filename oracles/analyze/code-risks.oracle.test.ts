@@ -33,7 +33,7 @@
  * exported symbol names, kinds, and normalized signatures including overloads, with each
  * `export * from` source as its own export, falling back to patch `+`/`-` lines excluding
  * `+++ `/`--- ` diff headers when full snapshots are absent), the configured surface (the public
- * API paths of `.pr-storyboard.yml`, which alone decide whether an export change is a contract change),
+ * API paths of `.behavvy.yml`, which alone decide whether an export change is a contract change),
  * and repository-wide abstraction implementation counting (flagging newly added interfaces/abstract
  * classes/traits with strictly 1 concrete implementation across all repo files including tests).
  *

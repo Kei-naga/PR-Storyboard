@@ -26,7 +26,7 @@ const adr = (number: string, status = "Accepted", date = "2026-12-14") =>
 const VALID_FIXTURE: Record<string, string> = {
   "AGENTS.md":
     "- Concept: `docs/CONCEPT.md`\n- Decisions: `docs/adr/` (ADR-0001)\n" +
-    "- Settings: `.claude/settings.json`; a user's `.pr-storyboard.yml` is not ours\n",
+    "- Settings: `.claude/settings.json`; a user's `.behavvy.yml` is not ours\n",
   ".claude/settings.json": "{}\n",
   "CLAUDE.md": "@AGENTS.md\n",
   "CONTRIBUTING.md": "See [ADR-0002](docs/adr/0002-second.md) and `oracles/**/*.oracle.test.ts`.\n",

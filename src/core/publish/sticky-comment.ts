@@ -7,8 +7,8 @@ import {
 } from "../render/index.js";
 import type { Board } from "../schemas/index.js";
 
-/** Identifies the one comment PR-Storyboard keeps on a pull request (ADR-0002). */
-export const STICKY_COMMENT_MARKER = "<!-- pr-storyboard:sticky -->";
+/** Identifies the one comment Behavvy keeps on a pull request (ADR-0002). */
+export const STICKY_COMMENT_MARKER = "<!-- behavvy:sticky -->";
 
 const MAX_HEADLINE_CHARS = 300;
 const MAX_LISTED_SIGNALS = 5;
@@ -110,7 +110,7 @@ export function buildStickyComment(board: Board, options: StickyCommentOptions =
   const labels = LABELS[options.language ?? "ja"];
   const { facts, narrative } = board;
   const groups = groupSignals(facts.risks);
-  const lines: Array<string> = [STICKY_COMMENT_MARKER, "### PR-Storyboard", ""];
+  const lines: Array<string> = [STICKY_COMMENT_MARKER, "### Behavvy", ""];
 
   if (narrative !== null) {
     lines.push(`> ${escapeMarkdownText(narrative.summary.headline, MAX_HEADLINE_CHARS)}`, "");
@@ -177,7 +177,7 @@ export interface UpsertStickyCommentResult {
   commentId: number;
 }
 
-/** Keeps exactly one PR-Storyboard comment on the pull request, overwriting it in place. */
+/** Keeps exactly one Behavvy comment on the pull request, overwriting it in place. */
 export async function upsertStickyComment(
   port: IssueCommentsPort,
   ref: PullRequestRef,
@@ -185,7 +185,7 @@ export async function upsertStickyComment(
   options: UpsertStickyCommentOptions = {},
 ): Promise<UpsertStickyCommentResult> {
   if (!body.startsWith(STICKY_COMMENT_MARKER)) {
-    throw new RangeError("Sticky comment body must start with the PR-Storyboard marker.");
+    throw new RangeError("Sticky comment body must start with the Behavvy marker.");
   }
   const existing = (await port.list(ref)).find(
     (comment) =>

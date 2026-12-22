@@ -115,7 +115,7 @@ describe("disposable read-only git worktree", () => {
     ).rejects.toThrow("boom");
     expect(existsSync(errorWorktreeRoot)).toBe(false);
     const worktreesList = await git(["worktree", "list", "--porcelain"], repoDir);
-    expect(worktreesList).not.toContain("pr-storyboard-wt-");
+    expect(worktreesList).not.toContain("behavvy-wt-");
   });
 
   it("rejects invalid git SHAs and path traversal attempts", () => {
@@ -267,7 +267,7 @@ describe("disposable read-only git worktree", () => {
 
     const worktreeList = await git(["worktree", "list", "--porcelain"], repoDir);
     expect(worktreeList).toContain("prunable");
-    expect(worktreeList).not.toContain("pr-storyboard-wt-");
+    expect(worktreeList).not.toContain("behavvy-wt-");
   });
 
   it("returns undefined gracefully when worktree materialization fails despite headSha existing (R6)", async () => {

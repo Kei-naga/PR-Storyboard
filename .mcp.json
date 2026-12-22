@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "pr-storyboard": {
+    "behavvy": {
       "command": "node",
       "args": ["scripts/storyboard-mcp.mjs"]
     }
