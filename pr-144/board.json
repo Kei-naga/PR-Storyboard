@@ -1,0 +1,1049 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T16:48:53.794Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 144,
+      "title": "Refuse to publish private boards to GitHub Pages",
+      "body": "## Summary\n\nA GitHub Pages site can be open to anyone even when its repository is private, and a pushed board stays in the branch history. Until now, publishing never looked at the repository's visibility.\n\n`publish_board` (MCP) and `publish --target github-pages --push` (CLI) now publish only when the GitHub API confirms that the repository is public. Otherwise they write neither Pages nor a comment, and return the reason and how to allow it.\n\n| Repository | No setting | `publish.allow_private_pages: true` in `.behavvy.yml` |\n| --- | --- | --- |\n| Public | Publishes, as before | Publishes |\n| Private or internal | Refused (`REPOSITORY_NOT_PUBLIC`) | Publishes |\n| Visibility cannot be checked | Refused (`VISIBILITY_UNKNOWN`) | Publishes |\n\nCloses #137\n\n## Behavior & Laws\n\n- Oracles / Laws: none changed\n- Acceptance tests: `tests/acceptance/mcp/publish-board.test.ts`, `tests/acceptance/cli/publish.test.ts`; also `tests/contract/github-scm-client.contract.test.ts` and `src/core/analyze/config.test.ts`\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no owned module changed\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0030 (settles how ADR-0028's refusal is judged and lifted)\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- Start with `src/core/publish/visibility.ts`, the one check both entry points share.\n- `publish --push` now needs a GitHub token (environment variable or `gh`) to check visibility, unless the setting allows private Pages. It also accepts `--config <file>`, like `analyze` and `mcp`.\n- `publish --site-dir` is not checked: it only writes local files.\n- An agent can still edit `.behavvy.yml`. The setting prevents publishing unnoticed, not a deliberate change; the MCP server reads it only at startup.\n- The tests use fakes and stubbed responses. The new check has not been run against a real private repository.\n- agy review: 1 round, 1 low finding, nothing fixed. Dismissed: `createScm` is called before the config is read. Nothing in the repository passes `createScm`; the shipped CLI uses the lazy client, and a throwing factory would still stop before any write.\n- An AI agent wrote this pull request.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/144",
+      "author": "Kei-naga",
+      "baseSha": "899c9dcae8f2301846f669785ab98d61c81bab51",
+      "headSha": "e3f4a706d3259f00017a88dd984b8fe68caa91b5"
+    },
+    "files": [
+      {
+        "path": "docs/adr/0030-refuse-private-pages.md",
+        "status": "added",
+        "additions": 29,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 29
+          }
+        ]
+      },
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 15,
+        "deletions": 7,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 23,
+            "end": 29
+          },
+          {
+            "start": 55,
+            "end": 61
+          },
+          {
+            "start": 82,
+            "end": 94
+          },
+          {
+            "start": 352,
+            "end": 358
+          },
+          {
+            "start": 367,
+            "end": 378
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/config.test.ts",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 55,
+            "end": 71
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/config.ts",
+        "status": "modified",
+        "additions": 13,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 27,
+            "end": 38
+          },
+          {
+            "start": 51,
+            "end": 60
+          },
+          {
+            "start": 98,
+            "end": 105
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "StoryboardConfig"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/collect/collect-pr.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 10
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "CollectPrOptions"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/ports/scm.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 12,
+            "end": 19
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "ScmClient"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/publish/index.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 26,
+            "end": 29
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "PagesRefusal",
+            "refusePrivatePages"
+          ]
+        }
+      },
+      {
+        "path": "src/core/publish/visibility.ts",
+        "status": "added",
+        "additions": 34,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 34
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "PagesRefusal",
+            "refusePrivatePages"
+          ]
+        }
+      },
+      {
+        "path": "src/core/scm/github.ts",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 179,
+            "end": 191
+          }
+        ]
+      },
+      {
+        "path": "src/mcp/server.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 13,
+            "end": 19
+          },
+          {
+            "start": 451,
+            "end": 463
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/publish.test.ts",
+        "status": "modified",
+        "additions": 72,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          },
+          {
+            "start": 15,
+            "end": 38
+          },
+          {
+            "start": 74,
+            "end": 80
+          },
+          {
+            "start": 134,
+            "end": 190
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/publish-board.test.ts",
+        "status": "modified",
+        "additions": 57,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 11
+          },
+          {
+            "start": 48,
+            "end": 59
+          },
+          {
+            "start": 73,
+            "end": 79
+          },
+          {
+            "start": 199,
+            "end": 253
+          }
+        ]
+      },
+      {
+        "path": "tests/contract/github-scm-client.contract.test.ts",
+        "status": "modified",
+        "additions": 41,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 208,
+            "end": 254
+          }
+        ]
+      },
+      {
+        "path": "tests/support/fakes/in-memory-scm-client.ts",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 9
+          },
+          {
+            "start": 25,
+            "end": 33
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/collect",
+          "changed": true
+        },
+        {
+          "id": "src/core/ports",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": true
+        },
+        {
+          "id": "src/core/render",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "src/core/scm",
+          "changed": true
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": false
+        },
+        {
+          "id": "tests/contract",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/collect"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/publish"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/scm"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 14,
+      "includedFiles": 14,
+      "excludedFiles": 0,
+      "totalAdditions": 298,
+      "totalDeletions": 12,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "Public と確かめられないリポジトリのボードは、設定で許可しない限り GitHub Pages に push されなくなる",
+      "why": "GitHub Pages のサイトは、リポジトリが Private でも誰でも見られる場合がある。ボードにはファイル名と変更の説明が入り、一度 push するとブランチの履歴に残る。これまでは公開範囲を確かめずに公開していた。最初のリリースでほかのリポジトリにも配る前に、気づかないまま非公開の内容を公開することを防ぐのが目的である（Issue #137、ADR-0028）。",
+      "approach": "書き込みの直前に、MCP と CLI が同じ判定（refusePrivatePages）を通る。GitHub の API で Public と確かめられたときだけ公開し、確かめられないときも拒否する。許可はツールの引数ではなく設定ファイルに書くので、変更が差分に残る。",
+      "what": "MCP の publish_board と CLI の publish --target github-pages --push は、Private・Internal・確認不能のとき、何も書き込まずに理由と許可の方法を返す。.behavvy.yml に publish.allow_private_pages: true があれば、確かめずに公開する。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "Private や Internal のリポジトリでは、設定を足すまで Pages に公開できない。Public では設定は要らないが、CLI の --push でも GitHub のトークンが要るようになる。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/publish/visibility.ts",
+          "startLine": 16,
+          "endLine": 34
+        },
+        {
+          "path": "docs/adr/0030-refuse-private-pages.md",
+          "startLine": 13,
+          "endLine": 22
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "Public でないリポジトリからの publish_board",
+        "actor": "MCP を使うエージェント",
+        "asIs": "公開範囲を確かめずに Pages へ push し、PR にコメントしていた。",
+        "toBe": "REPOSITORY_NOT_PUBLIC を返し、Pages にもコメントにも書き込まない。気づかない公開を防ぐ目的に直接対応する。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 454,
+            "endLine": 460
+          },
+          {
+            "path": "src/core/publish/visibility.ts",
+            "startLine": 21,
+            "endLine": 33
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/publish-board.test.ts",
+              "startLine": 202,
+              "endLine": 231
+            }
+          ]
+        }
+      },
+      {
+        "topic": "公開範囲を確かめられないとき",
+        "actor": "MCP を使うエージェント",
+        "asIs": "公開範囲を問い合わせること自体がなかった。",
+        "toBe": "VISIBILITY_UNKNOWN と元のエラーを返し、何も公開しない。取り消せない公開を避ける目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/publish/visibility.ts",
+            "startLine": 24,
+            "endLine": 29
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/publish-board.test.ts",
+              "startLine": 202,
+              "endLine": 231
+            }
+          ]
+        }
+      },
+      {
+        "topic": "CLI の publish --push",
+        "actor": "CLI の利用者",
+        "asIs": "公開範囲を確かめずに push していた。",
+        "toBe": "MCP と同じ判定を通り、拒否すると終了コード 1 と理由を返して push しない。どちらの入口からも気づかない公開を防ぐ。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 370,
+            "endLine": 375
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 140,
+              "endLine": 163
+            }
+          ]
+        }
+      },
+      {
+        "topic": "非公開リポジトリでの公開の許可",
+        "actor": "リポジトリの管理者",
+        "asIs": "許可という考え方がなく、常に公開できた。",
+        "toBe": "設定ファイルに publish.allow_private_pages: true と書くと、公開範囲を問い合わせずに公開する。CLI の publish では --config で別のファイルも指定できる。承知のうえで公開する道を、レビューできる形で残す。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/config.ts",
+            "startLine": 30,
+            "endLine": 35
+          },
+          {
+            "path": "src/core/publish/visibility.ts",
+            "startLine": 21,
+            "endLine": 21
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/publish-board.test.ts",
+              "startLine": 233,
+              "endLine": 250
+            },
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 176,
+              "endLine": 186
+            },
+            {
+              "path": "src/core/analyze/config.test.ts",
+              "startLine": 58,
+              "endLine": 67
+            }
+          ]
+        }
+      },
+      {
+        "topic": "リポジトリが Public かどうかの判定",
+        "asIs": "SCM クライアントに公開範囲を調べる手段がなかった。",
+        "toBe": "private が false で、visibility が public か未報告のときだけ Public とみなす。Internal は Public とみなさない。Public と確かめられたときだけ公開するという目的の土台になる。",
+        "evidence": [
+          {
+            "path": "src/core/scm/github.ts",
+            "startLine": 182,
+            "endLine": 187
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/contract/github-scm-client.contract.test.ts",
+              "startLine": 211,
+              "endLine": 250
+            }
+          ]
+        }
+      },
+      {
+        "topic": "CLI の --push に要る認証",
+        "actor": "CLI の利用者",
+        "asIs": "git の push の認証だけで公開できた。",
+        "toBe": "公開範囲を確かめるために GitHub のトークン（環境変数か gh）も要る。ないと確認不能として拒否される。目的そのものではなく、確かめることに伴う影響である。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 83,
+            "endLine": 93
+          },
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 370,
+            "endLine": 375
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/publish/visibility.ts",
+          "reason": "公開するか拒否するかを決める唯一の判定で、両方の入口が使う。"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "reason": "push とコメントの前に判定が置かれていることを確かめられる。"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "reason": "CLI の --push で同じ判定と設定の読み込みがどう使われるかが分かる。"
+        },
+        {
+          "path": "src/core/scm/github.ts",
+          "reason": "GitHub の応答のうち、何を Public とみなすかを決めている。"
+        },
+        {
+          "path": "docs/adr/0030-refuse-private-pages.md",
+          "reason": "確認不能でも拒否する理由と、許可を設定ファイルに置く理由が書かれている。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "docs/adr/0030-refuse-private-pages.md",
+          "summary": "判定の基準、許可の方法、採らなかった案と残る制約を記録する。"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "publish --push の前に判定を通し、publish で --config を受け付ける。"
+        },
+        {
+          "path": "src/core/analyze/config.test.ts",
+          "summary": "許可の設定が真偽値だけを受け付け、既定では未設定であることを確かめる。"
+        },
+        {
+          "path": "src/core/analyze/config.ts",
+          "summary": "設定 publish.allow_private_pages を読めるようにする。"
+        },
+        {
+          "path": "src/core/collect/collect-pr.ts",
+          "summary": "PR の取得だけを要求する型に狭める。動作は変わらない。"
+        },
+        {
+          "path": "src/core/ports/scm.ts",
+          "summary": "リポジトリが Public かを問い合わせる操作をポートに加える。"
+        },
+        {
+          "path": "src/core/publish/index.ts",
+          "summary": "公開前の判定を外から使えるようにする。"
+        },
+        {
+          "path": "src/core/publish/visibility.ts",
+          "summary": "公開を拒否する条件と、返す理由・許可の方法を決める。"
+        },
+        {
+          "path": "src/core/scm/github.ts",
+          "summary": "GitHub の API の応答から、Public かどうかを答える。"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "summary": "publish_board が書き込む前に判定し、拒否の理由をエラーとして返す。"
+        },
+        {
+          "path": "tests/acceptance/cli/publish.test.ts",
+          "summary": "CLI の拒否、設定による許可、Public での公開を、実際の git の push 先で確かめる。"
+        },
+        {
+          "path": "tests/acceptance/mcp/publish-board.test.ts",
+          "summary": "拒否したときに Pages にもコメントにも書き込まれないことと、許可すると公開されることを確かめる。"
+        },
+        {
+          "path": "tests/contract/github-scm-client.contract.test.ts",
+          "summary": "Public・Private・Internal・項目なし・404 の応答ごとの答えを確かめる。"
+        },
+        {
+          "path": "tests/support/fakes/in-memory-scm-client.ts",
+          "summary": "テストで公開範囲の答えやエラーを差し替えられるようにする。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "security",
+        "severity": "medium",
+        "title": "エージェントが設定を書き換えることまでは防がない",
+        "detail": "設定ファイルはエージェントも編集できる。CLI は実行のたびに、コミットされていない変更も含めて設定を読むので、書き換えはすぐに効く。MCP サーバでは再起動するまで効かない。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 370,
+            "endLine": 375
+          },
+          {
+            "path": "docs/adr/0030-refuse-private-pages.md",
+            "startLine": 27,
+            "endLine": 27
+          }
+        ]
+      },
+      {
+        "kind": "breaking-change",
+        "severity": "low",
+        "title": "これまで動いていた --push が止まる場合がある",
+        "detail": "GitHub のトークンがない環境や、Private・Internal のリポジトリでは、設定を足すまで publish --push が終了コード 1 で終わる。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 370,
+            "endLine": 375
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "実際の Private リポジトリでは試していない",
+        "detail": "テストはフェイクと、手で書いた応答を使っている。実際の Private や Internal のリポジトリの応答では確かめていない。",
+        "evidence": [
+          {
+            "path": "tests/contract/github-scm-client.contract.test.ts",
+            "startLine": 211,
+            "endLine": 237
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "Pages に公開する前の判定",
+      "nodes": [
+        {
+          "id": "request",
+          "label": "publish_board / publish --push",
+          "status": "unchanged"
+        },
+        {
+          "id": "config",
+          "label": "allow_private_pages は true か",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/publish/visibility.ts",
+              "startLine": 21,
+              "endLine": 21
+            }
+          ]
+        },
+        {
+          "id": "check",
+          "label": "GitHub に公開範囲を問い合わせる",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/scm/github.ts",
+              "startLine": 182,
+              "endLine": 187
+            }
+          ]
+        },
+        {
+          "id": "publish",
+          "label": "Pages に push する",
+          "detail": "MCP は PR のコメントも作るか更新する",
+          "status": "unchanged"
+        },
+        {
+          "id": "notpublic",
+          "label": "REPOSITORY_NOT_PUBLIC",
+          "detail": "何も書き込まない",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/publish/visibility.ts",
+              "startLine": 30,
+              "endLine": 33
+            }
+          ]
+        },
+        {
+          "id": "unknown",
+          "label": "VISIBILITY_UNKNOWN",
+          "detail": "何も書き込まない",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/publish/visibility.ts",
+              "startLine": 24,
+              "endLine": 29
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "request",
+          "to": "config",
+          "status": "added"
+        },
+        {
+          "from": "config",
+          "to": "publish",
+          "label": "はい",
+          "status": "added"
+        },
+        {
+          "from": "config",
+          "to": "check",
+          "label": "いいえ",
+          "status": "added"
+        },
+        {
+          "from": "check",
+          "to": "publish",
+          "label": "Public",
+          "status": "added"
+        },
+        {
+          "from": "check",
+          "to": "notpublic",
+          "label": "Private / Internal",
+          "status": "added"
+        },
+        {
+          "from": "check",
+          "to": "unknown",
+          "label": "エラー",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}
