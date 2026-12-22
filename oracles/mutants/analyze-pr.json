@@ -46,5 +46,13 @@
     "replace": "    isDotenvPath(file.path) ||\n    addedLines.some((line) => ENV_PATCH_PATTERN.test(line)) ||\n",
     "intent": "trigger config-env risk signal from env-var patch strings in test files",
     "author": "issue-23"
+  },
+  {
+    "id": "analyze-pr-config-dir-raises-config-env",
+    "source": "src/core/analyze/analyze-pr.ts",
+    "find": "    (isPlainFile && addedLines.some((line) => ENV_PATCH_PATTERN.test(line)))",
+    "replace": "    (isPlainFile && (/(?:^|\\/)config\\//.test(file.path) || addedLines.some((line) => ENV_PATCH_PATTERN.test(line))))",
+    "intent": "raise config-env for ordinary code that only sits under a config/ directory",
+    "author": "issue-84"
   }
 ]

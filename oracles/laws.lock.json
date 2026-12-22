@@ -7,8 +7,8 @@
   },
   {
     "id": "analyze-deterministic-risk-signals",
-    "statement": "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env from .env files or from config paths and env-var patch references in files that are neither tests nor docs, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into title or detail; its histories raise none of the verification-change kinds owned by verification-changes.oracle.test.ts.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: deterministic risk detectors cover dependencies (package.json + non-JS manifests), db-migration, config-env (.env files for all files; config/ paths and env-var patch references only for files that are neither tests nor docs, per issue #32), ci-deploy, auth-permission, test-deletion, test-insufficient (>=50 included code lines and no test-code file changed, per issue #32), and secret-suspect without leaking secret values",
+    "statement": "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env from .env files or from env-var patch references in files that are neither tests nor docs, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into title or detail; its histories raise none of the verification-change kinds owned by verification-changes.oracle.test.ts.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: deterministic risk detectors cover dependencies (package.json + non-JS manifests), db-migration, config-env (.env files for all files; env-var patch references only for files that are neither tests nor docs, per issue #32; a config/ directory alone never raises it, per issue #84 and the Decision by Kei-naga (GitHub Kei-naga), 2026-12-22), ci-deploy, auth-permission, test-deletion, test-insufficient (>=50 included code lines and no test-code file changed, per issue #32), and secret-suspect without leaking secret values",
     "limits": "Covers all Phase 1 deterministic risk kinds excluding tree-sitter public-api and over-engineering (#13) and the verification-change kinds (#46, verification-changes.oracle.test.ts)."
   },
   {
@@ -19,8 +19,8 @@
   },
   {
     "id": "analyze-noise-classification-rules",
-    "statement": "For every file in pr.files, analyzePr classifies it as noise with a deterministic exclusionReason iff it matches config noise.extra, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile/snapshot/mock/fixture/generated-path rule, or a generated-code marker in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines); otherwise included.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file",
+    "statement": "For every file in pr.files, analyzePr classifies it as noise with a deterministic exclusionReason iff it matches config noise.extra, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile/snapshot/mock (including *.mocks.dart)/fixture/generated-path rule, or a generated-code marker in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines), or of the old file (removed patch lines) when the file is deleted; otherwise included.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: *.mocks.dart is a mock, and a deleted file is judged by the marker within the first 5 lines of the old file (removed patch lines)",
     "limits": "Representative files covering every built-in noise category, .gitattributes override/negation, and config noise.extra."
   },
   {
@@ -37,9 +37,9 @@
   },
   {
     "id": "auth-permission-follows-file-role",
-    "statement": "For every PR, the built-in auth keyword rule raises auth-permission only for a file that is neither a test nor a doc and whose diff is not comment-only in the file's own comment syntax, while a risk.authPaths match raises it for any file.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR."
+    "statement": "For every PR, the built-in auth keyword rule raises auth-permission only for a file that is neither a test nor a doc and whose diff is not comment-only in the file's own comment syntax, while a risk.authPaths match raises it for any file. In a language with /* */ comments, a run of consecutive lines starting with `*` counts as comment when it reaches the comment's opening or closing line within the hunk, or fills the whole hunk.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: in a language with /* */ comments, a run of consecutive lines starting with * is a comment when it reaches the comment's opening or closing line within the hunk or fills the whole hunk",
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR."
   },
   {
     "id": "board-signal-groups",
@@ -73,15 +73,15 @@
   },
   {
     "id": "config-env-follows-file-role",
-    "statement": "For every PR, config-env from a config/ directory or an added environment reference is raised only for files that are neither tests nor docs, a comment-only diff in config/ still raises it, and a .env file raises it whatever its role.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: config-env from config/ paths and added environment references skips test and doc files; .env files always raise config-env",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. A bare .env name is judged by the analyze-pr oracle."
+    "statement": "For every PR, config-env is raised for a .env file whatever its role, and for any other file iff it is neither a test nor a doc and its diff adds an environment reference; a config/ directory alone never raises it.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: config-env from added environment references skips test and doc files; .env files always raise config-env; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: a config/ directory alone never raises config-env",
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. A bare .env name is judged by the analyze-pr oracle."
   },
   {
     "id": "db-migration-follows-file-role",
     "statement": "For every PR, db-migration is raised only for migration paths and SQL files that are neither tests nor docs, including comment-only edits.",
     "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: db-migration skips test and doc files and still fires on comment-only edits",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. schema.prisma is judged by the analyze-pr oracle."
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. schema.prisma is judged by the analyze-pr oracle."
   },
   {
     "id": "dep-graph-changed-marking-and-one-hop-scope",
@@ -121,15 +121,9 @@
   },
   {
     "id": "over-engineering-skips-test-files",
-    "statement": "For every changed file with head content, detectOverEngineeringSignals emits no over-engineering signal for a test or doc file, and for any other file emits the unused-export signal for a new export nothing references or the single-implementation signal for a new abstraction with one implementation.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr",
+    "statement": "For every changed file with head content, detectOverEngineeringSignals emits no over-engineering signal for a test or doc file, and for any other file emits the single-implementation signal for a new abstraction with one implementation.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: a new export that nothing references is not an over-engineering signal",
     "limits": "One changed TS or Python file per history (added, modified, deleted, or patch-only) from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names); which paths take each role is checked by src/core/analyze/file-roles.test.ts; abstractions are TypeScript only."
-  },
-  {
-    "id": "over-engineering-unused-new-export",
-    "statement": "For every repository snapshot and PR, detectOverEngineeringSignals emits an over-engineering signal for a newly added export in a non-test, non-entrypoint file iff no other file in the repository snapshot imports or references it.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: over-engineering fires for newly added exports in non-test, non-entrypoint files with 0 external importers in repoFiles",
-    "limits": "Tracks static imports (named and namespace) and same-package Go identifier references."
   },
   {
     "id": "public-api-change-detection-and-severity",
@@ -159,7 +153,7 @@
     "id": "test-deletion-pairs-implementation",
     "statement": "For every deleted, included test file holding test code (not a doc, a data file, or under testdata/), test-deletion is low and names the deleted implementations when an included code file with the same subject is deleted in the same PR, and high without detail otherwise.",
     "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. Pairing is by file name only."
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. Pairing is by file name only."
   },
   {
     "id": "test-disabled-on-net-increase",
@@ -169,9 +163,9 @@
   },
   {
     "id": "test-insufficient-counts-code-files",
-    "statement": "For every PR, test-insufficient fires iff the included code files (not tests, docs, data files including .env, .github/**, or noise) change at least 50 lines and no included test file holding test code (not a doc, a data file, or under testdata/) changed, and it cites only those code files.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR."
+    "statement": "For every PR, test-insufficient fires iff the included code files (not tests, docs, data files including .env, .github/**, noise, or Rust files, whose inline tests a path cannot show) change at least 50 lines and no included test file holding test code (not a doc, a data file, or under testdata/) changed, and it cites only those code files.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: Rust files are neither counted nor cited, since a path cannot show their inline tests",
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR."
   },
   {
     "id": "validate-narrative-accepts-valid",
@@ -213,6 +207,6 @@
     "id": "verification-files-follow-file-role",
     "statement": "For every PR and head file listing, facts.verificationFiles lists once each, in UTF-16 order, every path in pr.headFiles or among the PR's files that are not deleted that its ecosystem's default test runner would collect: its file name carries a test marker (*.test.*, *_test.*, test_*.py, *Test.java, ...), or it is a JavaScript or TypeScript file under __tests__/, or a .rs file directly in a tests/ directory. It never lists a snapshot, a doc, a data file, a file under testdata/, or conftest.py.",
     "authority": "docs/adr/0016-mapping-behavior-to-verification.md; Issue #45; Decision by Kei-naga (GitHub Kei-naga), 2026-12-17: a file the PR keeps counts even when the head listing is missing or truncated, and a deleted one does not; Issue #90; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: facts.verificationFiles holds only the files a default test runner collects, so test support code, placeholders, and snapshots in test directories are not verification evidence",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. Collection follows each runner's default; a repository's own runner configuration (Jest testMatch, Cargo [[test]] targets, tests/<dir>/main.rs) is not read. Also drawn: __tests__/, files directly in a directory, __snapshots__/, .rs, .js, conftest.py, .gitkeep-style dotfiles, and .snap. Up to 4 files at head besides the PR's own."
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. Collection follows each runner's default; a repository's own runner configuration (Jest testMatch, Cargo [[test]] targets, tests/<dir>/main.rs) is not read. Also drawn: __tests__/, files directly in a directory, __snapshots__/, .rs, .js, conftest.py, .gitkeep-style dotfiles, and .snap. Up to 4 files at head besides the PR's own."
   }
 ]

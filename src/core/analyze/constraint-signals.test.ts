@@ -154,7 +154,7 @@ describe("analyzePr", () => {
     const { risks } = analyzePr(
       prOf([
         { path: "db/migrations/m0.sql", added: ["ALTER TABLE a ADD b int;"] },
-        { path: "config/app0.yml", removed: ["port: 1"], added: ["port: 2"] },
+        { path: ".env.example", removed: ["PORT=1"], added: ["PORT=2"] },
         { path: ".github/workflows/ci.yml", removed: ["on: push"], added: ["on: pull_request"] },
         { path: "src/auth/session.ts", removed: ["const ttl = 1;"], added: ["const ttl = 2;"] },
         {

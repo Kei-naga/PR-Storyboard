@@ -236,4 +236,34 @@ describe("edges outside the model's grammar", () => {
     const patch = ["@@ -1,0 +1,1 @@", "+/* start", "@@ -10,0 +11,1 @@", "+end */"].join("\n");
     expect(isCommentOnlyPatch("src/auth/engine.ts", patch)).toBe(false);
   });
+
+  it.each<[string, boolean, Array<string>]>([
+    ["text on the closing line", true, [" /**", "- * Old. */", "+ * New. */"]],
+    ["bare stars", true, [" /**", "+ *", "+ **", " */"]],
+    [
+      "a trailing newline marker",
+      true,
+      ["  * a", "-  */", "\\ No newline at end of file", "+  */"],
+    ],
+    ["an unchanged closing line with code behind it", true, ["- * a", "+ * b", "  */ call();"]],
+    ["a changed closing line with code behind it", false, [" /**", "- */ a();", "+ */ b();"]],
+    ["pointer writes that fill the hunk", false, ["-*ptr = 1;", "+*ptr = 2;"]],
+    ["pointer writes after an opening line", false, [" /* note", "+**ptr = 2;"]],
+    ["lines added after the closing line", false, [" /**", "  * a", "  */", "+ * b"]],
+    ["a second closing line", false, [" /**", "+ */", "  */"]],
+    ["an opening line that is itself new", false, ["+/**", "  * a", "+ * b", "  */"]],
+    ["a comment that opens and closes before the run", false, [" /* a */", "+ * b", " x"]],
+    ["a run cut off by code", false, [" /**", "  * a", " x = 1", "+ * b", " y"]],
+    ["code beside the comment line", false, [" /**", "+ * a", " */", "+call();"]],
+    ["a run at the start of the hunk", false, ["+ * b", " x = 1"]],
+    ["no changed line", false, [" /**", "  * a", "  */"]],
+  ])("with %s, comment-only is %s", (_name, expected, lines) => {
+    const patch = ["@@ -1,9 +1,9 @@", ...lines, ""].join("\n");
+    expect(isCommentOnlyPatch("src/auth/engine.ts", patch)).toBe(expected);
+  });
+
+  it("does not tie a run of star lines to a comment in another hunk", () => {
+    const patch = ["@@ -1,1 +1,1 @@", " /**", "@@ -10,1 +10,2 @@", "+ * b", " x"].join("\n");
+    expect(isCommentOnlyPatch("src/auth/engine.ts", patch)).toBe(false);
+  });
 });

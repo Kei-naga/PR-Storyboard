@@ -24,14 +24,6 @@
     "author": "issue-13"
   },
   {
-    "id": "over-engineering-flags-barrel-index",
-    "source": "src/core/analyze/over-engineering.ts",
-    "find": "    if (isEntrypointFilePath(normalizedPath)) {\n      continue;\n    }",
-    "replace": "    if (false && isEntrypointFilePath(normalizedPath)) {\n      continue;\n    }",
-    "intent": "falsely flag exports in index.ts/main.ts entrypoint files as unused",
-    "author": "issue-13"
-  },
-  {
     "id": "public-api-fabricates-empty-base-on-modified-head-only",
     "source": "src/core/analyze/public-api.ts",
     "find": "    if (file.baseContent !== undefined && file.headContent !== undefined) {",
@@ -54,5 +46,13 @@
     "replace": "    .filter((line) => line.startsWith(sign))",
     "intent": "leak +++ / --- unified diff headers into patch-only export parsing",
     "author": "pr-31-review"
+  },
+  {
+    "id": "over-engineering-flags-unreferenced-new-export",
+    "source": "src/core/analyze/over-engineering.ts",
+    "find": "    const baseAbstractionNames = ",
+    "replace": "    const baseExports = new Set(baseParsed.exports.map((e) => e.name));\n    const unused = headParsed.exports.map((e) => e.name).filter((name) => !baseExports.has(name) && !repoFiles.some((other) => normalizeRepoPath(other.path) !== normalizedPath && other.content.includes(name)));\n    if (unused.length > 0) {\n      const title = `Unused new export in ${file.path}`;\n      byTitle.set(title, { kind: \"over-engineering\", severity: \"low\", title, detail: `Unused exports: ${unused.join(\", \")}`, evidence: [{ path: file.path }] });\n    }\n    const baseAbstractionNames = ",
+    "intent": "call a new export that nothing references over-engineering",
+    "author": "issue-84"
   }
 ]
