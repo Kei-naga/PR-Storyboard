@@ -1,0 +1,567 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T10:42:58.762Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/PR-Storyboard",
+      "number": 134,
+      "title": "Raise module-dependency-new only when asked for",
+      "body": "## Summary\n\n`module-dependency-new` now fires only when `.pr-storyboard.yml` asks for it:\n\n```yaml\nrisk:\n  module_dependencies: true\n```\n\nA pull request that builds a new area adds a dependency with almost every directory it touches, so the signal listed ordinary structure as risks. Only a repository that guards its module boundaries can act on it. Unset, `false`, or no config at all raises nothing.\n\nPart of #84. One item is left there: showing `export-change` as a fact on the changed file instead of a risk.\n\n## Behavior & Laws\n\n- Oracles / Laws: changed `module-dependency-new-on-new-edge`. When the setting is on, the rule is the same as before.\n- Red first: on the unchanged code, 64 of 96 tests failed in `module-dependency.oracle.test.ts`.\n- Acceptance tests: none changed\n- `oracle-gaps` result (source, seed, remaining gaps): all owned sources, seed 42, 0 gaps\n\n- [x] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\nThe maintainer approved the law change on 2026-12-22 before the work started.\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none describes this rule outside the code and laws)\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- A repository that relied on this signal has to add the setting to keep it.\n- Start with `detectModuleDependencyRisks` in `src/core/analyze/module-dependencies.ts`.\n- agy review: 1 round, 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/PR-Storyboard/pull/134",
+      "author": "Kei-naga",
+      "baseSha": "9cbda8cde362baf3ff668d6055ceca932b4faa53",
+      "headSha": "55172259d8a4cfa57c077964c609c2b6c12ca712"
+    },
+    "files": [
+      {
+        "path": "oracles/analyze/module-dependency.oracle.test.ts",
+        "status": "modified",
+        "additions": 90,
+        "deletions": 21,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 18
+          },
+          {
+            "start": 30,
+            "end": 54
+          },
+          {
+            "start": 66,
+            "end": 79
+          },
+          {
+            "start": 98,
+            "end": 110
+          },
+          {
+            "start": 127,
+            "end": 136
+          },
+          {
+            "start": 237,
+            "end": 243
+          },
+          {
+            "start": 256,
+            "end": 267
+          },
+          {
+            "start": 340,
+            "end": 351
+          },
+          {
+            "start": 396,
+            "end": 410
+          },
+          {
+            "start": 416,
+            "end": 449
+          },
+          {
+            "start": 560,
+            "end": 569
+          },
+          {
+            "start": 639,
+            "end": 645
+          },
+          {
+            "start": 653,
+            "end": 659
+          },
+          {
+            "start": 673,
+            "end": 687
+          }
+        ]
+      },
+      {
+        "path": "oracles/laws.lock.json",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 115,
+            "end": 122
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr-deep.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 137,
+            "end": 143
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/config.test.ts",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 46,
+            "end": 60
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/config.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 17,
+            "end": 23
+          },
+          {
+            "start": 39,
+            "end": 46
+          },
+          {
+            "start": 81,
+            "end": 89
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/constraint-signals.test.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 11,
+            "end": 17
+          },
+          {
+            "start": 270,
+            "end": 276
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/module-dependencies.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 6
+          },
+          {
+            "start": 104,
+            "end": 119
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "export-change",
+        "severity": "low",
+        "title": "Exports changed in src/core/analyze/config.ts",
+        "detail": "Changed: StoryboardConfig; not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml",
+        "evidence": [
+          {
+            "path": "src/core/analyze/config.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "export-change",
+        "severity": "low",
+        "title": "Exports changed in src/core/analyze/module-dependencies.ts",
+        "detail": "Changed: detectModuleDependencyRisks; not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml",
+        "evidence": [
+          {
+            "path": "src/core/analyze/module-dependencies.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "oracles",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 7,
+      "includedFiles": 7,
+      "excludedFiles": 0,
+      "totalAdditions": 115,
+      "totalDeletions": 27,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "新しいモジュール依存のリスクシグナルは、リポジトリが設定で求めたときだけ出るようになる",
+      "why": "新しい領域を作る PR は、触るディレクトリのほぼすべてに新しい依存を足す。そのたびに module-dependency-new が出ると、ふつうの構造がリスクとして並び、読むべきシグナルが埋もれる。モジュール境界を守っているリポジトリだけがこのシグナルに対応できるため、必要なリポジトリにだけ出すことを目指す（#84）。",
+      "approach": "`.pr-storyboard.yml` に真偽値 `risk.module_dependencies` を足し、`true` のときだけ検出する。検出の規則そのものは変えない。",
+      "what": "設定が `true` なら従来と同じシグナル（medium）が出る。`false`、未設定、設定ファイルなしでは何も出ない。真偽値以外の値は設定エラーになる。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "設定していないリポジトリのボードから、新しいモジュール依存のリスクが消える。引き続き見たいリポジトリは `risk.module_dependencies: true` を足す必要がある。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/analyze/module-dependencies.ts",
+          "startLine": 107,
+          "endLine": 118
+        },
+        {
+          "path": "src/core/analyze/config.ts",
+          "startLine": 17,
+          "endLine": 23
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "設定していないリポジトリ",
+        "actor": "ボードの読み手",
+        "asIs": "base のスナップショットがあれば、新しいディレクトリ間の依存ごとに medium のリスクが出た。",
+        "toBe": "リスクは出ない。ふつうの構造がリスクとして並ばないようにする、という目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/module-dependencies.ts",
+            "startLine": 107,
+            "endLine": 118
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/module-dependency.oracle.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "境界を守りたいリポジトリ",
+        "actor": "リポジトリの管理者",
+        "asIs": "シグナルは常に有効で、出すかどうかを選ぶ設定はなかった。",
+        "toBe": "`risk.module_dependencies: true` と書くと、従来と同じ規則でシグナルが出る。対応できるリポジトリにだけ出す、という目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/config.ts",
+            "startLine": 81,
+            "endLine": 89
+          },
+          {
+            "path": "src/core/analyze/analyze-pr-deep.ts",
+            "startLine": 137,
+            "endLine": 143
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/module-dependency.oracle.test.ts"
+            },
+            {
+              "path": "src/core/analyze/constraint-signals.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "設定値の検証",
+        "actor": "リポジトリの管理者",
+        "asIs": "`module_dependencies` は未知のキーとして拒否された。",
+        "toBe": "真偽値だけを受け付け、配列などは拒否する。設定で選べるようにする、という目的を支える。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/config.ts",
+            "startLine": 17,
+            "endLine": 23
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/analyze/config.test.ts"
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/analyze/module-dependencies.ts",
+          "reason": "シグナルを出すかどうかの条件がここで変わる。",
+          "evidence": [
+            {
+              "path": "src/core/analyze/module-dependencies.ts",
+              "startLine": 107,
+              "endLine": 118
+            }
+          ]
+        },
+        {
+          "path": "oracles/analyze/module-dependency.oracle.test.ts",
+          "reason": "設定が true・false・未設定・設定なしのときの約束がモデルとして書かれている。"
+        },
+        {
+          "path": "src/core/analyze/config.ts",
+          "reason": "設定の書き方と、受け付ける値がわかる。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "oracles/analyze/module-dependency.oracle.test.ts",
+          "summary": "設定の4通りを履歴に足し、true のときだけシグナルが出ることを確かめる。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "summary": "変更された Law の文と根拠を記録する。"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr-deep.ts",
+          "summary": "モジュール依存の検出に設定を渡す。"
+        },
+        {
+          "path": "src/core/analyze/config.test.ts",
+          "summary": "module_dependencies が真偽値だけを受け付けることを確かめる。"
+        },
+        {
+          "path": "src/core/analyze/config.ts",
+          "summary": "risk.module_dependencies を読み取り、moduleDependencies として持つ。"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.test.ts",
+          "summary": "設定を有効にしたうえで、シグナルがアーキテクチャの変更に分類されることを確かめる。"
+        },
+        {
+          "path": "src/core/analyze/module-dependencies.ts",
+          "summary": "設定が true でなければ検出せずに終える。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "今までシグナルを使っていたリポジトリでは、知らせなく消える",
+        "detail": "未設定が「出さない」になるため、設定を足すまでシグナルは出ない。ボードには、設定で止まっていることは表示されない。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/module-dependencies.ts",
+            "startLine": 107,
+            "endLine": 118
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "新しいモジュール依存のシグナルが出るまで",
+      "nodes": [
+        {
+          "id": "pr",
+          "label": "PR を解析する",
+          "status": "unchanged"
+        },
+        {
+          "id": "setting",
+          "label": "module_dependencies は true か",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/analyze/module-dependencies.ts",
+              "startLine": 107,
+              "endLine": 118
+            }
+          ]
+        },
+        {
+          "id": "base",
+          "label": "base のスナップショットがあるか",
+          "status": "unchanged"
+        },
+        {
+          "id": "signal",
+          "label": "新しい依存ごとに medium を出す",
+          "status": "unchanged"
+        },
+        {
+          "id": "none",
+          "label": "何も出さない",
+          "status": "unchanged"
+        }
+      ],
+      "edges": [
+        {
+          "from": "pr",
+          "to": "setting",
+          "status": "added"
+        },
+        {
+          "from": "setting",
+          "to": "base",
+          "label": "true",
+          "status": "added"
+        },
+        {
+          "from": "setting",
+          "to": "none",
+          "label": "false・未設定",
+          "status": "added"
+        },
+        {
+          "from": "base",
+          "to": "signal",
+          "label": "ある"
+        },
+        {
+          "from": "base",
+          "to": "none",
+          "label": "ない"
+        }
+      ]
+    }
+  }
+}
