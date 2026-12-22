@@ -462,6 +462,8 @@ function detectDependencyRisks(file: PrFile, risks: Array<RiskDraft>): void {
   }
 }
 
+const isPlainPath = (filePath: string): boolean => !isTestPath(filePath) && !isDocPath(filePath);
+
 function detectFileRisks(
   file: PrFile,
   isIncluded: boolean,
@@ -471,7 +473,7 @@ function detectFileRisks(
 ): void {
   detectDependencyRisks(file, risks);
 
-  const isPlainFile = !isTestPath(file.path) && !isDocPath(file.path);
+  const isPlainFile = isPlainPath(file.path);
 
   if (isPlainFile && matchesAnyGlob(file.path, DB_MIGRATION_PATTERNS)) {
     risks.push({
@@ -498,15 +500,6 @@ function detectFileRisks(
   const schemaChange = detectSchemaDefinitionChange(file);
   if (schemaChange !== undefined) {
     risks.push(schemaChange);
-  }
-
-  if (matchesAnyGlob(file.path, CI_DEPLOY_PATTERNS)) {
-    risks.push({
-      kind: "ci-deploy",
-      severity: "high",
-      title: `CI or deployment configuration changed: ${file.path}`,
-      evidence: [{ path: file.path }],
-    });
   }
 
   if (
@@ -644,6 +637,20 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
       severity: "medium",
       title: `Large code change (${includedCodeLines} lines) without test updates`,
       evidence: includedCodePaths.sort().map((filePath) => ({ path: filePath })),
+    });
+  }
+
+  const ciDeployPaths = pr.files
+    .map((file) => file.path)
+    .filter((filePath) => isPlainPath(filePath) && matchesAnyGlob(filePath, CI_DEPLOY_PATTERNS))
+    .sort();
+  if (ciDeployPaths.length > 0) {
+    const count = ciDeployPaths.length === 1 ? "1 file" : `${ciDeployPaths.length} files`;
+    risks.push({
+      kind: "ci-deploy",
+      severity: "high",
+      title: `CI or deployment configuration changed (${count})`,
+      evidence: ciDeployPaths.map((filePath) => ({ path: filePath })),
     });
   }
 
