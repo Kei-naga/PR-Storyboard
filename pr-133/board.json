@@ -1,0 +1,426 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T09:45:05.024Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/PR-Storyboard",
+      "number": 133,
+      "title": "Raise one ci-deploy signal for the whole PR",
+      "body": "## Summary\n\nA pull request that changed several CI or deployment files got one high `ci-deploy` card per file. It now gets one card for the whole pull request, with the files as its evidence.\n\n| Changed files | Before | After |\n| --- | --- | --- |\n| `.github/workflows/a.yml`, `.github/workflows/z.yml`, `Dockerfile`, `infra/main.tf` | 4 cards | `CI or deployment configuration changed (4 files)` |\n| `tests/fixtures/Dockerfile`, `docs/deploy/guide.md`, `tests/deploy/run.test.ts` | 3 cards | none |\n\nThe matched paths and the severity (high) are unchanged. The number of constraint signals in the PR comment and on the board now counts this card once.\n\nPart of #84. This branch is stacked on #131, so merge that one first.\n\n## Behavior & Laws\n\n- Oracles / Laws: new law `ci-deploy-one-signal-per-pr` in `oracles/analyze/ci-deploy.oracle.test.ts`. No existing law changed.\n- Red first: on the unchanged code, 51 of the new oracle's 98 tests failed.\n- Acceptance tests: none added\n- `oracle-gaps` result (source, seed, remaining gaps): all owned sources, seed 42, 0 gaps (1271 mutants killed, including the old one-card-per-file behavior)\n\n- [x] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\nThe maintainer approved the law, including leaving out tests and docs, on 2026-12-22 before the work started.\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none describes this signal outside the code and laws)\n\n## Notes for reviewers\n\n- An AI agent wrote this change. The `oracles-review` checks were a self-review by the same agent.\n- Leaving out tests and docs goes beyond the table in #84.\n- Files classified as noise still count, as before, unless they are tests or docs.\n- agy review: 1 round, 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/PR-Storyboard/pull/133",
+      "author": "Kei-naga",
+      "baseSha": "4992fcee05f25e2b3571a87cd03597aca50d8e42",
+      "headSha": "34711aee347b653e5d74ff8cdf66997f4c5a18d5"
+    },
+    "files": [
+      {
+        "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+        "status": "added",
+        "additions": 366,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 366
+          }
+        ]
+      },
+      {
+        "path": "oracles/laws.lock.json",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 65,
+            "end": 76
+          }
+        ]
+      },
+      {
+        "path": "oracles/mutants/analyze-pr.json",
+        "status": "modified",
+        "additions": 16,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 54,
+            "end": 74
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr.ts",
+        "status": "modified",
+        "additions": 17,
+        "deletions": 10,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 462,
+            "end": 469
+          },
+          {
+            "start": 473,
+            "end": 479
+          },
+          {
+            "start": 502,
+            "end": 507
+          },
+          {
+            "start": 640,
+            "end": 659
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "oracles",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "oracles/mutants",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 4,
+      "includedFiles": 4,
+      "excludedFiles": 0,
+      "totalAdditions": 405,
+      "totalDeletions": 10,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "CI・デプロイ設定を何ファイル変えても、ボードに出るリスクカードは PR 全体で 1 枚になる",
+      "why": "CI やデプロイの設定を複数変えた PR では、同じ内容の high カードがファイルの数だけ並び、ほかのリスクが埋もれていた（#84）。読み手はパイプラインの変更をひとまとまりで確かめるので、カードも 1 枚にまとめ、実際のビルドやデプロイに関わらないテストとドキュメントは数えないようにする。",
+      "approach": "ファイルごとの判定から ci-deploy を外し、PR 全体を見終えた後に該当ファイルを集めて 1 件だけ出す。対象のパスと重要度（high）は変えていない。",
+      "what": "カードのタイトルは「CI or deployment configuration changed (4 files)」のように件数を示し、該当ファイルはパス順で根拠に並ぶ。テストかドキュメントだけの変更ではカードが出ない。この約束を新しい Law として追加した。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "ボードと PR コメントで、CI・デプロイのカードと件数がファイル数分から 1 件に減る。どのファイルかはタイトルではなく根拠の一覧で確かめる。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "startLine": 643,
+          "endLine": 655
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "複数の CI・デプロイ設定を変えた PR",
+        "actor": "ボードの読み手",
+        "asIs": "ワークフロー 2 つ、Dockerfile、main.tf を変えると、high のカードが 4 枚並ぶ。",
+        "toBe": "「(4 files)」と示す high のカード 1 枚になり、4 ファイルがパス順に根拠として並ぶ。ほかのリスクが埋もれないようにする目的に沿う。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 643,
+            "endLine": 655
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+              "startLine": 266,
+              "endLine": 302
+            }
+          ]
+        }
+      },
+      {
+        "topic": "テストやドキュメントだけの変更",
+        "actor": "ボードの読み手",
+        "asIs": "tests/fixtures/Dockerfile や docs/deploy/guide.md を変えただけでも high のカードが出る。",
+        "toBe": "テストとドキュメントは数えず、それだけの変更ではカードが出ない。ビルドやデプロイに関わらないものを除く目的に沿う。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 645,
+            "endLine": 645
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+              "startLine": 263,
+              "endLine": 264
+            },
+            {
+              "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+              "startLine": 303,
+              "endLine": 310
+            }
+          ]
+        }
+      },
+      {
+        "topic": "1 ファイルだけ変えたときのタイトル",
+        "actor": "ボードの読み手",
+        "asIs": "タイトルに変更したファイルのパスが入る。",
+        "toBe": "タイトルは「(1 file)」になり、パスは根拠に出る。カードを PR 単位にまとめる目的に伴う変更。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 647,
+            "endLine": 655
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+              "startLine": 261,
+              "endLine": 262
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "reason": "該当ファイルを集めて 1 件のシグナルにする処理がある。",
+          "evidence": [
+            {
+              "path": "src/core/analyze/analyze-pr.ts",
+              "startLine": 643,
+              "endLine": 655
+            }
+          ]
+        },
+        {
+          "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+          "reason": "どのパスを数え、どのパスを数えないかの一覧と、確かめている状況が読める。",
+          "evidence": [
+            {
+              "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+              "startLine": 68,
+              "endLine": 104
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "summary": "ファイルごとの ci-deploy をやめ、テストとドキュメントを除いた該当ファイルを PR 全体で 1 件にまとめる。"
+        },
+        {
+          "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+          "summary": "1 件にまとまること、根拠の順序、件数、数えないファイルを確かめる新しいオラクル。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "summary": "承認された Law「ci-deploy-one-signal-per-pr」を登録する。"
+        },
+        {
+          "path": "oracles/mutants/analyze-pr.json",
+          "summary": "以前の 1 ファイル 1 枚の振る舞いと、テスト・ドキュメントを数える誤りを、オラクルが見つけるべき変異として加える。"
+        }
+      ]
+    },
+    "risks": [],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "ci-deploy カードが決まるまで",
+      "nodes": [
+        {
+          "id": "files",
+          "label": "PR の変更ファイル",
+          "status": "unchanged"
+        },
+        {
+          "id": "plain",
+          "label": "テスト・ドキュメントを除く",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/analyze/analyze-pr.ts",
+              "startLine": 645,
+              "endLine": 645
+            }
+          ]
+        },
+        {
+          "id": "match",
+          "label": "CI・デプロイのパスに一致するか",
+          "status": "unchanged"
+        },
+        {
+          "id": "one",
+          "label": "件数つきの high カード 1 枚",
+          "detail": "該当ファイルをパス順で根拠に並べる",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/analyze/analyze-pr.ts",
+              "startLine": 647,
+              "endLine": 655
+            }
+          ]
+        },
+        {
+          "id": "none",
+          "label": "カードなし",
+          "status": "unchanged"
+        }
+      ],
+      "edges": [
+        {
+          "from": "files",
+          "to": "plain"
+        },
+        {
+          "from": "plain",
+          "to": "match"
+        },
+        {
+          "from": "match",
+          "to": "one",
+          "label": "1 件以上",
+          "status": "changed"
+        },
+        {
+          "from": "match",
+          "to": "none",
+          "label": "0 件"
+        }
+      ]
+    }
+  }
+}
