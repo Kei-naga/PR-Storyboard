@@ -1,10 +1,10 @@
 {
-  "name": "pr-storyboard",
+  "name": "behavvy",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "bin": {
-    "pr-storyboard": "./dist/cli/bin.js"
+    "behavvy": "./dist/cli/bin.js"
   },
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"

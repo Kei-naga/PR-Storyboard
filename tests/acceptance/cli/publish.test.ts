@@ -58,7 +58,7 @@ async function setup() {
   return { workDir, run, comments, boardPath };
 }
 
-describe("pr-storyboard publish and comment", () => {
+describe("behavvy publish and comment", () => {
   it("publishes the board to a Pages checkout and an artifact directory, rendered from board.json", async () => {
     const { workDir, run, boardPath } = await setup();
 

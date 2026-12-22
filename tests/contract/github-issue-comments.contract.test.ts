@@ -70,7 +70,7 @@ describe("GitHubIssueComments contract", () => {
       { id: 1001, body: "Looks interesting.", author: "octocat" },
       {
         id: 1002,
-        body: `${STICKY_COMMENT_MARKER}\n### PR-Storyboard\n\nold body\n`,
+        body: `${STICKY_COMMENT_MARKER}\n### Behavvy\n\nold body\n`,
         author: "github-actions[bot]",
       },
       { id: 1003, body: "" },

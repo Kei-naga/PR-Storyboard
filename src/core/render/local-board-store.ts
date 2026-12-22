@@ -12,7 +12,7 @@ export class LocalFileBoardStore implements BoardStore {
   private readonly baseDir: string;
 
   constructor(baseDir?: string) {
-    this.baseDir = baseDir ?? path.resolve(".storyboard");
+    this.baseDir = baseDir ?? path.resolve(".behavvy");
   }
 
   private resolvePaths(key: BoardKey): { dir: string; boardPath: string; htmlPath: string } {

@@ -10,7 +10,7 @@ import { createTestWorld } from "../../support/world.js";
 const tempDirs: Array<string> = [];
 
 function createTempDir(): string {
-  const dir = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-cli-"));
+  const dir = mkdtempSync(path.join(os.tmpdir(), "behavvy-cli-"));
   tempDirs.push(dir);
   return dir;
 }
@@ -24,10 +24,10 @@ afterEach(() => {
   }
 });
 
-describe("pr-storyboard CLI acceptance flow", () => {
+describe("behavvy CLI acceptance flow", () => {
   it("runs collect -> analyze -> validate -> render end to end with injected fakes", async () => {
     const workDir = createTempDir();
-    const outDir = path.join(workDir, ".storyboard");
+    const outDir = path.join(workDir, ".behavvy");
     const world = createTestWorld({ initialTime: "2026-07-02T12:00:00.000Z" });
     const pr = buildPr()
       .withRepo("Example/App")
@@ -68,7 +68,7 @@ describe("pr-storyboard CLI acceptance flow", () => {
 
     const helpRes = await run(["--help"]);
     expect(helpRes.code).toBe(0);
-    expect(helpRes.stdout).toContain("pr-storyboard collect");
+    expect(helpRes.stdout).toContain("behavvy collect");
     expect(helpRes.stdout).toContain("--mode");
     expect(helpRes.stdout).toContain("--generator");
     expect(helpRes.stdout).toContain("--model");
@@ -190,7 +190,7 @@ describe("pr-storyboard CLI acceptance flow", () => {
     expect(savedHtml).toContain("Before (As-Is)");
     expect(savedHtml).toContain("After (To-Be)");
 
-    const degradedOutDir = path.join(workDir, ".storyboard-degraded");
+    const degradedOutDir = path.join(workDir, ".behavvy-degraded");
     const degradedRes = await run([
       "render",
       "--facts",
@@ -210,7 +210,7 @@ describe("pr-storyboard CLI acceptance flow", () => {
     );
     expect(degradedBoard.generation).toEqual({
       mode: "facts-only",
-      generator: "pr-storyboard-cli",
+      generator: "behavvy-cli",
     });
 
     const conflictingModeRes = await run([

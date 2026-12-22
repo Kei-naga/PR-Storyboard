@@ -34,7 +34,7 @@ export async function collectPr(options: CollectPrOptions): Promise<CollectPrRes
     );
   }
 
-  const baseDir = options.outputBaseDir ?? path.resolve(".storyboard");
+  const baseDir = options.outputBaseDir ?? path.resolve(".behavvy");
   const outputDir = resolveArtifactDir(baseDir, {
     repo: pr.repo,
     prNumber: pr.number,

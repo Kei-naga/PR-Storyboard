@@ -46,7 +46,7 @@ async function connectInProcessClient(
   return client;
 }
 
-describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
+describe("Behavvy MCP server (in-process Streamable HTTP)", () => {
   it("lists tools and prompts, paginates get_pr_facts with untrusted boundary, validates on render_board, and saves board", async () => {
     const world = createTestWorld({ initialTime: "2026-07-01T10:00:00.000Z" });
     const pr = buildPr()
@@ -97,10 +97,10 @@ describe("PR-Storyboard MCP server (in-process Streamable HTTP)", () => {
     ]);
 
     const prompts = await client.listPrompts();
-    expect(prompts.prompts.map((p) => p.name)).toEqual(["storyboard"]);
+    expect(prompts.prompts.map((p) => p.name)).toEqual(["board"]);
 
     const prompt = await client.getPrompt({
-      name: "storyboard",
+      name: "board",
       arguments: { pr: "42", repo: "example/app" },
     });
     const promptText = prompt.messages[0]?.content;

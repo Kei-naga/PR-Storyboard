@@ -1,12 +1,12 @@
-# Contributing to PR-Storyboard
+# Contributing to Behavvy
 
-Thank you for your interest in PR-Storyboard. This guide explains how we work and how to propose changes.
+Thank you for your interest in Behavvy. This guide explains how we work and how to propose changes.
 
-> **Project status:** PR-Storyboard is in early development; planned work and open questions live in GitHub Issues. The design documents are written in Japanese; code, comments, oracles/tests and commit messages are in English. Feel free to open issues and pull requests in English or Japanese.
+> **Project status:** Behavvy is in early development; planned work and open questions live in GitHub Issues. The design documents are written in Japanese; code, comments, oracles/tests and commit messages are in English. Feel free to open issues and pull requests in English or Japanese.
 
-## What PR-Storyboard is
+## What Behavvy is
 
-PR-Storyboard turns every pull request into a one-page board for quickly checking whether the behavior it introduces serves its purpose. The board pairs what the change is for with how observable behavior changed, shows which of those changes are backed by automated checks and which are not, and points out spec and constraint changes and hard-to-revert changes as the places that need human judgment. Correctness rests on mechanical verification, not on reading summarized diffs.
+Behavvy turns every pull request into a one-page board for quickly checking whether the behavior it introduces serves its purpose. The board pairs what the change is for with how observable behavior changed, shows which of those changes are backed by automated checks and which are not, and points out spec and constraint changes and hard-to-revert changes as the places that need human judgment. Correctness rests on mechanical verification, not on reading summarized diffs.
 
 - Concept (what we want to achieve): [`docs/CONCEPT.md`](docs/CONCEPT.md)
 - Design decisions and their reasons (ADRs): [`docs/adr/`](docs/adr/)

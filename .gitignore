@@ -1,7 +1,7 @@
 node_modules/
 dist/
 coverage/
-.storyboard/
+.behavvy/
 .claude/settings.local.json
 CLAUDE.local.md
 *.tsbuildinfo

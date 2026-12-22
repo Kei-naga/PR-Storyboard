@@ -153,7 +153,7 @@ export async function withReadOnlyWorktree<T>(
 ): Promise<T> {
   const validHead = validateGitSha(headSha);
   const resolvedRepoDir = path.resolve(repoDir);
-  const tempRoot = await mkdtemp(path.join(os.tmpdir(), "pr-storyboard-wt-"));
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), "behavvy-wt-"));
   const worktreeDir = path.join(tempRoot, "head");
   let worktreeAdded = false;
 

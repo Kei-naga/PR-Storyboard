@@ -33,7 +33,7 @@ afterAll(() => {
   }
 });
 
-describe("PR-Storyboard MCP server over stdio", () => {
+describe("Behavvy MCP server over stdio", () => {
   it("starts via compiled CLI binary and responds to listTools, listPrompts, getPrompt, and get_board_schema without network calls", async () => {
     const binPath = path.join(distDir, "cli", "bin.js");
     const transport = new StdioClientTransport({
@@ -55,10 +55,10 @@ describe("PR-Storyboard MCP server over stdio", () => {
       ]);
 
       const prompts = await client.listPrompts();
-      expect(prompts.prompts.map((p) => p.name)).toEqual(["storyboard"]);
+      expect(prompts.prompts.map((p) => p.name)).toEqual(["board"]);
 
       const prompt = await client.getPrompt({
-        name: "storyboard",
+        name: "board",
         arguments: { pr: "7" },
       });
       const firstMsg = prompt.messages[0]?.content;

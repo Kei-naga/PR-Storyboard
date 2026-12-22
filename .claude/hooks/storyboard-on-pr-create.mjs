@@ -17,8 +17,8 @@ function readInput() {
 }
 
 function openPullRequest(cwd) {
-  // PR_STORYBOARD_GH points at a stand-in for `gh` in tests.
-  const fake = process.env.PR_STORYBOARD_GH;
+  // BEHAVVY_GH points at a stand-in for `gh` in tests.
+  const fake = process.env.BEHAVVY_GH;
   const args = ["pr", "view", "--json", "number,url,state,headRefOid"];
   try {
     const out = execFileSync(fake ? process.execPath : "gh", fake ? [fake, ...args] : args, {
@@ -49,7 +49,7 @@ if (pr === null) process.exit(0);
 const [, owner = "", name = ""] = PR_URL.exec(pr.url) ?? [];
 const boardDir = path.join(
   workDir,
-  ".storyboard",
+  ".behavvy",
   owner.toLowerCase(),
   name.toLowerCase(),
   `${pr.number}-${pr.headRefOid}`,
@@ -58,7 +58,7 @@ if (existsSync(path.join(boardDir, "board.json"))) process.exit(0);
 
 const context = [
   `PR #${pr.number} (${pr.url}) was just opened at ${pr.headRefOid}.`,
-  "Before you report back, write and publish its PR-Storyboard board with what you know of this work, using the tools of the `pr-storyboard` MCP server:",
+  "Before you report back, write and publish its Behavvy board with what you know of this work, using the tools of the `behavvy` MCP server:",
   `1. get_pr_facts and get_board_schema for pr=${pr.number}, then render_board with the narrative and your model name.`,
   `2. publish_board for pr=${pr.number}, then give the user the board URL it returns.`,
   "If the user said not to, or the MCP server is not available, say so instead.",

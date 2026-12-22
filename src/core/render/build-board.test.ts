@@ -83,7 +83,7 @@ describe("buildBoard", () => {
         const facts = factsOf(plan.truncated);
         const generation: GenerationInfo = {
           mode: plan.mode,
-          generator: "pr-storyboard-cli",
+          generator: "behavvy-cli",
           ...(plan.model !== undefined ? { model: plan.model } : {}),
         };
         const board = buildBoard({
@@ -100,7 +100,7 @@ describe("buildBoard", () => {
         if (plan.truncated || !plan.hasNarrative) {
           expect(board.degraded).toBe(true);
           expect(board.narrative).toBeNull();
-          expect(board.generation).toEqual({ mode: "facts-only", generator: "pr-storyboard-cli" });
+          expect(board.generation).toEqual({ mode: "facts-only", generator: "behavvy-cli" });
           expect(board.degradedReason?.trim()).toBeTruthy();
           if (plan.degradedReason !== undefined) {
             expect(board.degradedReason).toBe(plan.degradedReason);
