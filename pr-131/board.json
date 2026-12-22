@@ -1,0 +1,980 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T05:35:48.749Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "claude-opus-5-6"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/PR-Storyboard",
+      "number": 131,
+      "title": "Stop raising risk signals that readers cannot act on",
+      "body": "## Summary\n\nBoards of real pull requests listed risk signals that were wrong or that nobody could act on. This is the first of the pull requests for #84 and only removes false positives:\n\n| Signal | Before | After |\n| --- | --- | --- |\n| noise | `*.mocks.dart` and deleted generated files counted as hand-written, so a deleted mock raised a high `test-deletion` | both are noise; a deleted file is judged by the first 5 lines of the old file |\n| `config-env` | any file under `config/` | `.env` files and added environment references only |\n| `auth-permission` | editing part of a long `/* */` comment raised it | runs of `*` lines tied to the comment, or filling the whole hunk, count as comment |\n| `test-insufficient` | Rust files counted | Rust files neither counted nor cited, since their tests live inside the source file |\n| `over-engineering` | also raised for a new export nothing references | only for a new abstraction with one implementation |\n\nPart of #84. Still open there, one pull request each: merging `ci-deploy` into one card, making `module-dependency-new` opt-in, and showing `export-change` as a fact instead of a risk.\n\n## Behavior & Laws\n\n- Oracles / Laws: changed `analyze-noise-classification-rules`, `analyze-deterministic-risk-signals`, `config-env-follows-file-role`, `auth-permission-follows-file-role`, `test-insufficient-counts-code-files`, `over-engineering-skips-test-files`; retired `over-engineering-unused-new-export`. The other lock entries differ only in `limits`, which now list `rs`.\n- Red first: on the unchanged code, 7 of 287 tests failed in `analyze-pr.oracle.test.ts` and 46 of 478 in `risk-file-roles.oracle.test.ts`, covering all five changes.\n- Acceptance tests: `tests/acceptance/analyze/analyze-pr-deep.test.ts`\n- `oracle-gaps` result (source, seed, remaining gaps): all owned sources, seed 42, 0 gaps\n\n- [x] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\nThe maintainer approved the law changes on 2026-12-22 before the work started.\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none describes these rules outside the code and laws)\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- Wording-only changes in auth code still raise `auth-permission`. This differs from the table in #84: skipping strings would also hide `\"viewer\"` becoming `\"admin\"`.\n- A comment's closing line that is added, removed or moved on its own, or a changed one with code behind it, still raises `auth-permission`, because it can change what is commented out.\n- Rust shows nothing about missing tests until #127 adds the unjudged state. Other languages we barely analyze still raise `test-insufficient`.\n- Start with `isStarRunInsideComment` and `findStarCommentLines` in `src/core/analyze/file-roles.ts`; the rest is mostly removal.\n- agy review: 1 round, 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/PR-Storyboard/pull/131",
+      "author": "Kei-naga",
+      "baseSha": "e492c15fe7195c05c8f1dc61c82651b21201ff1c",
+      "headSha": "4992fcee05f25e2b3571a87cd03597aca50d8e42"
+    },
+    "files": [
+      {
+        "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+        "status": "modified",
+        "additions": 113,
+        "deletions": 11,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 25,
+            "end": 34
+          },
+          {
+            "start": 46,
+            "end": 58
+          },
+          {
+            "start": 61,
+            "end": 67
+          },
+          {
+            "start": 97,
+            "end": 107
+          },
+          {
+            "start": 132,
+            "end": 141
+          },
+          {
+            "start": 250,
+            "end": 259
+          },
+          {
+            "start": 652,
+            "end": 731
+          },
+          {
+            "start": 1939,
+            "end": 1945
+          },
+          {
+            "start": 1966,
+            "end": 1975
+          },
+          {
+            "start": 1998,
+            "end": 2007
+          },
+          {
+            "start": 2052,
+            "end": 2065
+          },
+          {
+            "start": 2227,
+            "end": 2233
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/code-risks.oracle.test.ts",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 447,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 16,
+            "end": 21
+          },
+          {
+            "start": 25,
+            "end": 40
+          },
+          {
+            "start": 60,
+            "end": 65
+          },
+          {
+            "start": 74,
+            "end": 82
+          },
+          {
+            "start": 98,
+            "end": 103
+          },
+          {
+            "start": 164,
+            "end": 172
+          },
+          {
+            "start": 229,
+            "end": 237
+          },
+          {
+            "start": 970,
+            "end": 975
+          },
+          {
+            "start": 1421,
+            "end": 1427
+          },
+          {
+            "start": 1469,
+            "end": 1480
+          },
+          {
+            "start": 1490,
+            "end": 1501
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/file-roles-model.ts",
+        "status": "modified",
+        "additions": 98,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 130,
+            "end": 139
+          },
+          {
+            "start": 144,
+            "end": 151
+          },
+          {
+            "start": 616,
+            "end": 695
+          },
+          {
+            "start": 777,
+            "end": 790
+          },
+          {
+            "start": 812,
+            "end": 824
+          },
+          {
+            "start": 858,
+            "end": 864
+          },
+          {
+            "start": 889,
+            "end": 895
+          },
+          {
+            "start": 954,
+            "end": 960
+          },
+          {
+            "start": 966,
+            "end": 973
+          },
+          {
+            "start": 983,
+            "end": 990
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+        "status": "modified",
+        "additions": 219,
+        "deletions": 60,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 22,
+            "end": 47
+          },
+          {
+            "start": 61,
+            "end": 68
+          },
+          {
+            "start": 76,
+            "end": 82
+          },
+          {
+            "start": 91,
+            "end": 97
+          },
+          {
+            "start": 113,
+            "end": 120
+          },
+          {
+            "start": 125,
+            "end": 140
+          },
+          {
+            "start": 296,
+            "end": 303
+          },
+          {
+            "start": 334,
+            "end": 351
+          },
+          {
+            "start": 405,
+            "end": 433
+          },
+          {
+            "start": 445,
+            "end": 451
+          },
+          {
+            "start": 479,
+            "end": 509
+          },
+          {
+            "start": 516,
+            "end": 531
+          },
+          {
+            "start": 545,
+            "end": 562
+          },
+          {
+            "start": 593,
+            "end": 599
+          },
+          {
+            "start": 608,
+            "end": 614
+          },
+          {
+            "start": 625,
+            "end": 647
+          },
+          {
+            "start": 773,
+            "end": 784
+          },
+          {
+            "start": 810,
+            "end": 829
+          },
+          {
+            "start": 838,
+            "end": 846
+          },
+          {
+            "start": 864,
+            "end": 878
+          },
+          {
+            "start": 889,
+            "end": 910
+          },
+          {
+            "start": 1134,
+            "end": 1140
+          },
+          {
+            "start": 1168,
+            "end": 1221
+          },
+          {
+            "start": 1244,
+            "end": 1250
+          },
+          {
+            "start": 1273,
+            "end": 1279
+          },
+          {
+            "start": 1319,
+            "end": 1331
+          },
+          {
+            "start": 1334,
+            "end": 1340
+          },
+          {
+            "start": 1372,
+            "end": 1378
+          },
+          {
+            "start": 1398,
+            "end": 1435
+          }
+        ]
+      },
+      {
+        "path": "oracles/laws.lock.json",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 24,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 7,
+            "end": 14
+          },
+          {
+            "start": 19,
+            "end": 26
+          },
+          {
+            "start": 37,
+            "end": 45
+          },
+          {
+            "start": 73,
+            "end": 87
+          },
+          {
+            "start": 121,
+            "end": 130
+          },
+          {
+            "start": 153,
+            "end": 159
+          },
+          {
+            "start": 163,
+            "end": 171
+          },
+          {
+            "start": 207,
+            "end": 212
+          }
+        ]
+      },
+      {
+        "path": "oracles/mutants/analyze-pr.json",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 46,
+            "end": 58
+          }
+        ]
+      },
+      {
+        "path": "oracles/mutants/code-risks.json",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 8,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 23,
+            "end": 28
+          },
+          {
+            "start": 46,
+            "end": 58
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr.ts",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 18,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 22,
+            "end": 28
+          },
+          {
+            "start": 53,
+            "end": 59
+          },
+          {
+            "start": 88,
+            "end": 100
+          },
+          {
+            "start": 228,
+            "end": 258
+          },
+          {
+            "start": 275,
+            "end": 281
+          },
+          {
+            "start": 485,
+            "end": 491
+          },
+          {
+            "start": 621,
+            "end": 627
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/constraint-signals.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 154,
+            "end": 160
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/file-roles.test.ts",
+        "status": "modified",
+        "additions": 30,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 236,
+            "end": 269
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/file-roles.ts",
+        "status": "modified",
+        "additions": 114,
+        "deletions": 29,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 255,
+            "end": 356
+          },
+          {
+            "start": 360,
+            "end": 371
+          },
+          {
+            "start": 386,
+            "end": 409
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/over-engineering.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 103,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 25
+          },
+          {
+            "start": 40,
+            "end": 45
+          },
+          {
+            "start": 60,
+            "end": 65
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 137,
+            "end": 144
+          },
+          {
+            "start": 148,
+            "end": 156
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "assertion-removed",
+        "severity": "medium",
+        "title": "Assertions removed in tests/acceptance/analyze/analyze-pr-deep.test.ts",
+        "detail": "Assertions: +1 -2",
+        "evidence": [
+          {
+            "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "export-change",
+        "severity": "low",
+        "title": "Exports changed in oracles/analyze/file-roles-model.ts",
+        "detail": "Changed: Content; Added: DOC_LINE_TIES, STAR_CODE_REASONS, isCountedCodeFile; not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml",
+        "evidence": [
+          {
+            "path": "oracles/analyze/file-roles-model.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "export-change",
+        "severity": "low",
+        "title": "Exports changed in src/core/analyze/file-roles.ts",
+        "detail": "Added: mayHoldInlineTests; not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "oracles",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "oracles/mutants",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": true
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 13,
+      "includedFiles": 13,
+      "excludedFiles": 0,
+      "totalAdditions": 655,
+      "totalDeletions": 708,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "読み手が対処できないリスク表示を 5 種類減らす",
+      "why": "実際の PR のボードに、誤ったリスクや、見ても対処しようのないリスクが並び、読むべきものが埋もれていた（#84）。",
+      "approach": "検出の条件を狭める。新しいリスク種別や設定は足さない。#84 の残り 3 件（ci-deploy の集約、module-dependency-new の任意化、export-change の事実表示）はこの PR に含まない。",
+      "what": "生成ファイルの判定、config-env、auth-permission、test-insufficient、over-engineering の条件を変えた。あわせて Law を 6 件変更し、1 件廃止した。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "ボードに出るリスクが減る。config/ 配下の設定ファイルの変更や、Rust だけの変更でテストがない場合も、該当のリスクは出なくなる。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "startLine": 231,
+          "endLine": 255
+        },
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "startLine": 261,
+          "endLine": 349
+        },
+        {
+          "path": "src/core/analyze/over-engineering.ts",
+          "startLine": 14,
+          "endLine": 22
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "生成ファイルの削除と Dart のモック",
+        "asIs": "生成マーカーを新しい側の行だけで探すため、削除された生成ファイルは手書き扱いになる。*.mocks.dart もモックと見なされない。削除された生成モックに high の test-deletion が出ていた。",
+        "toBe": "削除されたファイルは旧ファイルの先頭 5 行のコメントで判定し、*.mocks.dart はモックとしてノイズにする。生成物の削除による誤ったリスクが消える。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 56,
+            "endLine": 56
+          },
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 231,
+            "endLine": 255
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+              "startLine": 655,
+              "endLine": 728
+            }
+          ]
+        }
+      },
+      {
+        "topic": "config-env の条件",
+        "asIs": "config/ ディレクトリの下にあるだけで、環境設定の変更として config-env が出る。",
+        "toBe": ".env ファイルの変更か、テストでも文書でもないファイルへの環境変数参照の追加だけで出る。置き場所だけを理由にした誤ったリスクが消える。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 488,
+            "endLine": 488
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+              "startLine": 523,
+              "endLine": 559
+            }
+          ]
+        }
+      },
+      {
+        "topic": "認証コードの長いコメントの編集",
+        "asIs": "長い /* */ コメントの途中だけを変えると、差分に開始や終了が見えないためコードの変更と見なされ、auth-permission が出る。",
+        "toBe": "* で始まる行の連なりが、変更のない開始行や終了行につながるか、ハンク全体を占めるときはコメントと見なす。コメントだけの編集による誤ったリスクが消える。コメントの範囲が変わりうる編集と、文字列だけの変更では引き続き出る。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 276,
+            "endLine": 349
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/analyze/file-roles.test.ts",
+              "startLine": 239,
+              "endLine": 268
+            },
+            {
+              "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+              "startLine": 337,
+              "endLine": 348
+            }
+          ]
+        }
+      },
+      {
+        "topic": "Rust のテスト不足",
+        "asIs": "Rust のファイルも、テストの変更を伴わないコード行として test-insufficient に数える。",
+        "toBe": "Rust のファイルは行数に数えず、根拠にも挙げない。単体テストがソース内にあり、パスからは判断できない場合の誤ったリスクが消える。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 624,
+            "endLine": 624
+          },
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 261,
+            "endLine": 267
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+              "startLine": 776,
+              "endLine": 781
+            }
+          ]
+        }
+      },
+      {
+        "topic": "どこからも参照されない新しい export",
+        "asIs": "新しい export がどこからも参照されていないと over-engineering が出る。",
+        "toBe": "実装が 1 つしかない新しい抽象にだけ出る。段階的に進める PR では普通の、対処しようのない指摘が消える。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/over-engineering.ts",
+            "startLine": 14,
+            "endLine": 22
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+              "startLine": 140,
+              "endLine": 153
+            },
+            {
+              "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+              "startLine": 1171,
+              "endLine": 1213
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "reason": "コメント判定の新しい規則があり、この PR で最も込み入った部分。isStarRunInsideComment と findStarCommentLines から読む。",
+          "evidence": [
+            {
+              "path": "src/core/analyze/file-roles.ts",
+              "startLine": 276,
+              "endLine": 349
+            }
+          ]
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "reason": "生成ファイル、config-env、Rust の条件の変更がまとまっている。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "reason": "約束する振る舞いがどう変わったかを Law の文面で確かめられる。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "summary": "生成マーカーの判定、*.mocks.dart、config-env、test-insufficient の条件を変更。"
+        },
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "summary": "差分に一部だけ見えるコメントの判定と、Rust を見分ける mayHoldInlineTests を追加。"
+        },
+        {
+          "path": "src/core/analyze/over-engineering.ts",
+          "summary": "未参照の export を探す処理を削除。"
+        },
+        {
+          "path": "src/core/analyze/file-roles.test.ts",
+          "summary": "コメント判定の境界例を追加。"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.test.ts",
+          "summary": "config-env の例を config/ 配下の YAML から .env.example に変更。"
+        },
+        {
+          "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+          "summary": "over-engineering が抽象の 1 件だけになることを確認。"
+        },
+        {
+          "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+          "summary": "削除された生成ファイルと Dart のモックの事例を追加し、関係する Law を更新。"
+        },
+        {
+          "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+          "summary": "コメント、config/、Rust、未参照 export の事例と Law を更新。"
+        },
+        {
+          "path": "oracles/analyze/code-risks.oracle.test.ts",
+          "summary": "廃止した未参照 export の Law と、その事例を削除。"
+        },
+        {
+          "path": "oracles/analyze/file-roles-model.ts",
+          "summary": "一部だけ見えるコメントと Rust の扱いをモデルに追加。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "summary": "変更した Law の文面を反映し、over-engineering-unused-new-export を削除。"
+        },
+        {
+          "path": "oracles/mutants/analyze-pr.json",
+          "summary": "config/ の置き場所だけで config-env を出す誤りを追加。"
+        },
+        {
+          "path": "oracles/mutants/code-risks.json",
+          "summary": "未参照 export を指摘する誤りを追加し、不要になった 1 件を削除。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "medium",
+        "title": "config/ 配下の実際の設定変更が表示されなくなる",
+        "detail": "config/app.yml のポート番号のような変更は、環境変数の参照を足さない限り config-env にならない。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 488,
+            "endLine": 488
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "Rust のテスト不足は何も表示されない",
+        "detail": "Rust だけの大きな変更にテストがなくても、判断できなかったことはボードに出ない。未判定の表示は #127 で扱う予定と PR に書かれている。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 624,
+            "endLine": 624
+          }
+        ]
+      },
+      {
+        "kind": "security",
+        "severity": "low",
+        "title": "* で始まるコード行をコメントと見誤る余地",
+        "detail": "ハンク全体が「* 」で始まる行だけのとき、開始行や終了行が見えなくてもコメントと見なす。複数行にわたる乗算の途中だけが見える差分では、認証コードの変更でも auth-permission が出ない可能性がある。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 307,
+            "endLine": 349
+          }
+        ]
+      }
+    ]
+  }
+}
