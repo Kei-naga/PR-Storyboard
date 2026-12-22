@@ -137,7 +137,7 @@ export async function analyzePrDeep(
   const overEngineeringRisks = hasFullRepoSnapshot
     ? detectOverEngineeringSignals(repoFiles, changedFilePairs, parser)
     : [];
-  const moduleRisks = detectModuleDependencyRisks(pr, baseFacts, snapshot, parser);
+  const moduleRisks = detectModuleDependencyRisks(pr, baseFacts, snapshot, parser, options.config);
 
   const mergedRisks = mergeRisks(baseFacts.risks, [
     ...publicApiRisks,

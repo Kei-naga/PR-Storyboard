@@ -1,14 +1,18 @@
 /**
  * This oracle owns the promise that `Facts.risks` shows where a PR makes one module depend on
- * another for the first time, checked on the module-dependency-new signals that
- * `analyzePrDeep(pr, { repoSnapshot })` returns. It owns `src/core/analyze/module-dependencies.ts`.
+ * another for the first time when the repository asks for it with `risk.module_dependencies: true`,
+ * checked on the module-dependency-new signals that `analyzePrDeep(pr, { config, repoSnapshot })`
+ * returns. It owns `src/core/analyze/module-dependencies.ts`.
  *
  * ```ts
- * analyzePrDeep(pr("src/a/m0.ts", '+import { v } from "../b/m0";'), { repoSnapshot })
+ * const config = parseStoryboardConfig("risk:\n  module_dependencies: true\n");
+ * analyzePrDeep(pr("src/a/m0.ts", '+import { v } from "../b/m0";'), { config, repoSnapshot })
  * // → module-dependency-new (medium) "src/a -> src/b", citing src/a/m0.ts
- * analyzePrDeep(pr("src/a/m0.test.ts", '+import { v } from "../b/m0";'), { repoSnapshot })
+ * analyzePrDeep(pr("src/a/m0.ts", '+import { v } from "../b/m0";'), { repoSnapshot })
+ * // → nothing: the repository did not ask for it
+ * analyzePrDeep(pr("src/a/m0.test.ts", '+import { v } from "../b/m0";'), { config, repoSnapshot })
  * // → nothing: a test is not part of the module's architecture
- * analyzePrDeep(pr("src/a/m0.ts", '+import { v } from "../b/m0";'))
+ * analyzePrDeep(pr("src/a/m0.ts", '+import { v } from "../b/m0";'), { config })
  * // → nothing: without the repository, the base is unknown
  * ```
  *
@@ -26,21 +30,25 @@
  * (under `docs/`), nor a changed file classified as noise (`*.mock.*`) imports a file that exists
  * on that side in the other directory. A changed noise file still counts as a target.
  *
- * For every repository snapshot with its base commit, module-dependency-new (medium) fires once
- * per directory pair (from, to) such that some file in `from` that is neither a test, a doc, nor a
- * changed file classified as noise imports a file in `to` at head and no such file in `from` did at
- * base, citing those files; a file whose content the snapshot could not read on a side is absent
- * on that side. The rule rests on docs/adr/0002-board-checks-behavior-against-purpose.md and the
+ * The setting comes before all of that. A pull request that builds a new area adds a dependency
+ * with almost every directory, so only a repository that guards its boundaries turns this on.
+ *
+ * For every repository snapshot with its base commit and every config, when
+ * `risk.module_dependencies` is true, module-dependency-new (medium) fires once per directory pair
+ * (from, to) such that some file in `from` that is neither a test, a doc, nor a changed file
+ * classified as noise imports a file in `to` at head and no such file in `from` did at base, citing
+ * those files; a file whose content the snapshot could not read on a side is absent on that side;
+ * when it is false or unset, none fires. The rule rests on docs/adr/0002-board-checks-behavior-against-purpose.md and the
  * decision in the law's authority. A break shows up as a new dependency the board does not show,
  * or as one it shows although the module already had it.
  *
  * The model reads each history's construction: sixteen path slots over three source directories
  * and a docs directory, each slot's status, where it lived when renamed (in some directory, or at
  * the head path of a slot that is new at head), the side it cannot be read on, and the slots it
- * imports on each side. It decides which imports resolve by whether a readable file lives at the
+ * imports on each side, together with the setting. It decides which imports resolve by whether a readable file lives at the
  * imported path on that side; it never parses the rendered code. The driver renders the files as TypeScript with relative imports, builds a snapshot the
  * way the git loader does (base content for every changed file it can read, none at all without
- * the base commit), runs `analyzePrDeep` with and without it, and records the
+ * the base commit), reads the setting from YAML text, runs `analyzePrDeep` with and without it, and records the
  * module-dependency-new signals of both runs.
  *
  * Limits: TypeScript files with relative imports only (resolution across languages is owned by
@@ -58,13 +66,14 @@ import {
   type CodeParser,
   createTreeSitterCodeParser,
   type FileContentPair,
+  parseStoryboardConfig,
   type RepoAnalysisSnapshot,
 } from "../../src/core/analyze/index.js";
 import type { FactRiskSignal, PrData } from "../../src/core/schemas/index.js";
 
 const LAW = "module-dependency-new-on-new-edge";
 const AUTHORITY =
-  "docs/adr/0002-board-checks-behavior-against-purpose.md (architecture boundaries are a specification and constraint change); issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: module-dependency-new (medium) fires for each new directory pair whose importer is neither a test, a doc, nor a changed noise file, only with the base commit; a file the snapshot cannot read is absent on that side";
+  "docs/adr/0002-board-checks-behavior-against-purpose.md (architecture boundaries are a specification and constraint change); issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: module-dependency-new (medium) fires for each new directory pair whose importer is neither a test, a doc, nor a changed noise file, only with the base commit; a file the snapshot cannot read is absent on that side; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: it fires only when risk.module_dependencies is true";
 const LIMITS =
   "TypeScript files with relative imports only; three source directories, a docs directory and four names per directory; a snapshot without its base commit, or a run without a snapshot, raises nothing; a PR that changes only noise files raises nothing, since deep analysis is skipped for it; unchanged files are not classified as noise.";
 
@@ -89,9 +98,13 @@ interface SlotPlan {
   headImports: Array<number>;
 }
 
+/** What the config says about module dependencies; "no config" passes none at all. */
+type Setting = "on" | "off" | "unset" | "no config";
+
 interface Plan {
   slots: Array<SlotPlan>;
   baseKnown: boolean;
+  setting: Setting;
 }
 
 const importsArb = fc.array(fc.nat({ max: SLOTS - 1 }), { maxLength: 3 });
@@ -114,6 +127,10 @@ const slotArb: fc.Arbitrary<SlotPlan> = fc.record({
 const planArb: fc.Arbitrary<Plan> = fc.record({
   slots: fc.array(slotArb, { minLength: SLOTS, maxLength: SLOTS }),
   baseKnown: fc.boolean(),
+  setting: fc.oneof(
+    { arbitrary: fc.constant<Setting>("on"), weight: 3 },
+    { arbitrary: fc.constantFrom<Setting>("off", "unset", "no config"), weight: 1 },
+  ),
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -220,7 +237,7 @@ const onlyNoise = (plan: Plan): boolean =>
   plan.slots.every((slot, i) => !CHANGED.has(slot.status) || nameOf(i).endsWith(".mock"));
 
 function model(plan: Plan): Array<ExpectedSignal> {
-  if (!plan.baseKnown || onlyNoise(plan)) return [];
+  if (plan.setting !== "on" || !plan.baseKnown || onlyNoise(plan)) return [];
   const base = pairsOn(plan, "base");
   return [...pairsOn(plan, "head")]
     .filter(([key]) => !base.has(key))
@@ -238,6 +255,12 @@ function model(plan: Plan): Array<ExpectedSignal> {
 // ---------------------------------------------------------------------------------------------
 
 const parser: CodeParser = await createTreeSitterCodeParser();
+
+const CONFIG_YAML: Record<Exclude<Setting, "no config">, string> = {
+  on: "risk:\n  module_dependencies: true\n",
+  off: "risk:\n  module_dependencies: false\n",
+  unset: "risk:\n  auth_paths: []\n",
+};
 
 function toInputs(plan: Plan): { pr: PrData; repoSnapshot: RepoAnalysisSnapshot } {
   const repoFiles: Array<{ path: string; content: string }> = [];
@@ -317,8 +340,12 @@ async function drive(
 ): Promise<void> {
   const { pr, repoSnapshot } = toInputs(plan);
   try {
-    observe("full", toObserved((await analyzePrDeep(pr, { parser, repoSnapshot })).risks));
-    observe("patch", toObserved((await analyzePrDeep(pr, { parser })).risks));
+    const options =
+      plan.setting === "no config"
+        ? { parser }
+        : { parser, config: parseStoryboardConfig(CONFIG_YAML[plan.setting]) };
+    observe("full", toObserved((await analyzePrDeep(pr, { ...options, repoSnapshot })).risks));
+    observe("patch", toObserved((await analyzePrDeep(pr, options)).risks));
   } catch (error) {
     observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
   }
@@ -369,10 +396,15 @@ const empty = (): SlotPlan => ({
   headImports: [],
 });
 
-function repo(set: Record<number, Partial<SlotPlan> & { status: Status }>, baseKnown = true): Plan {
+function repo(
+  set: Record<number, Partial<SlotPlan> & { status: Status }>,
+  baseKnown = true,
+  setting: Setting = "on",
+): Plan {
   return {
     slots: Array.from({ length: SLOTS }, (_, i) => ({ ...empty(), ...(set[i] ?? {}) })),
     baseKnown,
+    setting,
   };
 }
 
@@ -384,9 +416,34 @@ interface Construction {
 
 const fires = (plan: Plan): boolean => model(plan).length > 0;
 const silent = (plan: Plan): boolean =>
-  !fires(plan) && plan.slots.some((s) => CHANGED.has(s.status));
+  plan.setting === "on" && !fires(plan) && plan.slots.some((s) => CHANGED.has(s.status));
+
+// Everything but the setting asks for a signal.
+const silencedBy =
+  (setting: Setting) =>
+  (plan: Plan): boolean =>
+    plan.setting === setting && fires({ ...plan, setting: "on" });
+const NEW_EDGE: Parameters<typeof repo>[0] = {
+  [A0]: { status: "modified", headImports: [B0] },
+  [B0]: { status: "unchanged" },
+};
 
 const CASES: ReadonlyArray<Construction> = [
+  {
+    state: "setting off silent",
+    plan: repo(NEW_EDGE, true, "off"),
+    holds: silencedBy("off"),
+  },
+  {
+    state: "setting unset silent",
+    plan: repo(NEW_EDGE, true, "unset"),
+    holds: silencedBy("unset"),
+  },
+  {
+    state: "no config silent",
+    plan: repo(NEW_EDGE, true, "no config"),
+    holds: silencedBy("no config"),
+  },
   {
     state: "new import in a modified file fires",
     plan: repo({ [A0]: { status: "modified", headImports: [B0] }, [B0]: { status: "unchanged" } }),
@@ -503,7 +560,10 @@ const CASES: ReadonlyArray<Construction> = [
       [A0]: { status: "unchanged", headImports: [B0_MOCK] },
       [B0_MOCK]: { status: "added" },
     }),
-    holds: (plan) => onlyNoise(plan) && pairsOn(plan, "head").size > pairsOn(plan, "base").size,
+    holds: (plan) =>
+      plan.setting === "on" &&
+      onlyNoise(plan) &&
+      pairsOn(plan, "head").size > pairsOn(plan, "base").size,
   },
   {
     state: "existing dependency silent",
@@ -579,7 +639,7 @@ const CASES: ReadonlyArray<Construction> = [
       { [A0]: { status: "modified", headImports: [B0] }, [B0]: { status: "unchanged" } },
       false,
     ),
-    holds: (plan) => !plan.baseKnown && pairsOn(plan, "head").size > 0,
+    holds: (plan) => plan.setting === "on" && !plan.baseKnown && pairsOn(plan, "head").size > 0,
   },
   {
     state: "deleted importer silent",
@@ -593,7 +653,7 @@ oracleProperty({
   owns: ["src/core/analyze/module-dependencies.ts"],
   law: {
     statement:
-      "For every repository snapshot with its base commit, module-dependency-new (medium) fires once per directory pair (from, to) such that some file in from that is neither a test, a doc, nor a changed file classified as noise imports a file in to at head and no such file in from did at base, citing those files; a file whose content the snapshot could not read on a side is absent on that side.",
+      "For every repository snapshot with its base commit and every config, when risk.module_dependencies is true, module-dependency-new (medium) fires once per directory pair (from, to) such that some file in from that is neither a test, a doc, nor a changed file classified as noise imports a file in to at head and no such file in from did at base, citing those files; a file whose content the snapshot could not read on a side is absent on that side; when it is false or unset, none fires.",
     authority: AUTHORITY,
     limits: LIMITS,
   },
@@ -613,6 +673,15 @@ oracleProperty({
   driver: drive,
   check: (_plan, observations, expected) => check(observations, expected),
   calibrations: [
+    {
+      name: "rejects a signal nobody asked for",
+      law: LAW,
+      history: { constructed: "setting unset silent" },
+      driver: (plan, observe) => {
+        observe("full", model({ ...plan, setting: "on" }));
+        observe("patch", []);
+      },
+    },
     {
       name: "rejects a dependency that a test held before",
       law: LAW,

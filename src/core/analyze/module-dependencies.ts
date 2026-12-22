@@ -1,5 +1,6 @@
 import type { FactRiskSignal, Facts, PrData } from "../schemas/index.js";
 import type { CodeParser } from "./code-parser.js";
+import type { StoryboardConfig } from "./config.js";
 import { classifyRisk } from "./constraint-signals.js";
 import {
   normalizeRepoPath,
@@ -103,14 +104,16 @@ export function detectNewModuleDependencies(
     });
 }
 
-// New module dependencies need the repository at both sides, so only a snapshot with its base.
+// A PR that builds a new area adds a dependency with almost every directory, so the repository asks
+// for this signal. It needs the repository at both sides, so only a snapshot with its base.
 export function detectModuleDependencyRisks(
   pr: PrData,
   facts: Facts,
   snapshot: RepoAnalysisSnapshot | undefined,
   parser: CodeParser,
+  config: StoryboardConfig | undefined,
 ): Array<FactRiskSignal> {
-  if (snapshot?.baseFiles === undefined) {
+  if (config?.risk.moduleDependencies !== true || snapshot?.baseFiles === undefined) {
     return [];
   }
   // A renamed noise file is noise at both of its paths, and only there: another file may take
