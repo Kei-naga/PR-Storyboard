@@ -46,6 +46,15 @@ limits:
     expect(() => parseStoryboardConfig('risk:\n  public_api_paths: [""]\n')).toThrow();
   });
 
+  it("reads risk.module_dependencies as a boolean only", () => {
+    for (const value of [true, false]) {
+      expect(
+        parseStoryboardConfig(`risk:\n  module_dependencies: ${value}\n`).risk.moduleDependencies,
+      ).toBe(value);
+    }
+    expect(() => parseStoryboardConfig("risk:\n  module_dependencies: [src]\n")).toThrow();
+  });
+
   it("rejects invalid limit values, unsupported languages, and unknown keys", () => {
     expect(() => parseStoryboardConfig("limits:\n  max_changed_lines: 0\n")).toThrow();
     expect(() => parseStoryboardConfig("language: EN\n")).toThrow();
