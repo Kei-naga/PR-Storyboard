@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T13:20:40.448Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "claude-opus-5-6"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/PR-Storyboard",
+      "number": 136,
+      "title": "Record how the first release is distributed",
+      "body": "## Summary\n\nAdds ADR-0028, which records what the first release ships and how users set it up. The board loop already works in this repository, but nothing said which part ships first or how it reaches other repositories.\n\n- **Scope:** public repositories, from Claude Code to a board on GitHub Pages and the PR comment, including the hook that starts it when a PR is created. CI generation and the team server come later.\n- **Entry point:** MCP only for agents. The CLI serves people, CI, hooks, and starting the MCP server.\n- **Distribution:** one npm package run through `npx`, with the version pinned in `.mcp.json`.\n- **Automation:** opt-in. Users write only the hook setting; the hook's logic ships as a package command.\n- **Private repositories:** publishing to GitHub Pages is refused by default.\n\nDocker, CLI plus skill, a Claude Code plugin, and user-written hook scripts were considered; the ADR gives the reasons for not choosing them.\n\nRelated: #51, #52, #57, #82\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: none added; `tests/acceptance/harness/doc-references.test.ts` checks the ADR's format and references\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no oracle or owned code changed\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: adds ADR-0028. It narrows ADR-0004 (distribution) and ADR-0008 (plugin) for the first release, and changes ADR-0022 so that publishing a private repository to Pages needs explicit permission.\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A, docs only)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`); its steps were run individually\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- Please look first at the private-repository default and at the stated gap with `docs/CONCEPT.md` §3.5: boards are not refreshed after later pushes.\n- The `npx` launch, the hook command and the private-repository refusal are not implemented yet.\n- The pre-PR agy review was skipped at the maintainer's request.\n- An AI agent wrote this ADR from a discussion with the maintainer.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/PR-Storyboard/pull/136",
+      "author": "Kei-naga",
+      "baseSha": "661326037641aab49fd48fb399eb849436fb998a",
+      "headSha": "dd091edf803aba0e2be38b657bcc6a71b4a4b49d"
+    },
+    "files": [
+      {
+        "path": "docs/adr/0028-first-release-as-npm-mcp-server.md",
+        "status": "added",
+        "additions": 49,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 49
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/.gitkeep",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/e2e/.gitkeep",
+      "tests/fixtures/github/.gitkeep",
+      "tests/fixtures/narratives/.gitkeep",
+      "tests/fixtures/prs/.gitkeep",
+      "tests/support/builders/.gitkeep",
+      "tests/support/builders/index.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/builders/pr-builder.ts",
+      "tests/support/doc-references.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/fakes/fixed-clock.ts",
+      "tests/support/fakes/fixed-id-generator.ts",
+      "tests/support/fakes/in-memory-board-store.ts",
+      "tests/support/fakes/in-memory-issue-comments.ts",
+      "tests/support/fakes/in-memory-scm-client.ts",
+      "tests/support/fakes/index.ts",
+      "tests/support/generators/.gitkeep",
+      "tests/support/world.test.ts",
+      "tests/support/world.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "docs/adr",
+          "changed": true
+        }
+      ],
+      "edges": []
+    },
+    "stats": {
+      "totalFiles": 1,
+      "includedFiles": 1,
+      "excludedFiles": 0,
+      "totalAdditions": 49,
+      "totalDeletions": 0,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "最初のリリースは、手元で動く MCP サーバを npm パッケージ 1 つで配る、という判断を記録した。ツールの動作は変わらない。",
+      "why": "ボードを作って PR に公開する流れはこのリポジトリでは動いているが、ほかのリポジトリへの配り方が決まっていなかった。保守者との議論で、最初のリリースの範囲・エージェントの入口・利用者に求める設定を絞り、以後の実装が同じ前提で進むようにするのが目的。",
+      "approach": "ADR を 1 本足し、決めたことに加えて、Docker・CLI と skill・Claude Code プラグイン・フックのスクリプトを各自で書く案を採らなかった理由を残した。未決の名称とライセンス、残作業は書いていない。",
+      "what": "範囲は公開リポジトリと Claude Code。入口は MCP。配布は npx で起動する npm パッケージ。自動化は利用者がフックを設定したときだけ。Private リポジトリからの Pages への公開は既定で拒否する。これらはこれから実装する。",
+      "userImpact": {
+        "hasImpact": false,
+        "description": "この PR では使い方は変わらない。実装後は、利用者が MCP サーバの登録・Pages の有効化・フックの設定を、使う範囲に応じて足すことになる。"
+      },
+      "evidence": [
+        {
+          "path": "docs/adr/0028-first-release-as-npm-mcp-server.md",
+          "startLine": 15,
+          "endLine": 42
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "最初のリリースの配布形態",
+        "actor": "保守者",
+        "asIs": "ADR-0004 は 4 つの配布形態を挙げていたが、最初にどれを出すかは決めていなかった。",
+        "toBe": "npm パッケージ 1 つを npx で起動する形に決まった。配り方を決めるという目的に当たる。",
+        "evidence": [
+          {
+            "path": "docs/adr/0028-first-release-as-npm-mcp-server.md",
+            "startLine": 17,
+            "endLine": 23
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "自動化のきっかけの配り方",
+        "actor": "利用者のリポジトリ",
+        "asIs": "フックはこのリポジトリの .claude/ にだけあり、ほかでは使えない。",
+        "toBe": "フックの中身はパッケージのコマンドで配り、利用者は呼び出す設定だけを書く方針になった（未実装）。利用者に求める設定を絞るという目的に当たる。",
+        "evidence": [
+          {
+            "path": "docs/adr/0028-first-release-as-npm-mcp-server.md",
+            "startLine": 24,
+            "endLine": 35
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "Private リポジトリからの公開",
+        "actor": "Private リポジトリの利用者",
+        "asIs": "ADR-0022 は、Private リポジトリで GitHub Pages を使うかどうかを利用者の判断に任せていた。",
+        "toBe": "既定で拒否し、利用者が明示して許可したときだけ公開する方針になった（未実装）。ほかのリポジトリへ配る前提を整える目的に当たる。",
+        "evidence": [
+          {
+            "path": "docs/adr/0028-first-release-as-npm-mcp-server.md",
+            "startLine": 36,
+            "endLine": 36
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": [
+        {
+          "description": "npx での起動、フックのコマンド、Private リポジトリの拒否は、ADR に決定として書かれているが未実装である。PR の説明と ADR の両方にそう明記している。",
+          "evidence": [
+            {
+              "path": "docs/adr/0028-first-release-as-npm-mcp-server.md",
+              "startLine": 49,
+              "endLine": 49
+            }
+          ]
+        }
+      ]
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "docs/adr/0028-first-release-as-npm-mcp-server.md",
+          "reason": "決定、採らなかった案、残る制限がすべてここにある。Private リポジトリの既定と CONCEPT との差は、保守者の判断が要る点である。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "docs/adr/0028-first-release-as-npm-mcp-server.md",
+          "summary": "最初のリリースの範囲・入口・配布・利用者の設定を決め、採らなかった案と残る制限を記録する新しい ADR。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "medium",
+        "title": "Private リポジトリの扱いは、実装されるまで ADR と実際の動作が食い違う",
+        "detail": "現在の publish_board はリポジトリの公開範囲を確かめない。ADR は既定で拒否すると決めたが、実装までは Private リポジトリからも公開を試みる。",
+        "evidence": [
+          {
+            "path": "docs/adr/0028-first-release-as-npm-mcp-server.md",
+            "startLine": 36,
+            "endLine": 36
+          },
+          {
+            "path": "docs/adr/0028-first-release-as-npm-mcp-server.md",
+            "startLine": 49,
+            "endLine": 49
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "「何もしなくてもボードが届く」は一部しか満たさない",
+        "detail": "人が作った PR には付かず、PR を作った後の push でも作り直さない。ADR に制限として書かれている。",
+        "evidence": [
+          {
+            "path": "docs/adr/0028-first-release-as-npm-mcp-server.md",
+            "startLine": 47,
+            "endLine": 47
+          }
+        ]
+      }
+    ]
+  }
+}
