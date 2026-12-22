@@ -117,7 +117,7 @@ export async function analyzePrDeep(
 
   if (snapshot !== undefined) {
     repoFiles = snapshot.repoFiles;
-    changedFilePairs = snapshot.changedFilePairs;
+    changedFilePairs = snapshot.changedFilePairs.filter((file) => includedPathsSet.has(file.path));
     hasFullRepoSnapshot = true;
   } else {
     // Graceful patch-only fallback when local git history / headSha is unavailable:

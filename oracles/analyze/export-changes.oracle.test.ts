@@ -141,7 +141,7 @@ function model(plan: Plan): Carried {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The driver: the PR and the snapshot its git loader would build.
+// The driver: the PR and a snapshot of every file it changes.
 // ---------------------------------------------------------------------------------------------
 
 const parser = await createTreeSitterCodeParser();
@@ -183,8 +183,7 @@ async function carriedBy(plan: Plan): Promise<Carried> {
       additions: head.filter((line) => !base.includes(line)).length,
       deletions: base.filter((line) => !head.includes(line)).length,
     });
-    // The loader pairs only the files the PR does not classify as noise.
-    if (file.role === "noise") return;
+    // The git loader leaves noise files out, but a snapshot handed in by a caller may hold them.
     changedFilePairs.push({
       ...change,
       baseContent: base.join("\n"),
