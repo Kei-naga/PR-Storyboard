@@ -225,13 +225,13 @@ describe("analyzePrDeep", () => {
   ];
   // How an export changed never decides; only whether the file is a declared public API path does.
   const contracts = changes.flatMap((change) => [
-    { ...change, surface: "src/lib/**", kind: "public-api", hard: true },
-    { ...change, surface: "src/other/**", kind: "export-change", hard: false },
+    { ...change, surface: "src/lib/**", kinds: ["public-api"] },
+    { ...change, surface: "src/other/**", kinds: [] },
   ]);
 
   it.each(contracts)(
-    "raises $kind (hard to reverse: $hard) when public API paths are $surface and the file $name",
-    async ({ base, head, surface, kind, hard }) => {
+    "raises $kinds when public API paths are $surface and the file $name",
+    async ({ base, head, surface, kinds }) => {
       const path = "src/lib/m0.ts";
       const removed = base.filter((line) => !head.includes(line));
       const added = head.filter((line) => !base.includes(line));
@@ -255,12 +255,9 @@ describe("analyzePrDeep", () => {
           baseFiles: [{ path, content: base.join("\n") }],
         },
       });
-      const exportRisks = risks.filter(
-        (risk) => risk.kind === "public-api" || risk.kind === "export-change",
-      );
-      expect(exportRisks.map((risk) => risk.kind)).toEqual([kind]);
+      expect(risks.map((risk) => risk.kind)).toEqual(kinds);
       for (const risk of risks) expectClassified(risk);
-      expect(exportRisks.every((risk) => risk.hardToReverse === hard)).toBe(true);
+      expect(risks.every((risk) => risk.hardToReverse)).toBe(true);
     },
   );
 

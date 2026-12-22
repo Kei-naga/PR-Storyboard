@@ -10,6 +10,15 @@ import { PrFileStatusSchema } from "./pr.js";
 
 export const FileClassificationSchema = z.enum(["included", "noise"]);
 
+/** The names of a file's exports that the PR removed, changed, or added, each group sorted. */
+export const ExportChangesSchema = z
+  .object({
+    removed: z.array(NonEmptyStringSchema),
+    changed: z.array(NonEmptyStringSchema),
+    added: z.array(NonEmptyStringSchema),
+  })
+  .strict();
+
 export const FactFileSchema = z
   .object({
     path: NonEmptyStringSchema,
@@ -20,6 +29,7 @@ export const FactFileSchema = z
     classification: FileClassificationSchema,
     exclusionReason: NonEmptyStringSchema.optional(),
     changedLineRanges: z.array(LineRangeSchema),
+    exportChanges: ExportChangesSchema.optional(),
   })
   .strict();
 
@@ -31,7 +41,6 @@ export const DeterministicRiskKindSchema = z.enum([
   "ci-deploy",
   "auth-permission",
   "public-api",
-  "export-change",
   "test-deletion",
   "test-insufficient",
   "secret-suspect",
@@ -131,6 +140,7 @@ export const FactsSchema = z
   .strict();
 
 export type FileClassification = z.infer<typeof FileClassificationSchema>;
+export type ExportChanges = z.infer<typeof ExportChangesSchema>;
 export type FactFile = z.infer<typeof FactFileSchema>;
 export type DeterministicRiskKind = z.infer<typeof DeterministicRiskKindSchema>;
 export type ConstraintArea = z.infer<typeof ConstraintAreaSchema>;

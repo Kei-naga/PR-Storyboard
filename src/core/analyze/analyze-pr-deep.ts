@@ -8,7 +8,7 @@ import {
 import { buildDependencyGraph, type RepoFileSnapshot } from "./dependency-graph.js";
 import { detectModuleDependencyRisks } from "./module-dependencies.js";
 import { detectOverEngineeringSignals } from "./over-engineering.js";
-import { detectPublicApiChanges, type FileContentPair } from "./public-api.js";
+import { detectExportChanges, detectPublicApiChanges, type FileContentPair } from "./public-api.js";
 import { type RepoAnalysisSnapshot, tryLoadRepoAnalysisSnapshotFromGit } from "./worktree.js";
 
 export interface AnalyzePrDeepOptions extends AnalyzePrOptions {
@@ -129,9 +129,10 @@ export async function analyzePrDeep(
   }
 
   const dependencyGraph = buildDependencyGraph(repoFiles, includedPathsList, parser);
+  const exportChanges = detectExportChanges(changedFilePairs, parser);
   const publicApiRisks = detectPublicApiChanges(
     changedFilePairs,
-    parser,
+    exportChanges,
     options.config?.risk.publicApiPaths,
   );
   const overEngineeringRisks = hasFullRepoSnapshot
@@ -147,6 +148,10 @@ export async function analyzePrDeep(
 
   return {
     ...baseFacts,
+    files: baseFacts.files.map((file) => {
+      const changes = exportChanges.get(file.path);
+      return changes === undefined ? file : { ...file, exportChanges: changes };
+    }),
     risks: mergedRisks,
     ...(dependencyGraph.modules.length > 0 ? { dependencyGraph } : {}),
   };

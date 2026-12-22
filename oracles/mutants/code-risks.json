@@ -3,7 +3,7 @@
     "id": "public-api-severity-from-the-change",
     "source": "src/core/analyze/public-api.ts",
     "find": "      isPublicApiPath(file.path) ||\n",
-    "replace": "      isPublicApiPath(file.path) ||\n      removed.length > 0 ||\n      changed.length > 0 ||\n",
+    "replace": "      isPublicApiPath(file.path) ||\n      (exportChanges.get(file.path)?.removed.length ?? 0) > 0 ||\n      (exportChanges.get(file.path)?.changed.length ?? 0) > 0 ||\n",
     "intent": "read severity off how the exports changed, raising removals and signature changes in files off the configured surface to high public-api",
     "author": "issue-112"
   },

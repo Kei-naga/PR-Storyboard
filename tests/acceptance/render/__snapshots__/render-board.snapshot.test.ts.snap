@@ -334,6 +334,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     .file-table td { border-top: 1px solid var(--border); padding: 8px; vertical-align: top; }
     .file-table tr.is-highlighted { animation: rowPulse 1.8s ease; }
     @keyframes rowPulse { 0% { background: var(--accent-soft); } 70% { background: var(--accent-soft); } 100% { background: transparent; } }
+    .export-changes { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
     .file-status { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); }
     .file-status-added { color: var(--ok); border-color: var(--ok); }
     .file-status-deleted { color: var(--high); border-color: var(--high); }
@@ -1160,6 +1161,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     .file-table td { border-top: 1px solid var(--border); padding: 8px; vertical-align: top; }
     .file-table tr.is-highlighted { animation: rowPulse 1.8s ease; }
     @keyframes rowPulse { 0% { background: var(--accent-soft); } 70% { background: var(--accent-soft); } 100% { background: transparent; } }
+    .export-changes { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
     .file-status { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); }
     .file-status-added { color: var(--ok); border-color: var(--ok); }
     .file-status-deleted { color: var(--high); border-color: var(--high); }

@@ -137,15 +137,11 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
       ],
     });
 
-    // With no public API paths configured, the export change is internal; over-engineering still
-    // fires for the abstraction, but not for the export that nothing references
+    // With no public API paths configured, the export change is a fact on the file and no risk;
+    // over-engineering still fires for the abstraction, but not for the export that nothing references
     expect(facts.risks.some((r) => r.kind === "public-api")).toBe(false);
-    const exportChange = facts.risks.find((r) => r.kind === "export-change");
-    expect(exportChange?.severity).toBe("low");
-    expect(exportChange?.hardToReverse).toBe(false);
-    expect(exportChange?.constraint).toBeUndefined();
-    expect(exportChange?.detail).toContain("Changed: verify");
-    expect(exportChange?.detail).toContain("risk.public_api_paths is not set");
+    const changed = facts.files.find((f) => f.path === "src/auth/token.ts");
+    expect(changed?.exportChanges?.changed).toEqual(["verify"]);
 
     const overEng = facts.risks.filter((r) => r.kind === "over-engineering");
     expect(overEng.map((r) => r.title)).toEqual([
@@ -213,8 +209,9 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
       constraint: "public-api",
       evidence: [{ path: "src/api/handler.ts" }],
     });
-    expect(facts.risks.find((r) => r.kind === "export-change")?.evidence).toEqual([
-      { path: "src/auth/check.ts" },
+    expect(facts.files.filter((f) => f.exportChanges !== undefined).map((f) => f.path)).toEqual([
+      "src/api/handler.ts",
+      "src/auth/check.ts",
     ]);
     expect(facts.risks.some((r) => r.kind === "over-engineering")).toBe(false);
   });
@@ -355,9 +352,7 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
       edges: [{ from: "src/api", to: "src/auth" }],
     });
 
-    const exportChange = facts.risks.find((r) => r.kind === "export-change");
-    expect(exportChange?.severity).toBe("low");
-    expect(exportChange?.detail).toContain("Removed: removedApi");
+    expect(facts.files.map((f) => f.exportChanges?.removed)).toEqual([["removedApi"]]);
     expect(facts.risks.some((r) => r.kind === "over-engineering")).toBe(false);
   });
 });
