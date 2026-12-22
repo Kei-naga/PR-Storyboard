@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T02:38:59.821Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/PR-Storyboard",
+      "number": 128,
+      "title": "Record the language support tiers in ADR-0026",
+      "body": "## Summary\n\nAdds ADR-0026: language support has three tiers (full, partial, path rules only), and a board must tell \"not judged\" apart from \"nothing found\". Documentation only; the implementation is tracked in #127.\n\nRefs #127\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: none\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0026 (extends ADR-0005)\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A: no behavior change)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\nAn AI agent wrote this ADR. The maintainer approved the decision and asked to merge without review, so `npm run review:agy` was not run.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/PR-Storyboard/pull/128",
+      "author": "Kei-naga",
+      "baseSha": "e953647352a5f130c4421a94e884c9d41ad97973",
+      "headSha": "e82e36cd58eed1390671fb518c9e2712f30dd793"
+    },
+    "files": [
+      {
+        "path": "docs/adr/0026-language-support-tiers.md",
+        "status": "added",
+        "additions": 35,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 35
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "docs/adr",
+          "changed": true
+        }
+      ],
+      "edges": []
+    },
+    "stats": {
+      "totalFiles": 1,
+      "includedFiles": 1,
+      "excludedFiles": 0,
+      "totalAdditions": 35,
+      "totalDeletions": 0,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "言語の対応を3段階に分け、判定していない項目を「検出なし」と区別する方針を ADR に記録した。ツールの動作は変わらない。",
+      "why": "いろいろな言語の実 PR で価値検証をしたところ、解析がほとんど効かない言語でも、問題がないときと同じ表示になっていた。言語ごとに何を判定できるかの定義もなかった。先に約束する範囲を決め、その理由を残すことが目的である。",
+      "approach": "ADR-0005 を補う新しい ADR を1つ追加した。決定、採らなかった案、結果を書き、残作業は Issue #127 に任せている。",
+      "what": "A 対応・B 一部対応・C パスのみの3段階、「未判定」の表示、言語ごとの1つの定義、段階を上げる時期を決めた。コード、スキーマ、Law は変えていない。",
+      "userImpact": {
+        "hasImpact": false,
+        "description": "文書だけの変更で、ボードの表示や検出結果は変わらない。「未判定」の表示は今後の実装で加わる。"
+      },
+      "evidence": [
+        {
+          "path": "docs/adr/0026-language-support-tiers.md",
+          "startLine": 1,
+          "endLine": 35
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "言語対応の約束",
+        "actor": "開発者",
+        "asIs": "言語ごとに何を判定できるかを決めた文書がなく、知識は複数のファイルのリストに散らばっていた。",
+        "toBe": "約束する範囲が3段階で決まり、知識を言語ごとの1つの定義に集める方針になった。対応範囲を先に決めるという目的に当たる。",
+        "evidence": [
+          {
+            "path": "docs/adr/0026-language-support-tiers.md",
+            "startLine": 16,
+            "endLine": 25
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "判定していない項目の扱い",
+        "actor": "ボードを読む人",
+        "asIs": "「検出なし」と「判定していない」を区別する方針がなかった。",
+        "toBe": "両者を Facts とボードで区別すると決め、対応言語を増やすより先に行うとした。見分けられない問題をなくすという目的に当たるが、実装はまだない。",
+        "evidence": [
+          {
+            "path": "docs/adr/0026-language-support-tiers.md",
+            "startLine": 24,
+            "endLine": 24
+          },
+          {
+            "path": "docs/adr/0026-language-support-tiers.md",
+            "startLine": 31,
+            "endLine": 35
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "docs/adr/0026-language-support-tiers.md",
+          "reason": "変更はこのファイルだけで、決定と採らなかった案がまとまっている。",
+          "evidence": [
+            {
+              "path": "docs/adr/0026-language-support-tiers.md",
+              "startLine": 14,
+              "endLine": 29
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "docs/adr/0026-language-support-tiers.md",
+          "summary": "言語対応の3段階と「未判定」を区別する方針、採らなかった案、結果を記録した新しい ADR。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "決定と実際の動作に差がある期間が続く",
+        "detail": "ADR は Accepted だが、「未判定」の表示も言語ごとの定義もまだ実装されていない。実装されるまでは、今のボードで「検出なし」と「判定していない」を見分けられない。",
+        "evidence": [
+          {
+            "path": "docs/adr/0026-language-support-tiers.md",
+            "startLine": 31,
+            "endLine": 35
+          }
+        ]
+      }
+    ]
+  }
+}
