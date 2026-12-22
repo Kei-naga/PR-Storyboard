@@ -11,7 +11,7 @@ import {
 import { analyzePr } from "./analyze-pr.js";
 import { analyzePrDeep } from "./analyze-pr-deep.js";
 import { type CodeParser, createTreeSitterCodeParser } from "./code-parser.js";
-import { DEFAULT_STORYBOARD_CONFIG } from "./config.js";
+import { DEFAULT_STORYBOARD_CONFIG, parseStoryboardConfig } from "./config.js";
 import { classifyRisk, detectSchemaDefinitionChange } from "./constraint-signals.js";
 
 // ADR-0002 lists the specification and constraint areas; a kind about code or verification has none.
@@ -267,6 +267,7 @@ describe("analyzePrDeep", () => {
     const pr = prOf([{ path, status: "added", added: [line] }]);
     const { risks } = await analyzePrDeep(pr, {
       parser,
+      config: parseStoryboardConfig("risk:\n  module_dependencies: true\n"),
       repoSnapshot: {
         repoFiles: [
           { path: "src/shared/base.ts", content: "export const shared = 1;" },
