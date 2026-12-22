@@ -66,6 +66,12 @@
     "limits": "One catalog marker kind per line, with or without leading spaces; each line read alone, so a string or block comment that spans lines is code past its first line; up to 4 files of 32 lines; paths from fixed shapes per role (their classification is owned by risk-file-roles.oracle.test.ts and analyze-pr.oracle.test.ts)."
   },
   {
+    "id": "ci-deploy-one-signal-per-pr",
+    "statement": "For every PrData, analyzePr emits exactly one high ci-deploy signal when at least one changed file that is neither a test nor a doc matches a CI or deployment path, and none otherwise; its evidence lists every matching file exactly once in path order, and its title states how many files match.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: ci-deploy is one signal for the whole PR with the files as its evidence, and test and doc files do not count",
+    "limits": "File names matched case-sensitively; no renamed files, which count by their new path; distinct paths in one PR; which signals other than ci-deploy fire is owned by the other analyze oracles; up to 6 files."
+  },
+  {
     "id": "code-risks-deterministic-order-independent-no-throw",
     "statement": "For every input (including syntactically broken files), detectPublicApiChanges and detectOverEngineeringSignals never throw and produce identical UTF-16 sorted risk signals regardless of input file order.",
     "authority": "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: code risk detectors never throw on malformed syntax and produce identical UTF-16 sorted signals regardless of file order",

@@ -54,5 +54,21 @@
     "replace": "    (isPlainFile && (/(?:^|\\/)config\\//.test(file.path) || addedLines.some((line) => ENV_PATCH_PATTERN.test(line))))",
     "intent": "raise config-env for ordinary code that only sits under a config/ directory",
     "author": "issue-84"
+  },
+  {
+    "id": "analyze-pr-ci-deploy-one-signal-per-file",
+    "source": "src/core/analyze/analyze-pr.ts",
+    "find": "  if (ciDeployPaths.length > 0) {\n    const count = ciDeployPaths.length === 1 ? \"1 file\" : `${ciDeployPaths.length} files`;\n    risks.push({\n      kind: \"ci-deploy\",\n      severity: \"high\",\n      title: `CI or deployment configuration changed (${count})`,\n      evidence: ciDeployPaths.map((filePath) => ({ path: filePath })),\n    });\n  }\n",
+    "replace": "  for (const filePath of ciDeployPaths) {\n    risks.push({\n      kind: \"ci-deploy\",\n      severity: \"high\",\n      title: `CI or deployment configuration changed: ${filePath}`,\n      evidence: [{ path: filePath }],\n    });\n  }\n",
+    "intent": "raise one ci-deploy signal per file instead of one for the whole PR",
+    "author": "issue-84"
+  },
+  {
+    "id": "analyze-pr-ci-deploy-counts-tests-and-docs",
+    "source": "src/core/analyze/analyze-pr.ts",
+    "find": "    .filter((filePath) => isPlainPath(filePath) && matchesAnyGlob(filePath, CI_DEPLOY_PATTERNS))",
+    "replace": "    .filter((filePath) => matchesAnyGlob(filePath, CI_DEPLOY_PATTERNS))",
+    "intent": "count test and doc files as CI or deployment configuration",
+    "author": "issue-84"
   }
 ]
