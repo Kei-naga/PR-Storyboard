@@ -5,7 +5,7 @@ import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
-import { STICKY_COMMENT_MARKER } from "../../../src/core/index.js";
+import { parseStoryboardConfig, STICKY_COMMENT_MARKER } from "../../../src/core/index.js";
 import { createStoryboardMcpServer } from "../../../src/mcp/index.js";
 import { buildPr } from "../../support/builders/index.js";
 import { InMemoryIssueComments } from "../../support/fakes/in-memory-issue-comments.js";
@@ -48,7 +48,12 @@ function repos(originUrl: string): { origin: string; clone: string } {
   return { origin, clone };
 }
 
-function setup(options: { publish: boolean; originUrl?: string; pushUrls?: Array<string> }) {
+function setup(options: {
+  publish: boolean;
+  originUrl?: string;
+  pushUrls?: Array<string>;
+  config?: string;
+}) {
   const world = createTestWorld({ initialTime: "2026-12-20T10:00:00.000Z" });
   world.scm.register(
     buildPr()
@@ -68,6 +73,7 @@ function setup(options: { publish: boolean; originUrl?: string; pushUrls?: Array
     boardStore: world.boardStore,
     clock: world.clock,
     defaultRepo: "Example/App",
+    ...(options.config !== undefined ? { config: parseStoryboardConfig(options.config) } : {}),
     ...(options.publish ? { publish: { repoDir: clone, comments } } : {}),
   });
   return { world, origin, clone, comments, server };
@@ -191,6 +197,55 @@ describe("publish_board", () => {
     expect(error.message).toContain("someone/fork");
     expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).toBe("");
     expect(comments.comments(REF)).toEqual([]);
+  });
+
+  it.each([
+    ["is not public", false, {}, "REPOSITORY_NOT_PUBLIC"],
+    [
+      "is not public and the config says no",
+      false,
+      { config: "publish:\n  allow_private_pages: false\n" },
+      "REPOSITORY_NOT_PUBLIC",
+    ],
+    ["cannot be checked", new Error("rate limited"), {}, "VISIBILITY_UNKNOWN"],
+  ])(
+    "writes neither Pages nor a comment when the repository %s",
+    async (_name, answer, options, code) => {
+      const { world, origin, comments, server } = setup({ publish: true, ...options });
+      world.scm.publicAnswer = answer;
+      const client = await connect(server);
+      await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
+
+      const result = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+
+      expect(result.isError).toBe(true);
+      const error = JSON.parse(textOf(result));
+      expect(error.error).toBe(code);
+      expect(error.message).toContain("Example/App");
+      expect(error.message).toContain("publish.allow_private_pages");
+      if (answer instanceof Error) expect(error.message).toContain(answer.message);
+      expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).toBe("");
+      expect(comments.comments(REF)).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["is not public", false],
+    ["cannot be checked", new Error("rate limited")],
+  ])("publishes when the config allows it and the repository %s", async (_name, answer) => {
+    const { world, origin, comments, server } = setup({
+      publish: true,
+      config: "publish:\n  allow_private_pages: true\n",
+    });
+    world.scm.publicAnswer = answer;
+    const client = await connect(server);
+    await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
+
+    const result = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+
+    expect(result.isError).not.toBe(true);
+    expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).not.toBe("");
+    expect(comments.comments(REF)).toHaveLength(1);
   });
 
   it("publishes nothing when the saved board describes another pull request", async () => {

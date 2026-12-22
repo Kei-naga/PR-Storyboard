@@ -208,6 +208,47 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
     expect(warnings).toEqual([expect.stringContaining("truncated")]);
   });
 
+  it.each([
+    ["a public repository", { private: false, visibility: "public" }, true],
+    ["a server that reports no visibility", { private: false }, true],
+    ["a private repository", { private: true, visibility: "private" }, false],
+    ["an internal repository", { private: true, visibility: "internal" }, false],
+    [
+      "an internal repository not marked private",
+      { private: false, visibility: "internal" },
+      false,
+    ],
+    ["a response without either field", {}, false],
+  ])("tells whether %s is public", async (_name, payload, expected) => {
+    const urls: Array<string> = [];
+    const client = new GitHubScmClient({
+      token: "test-token-value",
+      fetch: async (input) => {
+        urls.push(String(input));
+        return new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      },
+    });
+
+    expect(await client.isPublicRepository("example/app")).toBe(expected);
+    expect(urls).toEqual(["https://api.github.com/repos/example/app"]);
+  });
+
+  it("propagates GitHub API errors when the repository cannot be read", async () => {
+    const client = new GitHubScmClient({
+      token: "test-token-value",
+      fetch: async () =>
+        new Response(JSON.stringify({ message: "Not Found" }), {
+          status: 404,
+          headers: { "content-type": "application/json" },
+        }),
+    });
+
+    await expect(client.isPublicRepository("example/app")).rejects.toThrow(/Not Found/);
+  });
+
   it("still returns the PR without headFiles when the head tree cannot be listed", async () => {
     const warnings: Array<string> = [];
     const { recordedFetch } = createRecordedFetch({ tree: "unavailable" });

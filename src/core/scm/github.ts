@@ -179,6 +179,13 @@ export class GitHubScmClient implements ScmClient {
     });
   }
 
+  async isPublicRepository(repo: string): Promise<boolean> {
+    const { owner, name } = parseRepoSlug(repo);
+    const { data } = await this.octokit.rest.repos.get({ owner, repo: name });
+    // Older GitHub Enterprise servers report no visibility.
+    return data.private === false && (data.visibility ?? "public") === "public";
+  }
+
   // The head listing only widens which unchanged tests may back a behavior change, so losing it
   // degrades the board instead of failing the collection.
   private async listHeadFiles(

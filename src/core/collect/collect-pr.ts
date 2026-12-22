@@ -4,7 +4,7 @@ import { parseRepoSlug, resolveArtifactDir, type ScmClient } from "../ports/inde
 import { type PrData, PrDataSchema } from "../schemas/index.js";
 
 export interface CollectPrOptions {
-  scm: ScmClient;
+  scm: Pick<ScmClient, "getPullRequest">;
   repo: string;
   prNumber: number;
   outputBaseDir?: string;

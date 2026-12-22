@@ -13,6 +13,7 @@ import {
   parseRepoSlug,
   pushToGitHubPages,
   type RepoAnalysisSnapshot,
+  refusePrivatePages,
   renderAndSaveBoard,
   renderBoardHtml,
   runGit,
@@ -448,6 +449,13 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
             return toolError(
               "REPOSITORY_MISMATCH",
               `origin of ${publish.repoDir} pushes to ${named || "nowhere"}, not only ${boardPr.repo}. Publish from a clone of ${boardPr.repo}.`,
+            );
+          }
+          const refusal = await refusePrivatePages(deps.scm, boardPr.repo, deps.config);
+          if (refusal !== undefined) {
+            return toolError(
+              refusal.code,
+              `${refusal.message} This server reads the config only when it starts.`,
             );
           }
           const effectiveLang = language ?? deps.language ?? deps.config?.language ?? "ja";

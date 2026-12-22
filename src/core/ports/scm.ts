@@ -12,6 +12,8 @@ export interface PullRequestRef {
 
 export interface ScmClient {
   getPullRequest(ref: PullRequestRef): Promise<PrData>;
+  /** Whether anyone can read the repository; rejects when that cannot be told. */
+  isPublicRepository(repo: string): Promise<boolean>;
 }
 
 const VALID_REPO_SEGMENT = /^[A-Za-z0-9._-]+$/;

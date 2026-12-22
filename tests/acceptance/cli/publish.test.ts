@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -13,6 +14,24 @@ const tempDirs: Array<string> = [];
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
+
+function git(cwd: string, ...args: Array<string>): string {
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+}
+
+/** Turns `workDir` into a clone with one commit and returns its bare `origin`. */
+function addOrigin(workDir: string): string {
+  const origin = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-publish-origin-"));
+  tempDirs.push(origin);
+  git(origin, "init", "--quiet", "--bare");
+  git(workDir, "init", "--quiet");
+  git(workDir, "config", "user.name", "Test");
+  git(workDir, "config", "user.email", "test@example.com");
+  git(workDir, "config", "commit.gpgsign", "false");
+  git(workDir, "commit", "--quiet", "--allow-empty", "-m", "Start");
+  git(workDir, "remote", "add", "origin", origin);
+  return origin;
+}
 
 async function setup() {
   const workDir = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-publish-cli-"));
@@ -55,7 +74,7 @@ async function setup() {
   ]);
   expect(rendered.code).toBe(0);
   const boardPath: string = JSON.parse(rendered.stdout).boardPath;
-  return { workDir, run, comments, boardPath };
+  return { workDir, run, comments, boardPath, scm: world.scm };
 }
 
 describe("behavvy publish and comment", () => {
@@ -113,6 +132,57 @@ describe("behavvy publish and comment", () => {
 
     expect(result.code).toBe(1);
     expect(result.stderr).toMatch(message);
+  });
+
+  const push = ["--target", "github-pages", "--push"];
+  const allow = "publish:\n  allow_private_pages: true\n";
+
+  it.each([
+    ["is not public", false],
+    ["cannot be checked", new Error("rate limited")],
+  ])(
+    "pushes nothing to Pages when the repository %s, unless the config allows it",
+    async (_name, answer) => {
+      const { workDir, run, boardPath, scm } = await setup();
+      const origin = addOrigin(workDir);
+      scm.publicAnswer = answer;
+
+      const refused = await run(["publish", "--board", boardPath, ...push]);
+
+      expect(refused.code).toBe(1);
+      expect(refused.stderr).toContain("Example/App");
+      expect(refused.stderr).toContain("publish.allow_private_pages");
+      expect(git(origin, "for-each-ref").trim()).toBe("");
+
+      writeFileSync(path.join(workDir, ".behavvy.yml"), allow);
+      const allowed = await run(["publish", "--board", boardPath, ...push]);
+
+      expect(allowed.code).toBe(0);
+      expect(git(origin, "for-each-ref")).toContain("refs/heads/gh-pages");
+    },
+  );
+
+  it("pushes the board of a public repository to Pages without any config", async () => {
+    const { workDir, run, boardPath } = await setup();
+    const origin = addOrigin(workDir);
+
+    const pushed = await run(["publish", "--board", boardPath, ...push]);
+
+    expect(pushed.code).toBe(0);
+    expect(JSON.parse(pushed.stdout).url).toBe("https://example.github.io/App/pr-83/");
+    expect(git(origin, "for-each-ref")).toContain("refs/heads/gh-pages");
+  });
+
+  it("reads the permission from the file --config names", async () => {
+    const { workDir, run, boardPath, scm } = await setup();
+    const origin = addOrigin(workDir);
+    scm.publicAnswer = false;
+    writeFileSync(path.join(workDir, "other.yml"), allow);
+
+    const pushed = await run(["publish", "--board", boardPath, ...push, "--config", "other.yml"]);
+
+    expect(pushed.code).toBe(0);
+    expect(git(origin, "for-each-ref")).toContain("refs/heads/gh-pages");
   });
 
   it("keeps one sticky comment on the pull request and overwrites it on the next push", async () => {
