@@ -1,0 +1,1115 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T11:20:57.291Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/PR-Storyboard",
+      "number": 135,
+      "title": "Show export changes as facts, not risks",
+      "body": "## Summary\n\nAn export change off the declared public API surface is no longer a risk signal. It is now a fact on the changed file: `facts.files[]` carries `exportChanges` with the sorted `removed`, `changed`, and `added` names, and the board lists them on the file's row.\n\nAlmost every pull request changes an export, so `export-change` listed one low risk per file that no reader could act on. The type check and CI already tell whether a caller inside the repository broke. The names still help people read the diff, so they stay as facts.\n\nFiles on `risk.public_api_paths` keep raising `public-api` (high). The kind `export-change` is gone, and so is its per-file note about unset public API paths; #127 covers where that note belongs.\n\nPart of #84. This and #134 are its last two items.\n\n## Behavior & Laws\n\n- Oracles / Laws:\n  - changed: `public-api-change-detection-and-severity`, `public-api-skips-test-files`\n  - added: `export-changes-on-changed-file`, `board-shows-export-changes`\n- Red first, failed tests on the unchanged code (the new renderer was a stub returning nothing):\n\n  | Oracle file | Failed |\n  | --- | --- |\n  | `analyze/code-risks` | 10 of 158 |\n  | `analyze/export-changes` | 34 of 59 |\n  | `analyze/risk-file-roles` | 13 of 479 |\n  | `render/export-changes` | 27 of 41 |\n\n- Acceptance tests: `analyze-pr-deep.test.ts` updated; the board snapshots gain one CSS line\n- `oracle-gaps` result (source, seed, remaining gaps): all owned sources, seed 42, 0 gaps\n\n- [x] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\nThe maintainer approved the law changes on 2026-12-22 before the work started.\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0027, which replaces the `export-change` part of ADR-0025\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (self-review by the authoring agent)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- **A board saved earlier with an `export-change` signal no longer parses**, so `publish_board` fails for it until the board is rendered again.\n- Start with `src/core/analyze/public-api.ts`: `detectExportChanges` makes the diff, and `detectPublicApiChanges` turns it into a signal for surface files only.\n- This and #134 both touch `analyze-pr-deep.ts`, `constraint-signals.test.ts`, and `laws.lock.json`, so whichever merges second may need a conflict resolved.\n- agy review: 2 rounds. Round 1 had 1 medium finding, fixed: a snapshot handed in by a caller could put export changes on noise files. The oracle missed it because its driver left noise files out; it now passes them in, and 4 of 59 tests failed before the fix. Round 2 had 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/PR-Storyboard/pull/135",
+      "author": "Kei-naga",
+      "baseSha": "9cbda8cde362baf3ff668d6055ceca932b4faa53",
+      "headSha": "69dead995bda961af10a6d0b9a55b9ff379cd27d"
+    },
+    "files": [
+      {
+        "path": "docs/adr/0027-export-changes-as-facts.md",
+        "status": "added",
+        "additions": 34,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 34
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/code-risks.oracle.test.ts",
+        "status": "modified",
+        "additions": 168,
+        "deletions": 127,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 19
+          },
+          {
+            "start": 37,
+            "end": 59
+          },
+          {
+            "start": 69,
+            "end": 76
+          },
+          {
+            "start": 84,
+            "end": 109
+          },
+          {
+            "start": 144,
+            "end": 152
+          },
+          {
+            "start": 209,
+            "end": 216
+          },
+          {
+            "start": 727,
+            "end": 759
+          },
+          {
+            "start": 780,
+            "end": 855
+          },
+          {
+            "start": 1029,
+            "end": 1035
+          },
+          {
+            "start": 1073,
+            "end": 1089
+          },
+          {
+            "start": 1099,
+            "end": 1122
+          },
+          {
+            "start": 1125,
+            "end": 1131
+          },
+          {
+            "start": 1134,
+            "end": 1140
+          },
+          {
+            "start": 1185,
+            "end": 1196
+          },
+          {
+            "start": 1230,
+            "end": 1242
+          },
+          {
+            "start": 1253,
+            "end": 1262
+          },
+          {
+            "start": 1265,
+            "end": 1281
+          },
+          {
+            "start": 1285,
+            "end": 1302
+          },
+          {
+            "start": 1305,
+            "end": 1322
+          },
+          {
+            "start": 1547,
+            "end": 1559
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/export-changes.oracle.test.ts",
+        "status": "added",
+        "additions": 402,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 402
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+        "status": "modified",
+        "additions": 112,
+        "deletions": 98,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 17
+          },
+          {
+            "start": 40,
+            "end": 47
+          },
+          {
+            "start": 70,
+            "end": 80
+          },
+          {
+            "start": 131,
+            "end": 137
+          },
+          {
+            "start": 1124,
+            "end": 1130
+          },
+          {
+            "start": 1134,
+            "end": 1140
+          },
+          {
+            "start": 1215,
+            "end": 1221
+          },
+          {
+            "start": 1238,
+            "end": 1276
+          },
+          {
+            "start": 1287,
+            "end": 1335
+          },
+          {
+            "start": 1354,
+            "end": 1407
+          },
+          {
+            "start": 1417,
+            "end": 1427
+          },
+          {
+            "start": 1445,
+            "end": 1451
+          }
+        ]
+      },
+      {
+        "path": "oracles/laws.lock.json",
+        "status": "modified",
+        "additions": 16,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 41,
+            "end": 52
+          },
+          {
+            "start": 119,
+            "end": 130
+          },
+          {
+            "start": 145,
+            "end": 158
+          }
+        ]
+      },
+      {
+        "path": "oracles/mutants/code-risks.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 3,
+            "end": 9
+          }
+        ]
+      },
+      {
+        "path": "oracles/render/export-changes.oracle.test.ts",
+        "status": "added",
+        "additions": 373,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 373
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr-deep.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 8,
+            "end": 14
+          },
+          {
+            "start": 117,
+            "end": 123
+          },
+          {
+            "start": 129,
+            "end": 138
+          },
+          {
+            "start": 148,
+            "end": 157
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/constraint-signals.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 9,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 225,
+            "end": 237
+          },
+          {
+            "start": 255,
+            "end": 263
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/index.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 26,
+            "end": 36
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/public-api.ts",
+        "status": "modified",
+        "additions": 59,
+        "deletions": 64,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 4
+          },
+          {
+            "start": 47,
+            "end": 63
+          },
+          {
+            "start": 78,
+            "end": 144
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/export-changes.ts",
+        "status": "added",
+        "additions": 21,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 21
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/render-html.ts",
+        "status": "modified",
+        "additions": 14,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 16,
+            "end": 22
+          },
+          {
+            "start": 124,
+            "end": 130
+          },
+          {
+            "start": 239,
+            "end": 249
+          },
+          {
+            "start": 356,
+            "end": 366
+          },
+          {
+            "start": 1207,
+            "end": 1213
+          },
+          {
+            "start": 1733,
+            "end": 1739
+          }
+        ]
+      },
+      {
+        "path": "src/core/schemas/facts.ts",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 10,
+            "end": 24
+          },
+          {
+            "start": 29,
+            "end": 35
+          },
+          {
+            "start": 41,
+            "end": 46
+          },
+          {
+            "start": 140,
+            "end": 146
+          }
+        ]
+      },
+      {
+        "path": "src/core/schemas/index.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 25,
+            "end": 32
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 13,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 137,
+            "end": 147
+          },
+          {
+            "start": 209,
+            "end": 217
+          },
+          {
+            "start": 352,
+            "end": 358
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "noise",
+        "exclusionReason": "snapshot",
+        "changedLineRanges": [
+          {
+            "start": 334,
+            "end": 340
+          },
+          {
+            "start": 1161,
+            "end": 1167
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "assertion-removed",
+        "severity": "medium",
+        "title": "Assertions removed in tests/acceptance/analyze/analyze-pr-deep.test.ts",
+        "detail": "Assertions: +3 -8",
+        "evidence": [
+          {
+            "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in src/core/analyze/constraint-signals.test.ts",
+        "detail": "Assertions: +2 -2",
+        "evidence": [
+          {
+            "path": "src/core/analyze/constraint-signals.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "export-change",
+        "severity": "low",
+        "title": "Exports changed in src/core/analyze/index.ts",
+        "detail": "Added: detectExportChanges; not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml",
+        "evidence": [
+          {
+            "path": "src/core/analyze/index.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "export-change",
+        "severity": "low",
+        "title": "Exports changed in src/core/analyze/public-api.ts",
+        "detail": "Changed: detectPublicApiChanges; Added: detectExportChanges; not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml",
+        "evidence": [
+          {
+            "path": "src/core/analyze/public-api.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "export-change",
+        "severity": "low",
+        "title": "Exports changed in src/core/render/export-changes.ts",
+        "detail": "Added: ExportChangeLabels, renderExportChanges; not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml",
+        "evidence": [
+          {
+            "path": "src/core/render/export-changes.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "export-change",
+        "severity": "low",
+        "title": "Exports changed in src/core/schemas/facts.ts",
+        "detail": "Added: ExportChanges, ExportChangesSchema; not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml",
+        "evidence": [
+          {
+            "path": "src/core/schemas/facts.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "export-change",
+        "severity": "low",
+        "title": "Exports changed in src/core/schemas/index.ts",
+        "detail": "Added: ExportChanges, ExportChangesSchema; not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml",
+        "evidence": [
+          {
+            "path": "src/core/schemas/index.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "oracles",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "oracles/mutants",
+          "changed": true
+        },
+        {
+          "id": "oracles/render",
+          "changed": true
+        },
+        {
+          "id": "oracles/validate",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/collect",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/render",
+          "changed": true
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": true
+        },
+        {
+          "id": "src/core/scm",
+          "changed": false
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": false
+        },
+        {
+          "id": "tests/contract",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/builders",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 17,
+      "includedFiles": 16,
+      "excludedFiles": 1,
+      "totalAdditions": 1242,
+      "totalDeletions": 322,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "公開面の外の export の変更は、リスクのカードではなく、変更ファイルの行に事実として並ぶ。",
+      "why": "普通の PR はほとんどが export を変えるため、export-change（low）のカードがファイルの数だけ並び、見るべきリスクが埋もれていた（#84）。リポジトリ内の呼び出し側が壊れたかどうかは型チェックや CI が見つける。一方、どの export が消え、変わり、増えたかは差分を読む手がかりになるので、情報は残したい。",
+      "approach": "export の差分を取る処理（detectExportChanges）と、公開面のファイルだけをリスクにする処理（detectPublicApiChanges）を分けた。差分は facts.files[].exportChanges に載せ、ボードの描画がそれを読む。",
+      "what": "種類 export-change をなくし、変更ファイルの事実 exportChanges（removed・changed・added）と、ボードの行での表示を加えた。risk.public_api_paths に一致するファイルの public-api（high）は残る。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "ボードを読む人には、リスクの一覧から export-change のカードがなくなり、変更ファイルの一覧に export 名が見えるようになる。以前保存した export-change を含むボードは、描画し直すまで公開できない。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/analyze/public-api.ts"
+        },
+        {
+          "path": "src/core/render/export-changes.ts"
+        },
+        {
+          "path": "docs/adr/0027-export-changes-as-facts.md"
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "公開面の外の export の変更",
+        "actor": "ボードを読む人",
+        "asIs": "変わったファイルごとに export-change（low）のリスクが 1 件出た。",
+        "toBe": "リスクは出ない。取れる行動のないカードで見るべきリスクが埋もれる問題に応える。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/public-api.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/code-risks.oracle.test.ts"
+            },
+            {
+              "path": "src/core/analyze/constraint-signals.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "変わった export の名前",
+        "actor": "facts を読む AI と MCP クライアント",
+        "asIs": "名前はリスクの detail の文字列にだけ入っていた。",
+        "toBe": "対象ファイルの exportChanges に、removed・changed・added の一覧として並べ替えて入る。テスト・ドキュメント・ノイズのファイルには付かない。手がかりを捨てずに残す目的に応える。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr-deep.ts"
+          },
+          {
+            "path": "src/core/schemas/facts.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/export-changes.oracle.test.ts"
+            },
+            {
+              "path": "oracles/analyze/risk-file-roles.oracle.test.ts"
+            },
+            {
+              "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "変更ファイルの一覧の表示",
+        "actor": "ボードを読む人",
+        "asIs": "行にはパス・状態・行数などが出て、export の名前は出なかった。",
+        "toBe": "行の中に「削除した export」「変わった export」「増えた export」が名前つきで並ぶ。リスクの印は付かない。差分を読む手がかりを残す目的に応える。",
+        "evidence": [
+          {
+            "path": "src/core/render/export-changes.ts"
+          },
+          {
+            "path": "src/core/render/render-html.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/render/export-changes.oracle.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "以前保存したボードの公開",
+        "actor": "ボードを公開する人",
+        "asIs": "export-change を含む保存済みのボードを読み込めた。",
+        "toBe": "スキーマに合わず読み込めないので、描画し直してから公開する。目的には直接応えず、種類をなくしたことの副作用である。",
+        "evidence": [
+          {
+            "path": "src/core/schemas/facts.ts"
+          },
+          {
+            "path": "docs/adr/0027-export-changes-as-facts.md"
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/analyze/public-api.ts",
+          "reason": "差分を取る処理と、公開面だけをリスクにする処理の境目がここにある。"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr-deep.ts",
+          "reason": "差分を事実として付ける場所と、ノイズを除く場所がわかる。"
+        },
+        {
+          "path": "src/core/render/export-changes.ts",
+          "reason": "行に何がどう出るか、名前のエスケープを確かめられる。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "reason": "変えた約束 2 件と加えた約束 2 件の文面がまとまっている。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "docs/adr/0027-export-changes-as-facts.md",
+          "summary": "公開面の外の export の変更を事実とする決定と理由。ADR-0025 の一部を置き換える。"
+        },
+        {
+          "path": "oracles/analyze/code-risks.oracle.test.ts",
+          "summary": "公開面の外では何もリスクにしないことを確かめる。改名したテストとドキュメントの場合も加えた。"
+        },
+        {
+          "path": "oracles/analyze/export-changes.oracle.test.ts",
+          "summary": "どのファイルにどの exportChanges が付くかを確かめる新しいオラクル。"
+        },
+        {
+          "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+          "summary": "テストとドキュメントを除く約束を、リスクではなく exportChanges で確かめるようにした。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "summary": "約束を 2 件変え、2 件加えた。"
+        },
+        {
+          "path": "oracles/mutants/code-risks.json",
+          "summary": "変わり方で重大度を決める誤りの変異を、新しいコードに合わせた。"
+        },
+        {
+          "path": "oracles/render/export-changes.oracle.test.ts",
+          "summary": "ボードの行に出る名前・ラベル・エスケープと、リスクの印が付かないことを確かめる新しいオラクル。"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr-deep.ts",
+          "summary": "差分を一度だけ取り、事実としてファイルに付ける。渡されたスナップショットからノイズのファイルを除く。"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.test.ts",
+          "summary": "公開面なら public-api、外なら何も出ないという期待に変えた。"
+        },
+        {
+          "path": "src/core/analyze/index.ts",
+          "summary": "detectExportChanges を公開する。"
+        },
+        {
+          "path": "src/core/analyze/public-api.ts",
+          "summary": "export の差分を取る処理を分け、公開面のファイルだけをリスクにする。"
+        },
+        {
+          "path": "src/core/render/export-changes.ts",
+          "summary": "export 名を種類ごとにエスケープして並べる新しい描画。"
+        },
+        {
+          "path": "src/core/render/render-html.ts",
+          "summary": "変更ファイルの行に export の一覧を差し込み、日英のラベルと CSS を加えた。"
+        },
+        {
+          "path": "src/core/schemas/facts.ts",
+          "summary": "exportChanges を加え、リスクの種類から export-change を除いた。"
+        },
+        {
+          "path": "src/core/schemas/index.ts",
+          "summary": "ExportChanges の型とスキーマを公開する。"
+        },
+        {
+          "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+          "summary": "リスクについての期待を、ファイルに付く exportChanges の期待に置き換えた。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "export-change を含む保存済みのボードと facts が読めなくなる",
+        "detail": "リスクの種類から export-change をなくしたため、以前保存したものはスキーマの検証に通らない。公開の前に描画し直す必要がある。このときの振る舞いを確かめるテストはこの PR にない。",
+        "evidence": [
+          {
+            "path": "src/core/schemas/facts.ts"
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "export の変更がボードに出るまで",
+      "nodes": [
+        {
+          "id": "files",
+          "label": "変更ファイル",
+          "detail": "ノイズを除く",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/analyze/analyze-pr-deep.ts"
+            }
+          ]
+        },
+        {
+          "id": "diff",
+          "label": "export の差分を取る",
+          "detail": "テストとドキュメントは除く",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/analyze/public-api.ts"
+            }
+          ]
+        },
+        {
+          "id": "surface",
+          "label": "公開面のファイルか",
+          "status": "unchanged"
+        },
+        {
+          "id": "risk",
+          "label": "public-api（high）",
+          "status": "unchanged"
+        },
+        {
+          "id": "low",
+          "label": "export-change（low）",
+          "status": "removed"
+        },
+        {
+          "id": "fact",
+          "label": "exportChanges の事実",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/schemas/facts.ts"
+            }
+          ]
+        },
+        {
+          "id": "row",
+          "label": "ファイルの行に名前を並べる",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/render/export-changes.ts"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "files",
+          "to": "diff"
+        },
+        {
+          "from": "diff",
+          "to": "fact",
+          "status": "added"
+        },
+        {
+          "from": "fact",
+          "to": "row",
+          "status": "added"
+        },
+        {
+          "from": "diff",
+          "to": "surface"
+        },
+        {
+          "from": "surface",
+          "to": "risk",
+          "label": "はい（変更または改名）"
+        },
+        {
+          "from": "surface",
+          "to": "low",
+          "label": "いいえ",
+          "status": "removed"
+        }
+      ]
+    }
+  }
+}
