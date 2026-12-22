@@ -137,7 +137,8 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
       ],
     });
 
-    // With no public API paths configured, the export change is internal; over-engineering still fires
+    // With no public API paths configured, the export change is internal; over-engineering still
+    // fires for the abstraction, but not for the export that nothing references
     expect(facts.risks.some((r) => r.kind === "public-api")).toBe(false);
     const exportChange = facts.risks.find((r) => r.kind === "export-change");
     expect(exportChange?.severity).toBe("low");
@@ -147,8 +148,9 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
     expect(exportChange?.detail).toContain("risk.public_api_paths is not set");
 
     const overEng = facts.risks.filter((r) => r.kind === "over-engineering");
-    expect(overEng.some((r) => r.title.includes("TokenCache"))).toBe(true);
-    expect(overEng.some((r) => r.title.includes("Unused new export"))).toBe(true);
+    expect(overEng.map((r) => r.title)).toEqual([
+      'Single-implementation abstraction "TokenCache" in src/auth/token.ts',
+    ]);
 
     // Board HTML renders the dependency graph SVG cleanly
     const board = buildBoard({

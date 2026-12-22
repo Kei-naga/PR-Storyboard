@@ -255,41 +255,102 @@ function commentSyntaxOf(filePath: string): CommentSyntax | undefined {
 }
 
 /**
- * True when the patch changes at least one line inside a hunk and every changed line is blank or a
- * whole comment in the file's own syntax. A block comment counts only when it opens and closes
- * within consecutive changed lines of one sign with nothing after its close, so wrapping unchanged
- * code in comment markers (or unwrapping it) is not comment-only. `---`/`+++` lines are file
- * headers only before the first hunk.
+ * True when the language keeps unit tests inside the source file (Rust's `#[cfg(test)]`), so a
+ * change to the file may carry its own tests and its path cannot tell.
  */
-export function isCommentOnlyPatch(filePath: string, patch: string | undefined): boolean {
-  const syntax = commentSyntaxOf(filePath);
-  if (patch === undefined || syntax === undefined) {
-    return false;
-  }
-  let inHunk = false;
-  let changed = 0;
-  let openBlock: { sign: string; close: string } | undefined;
-  for (const line of patch.split(/\r?\n/)) {
+export function mayHoldInlineTests(filePath: string): boolean {
+  return splitFileName(filePath).extension === "rs";
+}
+
+interface HunkLine {
+  /** `+`, `-`, or anything else for an unchanged line. */
+  readonly sign: string;
+  readonly content: string;
+}
+
+// `---`/`+++` lines are file headers only before the first hunk, so they never reach a hunk here.
+function readHunks(patch: string): Array<Array<HunkLine>> {
+  const hunks: Array<Array<HunkLine>> = [];
+  for (const line of patch.replace(/\r?\n$/, "").split(/\r?\n/)) {
     if (line.startsWith("@@")) {
-      if (openBlock !== undefined) {
-        return false;
-      }
-      inHunk = true;
-      continue;
+      hunks.push([]);
+    } else if (!line.startsWith("\\")) {
+      hunks.at(-1)?.push({ sign: line.charAt(0), content: line.slice(1).trim() });
     }
-    const sign = line.charAt(0);
-    if (!inHunk || (sign !== "+" && sign !== "-")) {
-      if (inHunk && openBlock !== undefined && sign !== "\\") {
-        return false;
-      }
-      continue;
-    }
-    if (openBlock !== undefined && sign !== openBlock.sign) {
+  }
+  return hunks;
+}
+
+const isChanged = ({ sign }: HunkLine): boolean => sign === "+" || sign === "-";
+
+// `*ptr = x` and `*isAdmin = true` are code, so a star needs a space, a slash, or nothing after it.
+const STAR_LINE_PATTERN = /^\*+(?:\s|\/|$)/;
+
+// A run of `*` lines leaves the comment's extent alone when both sides of the diff close it, or
+// neither does, with no line after the close and no changed code behind it.
+function isStarRunInsideComment(run: ReadonlyArray<HunkLine>, reachesOpening: boolean): boolean {
+  let oldClosed = false;
+  let newClosed = false;
+  for (const line of run) {
+    const inOld = line.sign !== "+";
+    const inNew = line.sign !== "-";
+    if ((inOld && oldClosed) || (inNew && newClosed)) {
       return false;
     }
-    changed += 1;
-    const content = line.slice(1).trim();
+    const end = line.content.indexOf("*/");
+    if (end === -1) {
+      continue;
+    }
+    if (isChanged(line) && line.content.length > end + 2) {
+      return false;
+    }
+    oldClosed ||= inOld;
+    newClosed ||= inNew;
+  }
+  return oldClosed === newClosed && (reachesOpening || newClosed);
+}
+
+/**
+ * The `*` lines of block comments that the hunk shows only in part. A `*` line can also continue a
+ * multiplication, so a run of them counts only when it reaches the unchanged line that opens the
+ * comment, reaches the line that closes it, or fills the whole hunk.
+ */
+function findStarCommentLines(hunk: ReadonlyArray<HunkLine>): ReadonlySet<HunkLine> {
+  const found = new Set<HunkLine>();
+  let start = 0;
+  while (start < hunk.length) {
+    let end = start;
+    while (end < hunk.length && STAR_LINE_PATTERN.test((hunk[end] as HunkLine).content)) {
+      end += 1;
+    }
+    const run = hunk.slice(start, end);
+    const before = hunk[start - 1];
+    const reachesOpening =
+      before === undefined
+        ? end === hunk.length
+        : !isChanged(before) &&
+          before.content.startsWith("/*") &&
+          !before.content.includes("*/", 2);
+    if (isStarRunInsideComment(run, reachesOpening)) {
+      for (const line of run) {
+        found.add(line);
+      }
+    }
+    start = end + 1;
+  }
+  return found;
+}
+
+function isCommentOnlyHunk(hunk: ReadonlyArray<HunkLine>, syntax: CommentSyntax): boolean {
+  const starCommentLines =
+    syntax.block?.[0] === "/*" ? findStarCommentLines(hunk) : new Set<HunkLine>();
+  let openBlock: { sign: string; close: string } | undefined;
+  for (const line of hunk) {
+    const { sign, content } = line;
     if (openBlock !== undefined) {
+      if (sign !== openBlock.sign) {
+        return false;
+      }
       const end = content.indexOf(openBlock.close);
       if (end !== -1) {
         if (content.slice(end + openBlock.close.length).trim().length > 0) {
@@ -299,7 +360,12 @@ export function isCommentOnlyPatch(filePath: string, patch: string | undefined):
       }
       continue;
     }
-    if (content.length === 0 || syntax.lineComment?.test(content) === true) {
+    if (
+      !isChanged(line) ||
+      content.length === 0 ||
+      syntax.lineComment?.test(content) === true ||
+      starCommentLines.has(line)
+    ) {
       continue;
     }
     const empty = syntax.emptyBlock?.exec(content);
@@ -320,5 +386,24 @@ export function isCommentOnlyPatch(filePath: string, patch: string | undefined):
       return false;
     }
   }
-  return openBlock === undefined && changed > 0;
+  return openBlock === undefined;
+}
+
+/**
+ * True when the patch changes at least one line inside a hunk and every changed line is blank or a
+ * whole comment in the file's own syntax. A block comment counts when it opens and closes within
+ * consecutive changed lines of one sign with nothing after its close, so wrapping unchanged code in
+ * comment markers (or unwrapping it) is not comment-only. Lines of a block comment the hunk shows
+ * only in part count when they start with `*` and the hunk ties them to that comment.
+ */
+export function isCommentOnlyPatch(filePath: string, patch: string | undefined): boolean {
+  const syntax = commentSyntaxOf(filePath);
+  if (patch === undefined || syntax === undefined) {
+    return false;
+  }
+  const hunks = readHunks(patch);
+  return (
+    hunks.some((hunk) => hunk.some(isChanged)) &&
+    hunks.every((hunk) => isCommentOnlyHunk(hunk, syntax))
+  );
 }

@@ -22,6 +22,7 @@ import {
   isDotenvPath,
   isTestCodePath,
   isTestPath,
+  mayHoldInlineTests,
   SNAPSHOT_PATH_PATTERNS,
 } from "./file-roles.js";
 import { matchGlob } from "./glob.js";
@@ -52,7 +53,7 @@ const BUILTIN_NOISE_RULES: ReadonlyArray<{ reason: string; patterns: ReadonlyArr
     ],
   },
   { reason: "snapshot", patterns: SNAPSHOT_PATH_PATTERNS },
-  { reason: "mock", patterns: ["**/__mocks__/**", "*.mock.*"] },
+  { reason: "mock", patterns: ["**/__mocks__/**", "*.mock.*", "*.mocks.dart"] },
   { reason: "fixture", patterns: ["**/fixtures/**", "**/__fixtures__/**"] },
   {
     reason: "generated-path",
@@ -87,15 +88,13 @@ const CI_DEPLOY_PATTERNS: ReadonlyArray<string> = [
   "**/deploy/**",
 ];
 
-const CONFIG_DIR_PATTERN = "**/config/**";
-
 const AUTH_PATH_PATTERN =
   /(?:^|[/._-])(auth|oauth|oidc|session|token|jwt|rbac|acl|permission|security|login)(?:[/._-]|$)/i;
 const ENV_PATCH_PATTERN = /\b(?:process\.env|import\.meta\.env|os\.Getenv|os\.environ|ENV\[)/;
 const GENERATED_MARKER_PATTERN = /Code generated .*DO NOT EDIT|@generated\b/i;
 const GENERATED_MARKER_MAX_HEADER_LINES = 5;
 const HUNK_HEADER_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm;
-const HUNK_LINE_START_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
+const HUNK_LINE_START_PATTERN = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 const PKG_DEP_LINE_PATTERN = /^([+-])\s*"([^"]+)"\s*:\s*"([^"]+)"/;
 const PKG_SEMVER_MAJOR_PATTERN = /^[~^>=<]*(\d+)\.(?:\d+|x|\*)/;
 const PKG_NON_SEMVER_SPEC_PATTERN =
@@ -229,28 +228,31 @@ function getAddedPatchLines(patch: string | undefined): Array<string> {
     .map((line) => line.slice(1));
 }
 
-function detectGeneratedMarkerReason(patch: string | undefined): string | undefined {
-  if (patch === undefined) {
+function detectGeneratedMarkerReason(file: PrFile): string | undefined {
+  if (file.patch === undefined) {
     return undefined;
   }
   // Follow Go / linguist convention: only inspect comment lines in the first few lines of
-  // the new file so hand-written code or tests mentioning `@generated` are not excluded.
-  let newLine = 0;
-  for (const line of patch.split(/\r?\n/)) {
+  // the file so hand-written code or tests mentioning `@generated` are not excluded. A deleted
+  // file has no new lines, so its old lines are the ones to read.
+  const deleted = file.status === "deleted";
+  const sideSign = deleted ? "-" : "+";
+  let lineNumber = 0;
+  for (const line of file.patch.split(/\r?\n/)) {
     const hunk = HUNK_LINE_START_PATTERN.exec(line);
     if (hunk !== null) {
-      newLine = Number(hunk[1]);
+      lineNumber = Number(deleted ? hunk[1] : hunk[2]);
       continue;
     }
-    if (newLine === 0 || newLine > GENERATED_MARKER_MAX_HEADER_LINES) {
+    if (lineNumber === 0 || lineNumber > GENERATED_MARKER_MAX_HEADER_LINES) {
       continue;
     }
-    if (line.startsWith("+") || line.startsWith(" ")) {
+    if (line.startsWith(sideSign) || line.startsWith(" ")) {
       const content = line.slice(1);
       if (COMMENT_LINE_PATTERN.test(content) && GENERATED_MARKER_PATTERN.test(content)) {
         return "generated-marker";
       }
-      newLine += 1;
+      lineNumber += 1;
     }
   }
   return undefined;
@@ -273,7 +275,7 @@ function detectNoiseReason(
       return rule.reason;
     }
   }
-  return detectGeneratedMarkerReason(file.patch);
+  return detectGeneratedMarkerReason(file);
 }
 
 function extractChangedLineRanges(patch: string | undefined): Array<LineRange> {
@@ -483,9 +485,7 @@ function detectFileRisks(
   const addedLines = getAddedPatchLines(file.patch);
   if (
     isDotenvPath(file.path) ||
-    (isPlainFile &&
-      (matchGlob(file.path, CONFIG_DIR_PATTERN) ||
-        addedLines.some((line) => ENV_PATCH_PATTERN.test(line))))
+    (isPlainFile && addedLines.some((line) => ENV_PATCH_PATTERN.test(line)))
   ) {
     risks.push({
       kind: "config-env",
@@ -621,7 +621,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
       includedChangedLines += file.additions + file.deletions;
       if (isTestCodePath(file.path)) {
         hasChangedTestFile = true;
-      } else if (isCodePath(file.path)) {
+      } else if (isCodePath(file.path) && !mayHoldInlineTests(file.path)) {
         includedCodeLines += file.additions + file.deletions;
         includedCodePaths.push(file.path);
       }

@@ -25,9 +25,10 @@
  * Four mechanisms govern `analyzePr`: file classification (`.pr-storyboard.yml` `noise.extra`,
  * `.gitattributes` `linguist-generated`/`linguist-vendored` with last-match negation, built-in
  * lockfile/snapshot/mock/fixture/generated-path rules, and comment-line generated-code patch
- * markers within the first 5 lines of the new file), unified diff hunk parsing
+ * markers within the first 5 lines of the new file, or of the old file when it is deleted), unified
+ * diff hunk parsing
  * (`@@ ... +start[,count] @@` for `count > 0`), deterministic risk detectors (dependencies,
- * migrations, config/env from `.env` files or from config paths and patches of files that are
+ * migrations, config/env from `.env` files or from patches of files that are
  * neither tests nor docs, CI/deploy, auth/permission, test deletion, test insufficiency at >= 50
  * included code lines with no test-code file changed, and added-line secrets), and
  * order-independent stats and risk sorting. How a file's role (test, doc, data, code) shapes these
@@ -45,10 +46,13 @@
  * For every file in `pr.files`, `analyzePr` classifies it as `"noise"` with a deterministic
  * `exclusionReason` iff it matches `.pr-storyboard.yml` `noise.extra`, an active `.gitattributes`
  * `linguist-generated`/`linguist-vendored` rule (last match wins, honoring `-attr`/`=false`), a
- * built-in lockfile/snapshot/mock/fixture/generated-path rule, or a generated-code patch marker
- * in a comment line (`//`, `#`, `/*`, `*`, `--`, `<!--`) within the first 5 lines of the new file;
- * otherwise `"included"` (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga
- * (GitHub Kei-naga), 2026-12-12).
+ * built-in lockfile/snapshot/mock (including Dart's `*.mocks.dart`)/fixture/generated-path rule, or
+ * a generated-code patch marker in a comment line (`//`, `#`, `/*`, `*`, `--`, `<!--`) within the
+ * first 5 lines of the new file, or of the old file when the file is deleted; otherwise
+ * `"included"`. A deleted generated file that counts as included raises risks nobody can act on,
+ * such as a high `test-deletion` for a generated mock
+ * (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga),
+ * 2026-12-12; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22).
  *
  * For every file in `pr.files`, `changedLineRanges` contains one closed interval `{ start, end }`
  * (`1 <= start <= end`) per unified diff hunk in `file.patch` with `newCount > 0`, and is empty
@@ -57,7 +61,7 @@
  *
  * For every `PrData` and config, `analyzePr` emits the exact deterministic risk signals matching
  * changed files and patches (`dependency-new`, `dependency-major`, `db-migration`, `config-env`
- * from `.env` files or from config paths and added environment references in files that are
+ * from `.env` files or from added environment references in files that are
  * neither tests nor docs, `ci-deploy`,
  * `auth-permission` including `risk.authPaths`, `test-deletion`, `test-insufficient`,
  * `secret-suspect`), citing only files in `pr.files` and never leaking matched secret values into
@@ -93,11 +97,11 @@ import type { FactFile, Facts, PrData, PrFile } from "../../src/core/schemas/ind
 const AUTHORITY_STATS =
   "docs/CONCEPT.md §3.3 and §5.3; docs/adr/0003-untrusted-ai-output.md; docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: Facts preserves every file with consistent stats, noise exclusion reasons, and truncation based on included changed lines exceeding maxChangedLines";
 const AUTHORITY_NOISE =
-  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: *.mocks.dart is a mock, and a deleted file is judged by the marker within the first 5 lines of the old file (removed patch lines)";
 const AUTHORITY_RANGES =
   "docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: changedLineRanges extracts [newStart, newStart + newCount - 1] for each unified diff hunk with newCount > 0";
 const AUTHORITY_RISKS =
-  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: deterministic risk detectors cover dependencies (package.json + non-JS manifests), db-migration, config-env (.env files for all files; config/ paths and env-var patch references only for files that are neither tests nor docs, per issue #32), ci-deploy, auth-permission, test-deletion, test-insufficient (>=50 included code lines and no test-code file changed, per issue #32), and secret-suspect without leaking secret values";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: deterministic risk detectors cover dependencies (package.json + non-JS manifests), db-migration, config-env (.env files for all files; env-var patch references only for files that are neither tests nor docs, per issue #32; a config/ directory alone never raises it, per issue #84 and the Decision by Kei-naga (GitHub Kei-naga), 2026-12-22), ci-deploy, auth-permission, test-deletion, test-insufficient (>=50 included code lines and no test-code file changed, per issue #32), and secret-suspect without leaking secret values";
 const AUTHORITY_DETERMINISM =
   "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: analyzePr is deterministic and invariant to pr.files permutation";
 
@@ -128,6 +132,10 @@ type NoiseCaseKind =
   | "generated-marker-trailing-comment-after-code"
   | "generated-marker-late-line-ignored"
   | "generated-marker-removed-only"
+  | "mock-dart"
+  | "generated-marker-deleted-file"
+  | "generated-marker-deleted-late-line"
+  | "generated-marker-deleted-code-line"
   | "generated-marker-diff-header-only"
   | "gitattributes-generated"
   | "gitattributes-vendored"
@@ -242,6 +250,10 @@ const noiseCaseKindArbitrary: fc.Arbitrary<NoiseCaseKind> = fc.constantFrom(
   "generated-marker-trailing-comment-after-code" as const,
   "generated-marker-late-line-ignored" as const,
   "generated-marker-removed-only" as const,
+  "mock-dart" as const,
+  "generated-marker-deleted-file" as const,
+  "generated-marker-deleted-late-line" as const,
+  "generated-marker-deleted-code-line" as const,
   "generated-marker-diff-header-only" as const,
   "gitattributes-generated" as const,
   "gitattributes-vendored" as const,
@@ -634,6 +646,80 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
             additions: 3,
             deletions: 1,
             patch: "@@ -1,2 +1,3 @@\n-// @generated\n+export const manual = true;\n",
+          },
+        ]),
+        options: {},
+        expectedClassification: "included",
+        expectedReason: undefined,
+      };
+    case "mock-dart":
+      return {
+        pr: makeBasePr([
+          {
+            path: `lib/api/client_${idx}.mocks.dart`,
+            status: "modified",
+            additions: 8,
+            deletions: 2,
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "mock",
+      };
+    case "generated-marker-deleted-file": {
+      // The marker sits on old line 1 to 5, below the rest of the header comment.
+      const line = (idx % 5) + 1;
+      return {
+        pr: makeBasePr([
+          {
+            path: `internal/store/store_${idx}_test.go`,
+            status: "deleted",
+            additions: 0,
+            deletions: line + 1,
+            patch: [
+              `@@ -1,${line + 1} +0,0 @@`,
+              ...Array.from({ length: line - 1 }, (_, i) => `-// header line ${i + 1}`),
+              "-// Code generated by MockGen. DO NOT EDIT.",
+              "-package store",
+            ].join("\n"),
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "generated-marker",
+      };
+    }
+    case "generated-marker-deleted-late-line": {
+      const line = 6 + (idx % 3);
+      return {
+        pr: makeBasePr([
+          {
+            path: `internal/store/late_${idx}.go`,
+            status: "deleted",
+            additions: 0,
+            deletions: line,
+            patch: [
+              `@@ -1,${line} +0,0 @@`,
+              ...Array.from({ length: line - 1 }, (_, i) => `-// header line ${i + 1}`),
+              "-// Code generated by MockGen. DO NOT EDIT.",
+            ].join("\n"),
+          },
+        ]),
+        options: {},
+        expectedClassification: "included",
+        expectedReason: undefined,
+      };
+    }
+    case "generated-marker-deleted-code-line":
+      return {
+        pr: makeBasePr([
+          {
+            path: `src/old-detector-${idx}.ts`,
+            status: "deleted",
+            additions: 0,
+            deletions: 2,
+            patch:
+              "@@ -1,2 +0,0 @@\n-export const MARKER = /@generated/i;\n-export const ok = true;\n",
           },
         ]),
         options: {},
@@ -1853,7 +1939,7 @@ oracleProperty({
   work: { ratio: 1.02 },
   law: {
     statement:
-      "For every file in pr.files, analyzePr classifies it as noise with a deterministic exclusionReason iff it matches config noise.extra, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile/snapshot/mock/fixture/generated-path rule, or a generated-code marker in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines); otherwise included.",
+      "For every file in pr.files, analyzePr classifies it as noise with a deterministic exclusionReason iff it matches config noise.extra, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile/snapshot/mock (including *.mocks.dart)/fixture/generated-path rule, or a generated-code marker in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines), or of the old file (removed patch lines) when the file is deleted; otherwise included.",
     authority: AUTHORITY_NOISE,
     limits:
       "Representative files covering every built-in noise category, .gitattributes override/negation, and config noise.extra.",
@@ -1880,6 +1966,10 @@ oracleProperty({
       "noise-generated-marker-trailing-comment-after-code",
       "noise-generated-marker-late-line-ignored",
       "noise-generated-marker-removed-only",
+      "noise-mock-dart",
+      "noise-generated-marker-deleted-file",
+      "noise-generated-marker-deleted-late-line",
+      "noise-generated-marker-deleted-code-line",
       "noise-generated-marker-diff-header-only",
       "noise-gitattributes-generated",
       "noise-gitattributes-vendored",
@@ -1908,6 +1998,10 @@ oracleProperty({
         "generated-marker-trailing-comment-after-code",
         "generated-marker-late-line-ignored",
         "generated-marker-removed-only",
+        "mock-dart",
+        "generated-marker-deleted-file",
+        "generated-marker-deleted-late-line",
+        "generated-marker-deleted-code-line",
         "generated-marker-diff-header-only",
         "gitattributes-generated",
         "gitattributes-vendored",
@@ -1958,6 +2052,14 @@ oracleProperty({
     );
   },
   calibrations: [
+    {
+      name: "rejects including a deleted generated file",
+      law: "analyze-noise-classification-rules",
+      history: { constructed: "classifies generated-marker-deleted-file" },
+      driver: (_plan, observe) => {
+        observe("classification", { classification: "included", exclusionReason: null });
+      },
+    },
     {
       name: "rejects ignoring .gitattributes negation",
       law: "analyze-noise-classification-rules",
@@ -2125,7 +2227,7 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
-      "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env from .env files or from config paths and env-var patch references in files that are neither tests nor docs, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into title or detail; its histories raise none of the verification-change kinds owned by verification-changes.oracle.test.ts.",
+      "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env from .env files or from env-var patch references in files that are neither tests nor docs, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into title or detail; its histories raise none of the verification-change kinds owned by verification-changes.oracle.test.ts.",
     authority: AUTHORITY_RISKS,
     limits:
       "Covers all Phase 1 deterministic risk kinds excluding tree-sitter public-api and over-engineering (#13) and the verification-change kinds (#46, verification-changes.oracle.test.ts).",

@@ -130,7 +130,10 @@ export type Separator = "/" | "\\";
  * which render as `+++ `/`--- ` inside a hunk), `commented-out` wraps or unwraps an unchanged
  * code line in comment markers, and `broken-block` is a block comment that does not stay within
  * one run of changed lines: it closes in a later hunk, switches from removed to added lines while
- * open, or has code after its close.
+ * open, or has code after its close. `doc-line` edits lines that start with `*` inside a block
+ * comment, whose opening or closing line shows as an unchanged line or not at all, and `star-code`
+ * changes lines that start with `*` where the diff does not show them to be a comment, or changes
+ * what an unchanged comment covers.
  */
 export type Content =
   | "code"
@@ -141,6 +144,8 @@ export type Content =
   | "disguised"
   | "commented-out"
   | "broken-block"
+  | "doc-line"
+  | "star-code"
   | "context"
   | "none";
 export type Status = "added" | "modified" | "deleted";
@@ -611,8 +616,80 @@ function renderBrokenBlock(file: RoleFile): string {
   }
 }
 
+/** What ties the edited `*` lines of a `doc-line` diff to their comment, picked by the stem. */
+export const DOC_LINE_TIES: Readonly<Record<Stem, string>> = {
+  engine: "opening line",
+  security: "closing line",
+  session: "whole hunk",
+  latest: "replaced closing line",
+  widget: "opening line past unchanged lines",
+};
+
+/** Why the `*` lines of a `star-code` diff are not a comment edit, picked by the stem. */
+export const STAR_CODE_REASONS: Readonly<Record<Stem, string>> = {
+  engine: "between code lines",
+  security: "after a closed comment",
+  session: "code after the closing line",
+  latest: "closing line changed alone",
+  widget: "closing line moved past code",
+};
+
+// The changed lines a status can show: an added file has no old line, a deleted one no new line.
+function changedLines(file: RoleFile, before: string, after: string): Array<string> {
+  return [
+    ...(file.status === "added" ? [] : [`-${before}`]),
+    ...(file.status === "deleted" ? [] : [`+${after}`]),
+  ];
+}
+
+function renderHunk(lines: ReadonlyArray<string>): string {
+  const count = (other: string): number => lines.filter((line) => !line.startsWith(other)).length;
+  return [`@@ -20,${count("+")} +20,${count("-")} @@`, ...lines].join("\n");
+}
+
+function renderDocLine(file: RoleFile): string {
+  const edit = changedLines(file, " * Old detail.", " * New detail.");
+  switch (file.stem) {
+    case "engine":
+      return renderHunk([" /**", ...edit, "  *", "  * More detail."]);
+    case "security":
+      return renderHunk(["  * Detail.", ...edit, "  */", " value_one = 1"]);
+    case "session":
+      return renderHunk(["  * Detail.", ...edit, "  *"]);
+    case "latest":
+      return renderHunk(["  * Detail.", "- */", "+ * New detail.", "+ **/", " value_one = 1"]);
+    case "widget":
+      return renderHunk([" value_one = 1", " /* Summary.", "  * Detail.", "  *", ...edit]);
+  }
+}
+
+function renderStarCode(file: RoleFile): string {
+  const edit = changedLines(file, " * old_factor", " * new_factor");
+  switch (file.stem) {
+    case "engine":
+      return renderHunk([" value_one = base", ...edit, " value_two = 2"]);
+    case "security":
+      return renderHunk([" /* note */", ...edit, " value_two = 2"]);
+    case "session":
+      return renderHunk([" /**", ...changedLines(file, " */ old_call()", " */ new_call()")]);
+    case "latest":
+      return renderHunk([
+        " /**",
+        "  * Detail.",
+        file.status === "added" ? "+ */" : "- */",
+        " value_one = 1",
+      ]);
+    case "widget":
+      return renderHunk([" /**", "- */", " value_one = 1", "+ */"]);
+  }
+}
+
 export function renderPatch(file: RoleFile): string | undefined {
   switch (file.content) {
+    case "doc-line":
+      return renderDocLine(file);
+    case "star-code":
+      return renderStarCode(file);
     case "broken-block":
       return renderBrokenBlock(file);
     case "none":
@@ -701,6 +778,14 @@ export function isCodeFile(file: RoleFile): boolean {
 }
 
 /**
+ * A code file whose changed lines `test-insufficient` counts and cites. Rust keeps unit tests inside
+ * the source file, so its path cannot tell whether tests came with the change.
+ */
+export function isCountedCodeFile(file: RoleFile): boolean {
+  return isCodeFile(file) && splitFlavor(file.flavor).ext !== "rs";
+}
+
+/**
  * A test file that holds test code: the test signals ignore docs and data in test directories, and
  * everything under `testdata/`, which holds test inputs rather than tests.
  */
@@ -727,9 +812,13 @@ export function hasAuthKeyword(file: RoleFile): boolean {
 /**
  * Only comments in the file's own language, with at least one changed line. File headers are not
  * changed lines, a hunk with no changed line is not comment-only, and neither is a diff that
- * comments out code or adds code behind another language's comment marker.
+ * comments out code or adds code behind another language's comment marker. Lines that start with
+ * `*` are a comment only where the language has block comments and the hunk ties them to one.
  */
 export function isCommentOnly(file: RoleFile): boolean {
+  if (file.content === "doc-line") {
+    return familyOf(file) === "c" || familyOf(file) === "cpp";
+  }
   return (
     (file.content === "comment" || file.content === "headed-comment") &&
     familyOf(file) !== "unknown"
@@ -769,7 +858,7 @@ export function expectedRisks(plan: RolePlan): Array<ExpectedRisk> {
     if (plainRole && isMigration(file)) {
       signal("db-migration", "high", `Database migration or schema changed: ${path}`, [path]);
     }
-    if (isDotenvFile(file) || (plainRole && (file.area === "config" || addsEnvReference(file)))) {
+    if (isDotenvFile(file) || (plainRole && addsEnvReference(file))) {
       signal("config-env", "medium", `Environment or configuration changed: ${path}`, [path]);
     }
     if (file.area === "guarded" || (plainRole && hasAuthKeyword(file) && !isCommentOnly(file))) {
@@ -800,7 +889,7 @@ export function expectedRisks(plan: RolePlan): Array<ExpectedRisk> {
     }
   }
 
-  const codeFiles = plan.files.filter(isCodeFile);
+  const codeFiles = plan.files.filter(isCountedCodeFile);
   const codeLines = codeFiles.reduce((sum, file) => sum + file.additions + file.deletions, 0);
   const testChanged = plan.files.some((file) => isTestCodeFile(file) && !isNoiseFile(file));
   if (codeLines >= 50 && !testChanged) {
@@ -865,6 +954,7 @@ export const ORACLE_FLAVORS: ReadonlyArray<string> = [
   "dotenv:dot-test",
   "sql:plain",
   "sql:dot-test",
+  "rs:plain",
 ];
 /** Every kind of diff the model renders, for `src/core/analyze/file-roles.test.ts`. */
 export const ALL_CONTENTS: ReadonlyArray<Content> = [
@@ -876,6 +966,8 @@ export const ALL_CONTENTS: ReadonlyArray<Content> = [
   "disguised",
   "commented-out",
   "broken-block",
+  "doc-line",
+  "star-code",
   "context",
   "none",
 ];
@@ -891,6 +983,8 @@ const contentArb: fc.Arbitrary<Content> = fc.constantFrom<Content>(
   "comment",
   "mixed",
   "env",
+  "doc-line",
+  "star-code",
   "context",
   "none",
 );

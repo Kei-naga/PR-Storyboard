@@ -16,9 +16,6 @@
  *
  * detectOverEngineeringSignals(repoWithNewInterfaceAndOneClass, changedPairs, parser)
  * // → [{ kind: "over-engineering", severity: "low", title: 'Single-implementation abstraction "..." in ...', evidence: [{ path }] }]
- *
- * detectOverEngineeringSignals(repoWithNewUnusedExportInNonEntrypoint, changedPairs, parser)
- * // → [{ kind: "over-engineering", severity: "low", title: "Unused new export in ...", detail: "Unused exports: ...", evidence: [{ path }] }]
  * ```
  *
  * Why is adding an optional member to an exported interface, or one more `export * from` line in a
@@ -28,19 +25,16 @@
  * looks like changing all of them. A naive public-API detector also fires on internal refactoring
  * or formatting changes, omits sorted symbol breakdowns in `detail`, or ignores patch-only
  * fallback when full file snapshots are absent. A naive over-engineering detector flags plain DTO
- * interfaces with zero implementations, flags ports that have one production adapter plus one test
- * fake, treats any named import as a wildcard covering all exports in the file, or flags barrel
- * `index.ts` re-exports as unused.
+ * interfaces with zero implementations, or flags ports that have one production adapter plus one
+ * test fake.
  *
- * Four mechanisms govern these detectors: shallow export table diffing (comparing base vs head
+ * Three mechanisms govern these detectors: shallow export table diffing (comparing base vs head
  * exported symbol names, kinds, and normalized signatures including overloads, with each
  * `export * from` source as its own export, falling back to patch `+`/`-` lines excluding
  * `+++ `/`--- ` diff headers when full snapshots are absent), the configured surface (the public
  * API paths of `.pr-storyboard.yml`, which alone decide whether an export change is a contract change),
- * repository-wide abstraction implementation counting (flagging newly added interfaces/abstract
- * classes/traits with strictly 1 concrete implementation across all repo files including tests),
- * and unused-export scanning (flagging newly added exports in non-test, non-doc, non-entrypoint files that
- * no other repository file imports or references within the same Go package).
+ * and repository-wide abstraction implementation counting (flagging newly added interfaces/abstract
+ * classes/traits with strictly 1 concrete implementation across all repo files including tests).
  *
  * For every changed non-noise source file that is neither a test nor a doc file (those roles are
  * owned by risk-file-roles.oracle.test.ts), `detectPublicApiChanges` emits one signal iff exported
@@ -66,12 +60,6 @@
  * abstractions with 2+ implementations, and plain data interfaces with 0 implementations emit no
  * signal (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
- * For every repository snapshot and PR, `detectOverEngineeringSignals` emits an `over-engineering`
- * signal for a newly added export in a non-test, non-entrypoint file iff no other file in the
- * repository snapshot imports or references it; entrypoint/barrel files (`index.*`, `main.*`,
- * `bin.*`, `mod.rs`, `lib.rs`), test files, pre-existing exports, and referenced exports emit no
- * signal (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
- *
  * For every input (including syntactically broken files), both detectors never throw and produce
  * identical UTF-16 sorted risk signals regardless of input file order (docs/adr/0010-test-strategy.md;
  * Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
@@ -86,11 +74,9 @@
  * sorted breakdowns,
  * head-only and base-only snapshots, body-only edits, patch-only fallback with diff headers,
  * multi-language exports (TS/Python/Go/Rust fallback), 0/1/2-implementation abstractions including
- * test fakes, partial named imports, Go same-package vs cross-directory references, entrypoint and
- * test-file exclusions, malformed syntax, and input permutations.
+ * test fakes, malformed syntax, and input permutations.
  *
- * Limits: Shallow syntactic extraction without full type-checker resolution; dynamic reflection or
- * runtime string-based symbol lookups are not tracked as references.
+ * Limits: Shallow syntactic extraction without full type-checker resolution.
  */
 
 import { differs, type Observation, oracleProperty, pass, violation } from "@tanstack/oracles";
@@ -112,8 +98,6 @@ const AUTHORITY_PUBLIC_API_SEVERITY =
   'docs/adr/0025-public-api-surface-from-config.md; issue #112; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: severity comes from the configured public API surface (risk.public_api_paths), never from how an export changed: an export change in a file on it is public-api high, any other export change is export-change low with a note while risk.public_api_paths is unset (an explicit empty list carries none); a renamed file is on the surface when its path or previous path matches, and a rename alone of such a file is public-api high whose detail starts with "Renamed from <previous path>"; each export-star source is its own export; detail lists sorted symbol changes and evidence cites only the changed file path';
 const AUTHORITY_SINGLE_IMPL =
   "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: over-engineering fires for a newly added abstraction with strictly 1 implementation across repoFiles (including tests), ignoring 0-impl DTOs, 2+-impl abstractions, and pre-existing abstractions";
-const AUTHORITY_UNUSED_EXPORT =
-  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: over-engineering fires for newly added exports in non-test, non-entrypoint files with 0 external importers in repoFiles";
 const AUTHORITY_DETERMINISM =
   "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: code risk detectors never throw on malformed syntax and produce identical UTF-16 sorted signals regardless of file order";
 
@@ -180,29 +164,9 @@ interface SingleImplPlan {
   variant: number;
 }
 
-type UnusedExportCaseKind =
-  | "new-export-unused"
-  | "partial-named-import-leaves-other-unused"
-  | "side-effect-import-leaves-export-unused"
-  | "new-export-used-by-named-import"
-  | "new-export-used-by-namespace-import"
-  | "new-export-used-by-test-file"
-  | "new-export-in-index-barrel-ignored"
-  | "new-export-in-main-entry-ignored"
-  | "new-export-in-test-file-ignored"
-  | "preexisting-export-unused-ignored"
-  | "modified-missing-base-content-ignored"
-  | "go-same-package-used"
-  | "go-unused-export-ignores-other-dir-and-non-go";
-
-interface UnusedExportPlan {
-  kind: UnusedExportCaseKind;
-  variant: number;
-}
-
 interface DeterminismPlan {
   apiKind: PublicApiCaseKind;
-  unusedKind: UnusedExportCaseKind;
+  implKind: SingleImplCaseKind;
   includeMalformed: boolean;
   permutation: "reverse" | "rotate";
 }
@@ -265,30 +229,9 @@ const singleImplPlanArb: fc.Arbitrary<SingleImplPlan> = fc.record({
   variant: fc.integer({ min: 1, max: 5 }),
 });
 
-const unusedExportKindArb: fc.Arbitrary<UnusedExportCaseKind> = fc.constantFrom(
-  "new-export-unused" as const,
-  "partial-named-import-leaves-other-unused" as const,
-  "side-effect-import-leaves-export-unused" as const,
-  "new-export-used-by-named-import" as const,
-  "new-export-used-by-namespace-import" as const,
-  "new-export-used-by-test-file" as const,
-  "new-export-in-index-barrel-ignored" as const,
-  "new-export-in-main-entry-ignored" as const,
-  "new-export-in-test-file-ignored" as const,
-  "preexisting-export-unused-ignored" as const,
-  "modified-missing-base-content-ignored" as const,
-  "go-same-package-used" as const,
-  "go-unused-export-ignores-other-dir-and-non-go" as const,
-);
-
-const unusedExportPlanArb: fc.Arbitrary<UnusedExportPlan> = fc.record({
-  kind: unusedExportKindArb,
-  variant: fc.integer({ min: 1, max: 5 }),
-});
-
 const determinismPlanArb: fc.Arbitrary<DeterminismPlan> = fc.record({
   apiKind: publicApiKindArb,
-  unusedKind: unusedExportKindArb,
+  implKind: singleImplKindArb,
   includeMalformed: fc.boolean(),
   permutation: fc.constantFrom("reverse" as const, "rotate" as const),
 });
@@ -1027,223 +970,6 @@ function materializeSingleImplScenario(plan: SingleImplPlan): {
   }
 }
 
-function materializeUnusedExportScenario(plan: UnusedExportPlan): {
-  repoFiles: Array<RepoFileSnapshot>;
-  changedFiles: Array<FileContentPair>;
-  expected: Array<ExpectedRisk>;
-} {
-  const s = `V${plan.variant}`;
-  switch (plan.kind) {
-    case "new-export-unused": {
-      const filePath = `src/util/dead_${s}.ts`;
-      const head = `export function orphanHelper${s}(): number { return 42; }\n`;
-      return {
-        repoFiles: [
-          { path: filePath, content: head },
-          { path: "src/app/main.ts", content: "export const app = 1;\n" },
-        ],
-        changedFiles: [{ path: filePath, status: "added", headContent: head }],
-        expected: [
-          {
-            kind: "over-engineering",
-            severity: "low",
-            title: `Unused new export in ${filePath}`,
-            detail: `Unused exports: orphanHelper${s}`,
-            evidencePaths: [filePath],
-          },
-        ],
-      };
-    }
-    case "partial-named-import-leaves-other-unused": {
-      const filePath = `src/util/partial_${s}.ts`;
-      const head = [
-        'import { z } from "zod";',
-        `import { zetaUnused${s} } from "./partial_${s}.js";`,
-        `export function zetaUnused${s}(): number { return 1; }`,
-        `export function usedFn${s}(): number { return z ? 2 : zetaUnused${s}(); }`,
-        `export function alphaUnused${s}(): number { return 3; }`,
-      ].join("\n");
-      return {
-        repoFiles: [
-          { path: filePath, content: head },
-          {
-            path: "src/app/caller.ts",
-            content: `import { usedFn${s} } from "../util/partial_${s}.js";\nexport const x = usedFn${s}();\n`,
-          },
-        ],
-        changedFiles: [{ path: filePath, status: "added", baseContent: "", headContent: head }],
-        expected: [
-          {
-            kind: "over-engineering",
-            severity: "low",
-            title: `Unused new export in ${filePath}`,
-            detail: `Unused exports: alphaUnused${s}, zetaUnused${s}`,
-            evidencePaths: [filePath],
-          },
-        ],
-      };
-    }
-    case "side-effect-import-leaves-export-unused": {
-      const filePath = `src/util/side_${s}.ts`;
-      const head = `export function sideUnused${s}(): number { return 1; }\n`;
-      return {
-        repoFiles: [
-          { path: filePath, content: head },
-          {
-            path: "src/app/boot.ts",
-            content: `import "../util/side_${s}.js";\nimport {} from "../util/side_${s}.js";\nexport const started = true;\n`,
-          },
-        ],
-        changedFiles: [{ path: filePath, status: "added", headContent: head }],
-        expected: [
-          {
-            kind: "over-engineering",
-            severity: "low",
-            title: `Unused new export in ${filePath}`,
-            detail: `Unused exports: sideUnused${s}`,
-            evidencePaths: [filePath],
-          },
-        ],
-      };
-    }
-    case "new-export-used-by-named-import": {
-      const filePath = `src/util/live_${s}.ts`;
-      const head = `export function activeHelper${s}(): number { return 1; }\n`;
-      return {
-        repoFiles: [
-          { path: filePath, content: head },
-          {
-            path: "src/app/caller.ts",
-            content: `import { activeHelper${s} } from "../util/live_${s}.js";\nexport const x = activeHelper${s}();\n`,
-          },
-        ],
-        changedFiles: [{ path: filePath, status: "added", baseContent: "", headContent: head }],
-        expected: [],
-      };
-    }
-    case "new-export-used-by-namespace-import": {
-      const filePath = `src/util/ns_${s}.ts`;
-      const head = `export function nsHelper${s}(): number { return 1; }\n`;
-      return {
-        repoFiles: [
-          { path: filePath, content: head },
-          {
-            path: "src/app/caller.ts",
-            content: `import * as util from "../util/ns_${s}.js";\nexport const x = util.nsHelper${s}();\n`,
-          },
-        ],
-        changedFiles: [{ path: filePath, status: "added", baseContent: "", headContent: head }],
-        expected: [],
-      };
-    }
-    case "new-export-used-by-test-file": {
-      const filePath = `src/util/tested_${s}.ts`;
-      const head = `export function testedHelper${s}(): number { return 1; }\n`;
-      return {
-        repoFiles: [
-          { path: filePath, content: head },
-          {
-            path: `src/util/tested_${s}.test.ts`,
-            content: `import { testedHelper${s} } from "./tested_${s}.js";\ntestedHelper${s}();\n`,
-          },
-        ],
-        changedFiles: [{ path: filePath, status: "added", baseContent: "", headContent: head }],
-        expected: [],
-      };
-    }
-    case "new-export-in-index-barrel-ignored": {
-      const filePath = "src/core/index.ts";
-      const head = `export function publicEntry${s}(): number { return 1; }\n`;
-      return {
-        repoFiles: [{ path: filePath, content: head }],
-        changedFiles: [{ path: filePath, status: "added", baseContent: "", headContent: head }],
-        expected: [],
-      };
-    }
-    case "new-export-in-main-entry-ignored": {
-      const filePath = "src/main.ts";
-      const head = `export function boot${s}(): void {}\n`;
-      return {
-        repoFiles: [{ path: filePath, content: head }],
-        changedFiles: [{ path: filePath, status: "added", baseContent: "", headContent: head }],
-        expected: [],
-      };
-    }
-    case "new-export-in-test-file-ignored": {
-      const filePath = `src/util/helper_${s}.test.ts`;
-      const head = `export function testOnlyHelper${s}(): number { return 1; }\n`;
-      return {
-        repoFiles: [{ path: filePath, content: head }],
-        changedFiles: [{ path: filePath, status: "added", baseContent: "", headContent: head }],
-        expected: [],
-      };
-    }
-    case "preexisting-export-unused-ignored": {
-      const filePath = `src/util/old_${s}.ts`;
-      const base = `export function oldExport${s}(): number { return 1; }\n`;
-      const head = `export function oldExport${s}(): number { return 2; }\n`;
-      return {
-        repoFiles: [{ path: filePath, content: head }],
-        changedFiles: [
-          { path: filePath, status: "modified", baseContent: base, headContent: head },
-        ],
-        expected: [],
-      };
-    }
-    case "modified-missing-base-content-ignored": {
-      const filePath = `src/util/nobase_${s}.ts`;
-      const head = `export function unknownBaseExport${s}(): number { return 2; }\n`;
-      return {
-        repoFiles: [{ path: filePath, content: head }],
-        changedFiles: [{ path: filePath, status: "modified", headContent: head }],
-        expected: [],
-      };
-    }
-    case "go-same-package-used": {
-      const filePath = `internal/pkg/new_${s}.go`;
-      const head = `package pkg\nfunc Helper${s}() int { return 1 }\n`;
-      const siblingPath = `internal/pkg/use_${s}.go`;
-      const sibling = `package pkg\nfunc Run() int { return Helper${s}() }\n`;
-      return {
-        repoFiles: [
-          { path: filePath, content: head },
-          { path: siblingPath, content: sibling },
-        ],
-        changedFiles: [{ path: filePath, status: "added", baseContent: "", headContent: head }],
-        expected: [],
-      };
-    }
-    case "go-unused-export-ignores-other-dir-and-non-go": {
-      const filePath = `internal/pkg/dead_${s}.go`;
-      const head = `package pkg\nfunc DeadGo${s}() int { return DeadGo${s}() }\n`;
-      return {
-        repoFiles: [
-          { path: filePath, content: head },
-          {
-            path: `internal/pkg/other_${s}.go`,
-            content: "package pkg\nfunc Other() int { return 0 }\n",
-          },
-          { path: `internal/pkg/note_${s}.ts`, content: `// DeadGo${s} mentioned in TS file\n` },
-          {
-            path: `internal/other/ref_${s}.go`,
-            content: `package other\nfunc Ref() int { return DeadGo${s}() }\n`,
-          },
-        ],
-        changedFiles: [{ path: filePath, status: "added", baseContent: "", headContent: head }],
-        expected: [
-          {
-            kind: "over-engineering",
-            severity: "low",
-            title: `Unused new export in ${filePath}`,
-            detail: `Unused exports: DeadGo${s}`,
-            evidencePaths: [filePath],
-          },
-        ],
-      };
-    }
-  }
-}
-
 // Law CR-1 & CR-2: export change detection, and severity from the configured public API surface.
 const PUBLIC_API_CASES: ReadonlyArray<readonly [PublicApiCaseKind, string]> = [
   ["ts-export-added", "detects a TS added export"],
@@ -1695,167 +1421,7 @@ oracleProperty({
   ],
 });
 
-// Law CR-4: Unused newly added export detection.
-oracleProperty({
-  id: "over-engineering-unused-new-export",
-  owns: ["src/core/analyze/over-engineering.ts"],
-  law: {
-    statement:
-      "For every repository snapshot and PR, detectOverEngineeringSignals emits an over-engineering signal for a newly added export in a non-test, non-entrypoint file iff no other file in the repository snapshot imports or references it.",
-    authority: AUTHORITY_UNUSED_EXPORT,
-    limits:
-      "Tracks static imports (named and namespace) and same-package Go identifier references.",
-  },
-  histories: {
-    arbitrary: unusedExportPlanArb,
-    runs: 60,
-    fixedSeeds: [42],
-    states: [
-      "new-export-unused",
-      "partial-named-import-leaves-other-unused",
-      "side-effect-import-leaves-export-unused",
-      "new-export-used-by-named-import",
-      "new-export-used-by-namespace-import",
-      "new-export-used-by-test-file",
-      "new-export-in-index-barrel-ignored",
-      "new-export-in-main-entry-ignored",
-      "new-export-in-test-file-ignored",
-      "preexisting-export-unused-ignored",
-      "modified-missing-base-content-ignored",
-      "go-same-package-used",
-      "go-unused-export-ignores-other-dir-and-non-go",
-    ],
-    constructed: [
-      {
-        name: "flags newly added export with zero importers",
-        enters: ["new-export-unused"],
-        build: (base): UnusedExportPlan => ({ ...base, kind: "new-export-unused" }),
-      },
-      {
-        name: "flags remaining unused exports when only one symbol is imported by name",
-        enters: ["partial-named-import-leaves-other-unused"],
-        build: (base): UnusedExportPlan => ({
-          ...base,
-          kind: "partial-named-import-leaves-other-unused",
-        }),
-      },
-      {
-        name: "flags unused export when another file only performs a side-effect or empty import",
-        enters: ["side-effect-import-leaves-export-unused"],
-        build: (base): UnusedExportPlan => ({
-          ...base,
-          kind: "side-effect-import-leaves-export-unused",
-        }),
-      },
-      {
-        name: "does not flag export imported by name",
-        enters: ["new-export-used-by-named-import"],
-        build: (base): UnusedExportPlan => ({ ...base, kind: "new-export-used-by-named-import" }),
-      },
-      {
-        name: "does not flag export imported via namespace import",
-        enters: ["new-export-used-by-namespace-import"],
-        build: (base): UnusedExportPlan => ({
-          ...base,
-          kind: "new-export-used-by-namespace-import",
-        }),
-      },
-      {
-        name: "does not flag export imported by a test file",
-        enters: ["new-export-used-by-test-file"],
-        build: (base): UnusedExportPlan => ({ ...base, kind: "new-export-used-by-test-file" }),
-      },
-      {
-        name: "does not flag barrel index.ts exports",
-        enters: ["new-export-in-index-barrel-ignored"],
-        build: (base): UnusedExportPlan => ({
-          ...base,
-          kind: "new-export-in-index-barrel-ignored",
-        }),
-      },
-      {
-        name: "does not flag main.ts entrypoint exports",
-        enters: ["new-export-in-main-entry-ignored"],
-        build: (base): UnusedExportPlan => ({ ...base, kind: "new-export-in-main-entry-ignored" }),
-      },
-      {
-        name: "does not flag exports defined inside test files",
-        enters: ["new-export-in-test-file-ignored"],
-        build: (base): UnusedExportPlan => ({ ...base, kind: "new-export-in-test-file-ignored" }),
-      },
-      {
-        name: "does not flag pre-existing unused exports",
-        enters: ["preexisting-export-unused-ignored"],
-        build: (base): UnusedExportPlan => ({ ...base, kind: "preexisting-export-unused-ignored" }),
-      },
-      {
-        name: "does not flag modified file export when baseContent is missing",
-        enters: ["modified-missing-base-content-ignored"],
-        build: (base): UnusedExportPlan => ({
-          ...base,
-          kind: "modified-missing-base-content-ignored",
-        }),
-      },
-      {
-        name: "does not flag Go exported symbol referenced in sibling package file",
-        enters: ["go-same-package-used"],
-        build: (base): UnusedExportPlan => ({ ...base, kind: "go-same-package-used" }),
-      },
-      {
-        name: "flags unused Go export even when mentioned in other directory or non-Go file",
-        enters: ["go-unused-export-ignores-other-dir-and-non-go"],
-        build: (base): UnusedExportPlan => ({
-          ...base,
-          kind: "go-unused-export-ignores-other-dir-and-non-go",
-        }),
-      },
-    ],
-  },
-  model: (plan) => materializeUnusedExportScenario(plan).expected,
-  reached: (plan) => [plan.kind],
-  driver: (plan, observe) => {
-    const scenario = materializeUnusedExportScenario(plan);
-    try {
-      const risks = detectOverEngineeringSignals(scenario.repoFiles, scenario.changedFiles, parser);
-      observe("unusedExportRisks", toRiskSignatures(risks));
-    } catch (error) {
-      observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
-    }
-  },
-  check: (_plan, observations, expected) => {
-    const obs = getObs(observations, "unusedExportRisks", "over-engineering-unused-new-export");
-    if (!obs.ok) return obs.result;
-    return (
-      differs(
-        "unusedExportRisks",
-        "over-engineering-unused-new-export",
-        obs.value,
-        expected,
-        "unused-export over-engineering signals differed from model",
-      ) ?? pass
-    );
-  },
-  calibrations: [
-    {
-      name: "rejects flagging barrel index.ts export as unused",
-      law: "over-engineering-unused-new-export",
-      history: { constructed: "does not flag barrel index.ts exports" },
-      driver: (_plan, observe) => {
-        observe("unusedExportRisks", [
-          {
-            kind: "over-engineering",
-            severity: "low",
-            title: "Unused new export in src/core/index.ts",
-            detail: "Unused exports: publicEntryV1",
-            evidencePaths: ["src/core/index.ts"],
-          },
-        ]);
-      },
-    },
-  ],
-});
-
-// Law CR-5: Determinism, permutation invariance, UTF-16 sorting, and no-throw on malformed input.
+// Law CR-4: Determinism, permutation invariance, UTF-16 sorting, and no-throw on malformed input.
 oracleProperty({
   id: "code-risks-deterministic-order-independent-no-throw",
   owns: ["src/core/analyze/public-api.ts", "src/core/analyze/over-engineering.ts"],
@@ -1903,7 +1469,12 @@ oracleProperty({
   ],
   driver: (plan, observe) => {
     const apiScenario = materializePublicApiScenario({ kind: plan.apiKind, variant: 1 });
-    const unusedScenario = materializeUnusedExportScenario({ kind: plan.unusedKind, variant: 2 });
+    // Two abstractions, so the signals have an order to keep.
+    const implScenarios = [
+      materializeSingleImplScenario({ kind: plan.implKind, variant: 2 }),
+      materializeSingleImplScenario({ kind: "new-interface-one-impl", variant: 3 }),
+      materializeSingleImplScenario({ kind: "new-abstract-class-one-impl", variant: 4 }),
+    ];
     const extraPair: FileContentPair = {
       path: "src/api/z_extra.ts",
       status: "modified",
@@ -1919,12 +1490,12 @@ oracleProperty({
 
     const changedFiles: Array<FileContentPair> = [
       ...apiScenario.files,
-      ...unusedScenario.changedFiles,
+      ...implScenarios.flatMap((scenario) => scenario.changedFiles),
       extraPair,
       ...(plan.includeMalformed ? [malformedPair] : []),
     ];
     const repoFiles: Array<RepoFileSnapshot> = [
-      ...unusedScenario.repoFiles,
+      ...implScenarios.flatMap((scenario) => scenario.repoFiles),
       { path: extraPair.path, content: extraPair.headContent ?? "" },
       ...(plan.includeMalformed
         ? [{ path: malformedPair.path, content: malformedPair.headContent ?? "" }]

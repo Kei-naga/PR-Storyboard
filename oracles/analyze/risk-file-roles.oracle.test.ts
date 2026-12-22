@@ -22,7 +22,8 @@
  * `config-env` whatever its role.
  *
  * Three roles decide every rule here: a test file, a doc file, and a data file, and a diff is
- * comment-only when every changed line is a whole comment in the file's own language. Which paths
+ * comment-only when every changed line is a whole comment in the file's own language, including the
+ * `*` lines of a block comment that the diff shows only in part. Which paths
  * and diffs take each role, across every language's conventions, look-alikes, comment syntaxes,
  * file headers, and disguised lines, is `file-roles.ts`'s promise, checked against the same model
  * by `src/core/analyze/file-roles.test.ts`. This oracle checks how each detector follows the role
@@ -30,16 +31,17 @@
  *
  * For every PR, the built-in auth keyword rule raises `auth-permission` only for a file that is
  * neither a test nor a doc and whose diff is not comment-only, while a `risk.authPaths` match
- * raises it for any file. For every PR, `config-env` from a `config/` directory or an added
- * environment reference, and `db-migration`, are raised only for files that are neither tests nor
- * docs, a comment-only diff still raises both, and a `.env` file raises `config-env` whatever its
- * role. For every PR, `test-insufficient` counts only included code files (not tests, docs, data,
- * `.github/**`, or noise), fires at 50 such lines when no included test-code file changed, and
- * cites only code files. For every deleted test-code file, `test-deletion` is `low` and names the
+ * raises it for any file. For every PR, `config-env` is raised for a `.env` file whatever its role,
+ * and for any other file only when it is neither a test nor a doc and its diff adds an environment
+ * reference: a `config/` directory alone says nothing about configuration, since it often holds
+ * ordinary code. `db-migration` is raised only for files that are neither tests nor docs, and a
+ * comment-only diff still raises it. For every PR, `test-insufficient` counts only included code
+ * files (not tests, docs, data, `.github/**`, noise, or Rust), fires at 50 such lines when no
+ * included test-code file changed, and cites only the files it counts. For every deleted test-code file, `test-deletion` is `low` and names the
  * implementations when an included code file with the same subject is deleted in the same PR, and
  * `high` otherwise; a noise file (a snapshot, mock, or fixture) raises none. For every changed
  * file, `detectPublicApiChanges` and `detectOverEngineeringSignals` emit nothing for a test or doc
- * file. For every PR and head listing, `verificationFiles` lists once each, in UTF-16 order, the
+ * file, and a new export that nothing references is no over-engineering signal in any file. For every PR and head listing, `verificationFiles` lists once each, in UTF-16 order, the
  * paths that the listing names or that the PR keeps (not deletes) and that a default test runner
  * collects: a test-named file (not `conftest.py`), a JavaScript or TypeScript file under
  * `__tests__/`, or a `.rs` file directly in `tests/`; never a snapshot, doc, data file, or
@@ -59,7 +61,8 @@
  * severity, title, detail, and evidence, and the check compares them exactly.
  *
  * Limits: each role comes from a few representative paths (see above); roles come from paths and
- * diff lines only, so Rust inline `#[cfg(test)]` modules are not tests here; `test-deletion` pairs
+ * diff lines only, so Rust inline `#[cfg(test)]` modules are not seen, and `test-insufficient`
+ * leaves Rust out instead of calling it untested; `test-deletion` pairs
  * by file name, so a test named after a different subject stays `high`. Rendered paths use five
  * stems and up to five files per PR.
  */
@@ -73,6 +76,7 @@ import {
 } from "../../src/core/analyze/index.js";
 import type { FactRiskSignal, PrData } from "../../src/core/schemas/index.js";
 import {
+  DOC_LINE_TIES,
   declaresAbstraction,
   EXPORT_FLAVORS,
   type ExpectedRisk,
@@ -87,6 +91,7 @@ import {
   isCodeFile,
   isCollectedTestFile,
   isCommentOnly,
+  isCountedCodeFile,
   isDataFile,
   isDocFile,
   isDotenvFile,
@@ -108,6 +113,8 @@ import {
   renderPath,
   roleFile,
   rolePlanArbitrary,
+  STAR_CODE_REASONS,
+  type Stem,
   splitFlavor,
   subjectOf,
   type VerificationPlan,
@@ -118,15 +125,16 @@ const parser = await createTreeSitterCodeParser();
 
 const DECISION =
   "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13";
-const AUTHORITY_AUTH = `${DECISION}: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires`;
-const AUTHORITY_CONFIG = `${DECISION}: config-env from config/ paths and added environment references skips test and doc files; .env files always raise config-env`;
+const NOISE_DECISION = "issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22";
+const AUTHORITY_AUTH = `${DECISION}: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires; ${NOISE_DECISION}: in a language with /* */ comments, a run of consecutive lines starting with * is a comment when it reaches the comment's opening or closing line within the hunk or fills the whole hunk`;
+const AUTHORITY_CONFIG = `${DECISION}: config-env from added environment references skips test and doc files; .env files always raise config-env; ${NOISE_DECISION}: a config/ directory alone never raises config-env`;
 const AUTHORITY_DB = `${DECISION}: db-migration skips test and doc files and still fires on comment-only edits`;
-const AUTHORITY_INSUFFICIENT = `${DECISION}: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it`;
+const AUTHORITY_INSUFFICIENT = `${DECISION}: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it; ${NOISE_DECISION}: Rust files are neither counted nor cited, since a path cannot show their inline tests`;
 const AUTHORITY_DELETION = `${DECISION}: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion`;
 const AUTHORITY_API = `${DECISION}: public-api skips test and doc files for every kind of change`;
-const AUTHORITY_OVER = `${DECISION}: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr`;
+const AUTHORITY_OVER = `${DECISION}: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr; ${NOISE_DECISION}: a new export that nothing references is not an over-engineering signal`;
 const ROLE_LIMITS =
-  "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR.";
+  "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR.";
 
 const TEST_PREFIXES: ReadonlyArray<Prefix> = ORACLE_PREFIXES.filter((p) => p.startsWith("test"));
 const isTestFlavor = (flavor: string): boolean => {
@@ -288,6 +296,8 @@ const flavorOf = (file: RoleFile) => splitFlavor(file.flavor);
 
 // Comment-only diffs in the line syntaxes the grammar renders: `//`, `#`, and `--`.
 const COMMENT_EXTS = ["py", "sql", "dotenv"] as const;
+const DOC_LINE_CASES = Object.entries(DOC_LINE_TIES) as Array<[Stem, string]>;
+const STAR_CODE_CASES = Object.entries(STAR_CODE_REASONS) as Array<[Stem, string]>;
 
 const AUTH_CASES: ReadonlyArray<Construction> = [
   ...TEST_PREFIXES.map((prefix) => ({
@@ -323,6 +333,18 @@ const AUTH_CASES: ReadonlyArray<Construction> = [
   {
     state: "auth skipped for removed dash comments",
     plan: one({ area: "auth", content: "comment", flavor: "sql:plain", status: "deleted" }),
+  },
+  ...DOC_LINE_CASES.map(([stem, tie]) => ({
+    state: `auth skipped for comment lines tied by ${tie}`,
+    plan: one({ area: "auth", content: "doc-line", stem }),
+  })),
+  ...STAR_CODE_CASES.map(([stem, reason]) => ({
+    state: `auth fires for star lines: ${reason}`,
+    plan: one({ area: "auth", content: "star-code", stem }),
+  })),
+  {
+    state: "auth fires for star lines without block comments",
+    plan: one({ area: "auth", content: "doc-line", flavor: "py:plain" }),
   },
   { state: "auth fires for mixed diff", plan: one({ area: "auth", content: "mixed" }) },
   { state: "auth fires for context-only hunk", plan: one({ area: "auth", content: "context" }) },
@@ -383,6 +405,29 @@ const AUTH_PREDICATES: Predicates = {
   ),
   "auth skipped for removed dash comments": (plan) =>
     anyFile(plan, (f) => skippedComment(f) && flavorOf(f).ext === "sql" && f.status === "deleted"),
+  ...Object.fromEntries(
+    DOC_LINE_CASES.map(([stem, tie]) => [
+      `auth skipped for comment lines tied by ${tie}`,
+      (plan: RolePlan) =>
+        anyFile(plan, (f) => skippedComment(f) && f.content === "doc-line" && f.stem === stem),
+    ]),
+  ),
+  ...Object.fromEntries(
+    STAR_CODE_CASES.map(([stem, reason]) => [
+      `auth fires for star lines: ${reason}`,
+      (plan: RolePlan) =>
+        anyFile(
+          plan,
+          (f) =>
+            firingKeyword(f) &&
+            f.content === "star-code" &&
+            f.stem === stem &&
+            flavorOf(f).ext === "ts",
+        ),
+    ]),
+  ),
+  "auth fires for star lines without block comments": (plan) =>
+    anyFile(plan, (f) => firingKeyword(f) && f.content === "doc-line" && flavorOf(f).ext === "py"),
   "auth fires for mixed diff": (plan) =>
     anyFile(plan, (f) => firingKeyword(f) && f.content === "mixed"),
   "auth fires for context-only hunk": (plan) =>
@@ -400,7 +445,7 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
-      "For every PR, the built-in auth keyword rule raises auth-permission only for a file that is neither a test nor a doc and whose diff is not comment-only in the file's own comment syntax, while a risk.authPaths match raises it for any file.",
+      "For every PR, the built-in auth keyword rule raises auth-permission only for a file that is neither a test nor a doc and whose diff is not comment-only in the file's own comment syntax, while a risk.authPaths match raises it for any file. In a language with /* */ comments, a run of consecutive lines starting with `*` counts as comment when it reaches the comment's opening or closing line within the hunk, or fills the whole hunk.",
     authority: AUTHORITY_AUTH,
     limits: ROLE_LIMITS,
   },
@@ -435,6 +480,31 @@ oracleProperty({
       },
     },
     {
+      name: "rejects auth-permission on an edit inside an unchanged block comment",
+      law: "auth-permission-follows-file-role",
+      history: { constructed: "auth skipped for comment lines tied by opening line" },
+      driver: (plan, observe) => {
+        const path = renderPath(plan.files[0] as RoleFile);
+        observe("risks", [
+          {
+            kind: "auth-permission",
+            severity: "high",
+            title: `Authentication or permission path changed: ${path}`,
+            detail: null,
+            evidence: [path],
+          },
+        ]);
+      },
+    },
+    {
+      name: "rejects a missing auth-permission for star lines between code lines",
+      law: "auth-permission-follows-file-role",
+      history: { constructed: "auth fires for star lines: between code lines" },
+      driver: (_plan, observe) => {
+        observe("risks", []);
+      },
+    },
+    {
       name: "rejects a missing auth-permission when a comment sits beside code",
       law: "auth-permission-follows-file-role",
       history: { constructed: "auth fires for mixed diff" },
@@ -446,12 +516,16 @@ oracleProperty({
 });
 
 // ---------------------------------------------------------------------------------------------
-// Law: config-env from config/ paths and environment references follows the file's role.
+// Law: config-env follows the file's role and its added environment references.
 // ---------------------------------------------------------------------------------------------
 
 const CONFIG_CASES: ReadonlyArray<Construction> = [
-  { state: "config dir fires", plan: one({ area: "config" }) },
-  { state: "config dir fires for comment-only", plan: one({ area: "config", content: "comment" }) },
+  { state: "config dir alone silent", plan: one({ area: "config" }) },
+  {
+    state: "config dir alone silent for data",
+    plan: one({ area: "config", flavor: "json:plain" }),
+  },
+  { state: "env reference fires in config dir", plan: one({ area: "config", content: "env" }) },
   { state: "config dir skipped for test", plan: one({ prefix: "tests", area: "config" }) },
   { state: "config dir skipped for doc", plan: one({ area: "config", flavor: "md:plain" }) },
   ...(["ts", "py"] as const).map((ext) => ({
@@ -471,11 +545,18 @@ const CONFIG_CASES: ReadonlyArray<Construction> = [
 ];
 
 const isDotenv = isDotenvFile;
+const configAlone = (f: RoleFile): boolean =>
+  f.area === "config" && plainRole(f) && !isDotenv(f) && f.content !== "env";
 
 const CONFIG_PREDICATES: Predicates = {
-  "config dir fires": (plan) => anyFile(plan, (f) => f.area === "config" && plainRole(f)),
-  "config dir fires for comment-only": (plan) =>
-    anyFile(plan, (f) => f.area === "config" && plainRole(f) && isCommentOnly(f)),
+  "config dir alone silent": (plan) => anyFile(plan, (f) => configAlone(f) && !isDataFile(f)),
+  "config dir alone silent for data": (plan) =>
+    anyFile(plan, (f) => configAlone(f) && isDataFile(f)),
+  "env reference fires in config dir": (plan) =>
+    anyFile(
+      plan,
+      (f) => f.area === "config" && plainRole(f) && f.content === "env" && f.status !== "deleted",
+    ),
   "config dir skipped for test": (plan) =>
     anyFile(plan, (f) => f.area === "config" && isTestFile(f) && !isDotenv(f)),
   "config dir skipped for doc": (plan) =>
@@ -512,12 +593,7 @@ const CONFIG_PREDICATES: Predicates = {
   "env reference removed only": (plan) =>
     anyFile(
       plan,
-      (f) =>
-        f.content === "env" &&
-        f.status === "deleted" &&
-        plainRole(f) &&
-        f.area !== "config" &&
-        !isDotenv(f),
+      (f) => f.content === "env" && f.status === "deleted" && plainRole(f) && !isDotenv(f),
     ),
   "dotenv fires for code role": (plan) => anyFile(plan, (f) => isDotenv(f) && plainRole(f)),
   "dotenv fires in test dir": (plan) =>
@@ -532,7 +608,7 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
-      "For every PR, config-env from a config/ directory or an added environment reference is raised only for files that are neither tests nor docs, a comment-only diff in config/ still raises it, and a .env file raises it whatever its role.",
+      "For every PR, config-env is raised for a .env file whatever its role, and for any other file iff it is neither a test nor a doc and its diff adds an environment reference; a config/ directory alone never raises it.",
     authority: AUTHORITY_CONFIG,
     limits: `${ROLE_LIMITS} A bare .env name is judged by the analyze-pr oracle.`,
   },
@@ -549,6 +625,23 @@ oracleProperty({
   check: (_plan, observations, expected) =>
     checkKind("config-env", "config-env-follows-file-role", observations, expected),
   calibrations: [
+    {
+      name: "rejects config-env raised by a config/ directory alone",
+      law: "config-env-follows-file-role",
+      history: { constructed: "config dir alone silent" },
+      driver: (plan, observe) => {
+        const path = renderPath(plan.files[0] as RoleFile);
+        observe("risks", [
+          {
+            kind: "config-env",
+            severity: "medium",
+            title: `Environment or configuration changed: ${path}`,
+            detail: null,
+            evidence: [path],
+          },
+        ]);
+      },
+    },
     {
       name: "rejects config-env on a test under config/",
       law: "config-env-follows-file-role",
@@ -680,6 +773,12 @@ const INSUFFICIENT_CASES: ReadonlyArray<Construction> = [
     state: `non-code ext ${ext} not counted`,
     plan: many({ ...code40 }, { ...code40, flavor: `${ext}:plain` }),
   })),
+  { state: "rust not counted", plan: many({ ...code40 }, { ...code40, flavor: "rs:plain" }) },
+  { state: "rust alone silent", plan: one({ additions: 40, deletions: 20, flavor: "rs:plain" }) },
+  {
+    state: "rust not cited",
+    plan: many({ ...code25 }, { ...code25, stem: "latest" }, { flavor: "rs:plain" }),
+  },
   ...(["docs"] as const).map((prefix) => ({
     state: `docs dir ${prefix} not counted`,
     plan: many({ ...code40 }, { ...code40, prefix }),
@@ -711,7 +810,7 @@ const INSUFFICIENT_CASES: ReadonlyArray<Construction> = [
 ];
 
 const codeLines = (plan: RolePlan): number =>
-  plan.files.filter(isCodeFile).reduce((sum, f) => sum + f.additions + f.deletions, 0);
+  plan.files.filter(isCountedCodeFile).reduce((sum, f) => sum + f.additions + f.deletions, 0);
 const noTests = (plan: RolePlan): boolean =>
   !plan.files.some((f) => isTestCodeFile(f) && !isNoiseFile(f));
 const nonCodeTipsOver = (plan: RolePlan, test: (f: RoleFile) => boolean): boolean =>
@@ -719,11 +818,12 @@ const nonCodeTipsOver = (plan: RolePlan, test: (f: RoleFile) => boolean): boolea
   codeLines(plan) < 50 &&
   codeLines(plan) +
     plan.files
-      .filter((f) => !isCodeFile(f) && test(f))
+      .filter((f) => !isCountedCodeFile(f) && test(f))
       .reduce((s, f) => s + f.additions + f.deletions, 0) >=
     50;
 const firesWith = (plan: RolePlan, test: (f: RoleFile) => boolean): boolean =>
   noTests(plan) && codeLines(plan) >= 50 && plan.files.some(test);
+const isRustCode = (f: RoleFile): boolean => isCodeFile(f) && !isCountedCodeFile(f);
 
 const INSUFFICIENT_PREDICATES: Predicates = {
   "code at 50 fires": (plan) => noTests(plan) && codeLines(plan) === 50,
@@ -738,6 +838,9 @@ const INSUFFICIENT_PREDICATES: Predicates = {
       (plan: RolePlan) => nonCodeTipsOver(plan, (f) => flavorOf(f).ext === ext),
     ]),
   ),
+  "rust not counted": (plan) => codeLines(plan) > 0 && nonCodeTipsOver(plan, isRustCode),
+  "rust alone silent": (plan) => codeLines(plan) === 0 && nonCodeTipsOver(plan, isRustCode),
+  "rust not cited": (plan) => firesWith(plan, isRustCode),
   ...Object.fromEntries(
     (["docs"] as const).map((prefix) => [
       `docs dir ${prefix} not counted`,
@@ -761,7 +864,7 @@ const INSUFFICIENT_PREDICATES: Predicates = {
     firesWith(plan, (f) => isNoiseFile(f) && isTestFile(f)),
   "dotenv test name does not silence": (plan) =>
     firesWith(plan, (f) => isDotenv(f) && flavorOf(f).naming === "dot-test"),
-  "evidence cites code only": (plan) => firesWith(plan, (f) => !isCodeFile(f)),
+  "evidence cites code only": (plan) => firesWith(plan, (f) => !isCountedCodeFile(f)),
 };
 
 oracleProperty({
@@ -769,7 +872,7 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
-      "For every PR, test-insufficient fires iff the included code files (not tests, docs, data files including .env, .github/**, or noise) change at least 50 lines and no included test file holding test code (not a doc, a data file, or under testdata/) changed, and it cites only those code files.",
+      "For every PR, test-insufficient fires iff the included code files (not tests, docs, data files including .env, .github/**, noise, or Rust files, whose inline tests a path cannot show) change at least 50 lines and no included test file holding test code (not a doc, a data file, or under testdata/) changed, and it cites only those code files.",
     authority: AUTHORITY_INSUFFICIENT,
     limits: ROLE_LIMITS,
   },
@@ -786,6 +889,22 @@ oracleProperty({
   check: (_plan, observations, expected) =>
     checkKind("test-insufficient", "test-insufficient-counts-code-files", observations, expected),
   calibrations: [
+    {
+      name: "rejects counting Rust lines",
+      law: "test-insufficient-counts-code-files",
+      history: { constructed: "rust alone silent" },
+      driver: (plan, observe) => {
+        observe("risks", [
+          {
+            kind: "test-insufficient",
+            severity: "medium",
+            title: "Large code change (60 lines) without test updates",
+            detail: null,
+            evidence: plan.files.map(renderPath).sort(),
+          },
+        ]);
+      },
+    },
     {
       name: "rejects counting README lines as code",
       law: "test-insufficient-counts-code-files",
@@ -1015,7 +1134,7 @@ interface ExportCase {
 
 const CHANGES: ReadonlyArray<ExportChange> = ["added", "modified", "deleted", "patch-only"];
 const EXPORT_TEST_FLAVORS = EXPORT_FLAVORS.filter(isTestFlavor);
-// A change both detectors judge by role: an added plain export.
+// A change public-api judges by role: an added plain export.
 const JUDGED = { change: "added", shape: "export" } as const;
 const EXPORT_CASES: ReadonlyArray<ExportCase> = [
   ...EXPORT_TEST_FLAVORS.map((flavor) => ({
@@ -1049,12 +1168,54 @@ const EXPORT_CASES: ReadonlyArray<ExportCase> = [
   })),
 ];
 
+// Over-engineering judges an abstraction in a file with head content, so only there does the role
+// decide; a new export that nothing references is silent in any file.
+const OVER_CASES: ReadonlyArray<ExportCase> = [
+  {
+    state: "abstraction skipped for test naming",
+    set: { prefix: "", flavor: "ts:dot-test", change: "added", shape: "abstraction" },
+  },
+  ...[...TEST_PREFIXES, "docs" as const].map((prefix) => ({
+    state: `abstraction skipped in ${prefix}`,
+    set: { prefix, flavor: "ts:plain", change: "added", shape: "abstraction" } as const,
+  })),
+  {
+    state: "modified abstraction skipped in test file",
+    set: { prefix: "tests", flavor: "ts:plain", change: "modified", shape: "abstraction" },
+  },
+  ...CHANGES.map((change) => ({
+    state: `plain abstraction judged when ${change}`,
+    set: { prefix: "", flavor: "ts:plain", change, shape: "abstraction" } as const,
+  })),
+  ...(["added", "modified"] as const).map((change) => ({
+    state: `unused export silent when ${change}`,
+    set: { prefix: "", flavor: "ts:plain", change, shape: "export" } as const,
+  })),
+];
+
+function overReached(plan: ExportPlan): Array<string> {
+  const { file, change } = plan;
+  const skipped = isTestFile(file) || isDocFile(file);
+  const hasHead = change === "added" || change === "modified";
+  if (!declaresAbstraction(plan)) {
+    return !skipped && hasHead ? [`unused export silent when ${change}`] : [];
+  }
+  if (!skipped) return [`plain abstraction judged when ${change}`];
+  if (!hasHead) return [];
+  return [
+    ...(isTestFlavor(file.flavor) ? ["abstraction skipped for test naming"] : []),
+    ...(file.prefix === "" ? [] : [`abstraction skipped in ${file.prefix}`]),
+    ...(change === "modified" && file.prefix === "tests"
+      ? ["modified abstraction skipped in test file"]
+      : []),
+  ];
+}
+
 function exportReached(plan: ExportPlan): Array<string> {
   const { file, change } = plan;
   const test = isTestFile(file) || isDocFile(file);
   const states: Array<string> = [];
-  // Role states count only where both detectors reach the role check: over-engineering judges
-  // added or modified files, and public-api judges plain exports.
+  // Role states count only where the role decides: public-api judges plain exports.
   const judged = !declaresAbstraction(plan) && (change === "added" || change === "modified");
   if (judged && isTestFlavor(file.flavor)) {
     states.push(`export skipped for test naming ${file.flavor}`);
@@ -1083,7 +1244,7 @@ const UNSET_SURFACE_NOTE =
 
 // What each detector emits for a file that is not a test. A deleted export is removed; any other
 // change adds it, and with no public API paths configured either one is a low export change. Only a
-// file with its head content is judged for over-engineering.
+// file with its head content is judged for over-engineering, and only for an abstraction.
 function exportSignals(plan: ExportPlan, kind: "public-api" | "over-engineering"): ExpectedRisk[] {
   const path = renderPath(plan.file);
   const { name } = renderExportSource(plan);
@@ -1112,15 +1273,7 @@ function exportSignals(plan: ExportPlan, kind: "public-api" | "over-engineering"
           evidence: [path],
         },
       ]
-    : [
-        {
-          kind,
-          severity: "low",
-          title: `Unused new export in ${path}`,
-          detail: `Unused exports: ${name}`,
-          evidence: [path],
-        },
-      ];
+    : [];
 }
 
 function exportExpected(
@@ -1166,13 +1319,13 @@ function driveExport(
   }
 }
 
-const EXPORT_HISTORIES = {
+const exportHistories = (cases: ReadonlyArray<ExportCase>) => ({
   arbitrary: exportPlanArbitrary,
   runs: 50,
   fixedSeeds: [42],
-  states: EXPORT_CASES.map((c) => c.state),
+  states: cases.map((c) => c.state),
   // Each case sets the fields its state depends on; the stem and the rest come from the base.
-  constructed: EXPORT_CASES.map(({ state, set }) => ({
+  constructed: cases.map(({ state, set }) => ({
     name: state,
     enters: [state],
     build: (base: ExportPlan): ExportPlan => ({
@@ -1181,7 +1334,7 @@ const EXPORT_HISTORIES = {
       shape: set.shape ?? base.shape,
     }),
   })),
-};
+});
 const EXPORT_LIMITS =
   "One changed TS or Python file per history (added, modified, deleted, or patch-only) from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names); which paths take each role is checked by src/core/analyze/file-roles.test.ts; abstractions are TypeScript only.";
 
@@ -1219,7 +1372,7 @@ oracleProperty({
     authority: AUTHORITY_API,
     limits: EXPORT_LIMITS,
   },
-  histories: EXPORT_HISTORIES,
+  histories: exportHistories(EXPORT_CASES),
   model: (plan) => exportExpected(plan, "public-api"),
   reached: exportReached,
   driver: (plan, observe) => driveExport(plan, observe, "public-api"),
@@ -1245,32 +1398,38 @@ oracleProperty({
   owns: ["src/core/analyze/over-engineering.ts"],
   law: {
     statement:
-      "For every changed file with head content, detectOverEngineeringSignals emits no over-engineering signal for a test or doc file, and for any other file emits the unused-export signal for a new export nothing references or the single-implementation signal for a new abstraction with one implementation.",
+      "For every changed file with head content, detectOverEngineeringSignals emits no over-engineering signal for a test or doc file, and for any other file emits the single-implementation signal for a new abstraction with one implementation.",
     authority: AUTHORITY_OVER,
     limits: EXPORT_LIMITS,
   },
-  histories: EXPORT_HISTORIES,
+  histories: exportHistories(OVER_CASES),
   model: (plan) => exportExpected(plan, "over-engineering"),
-  reached: exportReached,
+  reached: overReached,
   driver: (plan, observe) => driveExport(plan, observe, "over-engineering"),
   check: (_plan, observations, expected) =>
     checkExport("over-engineering", "over-engineering-skips-test-files", observations, expected),
   calibrations: [
     {
-      name: "rejects an unused-export signal for a TypeScript test",
+      name: "rejects a signal for a new export that nothing references",
       law: "over-engineering-skips-test-files",
-      history: { constructed: "export skipped for test naming ts:dot-test" },
+      history: { constructed: "unused export silent when added" },
       driver: (plan, observe) => {
-        observe(
-          "risks",
-          exportSignals({ ...plan, change: "added", shape: "export" }, "over-engineering"),
-        );
+        const path = renderPath(plan.file);
+        observe("risks", [
+          {
+            kind: "over-engineering",
+            severity: "low",
+            title: `Unused new export in ${path}`,
+            detail: `Unused exports: ${renderExportSource(plan).name}`,
+            evidence: [path],
+          },
+        ]);
       },
     },
     {
       name: "rejects a single-implementation signal for an abstraction in a test file",
       law: "over-engineering-skips-test-files",
-      history: { constructed: "abstraction skipped in test file" },
+      history: { constructed: "abstraction skipped in tests" },
       driver: (plan, observe) => {
         observe("risks", exportSignals(plan, "over-engineering"));
       },
