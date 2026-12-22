@@ -25,6 +25,8 @@ export {
   DependencyModuleSchema,
   type DeterministicRiskKind,
   DeterministicRiskKindSchema,
+  type ExportChanges,
+  ExportChangesSchema,
   type FactFile,
   FactFileSchema,
   type FactRiskSignal,

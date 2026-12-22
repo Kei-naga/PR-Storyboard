@@ -2,8 +2,8 @@
  * This oracle owns the promise that deterministic facts follow a file's role: test files and docs
  * do not raise path-based risks, comment-only edits do not raise the auth keyword risk, and the
  * verification files are exactly the files at head that a default test runner collects. It checks `Facts.risks` and
- * `Facts.verificationFiles` from `analyzePr` and the arrays from `detectPublicApiChanges` and
- * `detectOverEngineeringSignals`, and owns `analyze-pr.ts`, `public-api.ts`, and
+ * `Facts.verificationFiles` from `analyzePr`, `Facts.files[].exportChanges` from `analyzePrDeep`,
+ * and the array from `detectOverEngineeringSignals`, and owns `analyze-pr.ts`, `public-api.ts`, and
  * `over-engineering.ts`, where each detector consults the role.
  *
  * ```ts
@@ -11,7 +11,7 @@
  * analyzePr(prEditingOnlyComments("auth/engine.py")) // → no auth-permission signal
  * analyzePr(prMixingCommentAndCode("auth/engine.ts")) // → auth-permission: not comment-only
  * analyzePr(prDeleting("core/engine.ts", "core/engine.test.ts")) // → test-deletion "low", detail names core/engine.ts
- * detectPublicApiChanges([changedFile("docs/core/engine.ts")], parser) // → []
+ * analyzePrDeep(prAddingAnExportTo("docs/core/engine.ts")) // → no exportChanges on the file
  * analyzePr({ ...pr, headFiles: ["tests/a.test.ts", "tests/fakes/a.ts", "__tests__/b.ts"] })
  *   .verificationFiles // → ["__tests__/b.ts", "tests/a.test.ts", ...the PR's surviving tests]
  * ```
@@ -40,8 +40,8 @@
  * included test-code file changed, and cites only the files it counts. For every deleted test-code file, `test-deletion` is `low` and names the
  * implementations when an included code file with the same subject is deleted in the same PR, and
  * `high` otherwise; a noise file (a snapshot, mock, or fixture) raises none. For every changed
- * file, `detectPublicApiChanges` and `detectOverEngineeringSignals` emit nothing for a test or doc
- * file, and a new export that nothing references is no over-engineering signal in any file. For every PR and head listing, `verificationFiles` lists once each, in UTF-16 order, the
+ * file, a test or doc file carries no export change and `detectOverEngineeringSignals` emits nothing
+ * for it, and a new export that nothing references is no over-engineering signal in any file. For every PR and head listing, `verificationFiles` lists once each, in UTF-16 order, the
  * paths that the listing names or that the PR keeps (not deletes) and that a default test runner
  * collects: a test-named file (not `conftest.py`), a JavaScript or TypeScript file under
  * `__tests__/`, or a `.rs` file directly in `tests/`; never a snapshot, doc, data file, or
@@ -70,11 +70,11 @@
 import { differs, type Observation, oracleProperty, pass, violation } from "@tanstack/oracles";
 import {
   analyzePr,
+  analyzePrDeep,
   createTreeSitterCodeParser,
   detectOverEngineeringSignals,
-  detectPublicApiChanges,
 } from "../../src/core/analyze/index.js";
-import type { FactRiskSignal, PrData } from "../../src/core/schemas/index.js";
+import type { FactFile, FactRiskSignal, PrData } from "../../src/core/schemas/index.js";
 import {
   DOC_LINE_TIES,
   declaresAbstraction,
@@ -131,7 +131,7 @@ const AUTHORITY_CONFIG = `${DECISION}: config-env from added environment referen
 const AUTHORITY_DB = `${DECISION}: db-migration skips test and doc files and still fires on comment-only edits`;
 const AUTHORITY_INSUFFICIENT = `${DECISION}: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it; ${NOISE_DECISION}: Rust files are neither counted nor cited, since a path cannot show their inline tests`;
 const AUTHORITY_DELETION = `${DECISION}: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion`;
-const AUTHORITY_API = `${DECISION}: public-api skips test and doc files for every kind of change`;
+const AUTHORITY_API = `${DECISION}: the export diff skips test and doc files for every kind of change; docs/adr/0027-export-changes-as-facts.md; ${NOISE_DECISION}: an export change is reported as a fact on the changed file`;
 const AUTHORITY_OVER = `${DECISION}: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr; ${NOISE_DECISION}: a new export that nothing references is not an over-engineering signal`;
 const ROLE_LIMITS =
   "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR.";
@@ -1124,7 +1124,7 @@ oracleProperty({
 });
 
 // ---------------------------------------------------------------------------------------------
-// Laws: public-api and over-engineering skip test files.
+// Laws: export changes and over-engineering skip test files.
 // ---------------------------------------------------------------------------------------------
 
 interface ExportCase {
@@ -1134,7 +1134,7 @@ interface ExportCase {
 
 const CHANGES: ReadonlyArray<ExportChange> = ["added", "modified", "deleted", "patch-only"];
 const EXPORT_TEST_FLAVORS = EXPORT_FLAVORS.filter(isTestFlavor);
-// A change public-api judges by role: an added plain export.
+// A change the export diff reports by role: an added plain export.
 const JUDGED = { change: "added", shape: "export" } as const;
 const EXPORT_CASES: ReadonlyArray<ExportCase> = [
   ...EXPORT_TEST_FLAVORS.map((flavor) => ({
@@ -1215,7 +1215,7 @@ function exportReached(plan: ExportPlan): Array<string> {
   const { file, change } = plan;
   const test = isTestFile(file) || isDocFile(file);
   const states: Array<string> = [];
-  // Role states count only where the role decides: public-api judges plain exports.
+  // Role states count only where the role decides: the export diff sees plain exports only.
   const judged = !declaresAbstraction(plan) && (change === "added" || change === "modified");
   if (judged && isTestFlavor(file.flavor)) {
     states.push(`export skipped for test naming ${file.flavor}`);
@@ -1238,50 +1238,38 @@ function exportReached(plan: ExportPlan): Array<string> {
 
 const capitalized = (stem: string): string => `${stem.charAt(0).toUpperCase()}${stem.slice(1)}`;
 
-// The note an export change carries while no public API paths are configured, as here.
-const UNSET_SURFACE_NOTE =
-  "not judged as public API because risk.public_api_paths is not set in .pr-storyboard.yml";
-
-// What each detector emits for a file that is not a test. A deleted export is removed; any other
-// change adds it, and with no public API paths configured either one is a low export change. Only a
-// file with its head content is judged for over-engineering, and only for an abstraction.
-function exportSignals(plan: ExportPlan, kind: "public-api" | "over-engineering"): ExpectedRisk[] {
+// What over-engineering emits for a file that is not a test: only a file with its head content is
+// judged, and only for an abstraction.
+function overSignals(plan: ExportPlan): Array<ExpectedRisk> {
+  if (plan.change === "deleted" || plan.change === "patch-only" || !declaresAbstraction(plan)) {
+    return [];
+  }
   const path = renderPath(plan.file);
   const { name } = renderExportSource(plan);
-  const abstraction = declaresAbstraction(plan);
-  if (kind === "public-api") {
-    if (abstraction) return [];
-    const change = plan.change === "deleted" ? "Removed" : "Added";
-    return [
-      {
-        kind: "export-change",
-        severity: "low",
-        title: `Exports changed in ${path}`,
-        detail: `${change}: ${name}; ${UNSET_SURFACE_NOTE}`,
-        evidence: [path],
-      },
-    ];
-  }
-  if (plan.change === "deleted" || plan.change === "patch-only") return [];
-  return abstraction
-    ? [
-        {
-          kind,
-          severity: "low",
-          title: `Single-implementation abstraction "${name}" in ${path}`,
-          detail: `New interface "${name}" has only 1 implementation (${path}:${capitalized(plan.file.stem)}Impl).`,
-          evidence: [path],
-        },
-      ]
-    : [];
+  return [
+    {
+      kind: "over-engineering",
+      severity: "low",
+      title: `Single-implementation abstraction "${name}" in ${path}`,
+      detail: `New interface "${name}" has only 1 implementation (${path}:${capitalized(plan.file.stem)}Impl).`,
+      evidence: [path],
+    },
+  ];
 }
 
-function exportExpected(
-  plan: ExportPlan,
-  kind: "public-api" | "over-engineering",
-): Array<ExpectedRisk> {
-  return isTestFile(plan.file) || isDocFile(plan.file) ? [] : exportSignals(plan, kind);
+type ExportChanges = NonNullable<FactFile["exportChanges"]>;
+
+// What the source does to its file's exports, whatever the file's role. A deleted export is removed;
+// any other change adds it. The abstraction is not exported.
+function changedExports(plan: ExportPlan): ExportChanges | null {
+  if (declaresAbstraction(plan)) return null;
+  const { name } = renderExportSource(plan);
+  return plan.change === "deleted"
+    ? { removed: [name], changed: [], added: [] }
+    : { removed: [], changed: [], added: [name] };
 }
+
+const hasSkippedRole = (plan: ExportPlan): boolean => isTestFile(plan.file) || isDocFile(plan.file);
 
 function changedFile(plan: ExportPlan, path: string, content: string) {
   switch (plan.change) {
@@ -1299,21 +1287,49 @@ function changedFile(plan: ExportPlan, path: string, content: string) {
   }
 }
 
-function driveExport(
+async function driveExportChanges(
   plan: ExportPlan,
   observe: (checkpoint: string, value: unknown) => void,
-  detect: "public-api" | "over-engineering",
-): void {
+): Promise<void> {
+  const path = renderPath(plan.file);
+  const changed = changedFile(plan, path, renderExportSource(plan).content);
+  const pr: PrData = {
+    ...toPr({ files: [] }),
+    files: [
+      {
+        path,
+        status: changed.status,
+        additions: 1,
+        deletions: 1,
+        ...(changed.patch !== undefined ? { patch: changed.patch } : {}),
+      },
+    ],
+  };
+  try {
+    const facts = await analyzePrDeep(pr, {
+      parser,
+      repoSnapshot: { repoFiles: [], changedFilePairs: [changed] },
+    });
+    observe(
+      "exportChanges",
+      facts.files.map((file) => file.exportChanges ?? null),
+    );
+  } catch (error) {
+    observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+  }
+}
+
+function driveOver(plan: ExportPlan, observe: (checkpoint: string, value: unknown) => void): void {
   const path = renderPath(plan.file);
   const { content } = renderExportSource(plan);
-  const changed = [changedFile(plan, path, content)];
   const repoFiles = plan.change === "deleted" ? [] : [{ path, content }];
   try {
-    const risks =
-      detect === "public-api"
-        ? detectPublicApiChanges(changed, parser)
-        : detectOverEngineeringSignals(repoFiles, changed, parser);
-    observe("risks", toObserved(risks));
+    observe(
+      "risks",
+      toObserved(
+        detectOverEngineeringSignals(repoFiles, [changedFile(plan, path, content)], parser),
+      ),
+    );
   } catch (error) {
     observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
   }
@@ -1338,56 +1354,54 @@ const exportHistories = (cases: ReadonlyArray<ExportCase>) => ({
 const EXPORT_LIMITS =
   "One changed TS or Python file per history (added, modified, deleted, or patch-only) from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names); which paths take each role is checked by src/core/analyze/file-roles.test.ts; abstractions are TypeScript only.";
 
-// The kinds each detector raises: an export change is public-api or export-change by its surface.
-const EXPORT_SIGNAL_KINDS: Record<"public-api" | "over-engineering", ReadonlyArray<string>> = {
-  "public-api": ["public-api", "export-change"],
-  "over-engineering": ["over-engineering"],
-};
-
-function checkExport(
-  detect: "public-api" | "over-engineering",
-  law: string,
-  observations: ReadonlyArray<Observation>,
-  expected: ReadonlyArray<ExpectedRisk>,
-) {
-  const risks = getRisks(observations, law);
-  if (!risks.ok) return risks.result;
-  return (
-    differs(
-      "risks",
-      law,
-      risks.value.filter((risk) => EXPORT_SIGNAL_KINDS[detect].includes(risk.kind)),
-      expected,
-      `${detect} signals differed from the role model`,
-    ) ?? pass
-  );
-}
-
 oracleProperty({
   id: "public-api-skips-test-files",
   owns: ["src/core/analyze/public-api.ts"],
   law: {
     statement:
-      "For every changed file (added, modified, deleted, or patch-only), detectPublicApiChanges emits a signal (public-api or export-change) for its export change iff the file is neither a test nor a doc file.",
+      "For every changed file (added, modified, deleted, or patch-only), its export change is reported iff the file is neither a test nor a doc file.",
     authority: AUTHORITY_API,
     limits: EXPORT_LIMITS,
   },
   histories: exportHistories(EXPORT_CASES),
-  model: (plan) => exportExpected(plan, "public-api"),
+  model: (plan) => [hasSkippedRole(plan) ? null : changedExports(plan)],
   reached: exportReached,
-  driver: (plan, observe) => driveExport(plan, observe, "public-api"),
-  check: (_plan, observations, expected) =>
-    checkExport("public-api", "public-api-skips-test-files", observations, expected),
+  driver: driveExportChanges,
+  check: (_plan, observations, expected) => {
+    const law = "public-api-skips-test-files";
+    const threw = observations.find((obs) => obs.checkpoint === "threw");
+    if (threw !== undefined) {
+      return violation("threw", `production threw: ${String(threw.value)}`, law, {
+        actual: threw.value,
+        expected: "no throw",
+      });
+    }
+    const seen = observations.find((obs) => obs.checkpoint === "exportChanges")?.value;
+    return (
+      differs(
+        "exportChanges",
+        law,
+        seen ?? "no observation",
+        expected,
+        "the file's export change differed from the role model",
+      ) ?? pass
+    );
+  },
   calibrations: [
     {
-      name: "rejects public-api for a TypeScript test",
+      name: "rejects an export change on a TypeScript test",
       law: "public-api-skips-test-files",
       history: { constructed: "export skipped for test naming ts:dot-test" },
       driver: (plan, observe) => {
-        observe(
-          "risks",
-          exportSignals({ ...plan, change: "added", shape: "export" }, "public-api"),
-        );
+        observe("exportChanges", [changedExports(plan)]);
+      },
+    },
+    {
+      name: "rejects silence for a deleted plain file",
+      law: "public-api-skips-test-files",
+      history: { constructed: "plain file judged when deleted" },
+      driver: (_plan, observe) => {
+        observe("exportChanges", [null]);
       },
     },
   ],
@@ -1403,11 +1417,11 @@ oracleProperty({
     limits: EXPORT_LIMITS,
   },
   histories: exportHistories(OVER_CASES),
-  model: (plan) => exportExpected(plan, "over-engineering"),
+  model: (plan) => (hasSkippedRole(plan) ? [] : overSignals(plan)),
   reached: overReached,
-  driver: (plan, observe) => driveExport(plan, observe, "over-engineering"),
+  driver: driveOver,
   check: (_plan, observations, expected) =>
-    checkExport("over-engineering", "over-engineering-skips-test-files", observations, expected),
+    checkKind("over-engineering", "over-engineering-skips-test-files", observations, expected),
   calibrations: [
     {
       name: "rejects a signal for a new export that nothing references",
@@ -1431,7 +1445,7 @@ oracleProperty({
       law: "over-engineering-skips-test-files",
       history: { constructed: "abstraction skipped in tests" },
       driver: (plan, observe) => {
-        observe("risks", exportSignals(plan, "over-engineering"));
+        observe("risks", overSignals(plan));
       },
     },
   ],

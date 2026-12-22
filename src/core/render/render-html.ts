@@ -16,6 +16,7 @@ import {
   type VerificationStatus,
 } from "./board-checks.js";
 import { type BuildBoardOptions, buildBoard } from "./build-board.js";
+import { type ExportChangeLabels, renderExportChanges } from "./export-changes.js";
 import { renderBehaviorFlowSvg, renderDependencyGraphSvg } from "./render-flow-svg.js";
 import { escapeHtml, isSafeHttpUrl } from "./sanitize.js";
 
@@ -123,6 +124,7 @@ interface Labels {
   noConstraintChanges: string;
   hardToReverseBadge: string;
   constraintAreaLabels: Record<ConstraintArea, string>;
+  exportChangeLabels: ExportChangeLabels;
 }
 
 const LABELS: Record<BoardLanguage, Labels> = {
@@ -237,6 +239,11 @@ const LABELS: Record<BoardLanguage, Labels> = {
       "ci-deploy": "CI／デプロイ",
       architecture: "アーキテクチャの境界",
     },
+    exportChangeLabels: {
+      removed: "削除した export",
+      changed: "変わった export",
+      added: "増えた export",
+    },
   },
   en: {
     factBadge: "Fact",
@@ -348,6 +355,11 @@ const LABELS: Record<BoardLanguage, Labels> = {
       dependency: "Dependency",
       "ci-deploy": "CI / Deploy",
       architecture: "Architecture boundary",
+    },
+    exportChangeLabels: {
+      removed: "Exports removed",
+      changed: "Exports changed",
+      added: "Exports added",
     },
   },
 };
@@ -1195,7 +1207,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
         <td>
           <code>${escapeHtml(file.path)}</code>
           ${isStartingPoint ? `<span class="mini-pill mini-pill-priority">${escapeHtml(labels.startingPointBadge)}</span>` : ""}
-          ${hasRisk ? `<span class="mini-pill mini-pill-risk">${escapeHtml(labels.riskBadgeLabel)}</span>` : ""}
+          ${hasRisk ? `<span class="mini-pill mini-pill-risk">${escapeHtml(labels.riskBadgeLabel)}</span>` : ""}${renderExportChanges(file.exportChanges, labels.exportChangeLabels)}
         </td>
         <td><span class="file-status file-status-${escapeHtml(file.status)}">${escapeHtml(file.status)}</span></td>
         <td>${renderDiffBar(file.additions, file.deletions)}</td>
@@ -1721,6 +1733,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     .file-table td { border-top: 1px solid var(--border); padding: 8px; vertical-align: top; }
     .file-table tr.is-highlighted { animation: rowPulse 1.8s ease; }
     @keyframes rowPulse { 0% { background: var(--accent-soft); } 70% { background: var(--accent-soft); } 100% { background: transparent; } }
+    .export-changes { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
     .file-status { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); }
     .file-status-added { color: var(--ok); border-color: var(--ok); }
     .file-status-deleted { color: var(--high); border-color: var(--high); }

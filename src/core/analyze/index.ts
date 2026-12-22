@@ -26,7 +26,11 @@ export {
 } from "./dependency-graph.js";
 export { matchGlob } from "./glob.js";
 export { detectOverEngineeringSignals } from "./over-engineering.js";
-export { detectPublicApiChanges, type FileContentPair } from "./public-api.js";
+export {
+  detectExportChanges,
+  detectPublicApiChanges,
+  type FileContentPair,
+} from "./public-api.js";
 export {
   assertSafeRelativePath,
   type ReadOnlyWorktreeHandle,
