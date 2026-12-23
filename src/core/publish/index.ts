@@ -26,3 +26,4 @@ export {
   stageActionsArtifact,
   verifyPublishableBoard,
 } from "./targets.js";
+export { type PagesRefusal, refusePrivatePages } from "./visibility.js";

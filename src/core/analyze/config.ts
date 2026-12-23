@@ -27,6 +27,12 @@ const RawStoryboardConfigSchema = z
       })
       .strict()
       .optional(),
+    publish: z
+      .object({
+        allow_private_pages: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -44,6 +50,10 @@ export interface StoryboardConfig {
   };
   limits: {
     maxChangedLines: number;
+  };
+  publish?: {
+    /** Whether boards may go to GitHub Pages although the repository is not public (ADR-0030). */
+    allowPrivatePages?: boolean;
   };
 }
 
@@ -88,5 +98,8 @@ export function parseStoryboardConfig(yamlText: string): StoryboardConfig {
     limits: {
       maxChangedLines: parsed.limits?.max_changed_lines ?? DEFAULT_MAX_CHANGED_LINES,
     },
+    ...(parsed.publish?.allow_private_pages !== undefined
+      ? { publish: { allowPrivatePages: parsed.publish.allow_private_pages } }
+      : {}),
   };
 }

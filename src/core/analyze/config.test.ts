@@ -55,6 +55,17 @@ limits:
     expect(() => parseStoryboardConfig("risk:\n  module_dependencies: [src]\n")).toThrow();
   });
 
+  it("reads publish.allow_private_pages as a boolean only and leaves it unset by default", () => {
+    for (const value of [true, false]) {
+      expect(parseStoryboardConfig(`publish:\n  allow_private_pages: ${value}\n`).publish).toEqual({
+        allowPrivatePages: value,
+      });
+    }
+    expect(parseStoryboardConfig("language: en\n")).not.toHaveProperty("publish");
+    expect(() => parseStoryboardConfig('publish:\n  allow_private_pages: "yes"\n')).toThrow();
+    expect(() => parseStoryboardConfig("publish:\n  allow_private: true\n")).toThrow();
+  });
+
   it("rejects invalid limit values, unsupported languages, and unknown keys", () => {
     expect(() => parseStoryboardConfig("limits:\n  max_changed_lines: 0\n")).toThrow();
     expect(() => parseStoryboardConfig("language: EN\n")).toThrow();

@@ -23,6 +23,7 @@ import {
   parseStoryboardConfig,
   publishToGitHubPages,
   pushToGitHubPages,
+  refusePrivatePages,
   renderAndSaveBoard,
   renderBoardHtml,
   type ScmClient,
@@ -54,7 +55,7 @@ Usage:
   behavvy analyze  <pr.json> [--config <file>] [--gitattributes <file>] [--repo-dir <dir>] [--out <facts.json>]
   behavvy validate <narrative.json> --facts <facts.json>
   behavvy render   --facts <facts.json> [--narrative <narrative.json>] [--out <dir>] [--lang ja|en] [--mode auto|manual|facts-only] [--generator <name>] [--model <name>]
-  behavvy publish  --board <board.json> --target github-pages (--push [--remote <name>] [--branch <name>] | --site-dir <dir>) [--base-url <url>] [--lang ja|en]
+  behavvy publish  --board <board.json> --target github-pages (--push [--remote <name>] [--branch <name>] | --site-dir <dir>) [--base-url <url>] [--lang ja|en] [--config <file>]
   behavvy publish  --board <board.json> --target actions-artifact --out <dir> [--lang ja|en]
   behavvy comment  --board <board.json> [--board-url <url>] [--artifact-url <url>] [--author <login>] [--lang ja|en]
   behavvy mcp      [--transport stdio|http] [--port <port>] [--repo <owner/name>] [--out <dir>] [--lang ja|en] [--config <file>] [--gitattributes <file>]
@@ -81,13 +82,13 @@ function defaultDetectRepo(cwd: string): string | undefined {
 
 function createLazyGitHubScm(): ScmClient {
   let client: GitHubScmClient | undefined;
+  const resolve = (): GitHubScmClient => {
+    client ??= new GitHubScmClient();
+    return client;
+  };
   return {
-    getPullRequest(ref) {
-      if (client === undefined) {
-        client = new GitHubScmClient();
-      }
-      return client.getPullRequest(ref);
-    },
+    getPullRequest: async (ref) => resolve().getPullRequest(ref),
+    isPublicRepository: async (repo) => resolve().isPublicRepository(repo),
   };
 }
 
@@ -351,6 +352,7 @@ export async function runCli(
             branch: { type: "string" },
             out: { type: "string" },
             lang: { type: "string" },
+            config: { type: "string" },
           },
           allowPositionals: false,
         });
@@ -365,6 +367,12 @@ export async function runCli(
             if (values["site-dir"] !== undefined) {
               throw new RangeError("Option --push cannot be combined with --site-dir.");
             }
+            const refusal = await refusePrivatePages(
+              resolveScm(),
+              board.facts.pr.repo,
+              await loadOptionalConfig(values.config, cwd),
+            );
+            if (refusal !== undefined) throw new Error(refusal.message);
             const pushed = await pushToGitHubPages({
               board,
               html,

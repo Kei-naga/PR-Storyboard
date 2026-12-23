@@ -2,6 +2,8 @@ import type { PullRequestRef, ScmClient } from "../../../src/core/ports/index.js
 import { type PrData, PrDataSchema } from "../../../src/core/schemas/index.js";
 
 export class InMemoryScmClient implements ScmClient {
+  /** What every repository answers when asked whether it is public; an Error is thrown. */
+  publicAnswer: boolean | Error = true;
   private readonly pullRequests = new Map<string, PrData>();
   readonly requestedPullRequests: Array<PullRequestRef> = [];
 
@@ -22,5 +24,10 @@ export class InMemoryScmClient implements ScmClient {
       throw new Error(`Pull request ${ref.repo}#${ref.prNumber} not found in InMemoryScmClient.`);
     }
     return structuredClone(found);
+  }
+
+  async isPublicRepository(_repo: string): Promise<boolean> {
+    if (this.publicAnswer instanceof Error) throw this.publicAnswer;
+    return this.publicAnswer;
   }
 }
