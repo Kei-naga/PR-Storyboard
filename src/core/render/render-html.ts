@@ -64,6 +64,10 @@ interface Labels {
   notAvailable: string;
   attentionHeading: string;
   attentionAllClear: string;
+  attentionOpenItems: string;
+  attentionFactsOnly: string;
+  openMediumSignals: string;
+  openWeakened: string;
   attentionViewDetails: string;
   summaryHeading: string;
   why: string;
@@ -156,7 +160,14 @@ const LABELS: Record<BoardLanguage, Labels> = {
     impactNo: "なし",
     notAvailable: "—",
     attentionHeading: "最初に確認したいシグナル",
-    attentionAllClear: "高リスクシグナルおよび PR 説明との乖離は検出されませんでした。",
+    attentionAllClear:
+      "高・中リスクのシグナル、PR 説明との乖離、裏付けのない・弱まった振る舞いの変化は検出されませんでした。",
+    attentionOpenItems:
+      "高リスクのシグナルと PR 説明との乖離は検出されませんでしたが、次の項目が残っています。",
+    attentionFactsOnly:
+      "高リスクのシグナルは検出されませんでした。PR 説明との乖離と振る舞いの裏付けは、事実のみのボードでは判定していません。",
+    openMediumSignals: "中リスクのシグナル",
+    openWeakened: "裏付けが弱まった振る舞い変化",
     attentionViewDetails: "詳細を見る",
     summaryHeading: "サマリ",
     why: "Why（背景・課題）",
@@ -273,7 +284,14 @@ const LABELS: Record<BoardLanguage, Labels> = {
     impactNo: "No",
     notAvailable: "—",
     attentionHeading: "Signals to Check First",
-    attentionAllClear: "No high-severity risk signals or PR description discrepancies detected.",
+    attentionAllClear:
+      "No high- or medium-severity signals, PR description discrepancies, or behavior changes with missing or weakened verification detected.",
+    attentionOpenItems:
+      "No high-severity signals or PR description discrepancies detected, but these items remain.",
+    attentionFactsOnly:
+      "No high-severity signals detected. Discrepancies with the PR description and the verification of behavior changes are not judged on a facts-only board.",
+    openMediumSignals: "Medium-severity signals",
+    openWeakened: "Behavior Changes with Weakened Verification",
     attentionViewDetails: "View details",
     summaryHeading: "Summary",
     why: "Why",
@@ -939,7 +957,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all>${escapeHtml(labels.tabAll)}</button>
   </nav>`;
 
-  // Overview: Attention Callout (elevated high risks + discrepancies)
+  // Overview: Attention Callout (high risks + discrepancies), else what is left to check
   let attentionHtml = "";
   if (attentionRisks.length > 0 || discrepancyCount > 0) {
     // The callout gathers signals from two views, so each item links to the one that lists it.
@@ -971,7 +989,38 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       <ul class="attention-list">${highList}${discList}</ul>
     </section>`;
   } else {
-    attentionHtml = `<div class="calm-strip" role="status">${escapeHtml(labels.attentionAllClear)}</div>`;
+    const mediumOn = (view: "checks" | "risks") =>
+      everySignal.filter((risk) => risk.severity === "medium" && risk.view === view).length;
+    const openItems = [
+      { label: labels.kpiUncovered, count: verification?.uncovered ?? 0, view: "checks" },
+      { label: labels.openWeakened, count: verification?.weakened ?? 0, view: "checks" },
+      {
+        label: `${labels.openMediumSignals} (${labels.tabChecks})`,
+        count: mediumOn("checks"),
+        view: "checks",
+      },
+      {
+        label: `${labels.openMediumSignals} (${labels.tabRisks})`,
+        count: mediumOn("risks"),
+        view: "risks",
+      },
+    ].filter((item) => item.count > 0);
+    if (narrative !== null && openItems.length === 0) {
+      attentionHtml = `<div class="calm-strip" role="status">${escapeHtml(labels.attentionAllClear)}</div>`;
+    } else {
+      // Without a narrative nothing judged the behavior, so silence there is not an all-clear.
+      const lead = narrative === null ? labels.attentionFactsOnly : labels.attentionOpenItems;
+      const items = openItems
+        .map(
+          (item) =>
+            `<li><button type="button" class="link-btn" data-jump-view="${item.view}" data-open-count="${item.count}">${escapeHtml(item.label)}: ${item.count} →</button></li>`,
+        )
+        .join("");
+      attentionHtml = `<section class="open-strip" id="open-items">
+      <p>${escapeHtml(lead)}</p>
+      ${items === "" ? "" : `<ul>${items}</ul>`}
+    </section>`;
+    }
   }
 
   // Overview: Behavior Summary
@@ -1585,6 +1634,9 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     .mini-pill-risk { background: var(--high-bg); color: var(--high); }
     .banner-degraded { background: var(--med-bg); border: 1px solid var(--med); color: var(--fg); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
     .calm-strip { background: var(--ok-bg); border: 1px solid var(--ok); color: var(--ok); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; font-weight: 600; }
+    .open-strip { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; }
+    .open-strip p { margin: 0; }
+    .open-strip ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; padding: 0; }
     .link-btn { border: none; background: transparent; color: var(--accent); font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 2px 4px; }
     .link-btn:hover { text-decoration: underline; }
     .file-link-btn { border: none; background: transparent; color: var(--accent); cursor: pointer; padding: 0; text-align: left; }

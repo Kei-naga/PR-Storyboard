@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+import { buildPr } from "../../../tests/support/builders/index.js";
+import { analyzePr } from "../analyze/index.js";
+import type { Board, FactRiskSignal, Narrative } from "../schemas/index.js";
+import { type BoardLanguage, renderBoardHtml } from "./render-html.js";
+
+const evidence = [{ path: "src/cache.ts" }];
+
+const facts = analyzePr(
+  buildPr()
+    .withFiles([
+      { path: "src/cache.ts", status: "modified", additions: 1, deletions: 0 },
+      { path: "src/cache.test.ts", status: "modified", additions: 1, deletions: 0 },
+    ])
+    .build(),
+);
+
+const covered = { status: "covered" as const, evidence: [{ path: "src/cache.test.ts" }] };
+
+function buildNarrative(overrides: Partial<Narrative> = {}): Narrative {
+  return {
+    schemaVersion: 2,
+    summary: {
+      headline: "Lookups are cached.",
+      why: "Slow",
+      approach: "Cache",
+      what: "Caches lookups",
+      userImpact: { hasImpact: false, description: "None" },
+      evidence,
+    },
+    asIsToBe: [{ topic: "Lookup", asIs: "Slow", toBe: "Fast", evidence, verification: covered }],
+    discrepancies: { unexplainedChanges: [], unimplementedClaims: [] },
+    readingGuide: {
+      startingPoints: [{ path: "src/cache.ts", reason: "The cache" }],
+      fileSummaries: [],
+    },
+    risks: [],
+    ...overrides,
+  };
+}
+
+const uncovered = buildNarrative({
+  asIsToBe: [
+    {
+      topic: "Lookup",
+      asIs: "Slow",
+      toBe: "Fast",
+      evidence,
+      verification: { status: "uncovered" },
+    },
+  ],
+});
+
+function signal(overrides: Partial<FactRiskSignal>): FactRiskSignal {
+  return {
+    kind: "over-engineering",
+    severity: "medium",
+    title: "A signal",
+    evidence,
+    hardToReverse: false,
+    ...overrides,
+  };
+}
+
+const constraintSignal = signal({ kind: "config-env", constraint: "config" });
+
+function render(
+  narrative: Narrative | null,
+  risks: ReadonlyArray<FactRiskSignal> = [],
+  language: BoardLanguage = "en",
+): string {
+  const board: Board = {
+    schemaVersion: 2,
+    generatedAt: "2026-06-15T09:30:00.000Z",
+    generation: { mode: narrative === null ? "facts-only" : "manual", generator: "test" },
+    degraded: narrative === null,
+    facts: { ...facts, risks: [...risks] },
+    narrative,
+  };
+  return renderBoardHtml(board, { language });
+}
+
+/** The open items the overview leads with, as `[view it links to, count]`. */
+function openItems(html: string): Array<[string, number]> {
+  const strip = html.split('id="open-items"')[1]?.split("</section>")[0] ?? "";
+  return [...strip.matchAll(/data-jump-view="(\w+)" data-open-count="(\d+)"/g)].map((match) => [
+    match[1] ?? "",
+    Number(match[2]),
+  ]);
+}
+
+const ALL_CLEAR = 'class="calm-strip"';
+
+describe("the lead of the overview", () => {
+  it("is all clear when nothing is left to check, and says what that covers", () => {
+    const html = render(buildNarrative(), [signal({ severity: "low" })]);
+    expect(html).toContain(ALL_CLEAR);
+    expect(html).toContain(
+      "No high- or medium-severity signals, PR description discrepancies, or behavior changes with missing or weakened verification detected.",
+    );
+    expect(html).not.toContain('id="open-items"');
+  });
+
+  it("counts an unverified behavior change as open", () => {
+    const html = render(uncovered);
+    expect(html).not.toContain(ALL_CLEAR);
+    expect(openItems(html)).toEqual([["checks", 1]]);
+  });
+
+  it("counts a behavior change whose verification weakened as open", () => {
+    const html = render(buildNarrative(), [
+      signal({
+        kind: "test-disabled",
+        severity: "low",
+        evidence: [{ path: "src/cache.test.ts" }],
+      }),
+    ]);
+    expect(html).not.toContain(ALL_CLEAR);
+    expect(openItems(html)).toEqual([["checks", 1]]);
+  });
+
+  it("counts medium signals from facts and the AI under the view that lists them", () => {
+    const aiRisk = { kind: "other" as const, severity: "medium" as const, title: "AI", detail: "" };
+    const html = render(buildNarrative({ risks: [{ ...aiRisk, evidence }] }), [
+      constraintSignal,
+      signal({}),
+    ]);
+    expect(html).not.toContain(ALL_CLEAR);
+    expect(openItems(html)).toEqual([
+      ["checks", 1],
+      ["risks", 2],
+    ]);
+  });
+
+  it("never calls a facts-only board clear, because nothing judged its behavior", () => {
+    const html = render(null);
+    expect(html).not.toContain(ALL_CLEAR);
+    expect(html).toContain("not judged on a facts-only board");
+    expect(html).not.toContain("PR description discrepancies detected");
+    expect(openItems(html)).toEqual([]);
+    expect(openItems(render(null, [constraintSignal]))).toEqual([["checks", 1]]);
+  });
+
+  it("says the same in Japanese", () => {
+    expect(render(uncovered, [], "ja")).toContain("裏付けのない振る舞い変化: 1");
+    expect(render(null, [], "ja")).toContain("事実のみのボードでは判定していません");
+  });
+
+  it("keeps listing high signals and discrepancies instead", () => {
+    const html = render(uncovered, [signal({ severity: "high" })]);
+    expect(html).toContain('id="attention-signals"');
+    expect(html).not.toContain(ALL_CLEAR);
+    expect(html).not.toContain('id="open-items"');
+  });
+});
