@@ -291,6 +291,30 @@ describe("safety gate (PreToolUse hook)", () => {
     });
   });
 
+  describe("does not judge relative writes after a directory change", () => {
+    it.each([
+      ["Bash", `d=${OUTSIDE}; mkdir -p "$d" && cd "$d" || exit 1\ncat > package.json <<'E'\n{}\nE`],
+      ["Bash", "pushd /tmp; echo x > biome.json"],
+      ["PowerShell", `Set-Location ${OUTSIDE}; Set-Content -Path package.json -Value x`],
+    ])("lets it through, %s: %s", (tool, command) => {
+      expect(decide(tool, { command })).toBeUndefined();
+    });
+
+    it.each([
+      ["echo x > biome.json; cd /tmp", "ask"],
+      ["cd /tmp && echo x > .env", "deny"],
+      ["cd /tmp && git push --force", "deny"],
+    ])("still judges the rest of the command: %s", (command, decision) => {
+      expect(decide("Bash", { command })?.permissionDecision).toBe(decision);
+    });
+
+    it("still asks for a protected file named by its absolute path", () => {
+      const target = inRepo("biome.json").replaceAll("\\", "/");
+      const command = `cd /tmp && echo x > "${target}"`;
+      expect(decide("Bash", { command })?.permissionDecision).toBe("ask");
+    });
+  });
+
   describe("judges each write by the checkout that holds it, for a session in a worktree", () => {
     beforeAll(() => {
       mkdirSync(path.join(MAIN, ".claude"));
