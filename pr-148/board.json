@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T11:17:21.920Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "claude-opus-5-6"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 148,
+      "title": "Show what is left to check instead of a green all-clear",
+      "body": "## Summary\n\nThe overview led with a green \"nothing detected\" strip whenever a board had no high-severity signals or PR description discrepancies, even if behavior changes were unverified or medium signals were present. As the first thing a reader sees, it read as if nothing needed checking.\n\nWhen there are no high-severity signals or discrepancies, the overview now leads with:\n\n| Board | Lead of the overview |\n|---|---|\n| No medium signals, and no unverified or weakened behavior changes | The green strip, which now names everything it covers |\n| Any of those remain | A neutral strip with a count for each, linking to the view that lists them |\n| Facts-only (no narrative) | Never green: it says discrepancies and verification are not judged, and counts any medium signals |\n\nBoards with high-severity signals or discrepancies keep their existing list.\n\nCloses #129\n\n## Behavior & Laws\n\n- Oracles / Laws: none; no law covers this strip\n- Acceptance tests: `tests/acceptance/render/render-board.snapshot.test.ts` (the snapshot diff is the added CSS only). The new behavior is covered by unit tests in `src/core/render/render-html.test.ts`; 6 of the 7 fail on the previous code.\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no oracle owns `render-html.ts`\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none needed)\n\n## Notes for reviewers\n\n- Weakened verification also counts as open. The issue did not name it, but it is counted apart from \"unverified\", so the strip would have stayed green.\n- A board with only low-severity signals still gets the green strip; its text limits the claim to high and medium.\n- \"Not judged\" for languages the analysis does not support is #127, not this change.\n- agy review: 1 round, 0 findings.\n- An AI agent (Claude Code) wrote this change.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/148",
+      "author": "Kei-naga",
+      "baseSha": "00ea8f044eac6c90e70848d4b5409c5516ae8878",
+      "headSha": "791c6621d93a2e546ad35321780c9c81df7fd157"
+    },
+    "files": [
+      {
+        "path": "src/core/render/render-html.test.ts",
+        "status": "added",
+        "additions": 155,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 155
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/render-html.ts",
+        "status": "modified",
+        "additions": 56,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 64,
+            "end": 73
+          },
+          {
+            "start": 160,
+            "end": 173
+          },
+          {
+            "start": 284,
+            "end": 297
+          },
+          {
+            "start": 957,
+            "end": 963
+          },
+          {
+            "start": 989,
+            "end": 1026
+          },
+          {
+            "start": 1634,
+            "end": 1642
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "classification": "noise",
+        "exclusionReason": "snapshot",
+        "changedLineRanges": [
+          {
+            "start": 186,
+            "end": 194
+          },
+          {
+            "start": 1016,
+            "end": 1024
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/.gitkeep",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/e2e/.gitkeep",
+      "tests/fixtures/github/.gitkeep",
+      "tests/fixtures/narratives/.gitkeep",
+      "tests/fixtures/prs/.gitkeep",
+      "tests/support/builders/.gitkeep",
+      "tests/support/builders/index.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/builders/pr-builder.ts",
+      "tests/support/doc-references.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/fakes/fixed-clock.ts",
+      "tests/support/fakes/fixed-id-generator.ts",
+      "tests/support/fakes/in-memory-board-store.ts",
+      "tests/support/fakes/in-memory-issue-comments.ts",
+      "tests/support/fakes/in-memory-scm-client.ts",
+      "tests/support/fakes/index.ts",
+      "tests/support/generators/.gitkeep",
+      "tests/support/world.test.ts",
+      "tests/support/world.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "oracles/render",
+          "changed": false
+        },
+        {
+          "id": "oracles/validate",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/render",
+          "changed": true
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/render",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 3,
+      "includedFiles": 2,
+      "excludedFiles": 1,
+      "totalAdditions": 217,
+      "totalDeletions": 4,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "確かめるべき項目が残るボードでは、概要の先頭に緑の「検出されませんでした」ではなく、残りの件数が出る。",
+      "why": "価値検証（#12）で作ったボードで、裏付けのない振る舞いの変化と中リスクのシグナルがあるのに、先頭に緑の「検出されませんでした」と出た（#129）。最初に目に入る表示なので、確かめることが何もないように読めた。この読み違えをなくすことが目的。",
+      "approach": "緑の帯を出す条件に、中リスクと、裏付けのない・弱まった振る舞いの変化が 0 件であることを加える。どれかが残るときは色を付けない帯に件数を出す。事実のみのボードは、判定していないことを文で示す。",
+      "what": "高リスクのシグナルも PR 説明との乖離もないボードで、先頭の表示が「すべて 0 件の緑の帯」「残りの件数とリンク」「事実のみのボードでの未判定の説明」の 3 通りに分かれる。高リスクか乖離があるボードの一覧は変わらない。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "ボードを読む人は、中リスクや裏付けのない変化が残っていることを概要の先頭で知り、該当のタブへ移れる。緑の帯が出る場面は減る。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/render/render-html.ts",
+          "startLine": 992,
+          "endLine": 1023
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "裏付けのない・弱まった変化や中リスクが残るボードの先頭",
+        "actor": "ボードを読む人",
+        "asIs": "高リスクと乖離が 0 件なら、ほかに何が残っていても緑の「検出されませんでした」が出た。",
+        "toBe": "色を付けない帯に、裏付けなし・弱まった変化・中リスクの件数が種類ごとに出て、それぞれを載せたタブへのリンクになる。何も残っていないという読み違えをなくす目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 992,
+            "endLine": 1023
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 104,
+              "endLine": 133
+            }
+          ]
+        }
+      },
+      {
+        "topic": "緑の帯が出る条件と文",
+        "actor": "ボードを読む人",
+        "asIs": "文が挙げていたのは高リスクのシグナルと PR 説明との乖離だけだった。",
+        "toBe": "中リスクと、裏付けのない・弱まった変化も 0 件のときだけ出て、文がその範囲をすべて挙げる。低リスクだけが残る場合は緑のまま。緑の意味を明確にし、目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 1008,
+            "endLine": 1009
+          },
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 163,
+            "endLine": 164
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 95,
+              "endLine": 102
+            }
+          ]
+        }
+      },
+      {
+        "topic": "事実のみのボードの先頭",
+        "actor": "ボードを読む人",
+        "asIs": "乖離を判定していないのに、緑で「PR 説明との乖離は検出されませんでした」と出た。",
+        "toBe": "緑は出ず、乖離と裏付けは判定していないと書かれる。中リスクがあれば件数も出る。判定していないことを「なし」と読ませない点で目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 1011,
+            "endLine": 1012
+          },
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 167,
+            "endLine": 168
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 135,
+              "endLine": 142
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/render/render-html.ts",
+          "reason": "先頭の表示を選ぶ条件と、日英の文言がある。",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.ts",
+              "startLine": 992,
+              "endLine": 1023
+            }
+          ]
+        },
+        {
+          "path": "src/core/render/render-html.test.ts",
+          "reason": "どのボードで何が先頭に出るかを、場合ごとに書いている。",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 94,
+              "endLine": 155
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "src/core/render/render-html.ts",
+          "summary": "概要の先頭を、緑の帯・残りの件数・事実のみの説明から選ぶ。日英の文言と帯の見た目も足している。"
+        },
+        {
+          "path": "src/core/render/render-html.test.ts",
+          "summary": "先頭の表示を 7 つの場合で確かめる新しいユニットテスト。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "高リスクか乖離があるボードの先頭には、残りの件数が出ない",
+        "detail": "残りの件数は、高リスクも乖離もないときだけ出る。それらがあるボードの先頭は従来の一覧のままで、裏付けのない変化や中リスクは上部の集計と各タブで見ることになる。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 989,
+            "endLine": 1023
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "概要の先頭に出る表示の決まり方",
+      "nodes": [
+        {
+          "id": "board",
+          "label": "ボードを開く",
+          "status": "unchanged"
+        },
+        {
+          "id": "list",
+          "label": "シグナルの一覧",
+          "detail": "高リスクか乖離があるとき。従来どおり。",
+          "status": "unchanged"
+        },
+        {
+          "id": "facts",
+          "label": "未判定の説明",
+          "detail": "事実のみのボード。中リスクの件数も出す。",
+          "status": "added"
+        },
+        {
+          "id": "open",
+          "label": "残りの件数",
+          "detail": "中リスク、裏付けなし、弱まった変化のどれかがあるとき。",
+          "status": "added"
+        },
+        {
+          "id": "clear",
+          "label": "緑の帯",
+          "detail": "すべて 0 件のときだけ。",
+          "status": "changed"
+        }
+      ],
+      "edges": [
+        {
+          "from": "board",
+          "to": "list",
+          "label": "高リスク・乖離",
+          "status": "unchanged"
+        },
+        {
+          "from": "board",
+          "to": "facts",
+          "label": "事実のみ",
+          "status": "added"
+        },
+        {
+          "from": "board",
+          "to": "open",
+          "label": "残りあり",
+          "status": "added"
+        },
+        {
+          "from": "board",
+          "to": "clear",
+          "label": "残りなし",
+          "status": "changed"
+        }
+      ]
+    }
+  }
+}
