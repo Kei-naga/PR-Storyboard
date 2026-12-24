@@ -3,7 +3,7 @@ name: oracle-gaps
 on:
   pull_request:
   schedule:
-    - cron: "0 18 * * *"
+    - cron: "0 20 * * *" # 05:00 JST
   workflow_dispatch:
 
 permissions:
