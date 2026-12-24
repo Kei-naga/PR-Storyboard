@@ -66,15 +66,15 @@ function file(overrides: Partial<RoleFile>): RoleFile {
   };
 }
 
-function* everyPath(): Generator<RoleFile> {
-  for (const flavor of ALL_FLAVORS) {
-    for (const stem of STEMS) {
-      for (const sep of ["/", "\\"] as const) {
-        for (const prefix of ALL_PREFIXES) {
-          for (const area of PREFIXED_AREAS) yield file({ prefix, area, stem, flavor, sep });
-        }
-        for (const area of ROOT_AREAS) yield file({ area, stem, flavor, sep });
+// Each flavor is a test of its own: all paths in one test come close to the time limit on a slow CI
+// runner.
+function* everyPath(flavor: string): Generator<RoleFile> {
+  for (const stem of STEMS) {
+    for (const sep of ["/", "\\"] as const) {
+      for (const prefix of ALL_PREFIXES) {
+        for (const area of PREFIXED_AREAS) yield file({ prefix, area, stem, flavor, sep });
       }
+      for (const area of ROOT_AREAS) yield file({ area, stem, flavor, sep });
     }
   }
 }
@@ -92,9 +92,9 @@ function mismatches(files: Iterable<RoleFile>, differs: (f: RoleFile) => string 
 const compare = (name: string, actual: unknown, expected: unknown) =>
   actual === expected ? undefined : `${name}: got ${String(actual)}, expected ${String(expected)}`;
 
-describe("path roles", () => {
+describe.each(ALL_FLAVORS)("path roles of %s", (flavor) => {
   it("decide test, doc, test code, code, and .env files by every approved convention", () => {
-    const found = mismatches(everyPath(), (f) => {
+    const found = mismatches(everyPath(flavor), (f) => {
       const path = renderPath(f);
       const code =
         !isTestFile(f) && !isDocFile(f) && !isDataFile(f) && !f.area.startsWith("github-");
@@ -112,7 +112,7 @@ describe("path roles", () => {
   });
 
   it("name the subject a test deletion pairs by, for test code and code files", () => {
-    const paired = [...everyPath()].filter((f) => isTestCodeFile(f) || isCodeFile(f));
+    const paired = [...everyPath(flavor)].filter((f) => isTestCodeFile(f) || isCodeFile(f));
     const found = mismatches(paired, (f) => {
       const path = renderPath(f);
       const difference = compare("subject", fileSubject(path), subjectOf(f));
@@ -193,20 +193,22 @@ describe("analyzePr follows the role under every convention", () => {
       : `${renderPath(f)} ${f.content} ${f.status}: got [${actual}], expected [${expected}]`;
   }
 
-  it("for every path, in the areas that raise auth, config, and migration signals", () => {
-    const files = ALL_FLAVORS.flatMap((flavor) =>
-      ALL_PREFIXES.flatMap((prefix) =>
+  it.each(ALL_FLAVORS)(
+    "for every path of %s, in the areas that raise auth, config, and migration signals",
+    (flavor) => {
+      const files = ALL_PREFIXES.flatMap((prefix) =>
         (["core", "auth", "config", "migrations"] as const).flatMap((area) =>
           (["engine", "security"] as const).map((stem) => file({ prefix, area, stem, flavor })),
         ),
-      ),
-    );
-    expect(mismatches(files, signals)).toEqual([]);
-  });
+      );
+      expect(mismatches(files, signals)).toEqual([]);
+    },
+  );
 
-  it("for every kind of diff, including comments, disguised lines, and broken blocks", () => {
-    const files = ALL_FLAVORS.flatMap((flavor) =>
-      STEMS.flatMap((stem) =>
+  it.each(ALL_FLAVORS)(
+    "for every kind of diff to %s, including comments, disguised lines, and broken blocks",
+    (flavor) => {
+      const files = STEMS.flatMap((stem) =>
         ALL_CONTENTS.flatMap((content) =>
           STATUSES.flatMap((status) =>
             (["auth", "config"] as const).map((area) =>
@@ -214,10 +216,10 @@ describe("analyzePr follows the role under every convention", () => {
             ),
           ),
         ),
-      ),
-    );
-    expect(mismatches(files, signals)).toEqual([]);
-  });
+      );
+      expect(mismatches(files, signals)).toEqual([]);
+    },
+  );
 });
 
 // Names and diffs the model does not render, at the edges of the same rules.
