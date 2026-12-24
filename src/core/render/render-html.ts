@@ -1,3 +1,4 @@
+import { DEFAULT_STORYBOARD_CONFIG } from "../analyze/index.js";
 import type { BoardStore, SavedBoardPaths } from "../ports/index.js";
 import type {
   BehaviorFlowChangeStatus,
@@ -798,7 +799,7 @@ const CLIENT_SCRIPT = `(function () {
 })();`;
 
 export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = {}): string {
-  const lang: BoardLanguage = options.language ?? "ja";
+  const lang: BoardLanguage = options.language ?? DEFAULT_STORYBOARD_CONFIG.language;
   const labels = LABELS[lang];
   const { facts, narrative } = board;
   const included = facts.files.filter((file) => file.classification === "included");

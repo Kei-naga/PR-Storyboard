@@ -1,3 +1,4 @@
+import { DEFAULT_STORYBOARD_CONFIG } from "../analyze/index.js";
 import { type IssueCommentsPort, type PullRequestRef, validateBoardKey } from "../ports/index.js";
 import {
   assessVerification,
@@ -107,7 +108,7 @@ export function buildStickyComment(board: Board, options: StickyCommentOptions =
     prNumber: board.facts.pr.number,
     sha: board.facts.pr.headSha,
   });
-  const labels = LABELS[options.language ?? "ja"];
+  const labels = LABELS[options.language ?? DEFAULT_STORYBOARD_CONFIG.language];
   const { facts, narrative } = board;
   const groups = groupSignals(facts.risks);
   const lines: Array<string> = [STICKY_COMMENT_MARKER, "### Behavvy", ""];

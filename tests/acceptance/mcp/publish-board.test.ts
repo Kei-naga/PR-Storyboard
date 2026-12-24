@@ -153,6 +153,25 @@ describe("publish_board", () => {
     expect(comments.comments(REF)).toHaveLength(1);
   });
 
+  it.each([
+    ["English by default", undefined, "en", "Degraded board"],
+    ["the language the config names", "language: ja\n", "ja", "縮退版"],
+  ])("writes the board and the comment in %s", async (_name, config, lang, commentText) => {
+    const { origin, comments, server, world } = setup({
+      publish: true,
+      ...(config !== undefined ? { config } : {}),
+    });
+    const client = await connect(server);
+
+    await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
+    await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+
+    const saved = await world.boardStore.loadBoardHtml({ ...REF, sha: "bbb2222" });
+    expect(saved).toContain(`<html lang="${lang}"`);
+    expect(git(origin, "show", "gh-pages:pr-42/index.html")).toContain(`<html lang="${lang}"`);
+    expect(comments.comments(REF)[0]?.body).toContain(commentText);
+  });
+
   it("publishes nothing when the PR's current head has no saved board", async () => {
     const { world, origin, comments, server } = setup({ publish: true });
     const client = await connect(server);

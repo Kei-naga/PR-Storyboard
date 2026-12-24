@@ -54,10 +54,10 @@ Usage:
   behavvy collect  --pr <number> [--repo <owner/name>] [--out <dir>]
   behavvy analyze  <pr.json> [--config <file>] [--gitattributes <file>] [--repo-dir <dir>] [--out <facts.json>]
   behavvy validate <narrative.json> --facts <facts.json>
-  behavvy render   --facts <facts.json> [--narrative <narrative.json>] [--out <dir>] [--lang ja|en] [--mode auto|manual|facts-only] [--generator <name>] [--model <name>]
+  behavvy render   --facts <facts.json> [--narrative <narrative.json>] [--out <dir>] [--lang ja|en] [--mode auto|manual|facts-only] [--generator <name>] [--model <name>] [--config <file>]
   behavvy publish  --board <board.json> --target github-pages (--push [--remote <name>] [--branch <name>] | --site-dir <dir>) [--base-url <url>] [--lang ja|en] [--config <file>]
-  behavvy publish  --board <board.json> --target actions-artifact --out <dir> [--lang ja|en]
-  behavvy comment  --board <board.json> [--board-url <url>] [--artifact-url <url>] [--author <login>] [--lang ja|en]
+  behavvy publish  --board <board.json> --target actions-artifact --out <dir> [--lang ja|en] [--config <file>]
+  behavvy comment  --board <board.json> [--board-url <url>] [--artifact-url <url>] [--author <login>] [--lang ja|en] [--config <file>]
   behavvy mcp      [--transport stdio|http] [--port <port>] [--repo <owner/name>] [--out <dir>] [--lang ja|en] [--config <file>] [--gitattributes <file>]
 `;
 
@@ -147,6 +147,14 @@ function parseLanguage(raw: string | undefined): BoardLanguage | undefined {
   if (raw === undefined) return undefined;
   if (raw === "ja" || raw === "en") return raw;
   throw new RangeError(`Unsupported --lang "${raw}": expected "ja" or "en".`);
+}
+
+/** The language of text for readers: `--lang`, else the config; undefined leaves the default. */
+function resolveLanguage(
+  raw: string | undefined,
+  config: StoryboardConfig | undefined,
+): BoardLanguage | undefined {
+  return parseLanguage(raw) ?? config?.language;
 }
 
 function parseGenerationMode(raw: string | undefined): GenerationMode {
@@ -287,6 +295,7 @@ export async function runCli(
             mode: { type: "string" },
             generator: { type: "string" },
             model: { type: "string" },
+            config: { type: "string" },
           },
           allowPositionals: false,
         });
@@ -314,7 +323,8 @@ export async function runCli(
         }
 
         const outDir = path.resolve(cwd, values.out ?? ".behavvy");
-        const language = parseLanguage(values.lang);
+        const config = await loadOptionalConfig(values.config, cwd);
+        const language = resolveLanguage(values.lang, config);
         const generator = values.generator?.trim() || "behavvy-cli";
         const model = values.model?.trim();
         const saved = await renderAndSaveBoard({
@@ -357,7 +367,8 @@ export async function runCli(
           allowPositionals: false,
         });
         const board = await readBoard(cwd, values.board);
-        const language = parseLanguage(values.lang);
+        const config = await loadOptionalConfig(values.config, cwd);
+        const language = resolveLanguage(values.lang, config);
         // Rendering again from the validated board.json means the published HTML never depends on
         // files the generating job (where the AI ran) could have left behind.
         const html = renderBoardHtml(board, language !== undefined ? { language } : {});
@@ -367,11 +378,7 @@ export async function runCli(
             if (values["site-dir"] !== undefined) {
               throw new RangeError("Option --push cannot be combined with --site-dir.");
             }
-            const refusal = await refusePrivatePages(
-              resolveScm(),
-              board.facts.pr.repo,
-              await loadOptionalConfig(values.config, cwd),
-            );
+            const refusal = await refusePrivatePages(resolveScm(), board.facts.pr.repo, config);
             if (refusal !== undefined) throw new Error(refusal.message);
             const pushed = await pushToGitHubPages({
               board,
@@ -424,11 +431,13 @@ export async function runCli(
             "artifact-url": { type: "string" },
             author: { type: "string" },
             lang: { type: "string" },
+            config: { type: "string" },
           },
           allowPositionals: false,
         });
         const board = await readBoard(cwd, values.board);
-        const language = parseLanguage(values.lang);
+        const config = await loadOptionalConfig(values.config, cwd);
+        const language = resolveLanguage(values.lang, config);
         const body = buildStickyComment(board, {
           ...(values["board-url"] !== undefined ? { boardUrl: values["board-url"] } : {}),
           ...(values["artifact-url"] !== undefined ? { artifactUrl: values["artifact-url"] } : {}),
