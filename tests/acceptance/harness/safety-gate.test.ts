@@ -295,6 +295,9 @@ describe("safety gate (PreToolUse hook)", () => {
     it.each([
       ["Bash", `d=${OUTSIDE}; mkdir -p "$d" && cd "$d" || exit 1\ncat > package.json <<'E'\n{}\nE`],
       ["Bash", "pushd /tmp; echo x > biome.json"],
+      ["Bash", "(cd /tmp && echo x > biome.json && ls)"],
+      ["Bash", "{ cd /tmp && echo x > biome.json; }"],
+      ["Bash", "cd /tmp && bash -c 'echo x > biome.json'"],
       ["PowerShell", `Set-Location ${OUTSIDE}; Set-Content -Path package.json -Value x`],
     ])("lets it through, %s: %s", (tool, command) => {
       expect(decide(tool, { command })).toBeUndefined();

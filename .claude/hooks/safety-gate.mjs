@@ -712,11 +712,12 @@ const DIRECTORY_CHANGES = new Set([
 
 function commandVerdict(command, ctx) {
   const { tokens, substitutions } = tokenize(command, ctx.shell);
-  let moved = false;
+  let moved = ctx.moved ?? false;
   return strongest([
     ...segments(tokens, ctx).map((s) => {
       const verdict = segmentVerdict(s, { ...ctx, moved });
-      moved ||= DIRECTORY_CHANGES.has(commandName(s.words[0]));
+      // Any word counts, so `(cd x`, `{ cd x`, and `if cd x` need no parsing of their own.
+      moved ||= s.words.some((w) => DIRECTORY_CHANGES.has(w.replace(/^\(+/, "").toLowerCase()));
       return verdict;
     }),
     ...substitutions.map((inner) => commandVerdict(inner, ctx)),
