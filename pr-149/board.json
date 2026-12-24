@@ -1,0 +1,656 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T16:30:03.228Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "claude-opus-5-6"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 149,
+      "title": "Attribute cited tests to the AI instead of calling behavior verified",
+      "body": "## Summary\n\nThe board said \"Verified\" whenever the narrative cited a test. All that is checked mechanically is that the cited file is a test present at head and that cited lines overlap the PR's changes. On `jellyfin/jellyfin#18954`, a test that never checks the claimed behavior was still shown as proof of it.\n\nThe board now names the match as the AI's:\n\n| | Before | After |\n|---|---|---|\n| Test cited | Verified / 裏付けあり | Related test cited by AI / AI が対応付けた検証あり |\n| None cited | Unverified / 裏付けなし | No related test cited / 対応する検証なし |\n| Cited test weakened | Verification weakened / 裏付けが弱まった | Cited test weakened / 対応する検証が弱まった |\n| Label on the tests | Verified by / 守る検証 | Tests cited by AI / AI が対応付けた検証 |\n\n- The Checks & Constraints view says above the list what was checked mechanically, and that whether the test checks the behavior was not.\n- A cited test is no longer colored green.\n- The KPI, the lead of the overview and the sticky comment use the same words.\n\nThis is option 1 of the issue. Making the AI write down what each test checks (option 2, a schema change) is not part of it.\n\nCloses #130\n\n## Behavior & Laws\n\n- Oracles / Laws: none changed. The statuses and how they are counted are the same; only their wording and color change.\n- Acceptance tests: `tests/acceptance/render/` (label and HTML snapshots updated). Unit tests in `src/core/render/render-html.test.ts` and `src/core/publish/sticky-comment.test.ts` failed on the unchanged code first.\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no oracle owns the changed files.\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision (it stays within ADR-0016, which separates facts from the AI's inference)\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none needed)\n\n## Notes for reviewers\n\n- The note on what was checked is only in the Checks & Constraints view. The overview relies on the label \"Related test cited by AI\".\n- A wrong match is still not detected; it is only no longer presented as verified.\n- agy review: 1 round, 0 findings.\n- An AI agent (Claude Code) wrote this change.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/149",
+      "author": "Kei-naga",
+      "baseSha": "ceb22a3b01f831efd3b028e559d1b2366be85bd7",
+      "headSha": "5a59a39bc05f5b18a5f2043dbec7c8e5ee644224"
+    },
+    "files": [
+      {
+        "path": "src/core/publish/sticky-comment.test.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 136,
+            "end": 142
+          },
+          {
+            "start": 155,
+            "end": 161
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/sticky-comment.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 45,
+            "end": 52
+          },
+          {
+            "start": 61,
+            "end": 68
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/render-html.test.ts",
+        "status": "modified",
+        "additions": 33,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 96,
+            "end": 102
+          },
+          {
+            "start": 142,
+            "end": 148
+          },
+          {
+            "start": 153,
+            "end": 186
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/render-html.ts",
+        "status": "modified",
+        "additions": 26,
+        "deletions": 22,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 117,
+            "end": 125
+          },
+          {
+            "start": 151,
+            "end": 157
+          },
+          {
+            "start": 162,
+            "end": 174
+          },
+          {
+            "start": 227,
+            "end": 241
+          },
+          {
+            "start": 277,
+            "end": 283
+          },
+          {
+            "start": 288,
+            "end": 300
+          },
+          {
+            "start": 353,
+            "end": 367
+          },
+          {
+            "start": 459,
+            "end": 465
+          },
+          {
+            "start": 1413,
+            "end": 1419
+          },
+          {
+            "start": 1695,
+            "end": 1704
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 13,
+        "classification": "noise",
+        "exclusionReason": "snapshot",
+        "changedLineRanges": [
+          {
+            "start": 241,
+            "end": 250
+          },
+          {
+            "start": 404,
+            "end": 410
+          },
+          {
+            "start": 1069,
+            "end": 1078
+          },
+          {
+            "start": 1232,
+            "end": 1238
+          },
+          {
+            "start": 1318,
+            "end": 1324
+          },
+          {
+            "start": 1341,
+            "end": 1348
+          },
+          {
+            "start": 1441,
+            "end": 1461
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/render/render-board.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 290,
+            "end": 296
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/.gitkeep",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/e2e/.gitkeep",
+      "tests/fixtures/github/.gitkeep",
+      "tests/fixtures/narratives/.gitkeep",
+      "tests/fixtures/prs/.gitkeep",
+      "tests/support/builders/.gitkeep",
+      "tests/support/builders/index.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/builders/pr-builder.ts",
+      "tests/support/doc-references.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/fakes/fixed-clock.ts",
+      "tests/support/fakes/fixed-id-generator.ts",
+      "tests/support/fakes/in-memory-board-store.ts",
+      "tests/support/fakes/in-memory-issue-comments.ts",
+      "tests/support/fakes/in-memory-scm-client.ts",
+      "tests/support/fakes/index.ts",
+      "tests/support/generators/.gitkeep",
+      "tests/support/world.test.ts",
+      "tests/support/world.ts"
+    ],
+    "risks": [
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in src/core/publish/sticky-comment.test.ts",
+        "detail": "Assertions: +2 -2",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in src/core/render/render-html.test.ts",
+        "detail": "Assertions: +7 -1",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "oracles/render",
+          "changed": false
+        },
+        {
+          "id": "oracles/validate",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": true
+        },
+        {
+          "id": "src/core/render",
+          "changed": true
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/render",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/publish"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/fakes"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 6,
+      "includedFiles": 5,
+      "excludedFiles": 1,
+      "totalAdditions": 76,
+      "totalDeletions": 44,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "テストを挙げた振る舞いの変化は「裏付けあり」ではなく「AI が対応付けた検証あり」と表示され、機械で確かめた範囲が注記される。",
+      "why": "narrative がテストを挙げさえすれば、ボードは「裏付けあり」と表示していた。機械で確かめているのは、そのファイルが検証ファイルとして実在することと、行の指定があれば変更範囲と重なることまでである。jellyfin/jellyfin#18954 のボードでは、主張を確かめていないテストが裏付けとして表示された（#130）。読む人が、機械で確かめた事実と AI の判断を区別できるようにする。",
+      "approach": "#130 の案 1（表示を弱める）を採り、文言と色だけを変えた。状態の種類と数え方、narrative のスキーマは変えていない。テストが何を確かめているかを AI に書かせる案 2 は含まない。",
+      "what": "状態の名前、集計、概要の先頭の文、PR コメントの件数が「対応する検証」という言い方にそろう。「検証と制約」タブに注記が加わり、テストを挙げた変化は緑で表示されなくなる。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "ボードと PR コメントを読む人に見える文言と色が変わる。件数と状態の判定は変わらない。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/render/render-html.ts",
+          "startLine": 227,
+          "endLine": 241
+        },
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "startLine": 45,
+          "endLine": 52
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "テストを挙げた振る舞いの変化の表示",
+        "actor": "ボードを読む人",
+        "asIs": "「裏付けあり」（英語版は Verified）と表示し、テストを「守る検証」として並べていた。",
+        "toBe": "「AI が対応付けた検証あり」（英語版は Related test cited by AI）と表示し、テストも「AI が対応付けた検証」として並べる。対応付けが AI の判断だと分かるようにする目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 227,
+            "endLine": 241
+          },
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 353,
+            "endLine": 367
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 153,
+              "endLine": 186
+            }
+          ]
+        }
+      },
+      {
+        "topic": "機械で確かめた範囲の注記",
+        "actor": "ボードを読む人",
+        "asIs": "「検証と制約」タブには、何が機械で確かめられたかの説明がなかった。",
+        "toBe": "一覧の上に、確かめたのは検証ファイルの実在と行の重なりだけで、その検証が振る舞いを確かめているかは見ていないと書く。事実と AI の判断を区別できるようにする目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 1413,
+            "endLine": 1419
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 153,
+              "endLine": 186
+            }
+          ]
+        }
+      },
+      {
+        "topic": "テストを挙げた変化の色",
+        "actor": "ボードを読む人",
+        "asIs": "文字と左の枠線が緑だった。",
+        "toBe": "通常の文字色と枠線の色になる。「なし」と「弱まった」の色は変わらない。AI の判断を合格のように見せない目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 1695,
+            "endLine": 1704
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 153,
+              "endLine": 186
+            }
+          ]
+        }
+      },
+      {
+        "topic": "集計と概要の先頭の文",
+        "actor": "ボードを読む人",
+        "asIs": "「裏付けのない振る舞い変化」と数え、残りがなければ裏付けのない・弱まった変化はないと書いていた。",
+        "toBe": "「対応する検証のない振る舞い変化」と数え、先頭の文も同じ言い方にする。0 件でも、すべてに裏付けがあるとは読めないようにする目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 151,
+            "endLine": 174
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/render/render-board.test.ts",
+              "startLine": 290,
+              "endLine": 296
+            },
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 96,
+              "endLine": 102
+            }
+          ]
+        }
+      },
+      {
+        "topic": "PR コメントの件数の文言",
+        "actor": "PR を開く人",
+        "asIs": "「裏付けのない振る舞いの変化」「検証が弱まった振る舞いの変化」と書いていた。",
+        "toBe": "「対応する検証のない振る舞いの変化」「対応する検証が弱まった振る舞いの変化」と書く。ボードと言い方をそろえ、同じ目的に当たる。テストが文言を確かめているのは、英語版の「対応する検証のない」だけである。",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts",
+            "startLine": 45,
+            "endLine": 68
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.test.ts",
+              "startLine": 136,
+              "endLine": 142
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/render/render-html.ts",
+          "reason": "日英の文言、注記、色の変更がすべてここにある。"
+        },
+        {
+          "path": "src/core/render/render-html.test.ts",
+          "reason": "ボードが挙げられたテストについて何を言い、何を言わないかを示す。"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "reason": "PR コメントの文言の変更がある。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "src/core/render/render-html.ts",
+          "summary": "検証の状態・集計・先頭の文の文言を変え、注記を加え、テストを挙げた変化の緑をなくす。"
+        },
+        {
+          "path": "src/core/render/render-html.test.ts",
+          "summary": "AI の対応付けだと示すこと、注記が出ること、緑で表示しないことを日英の表示で確かめる。"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "summary": "PR コメントの件数の文言をボードにそろえる。"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.test.ts",
+          "summary": "英語版コメントの「対応する検証のない」件数の期待値を新しい文言に合わせる。"
+        },
+        {
+          "path": "tests/acceptance/render/render-board.test.ts",
+          "summary": "集計カードの日本語の見出しの期待値を新しい文言に合わせる。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "見当違いの対応付けそのものは検出されない",
+        "detail": "変わるのは表示だけで、テストが主張を確かめていない場合もボードはそれを指摘しない。読む人がテストを開いて確かめる必要がある。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 227,
+            "endLine": 241
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "注記は「検証と制約」タブにだけ出る",
+        "detail": "概要タブの変更前後のカードにも状態は表示されるが、機械で確かめた範囲の注記はなく、「AI が対応付けた」という言葉だけで伝わる。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 1413,
+            "endLine": 1419
+          }
+        ]
+      }
+    ]
+  }
+}
