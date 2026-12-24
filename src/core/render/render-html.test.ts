@@ -96,7 +96,7 @@ describe("the lead of the overview", () => {
     const html = render(buildNarrative(), [signal({ severity: "low" })]);
     expect(html).toContain(ALL_CLEAR);
     expect(html).toContain(
-      "No high- or medium-severity signals, PR description discrepancies, or behavior changes with missing or weakened verification detected.",
+      "Detected no high- or medium-severity signals, PR description discrepancies, or behavior changes whose cited test is missing or weakened.",
     );
     expect(html).not.toContain('id="open-items"');
   });
@@ -142,7 +142,7 @@ describe("the lead of the overview", () => {
   });
 
   it("says the same in Japanese", () => {
-    expect(render(uncovered, [], "ja")).toContain("裏付けのない振る舞い変化: 1");
+    expect(render(uncovered, [], "ja")).toContain("対応する検証のない振る舞い変化: 1");
     expect(render(null, [], "ja")).toContain("事実のみのボードでは判定していません");
   });
 
@@ -151,5 +151,36 @@ describe("the lead of the overview", () => {
     expect(html).toContain('id="attention-signals"');
     expect(html).not.toContain(ALL_CLEAR);
     expect(html).not.toContain('id="open-items"');
+  });
+});
+
+describe("what the board claims about a cited test", () => {
+  const checked = {
+    en: "The match between a behavior change and a test is the AI's judgment. What was checked mechanically is only that each cited file is a test file present at head, and that cited lines, if any, overlap the PR's changes; not that the test checks the behavior.",
+    ja: "振る舞いの変化と検証の対応付けは AI の判断です。機械で確かめたのは、挙げられたファイルが head に実在する検証ファイルであることと、行の指定があれば PR の変更範囲と重なることだけです。その検証が振る舞いを確かめているかは見ていません。",
+  };
+
+  it("attributes the match to the AI instead of calling the behavior verified", () => {
+    const en = render(buildNarrative());
+    expect(en).toContain("Related test cited by AI</span>");
+    expect(en).not.toMatch(/\b(Unv|V)erified\b/);
+    const ja = render(buildNarrative(), [], "ja");
+    expect(ja).toContain("AI が対応付けた検証あり</span>");
+    expect(ja).not.toMatch(/裏付け|守る検証/);
+  });
+
+  it("says next to the matches what was checked mechanically", () => {
+    for (const language of ["en", "ja"] as const) {
+      const section = render(buildNarrative(), [], language)
+        .split('id="verification"')[1]
+        ?.split("</section>")[0]
+        ?.replaceAll("&#39;", "'");
+      expect(section).toContain(checked[language]);
+    }
+  });
+
+  it("does not color a cited test as a pass", () => {
+    const html = render(buildNarrative());
+    expect(html).not.toMatch(/\.verification(-pill)?-covered \{[^}]*--ok/);
   });
 });

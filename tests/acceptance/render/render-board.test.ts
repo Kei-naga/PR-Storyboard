@@ -290,7 +290,7 @@ describe("renderAndSaveBoard acceptance flow", () => {
 
     // Triage: one of three behavior changes is unverified, one weakened; one hard-to-reverse change.
     expect(html).toContain(
-      '<span class="kpi-label">裏付けのない振る舞い変化</span>\n      <span class="kpi-value kpi-warn">1 <span class="kpi-sub">/ 3</span> <span class="kpi-sub">· 弱まった 1</span></span>',
+      '<span class="kpi-label">対応する検証のない振る舞い変化</span>\n      <span class="kpi-value kpi-warn">1 <span class="kpi-sub">/ 3</span> <span class="kpi-sub">· 弱まった 1</span></span>',
     );
     expect(html).toContain(
       '<span class="kpi-label">仕様・制約の変化</span>\n      <span class="kpi-value kpi-warn">1 <span class="kpi-sub">· 戻しにくい 1</span></span>',

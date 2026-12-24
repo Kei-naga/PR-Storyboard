@@ -45,8 +45,8 @@ const LABELS: Record<BoardLanguage, Labels> = {
   ja: {
     degraded: "縮退版（事実のみ・narrative なし）",
     signals: "注意シグナル",
-    uncovered: (n) => `裏付けのない振る舞いの変化: ${n} 件`,
-    weakened: (n) => `検証が弱まった振る舞いの変化: ${n} 件`,
+    uncovered: (n) => `対応する検証のない振る舞いの変化: ${n} 件`,
+    weakened: (n) => `対応する検証が弱まった振る舞いの変化: ${n} 件`,
     unexplained: (n) => `目的で説明のつかない変更: ${n} 件`,
     unimplemented: (n) => `説明にあるのに実装されていない変更: ${n} 件`,
     constraint: (n, h) => `仕様・制約の変化: ${n} 件（戻しにくいもの ${h} 件）`,
@@ -61,8 +61,8 @@ const LABELS: Record<BoardLanguage, Labels> = {
   en: {
     degraded: "Degraded board (facts only, no narrative)",
     signals: "Signals to check",
-    uncovered: (n) => `Behavior changes without verification: ${n}`,
-    weakened: (n) => `Behavior changes whose verification weakened: ${n}`,
+    uncovered: (n) => `Behavior changes without a cited test: ${n}`,
+    weakened: (n) => `Behavior changes whose cited test weakened: ${n}`,
     unexplained: (n) => `Changes the purpose does not explain: ${n}`,
     unimplemented: (n) => `Described changes not implemented: ${n}`,
     constraint: (n, h) => `Specification and constraint changes: ${n} (${h} hard to reverse)`,
