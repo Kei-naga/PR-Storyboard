@@ -699,10 +699,27 @@ function reviewVerdict(dir, ctx) {
   );
 }
 
+const DIRECTORY_CHANGES = new Set([
+  "cd",
+  "chdir",
+  "pushd",
+  "popd",
+  "sl",
+  "set-location",
+  "push-location",
+  "pop-location",
+]);
+
 function commandVerdict(command, ctx) {
   const { tokens, substitutions } = tokenize(command, ctx.shell);
+  let moved = ctx.moved ?? false;
   return strongest([
-    ...segments(tokens, ctx).map((s) => segmentVerdict(s, ctx)),
+    ...segments(tokens, ctx).map((s) => {
+      const verdict = segmentVerdict(s, { ...ctx, moved });
+      // Any word counts, so `(cd x`, `{ cd x`, and `if cd x` need no parsing of their own.
+      moved ||= s.words.some((w) => DIRECTORY_CHANGES.has(w.replace(/^\(+/, "").toLowerCase()));
+      return verdict;
+    }),
     ...substitutions.map((inner) => commandVerdict(inner, ctx)),
   ]);
 }
@@ -734,10 +751,13 @@ function segmentVerdict({ words, redirects }, ctx) {
   }
   for (const target of [...targets, ...redirects]) {
     if (NULL_SINKS.has(target.toLowerCase())) continue;
+    // Why not follow the `cd`: the gate only catches slips, and tracking the shell's directory
+    // never ends (ADR-0032). A relative path after one is unknown, so it is not judged.
+    const word = ctx.moved && !/^([\\/~]|[A-Za-z]:)/.test(target) ? `${UNKNOWN}/${target}` : target;
     // Resolving would fold `$UNKNOWN/..` away and judge a path the command may not write.
-    const absPath = target.includes(UNKNOWN)
-      ? `${ctx.cwd}${path.sep}${target}`
-      : resolveShellPath(target, ctx);
+    const absPath = word.includes(UNKNOWN)
+      ? `${ctx.cwd}${path.sep}${word}`
+      : resolveShellPath(word, ctx);
     verdicts.push(writeVerdict(absPath, ctx));
   }
   return strongest(verdicts);
