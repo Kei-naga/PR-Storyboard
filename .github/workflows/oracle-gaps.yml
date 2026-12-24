@@ -2,18 +2,8 @@ name: oracle-gaps
 
 on:
   pull_request:
-    paths:
-      - "oracles/**"
-      - "src/**"
-      - "tests/support/**"
-      - "scripts/run-gaps.mjs"
-      - "vitest.oracle.config.ts"
-      - "tsconfig.json"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/oracle-gaps.yml"
   schedule:
-    - cron: "0 18 * * *"
+    - cron: "0 20 * * *" # 05:00 JST
   workflow_dispatch:
 
 permissions:
@@ -28,9 +18,48 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The pull request's merge commit and its first parent, the base it is compared with.
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: "22.13.0"
           cache: npm
-      - run: npm ci
-      - run: npm run test:gaps
+      - id: scope
+        if: github.event_name == 'pull_request'
+        run: node scripts/gaps-affected.mjs HEAD^1 >> "$GITHUB_OUTPUT"
+      - if: github.event_name != 'pull_request' || steps.scope.outputs.affected == 'true'
+        run: npm ci
+      - if: github.event_name != 'pull_request' || steps.scope.outputs.affected == 'true'
+        shell: bash # Adds pipefail, so tee does not hide a failure.
+        run: npm run test:gaps 2>&1 | tee gaps.log
+      - if: failure() && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gaps-log
+          path: gaps.log
+          if-no-files-found: ignore
+
+  # A job of its own, so that installed packages never run with a token that can write issues.
+  report:
+    needs: oracle-gaps
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+      - if: needs.oracle-gaps.result == 'failure'
+        continue-on-error: true # There is no log when the job failed before the check.
+        uses: actions/download-artifact@v4
+        with:
+          name: gaps-log
+      - run: node scripts/report-gaps.mjs "$RESULT" gaps.log
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.oracle-gaps.result }}
