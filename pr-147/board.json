@@ -1,0 +1,457 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T11:14:47.864Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "mcp-client",
+    "model": "claude-opus-5-6"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 147,
+      "title": "Stop asking for approval of relative writes after a cd",
+      "body": "## Summary\n\nThe safety gate ignored `cd` and resolved every relative path from the session's directory. `cd \"$tmp\" && cat > package.json` therefore asked for approval of a file outside the repository.\n\nAfter a directory change in a command, a relative write path now counts as unknown and is not judged. The gate does not follow the directory: it only catches slips, and handling every shell form would never end.\n\nStill judged as before: absolute paths, relative paths before any `cd`, credential file names, and destructive commands.\n\nNo linked issue.\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: `tests/acceptance/harness/safety-gate.test.ts`\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no owned module changed\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0032 added\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n**This loosens the gate on purpose.** Some relative writes to protected files that used to ask now pass, such as `cd src && echo x > ../package.json`. The word `cd` counts anywhere in a command, even as an argument (`grep cd file && echo x > biome.json`). `cd oracles && echo x > laws.lock.json` already passed before this change and still does.\n\nThe hook runs from the main checkout, so the change takes effect there only after a pull.\n\nagy review, 2 rounds:\n\n- Round 1 (1 medium, 1 low), both fixed: nested commands (`bash -c`) and grouped ones (`(cd x && ...)`) now carry the directory change.\n- Round 2 (1 medium, 1 low), both dismissed:\n  - Medium, `cd` matched as an argument: the maintainer asked for a loose gate that does not chase shell cases. ADR-0032 states this limit.\n  - Low, a write inside `$(...)` after a `cd` can still prompt: a rare form that costs only an extra prompt. ADR-0032 states this limit too.\n\nAn AI agent (Claude Code) wrote this change.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/147",
+      "author": "Kei-naga",
+      "baseSha": "00ea8f044eac6c90e70848d4b5409c5516ae8878",
+      "headSha": "b3b78b34d9dbfbf590d299739a0fc0c69637cecc"
+    },
+    "files": [
+      {
+        "path": ".claude/hooks/safety-gate.mjs",
+        "status": "modified",
+        "additions": 24,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 699,
+            "end": 725
+          },
+          {
+            "start": 751,
+            "end": 763
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0032-do-not-judge-relative-writes-after-cd.md",
+        "status": "added",
+        "additions": 19,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 19
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/harness/safety-gate.test.ts",
+        "status": "modified",
+        "additions": 27,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 291,
+            "end": 323
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/.gitkeep",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/e2e/.gitkeep",
+      "tests/fixtures/github/.gitkeep",
+      "tests/fixtures/narratives/.gitkeep",
+      "tests/fixtures/prs/.gitkeep",
+      "tests/support/builders/.gitkeep",
+      "tests/support/builders/index.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/builders/pr-builder.ts",
+      "tests/support/doc-references.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/fakes/fixed-clock.ts",
+      "tests/support/fakes/fixed-id-generator.ts",
+      "tests/support/fakes/in-memory-board-store.ts",
+      "tests/support/fakes/in-memory-issue-comments.ts",
+      "tests/support/fakes/in-memory-scm-client.ts",
+      "tests/support/fakes/index.ts",
+      "tests/support/generators/.gitkeep",
+      "tests/support/world.test.ts",
+      "tests/support/world.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".claude/hooks",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "scripts",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": ".claude/hooks",
+          "to": "scripts"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "tests/support"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 3,
+      "includedFiles": 3,
+      "excludedFiles": 0,
+      "totalAdditions": 70,
+      "totalDeletions": 4,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "コマンドの中で cd したあとの相対パスへの書き込みには、Safety Gate が承認を求めなくなる。",
+      "why": "エージェントが一時フォルダに cd して package.json を作っただけで、メンテナに承認が求められた。フックが cd を見ず、リポジトリ直下の package.json への書き込みと取り違えていたためである。メンテナは、細かいケースを追わない緩めの判定でよいとしたうえで、この誤った承認要求をなくすことを求めた。",
+      "approach": "cd の移動先は追跡しない。移動の語が出たあとの相対パスを、既存の「分からないパス」（ADR-0015）と同じ扱いにして判定から外す。",
+      "what": "cd・pushd・Set-Location などの語が出たあとの相対パスへの書き込みは、承認なしで通る。絶対パス、cd より前の相対パス、資格情報のファイル名、破壊的なコマンドの判定は変わらない。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "このリポジトリでエージェントを動かす人への承認要求が減る。その代わり、cd のあとに相対パスで保護ファイルを書き換えるコマンドも、確認なしで通る。製品の利用者への影響はない。"
+      },
+      "evidence": [
+        {
+          "path": ".claude/hooks/safety-gate.mjs",
+          "startLine": 713,
+          "endLine": 725
+        },
+        {
+          "path": "docs/adr/0032-do-not-judge-relative-writes-after-cd.md",
+          "startLine": 8,
+          "endLine": 19
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "一時フォルダに cd してから保護対象と同じ名前のファイルを作る",
+        "actor": "エージェントを動かす人",
+        "asIs": "`cd \"$d\"` のあとの `cat > package.json` を、リポジトリ直下への書き込みとみなして承認を求めていた。",
+        "toBe": "承認を求めずに通す。誤った承認要求をなくすという目的に直接応える。",
+        "evidence": [
+          {
+            "path": ".claude/hooks/safety-gate.mjs",
+            "startLine": 753,
+            "endLine": 760
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/safety-gate.test.ts",
+              "startLine": 294,
+              "endLine": 305
+            }
+          ]
+        }
+      },
+      {
+        "topic": "括弧や bash -c の中での書き込み",
+        "actor": "エージェントを動かす人",
+        "asIs": "`(cd /tmp && echo x > biome.json && ls)` や `cd /tmp && bash -c 'echo x > biome.json'` にも承認を求めていた。",
+        "toBe": "移動がグループや入れ子のコマンドにも引き継がれ、承認を求めない。よくある書き方でも誤った承認要求をなくす。",
+        "evidence": [
+          {
+            "path": ".claude/hooks/safety-gate.mjs",
+            "startLine": 713,
+            "endLine": 722
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/safety-gate.test.ts",
+              "startLine": 294,
+              "endLine": 305
+            }
+          ]
+        }
+      },
+      {
+        "topic": "cd のあとに相対パスでリポジトリの保護ファイルを書き換える",
+        "actor": "エージェントを動かす人",
+        "asIs": "`cd src && echo x > package.json` のように、元の作業フォルダから見て保護対象の名前になるときは承認を求めていた。`cd oracles && echo x > laws.lock.json` は以前から素通りしていた。",
+        "toBe": "どちらも承認なしで通る。cd が引数にあるだけのとき（`grep cd file && echo x > biome.json`）も同じ。目的そのものではなく、緩めの判定を選んだことの代償である。",
+        "evidence": [
+          {
+            "path": "docs/adr/0032-do-not-judge-relative-writes-after-cd.md",
+            "startLine": 16,
+            "endLine": 19
+          },
+          {
+            "path": ".claude/hooks/safety-gate.mjs",
+            "startLine": 719,
+            "endLine": 720
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": ".claude/hooks/safety-gate.mjs",
+          "reason": "cd を見つける場所と、そのあとの相対パスを判定から外す場所がある。",
+          "evidence": [
+            {
+              "path": ".claude/hooks/safety-gate.mjs",
+              "startLine": 702,
+              "endLine": 725
+            }
+          ]
+        },
+        {
+          "path": "tests/acceptance/harness/safety-gate.test.ts",
+          "reason": "通すようになったコマンドと、引き続き止めるコマンドの具体例が並ぶ。"
+        },
+        {
+          "path": "docs/adr/0032-do-not-judge-relative-writes-after-cd.md",
+          "reason": "移動先を追跡しない理由と、承知のうえで見逃すものが書かれている。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": ".claude/hooks/safety-gate.mjs",
+          "summary": "移動の語のあとの相対パスを「分からないパス」とし、承認を求めないようにする。"
+        },
+        {
+          "path": "docs/adr/0032-do-not-judge-relative-writes-after-cd.md",
+          "summary": "cd のあとの相対パスを判定しない決定と、その割り切りを記録する。"
+        },
+        {
+          "path": "tests/acceptance/harness/safety-gate.test.ts",
+          "summary": "通す6例、引き続き判定する3例、絶対パスで承認を求める1例を確かめる。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "security",
+        "severity": "medium",
+        "title": "保護ファイルへの一部の書き込みが確認なしで通る",
+        "detail": "cd の語がコマンドのどこかにあれば、引数であっても、それより後ろの相対パスは判定されない。設定やハーネスのファイルを書き換えても承認が出ない場合がある。ADR-0032 はこれを意図した割り切りとしている。",
+        "evidence": [
+          {
+            "path": ".claude/hooks/safety-gate.mjs",
+            "startLine": 719,
+            "endLine": 720
+          },
+          {
+            "path": "docs/adr/0032-do-not-judge-relative-writes-after-cd.md",
+            "startLine": 18,
+            "endLine": 19
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "$(...) の中の書き込みには承認要求が残る",
+        "detail": "コマンド置換の中には移動が引き継がれないため、cd のあとの `x=$(tee package.json)` のような形では、これまでどおり承認を求めることがある。",
+        "evidence": [
+          {
+            "path": ".claude/hooks/safety-gate.mjs",
+            "startLine": 723,
+            "endLine": 723
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "シェルコマンドの書き込み先を判定する流れ",
+      "nodes": [
+        {
+          "id": "write",
+          "label": "書き込み先を見つける",
+          "status": "unchanged"
+        },
+        {
+          "id": "moved",
+          "label": "相対パスで、前に cd などの語があるか",
+          "status": "added",
+          "evidence": [
+            {
+              "path": ".claude/hooks/safety-gate.mjs",
+              "startLine": 753,
+              "endLine": 760
+            }
+          ]
+        },
+        {
+          "id": "cred",
+          "label": "資格情報のファイル名か",
+          "status": "unchanged"
+        },
+        {
+          "id": "protected",
+          "label": "保護対象のパスか",
+          "status": "unchanged"
+        },
+        {
+          "id": "deny",
+          "label": "止める",
+          "status": "unchanged"
+        },
+        {
+          "id": "ask",
+          "label": "承認を求める",
+          "status": "unchanged"
+        },
+        {
+          "id": "pass",
+          "label": "通す",
+          "status": "unchanged"
+        }
+      ],
+      "edges": [
+        {
+          "from": "write",
+          "to": "moved",
+          "status": "added"
+        },
+        {
+          "from": "moved",
+          "to": "cred",
+          "label": "はい（分からないパスとして）",
+          "status": "added"
+        },
+        {
+          "from": "moved",
+          "to": "protected",
+          "label": "いいえ（資格情報でもない）",
+          "status": "unchanged"
+        },
+        {
+          "from": "moved",
+          "to": "deny",
+          "label": "いいえ（資格情報）",
+          "status": "unchanged"
+        },
+        {
+          "from": "cred",
+          "to": "deny",
+          "label": "はい",
+          "status": "unchanged"
+        },
+        {
+          "from": "cred",
+          "to": "pass",
+          "label": "いいえ",
+          "status": "added"
+        },
+        {
+          "from": "protected",
+          "to": "ask",
+          "label": "はい",
+          "status": "unchanged"
+        },
+        {
+          "from": "protected",
+          "to": "pass",
+          "label": "いいえ",
+          "status": "unchanged"
+        }
+      ]
+    }
+  }
+}
