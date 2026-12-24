@@ -136,7 +136,7 @@ describe("buildStickyComment", () => {
 
     expect(body.startsWith(`${STICKY_COMMENT_MARKER}\n`)).toBe(true);
     expect(body).toContain("> Boards now reach reviewers from the pull request\\.");
-    expect(body).toContain("- Behavior changes without verification: 1");
+    expect(body).toContain("- Behavior changes without a cited test: 1");
     expect(body).toContain("- Changes the purpose does not explain: 1");
     expect(body).toContain("- Described changes not implemented: 2");
     expect(body).toContain("- Specification and constraint changes: 2 (1 hard to reverse)");
@@ -155,7 +155,7 @@ describe("buildStickyComment", () => {
     expect(body).toContain(
       "> Degraded board (facts only, no narrative): No narrative was supplied\\.",
     );
-    expect(body).not.toContain("without verification");
+    expect(body).not.toContain("without a cited test");
     expect(body).toContain("- Specification and constraint changes: 0 (0 hard to reverse)");
   });
 

@@ -241,12 +241,10 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
 
     /* Verification & Constraints */
     .verification { display: grid; gap: 6px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; background: var(--card); }
-    .verification-covered { border-left-color: var(--ok); }
     .verification-uncovered { border-left-color: var(--med); }
     .verification-weakened { border-left-color: var(--high); }
     .verification .evidence { margin-top: 0; }
     .verification-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 700; }
-    .verification-pill-covered { color: var(--ok); }
     .verification-pill-uncovered { color: var(--med); }
     .verification-pill-weakened { color: var(--high); }
     .verification-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
@@ -406,7 +404,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       <span class="kpi-value kpi-muted">—</span>
     </button>
     <button type="button" class="kpi-card" data-jump-view="checks">
-      <span class="kpi-label">Unverified Behavior Changes</span>
+      <span class="kpi-label">Behavior Changes without a Cited Test</span>
       <span class="kpi-value kpi-muted">—</span>
     </button>
     <button type="button" class="kpi-card" data-jump-view="checks">
@@ -1071,12 +1069,10 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
 
     /* Verification & Constraints */
     .verification { display: grid; gap: 6px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; background: var(--card); }
-    .verification-covered { border-left-color: var(--ok); }
     .verification-uncovered { border-left-color: var(--med); }
     .verification-weakened { border-left-color: var(--high); }
     .verification .evidence { margin-top: 0; }
     .verification-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 700; }
-    .verification-pill-covered { color: var(--ok); }
     .verification-pill-uncovered { color: var(--med); }
     .verification-pill-weakened { color: var(--high); }
     .verification-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
@@ -1236,7 +1232,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       <span class="kpi-value kpi-warn">1</span>
     </button>
     <button type="button" class="kpi-card" data-jump-view="checks">
-      <span class="kpi-label">裏付けのない振る舞い変化</span>
+      <span class="kpi-label">対応する検証のない振る舞い変化</span>
       <span class="kpi-value kpi-warn">1 <span class="kpi-sub">/ 2</span> <span class="kpi-sub">· 弱まった 1</span></span>
     </button>
     <button type="button" class="kpi-card" data-jump-view="checks">
@@ -1322,7 +1318,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       </div>
       <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts:L10-L20</code></button></div>
       <div class="verification verification-uncovered" data-verification-status="uncovered">
-        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 裏付けなし</span>
+        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 対応する検証なし</span>
         
         
       </div>
@@ -1345,8 +1341,8 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       </div>
       <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts:L10-L20</code></button></div>
       <div class="verification verification-weakened" data-verification-status="weakened">
-        <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 裏付けが弱まった</span>
-        <div class="evidence"><span class="evidence-label">守る検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.test.ts" data-test-origin="changed"><code>src/auth/session.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 対応する検証が弱まった</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.test.ts" data-test-origin="changed"><code>src/auth/session.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
         <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">test-disabled</span> Test disabled in src/auth/session.test.ts</span></div>
       </div>
     </article>
@@ -1445,20 +1441,21 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     <div class="view-panel" id="panel-checks" data-view-panel="checks" role="tabpanel" aria-labelledby="tab-checks">
       <section class="card" id="verification" data-source="ai">
   <div class="section-head">
-    <h2>振る舞いごとの検証の裏付け <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+    <h2>振る舞いごとに対応する検証 <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
   </div>
+  <p class="muted hint-text">振る舞いの変化と検証の対応付けは AI の判断です。機械で確かめたのは、挙げられたファイルが head に実在する検証ファイルであることと、行の指定があれば PR の変更範囲と重なることだけです。その検証が振る舞いを確かめているかは見ていません。</p>
   <ul class="verification-list"><li class="verification-item">
       <strong class="comparison-topic">Session token persistence</strong>
       <div class="verification verification-uncovered" data-verification-status="uncovered">
-        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 裏付けなし</span>
+        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 対応する検証なし</span>
         
         
       </div>
     </li><li class="verification-item">
       <strong class="comparison-topic">Session expiry</strong>
       <div class="verification verification-weakened" data-verification-status="weakened">
-        <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 裏付けが弱まった</span>
-        <div class="evidence"><span class="evidence-label">守る検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.test.ts" data-test-origin="changed"><code>src/auth/session.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 対応する検証が弱まった</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.test.ts" data-test-origin="changed"><code>src/auth/session.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
         <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">test-disabled</span> Test disabled in src/auth/session.test.ts</span></div>
       </div>
     </li></ul>

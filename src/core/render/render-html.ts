@@ -117,8 +117,9 @@ interface Labels {
   startingPointBadge: string;
   riskBadgeLabel: string;
   verificationHeading: string;
+  verificationHint: string;
   verificationStatusLabels: Record<VerificationStatus, string>;
-  verifiedBy: string;
+  citedTests: string;
   changedTestBadge: string;
   existingTestBadge: string;
   weakenedBy: string;
@@ -150,7 +151,7 @@ const LABELS: Record<BoardLanguage, Labels> = {
     tabAll: "すべて表示",
     kpiUserImpact: "利用者・呼び出し元影響",
     kpiDiscrepancies: "PR 説明との乖離",
-    kpiUncovered: "裏付けのない振る舞い変化",
+    kpiUncovered: "対応する検証のない振る舞い変化",
     kpiWeakened: "弱まった",
     kpiConstraints: "仕様・制約の変化",
     kpiHardToReverse: "戻しにくい",
@@ -161,13 +162,13 @@ const LABELS: Record<BoardLanguage, Labels> = {
     notAvailable: "—",
     attentionHeading: "最初に確認したいシグナル",
     attentionAllClear:
-      "高・中リスクのシグナル、PR 説明との乖離、裏付けのない・弱まった振る舞いの変化は検出されませんでした。",
+      "高・中リスクのシグナル、PR 説明との乖離、対応する検証がない・弱まった振る舞いの変化は検出されませんでした。",
     attentionOpenItems:
       "高リスクのシグナルと PR 説明との乖離は検出されませんでしたが、次の項目が残っています。",
     attentionFactsOnly:
-      "高リスクのシグナルは検出されませんでした。PR 説明との乖離と振る舞いの裏付けは、事実のみのボードでは判定していません。",
+      "高リスクのシグナルは検出されませんでした。PR 説明との乖離と、振る舞いに対応する検証は、事実のみのボードでは判定していません。",
     openMediumSignals: "中リスクのシグナル",
-    openWeakened: "裏付けが弱まった振る舞い変化",
+    openWeakened: "対応する検証が弱まった振る舞い変化",
     attentionViewDetails: "詳細を見る",
     summaryHeading: "サマリ",
     why: "Why（背景・課題）",
@@ -226,13 +227,15 @@ const LABELS: Record<BoardLanguage, Labels> = {
     evidence: "根拠",
     startingPointBadge: "起点",
     riskBadgeLabel: "リスクあり",
-    verificationHeading: "振る舞いごとの検証の裏付け",
+    verificationHeading: "振る舞いごとに対応する検証",
+    verificationHint:
+      "振る舞いの変化と検証の対応付けは AI の判断です。機械で確かめたのは、挙げられたファイルが head に実在する検証ファイルであることと、行の指定があれば PR の変更範囲と重なることだけです。その検証が振る舞いを確かめているかは見ていません。",
     verificationStatusLabels: {
-      covered: "裏付けあり",
-      uncovered: "裏付けなし",
-      weakened: "裏付けが弱まった",
+      covered: "AI が対応付けた検証あり",
+      uncovered: "対応する検証なし",
+      weakened: "対応する検証が弱まった",
     },
-    verifiedBy: "守る検証",
+    citedTests: "AI が対応付けた検証",
     changedTestBadge: "PR で変更",
     existingTestBadge: "既存の検証（PR で未変更・推定）",
     weakenedBy: "弱体化のシグナル",
@@ -274,7 +277,7 @@ const LABELS: Record<BoardLanguage, Labels> = {
     tabAll: "All Views",
     kpiUserImpact: "User / Caller Impact",
     kpiDiscrepancies: "Description Discrepancies",
-    kpiUncovered: "Unverified Behavior Changes",
+    kpiUncovered: "Behavior Changes without a Cited Test",
     kpiWeakened: "weakened",
     kpiConstraints: "Spec & Constraint Changes",
     kpiHardToReverse: "hard to reverse",
@@ -285,13 +288,13 @@ const LABELS: Record<BoardLanguage, Labels> = {
     notAvailable: "—",
     attentionHeading: "Signals to Check First",
     attentionAllClear:
-      "No high- or medium-severity signals, PR description discrepancies, or behavior changes with missing or weakened verification detected.",
+      "Detected no high- or medium-severity signals, PR description discrepancies, or behavior changes whose cited test is missing or weakened.",
     attentionOpenItems:
       "No high-severity signals or PR description discrepancies detected, but these items remain.",
     attentionFactsOnly:
-      "No high-severity signals detected. Discrepancies with the PR description and the verification of behavior changes are not judged on a facts-only board.",
+      "No high-severity signals detected. Discrepancies with the PR description and the tests for behavior changes are not judged on a facts-only board.",
     openMediumSignals: "Medium-severity signals",
-    openWeakened: "Behavior Changes with Weakened Verification",
+    openWeakened: "Behavior Changes Whose Cited Test Weakened",
     attentionViewDetails: "View details",
     summaryHeading: "Summary",
     why: "Why",
@@ -350,13 +353,15 @@ const LABELS: Record<BoardLanguage, Labels> = {
     evidence: "Evidence",
     startingPointBadge: "Starting point",
     riskBadgeLabel: "Has risk",
-    verificationHeading: "Verification per Behavior Change",
+    verificationHeading: "Tests Cited per Behavior Change",
+    verificationHint:
+      "The match between a behavior change and a test is the AI's judgment. What was checked mechanically is only that each cited file is a test file present at head, and that cited lines, if any, overlap the PR's changes; not that the test checks the behavior.",
     verificationStatusLabels: {
-      covered: "Verified",
-      uncovered: "Unverified",
-      weakened: "Verification weakened",
+      covered: "Related test cited by AI",
+      uncovered: "No related test cited",
+      weakened: "Cited test weakened",
     },
-    verifiedBy: "Verified by",
+    citedTests: "Tests cited by AI",
     changedTestBadge: "Changed in PR",
     existingTestBadge: "Existing test (unchanged in PR, inferred)",
     weakenedBy: "Weakening signals",
@@ -454,7 +459,7 @@ function renderCitedVerification(behavior: BehaviorVerification, labels: Labels)
         : `<span class="evidence-chip evidence-chip-static" data-test-origin="existing" data-source="ai"><code>${escapeHtml(formatEvidenceRef(ref))}</code> <span class="origin-tag">${escapeHtml(labels.existingTestBadge)}</span></span>`,
     )
     .join(" ");
-  return `<div class="evidence"><span class="evidence-label">${escapeHtml(labels.verifiedBy)}:</span> ${chips}</div>`;
+  return `<div class="evidence"><span class="evidence-label">${escapeHtml(labels.citedTests)}:</span> ${chips}</div>`;
 }
 
 // "Weakened" is a fact the board lays over the AI's claim (ADR-0016); the other statuses are claims.
@@ -1408,6 +1413,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   <div class="section-head">
     <h2>${escapeHtml(labels.verificationHeading)} ${badge("ai", labels)}</h2>
   </div>
+  <p class="muted hint-text">${escapeHtml(labels.verificationHint)}</p>
   <ul class="verification-list">${narrative.asIsToBe
     .map((item, idx) => {
       const behavior = verification.behaviors[idx];
@@ -1689,12 +1695,10 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
 
     /* Verification & Constraints */
     .verification { display: grid; gap: 6px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; background: var(--card); }
-    .verification-covered { border-left-color: var(--ok); }
     .verification-uncovered { border-left-color: var(--med); }
     .verification-weakened { border-left-color: var(--high); }
     .verification .evidence { margin-top: 0; }
     .verification-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 700; }
-    .verification-pill-covered { color: var(--ok); }
     .verification-pill-uncovered { color: var(--med); }
     .verification-pill-weakened { color: var(--high); }
     .verification-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
