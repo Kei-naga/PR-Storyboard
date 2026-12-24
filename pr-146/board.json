@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T03:00:55.701Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "mcp-client"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 146,
+      "title": "Keep the file role tests clear of the time limit on slow runners",
+      "body": "## Summary\n\n`check` failed on `main` after #144 without a real defect: one test in `src/core/analyze/file-roles.test.ts` compared about 200,000 paths and took 5099 ms on a CI runner, where the limit is 5000 ms ([failed run](https://github.com/Kei-naga/behavvy/actions/runs/51256628373)).\n\nThe heavy tests now run once per file flavor. Every path and every assertion stays, and the time limit is unchanged. On my machine the slowest test in the file went from 2459 ms to 70 ms. A failure now also names the flavor it happened on.\n\nNo issue tracks this.\n\n## Behavior & Laws\n\n- Oracles / Laws: none changed\n- Acceptance tests: none changed\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no oracle or owned code changed\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (no behavior change)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none needed)\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- The diff is easier to read with whitespace hidden: most of it is one loop level removed.\n- agy review: 1 round, 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/146",
+      "author": "Kei-naga",
+      "baseSha": "e5c90a47a4ed8839ea964aa4eac5947e6e13ee2a",
+      "headSha": "685a923a7b3280cd4fce857ca789dc740dc2d369"
+    },
+    "files": [
+      {
+        "path": "src/core/analyze/file-roles.test.ts",
+        "status": "modified",
+        "additions": 27,
+        "deletions": 25,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 66,
+            "end": 80
+          },
+          {
+            "start": 92,
+            "end": 100
+          },
+          {
+            "start": 112,
+            "end": 118
+          },
+          {
+            "start": 193,
+            "end": 225
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "oracles/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 1,
+      "includedFiles": 1,
+      "excludedFiles": 0,
+      "totalAdditions": 27,
+      "totalDeletions": 25,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "ファイル役割の網羅テストがフレーバー（言語と命名規約の組）ごとに分かれ、遅い CI ランナーでも 1 件あたりの制限時間に届きにくくなる",
+      "why": "#144 のマージ後、main の check が失敗した。原因は不具合ではなく、約 20 万パスを 1 件で比較するテストが CI で 5099ms かかり、上限の 5000ms を超えたこと。製品の不具合と関係のない失敗をなくすのが目的。",
+      "approach": "制限時間を延ばさず、パスも減らさずに、重い 4 件のテストをフレーバーごとのテストに分ける。everyPath は受け取った 1 フレーバー分のパスだけを生成する。",
+      "what": "パスの役割を確かめるテスト群と、analyzePr の信号を確かめる 2 件が、ALL_FLAVORS の要素ごとに実行される。比較の内容と期待値は変わらない。製品コードの変更はない。",
+      "userImpact": {
+        "hasImpact": false,
+        "description": "ツールの利用者への影響はない。開発者には、CI の時間切れが起きにくくなり、失敗したテストの名前にフレーバーが出るという違いがある。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/analyze/file-roles.test.ts",
+          "startLine": 69,
+          "endLine": 80
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "1 件のテストにかかる時間",
+        "actor": "CI と開発者",
+        "asIs": "全フレーバーのパスを 1 件のテストで比較し、手元で最長 2459ms、失敗した CI では 5099ms かかった。",
+        "toBe": "フレーバーごとに 1 件となり、手元で最長 70ms になった。不具合と関係のない時間切れをなくす目的に対応する。CI での時間はこのボードの作成時点で未計測。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.test.ts",
+            "startLine": 69,
+            "endLine": 80
+          },
+          {
+            "path": "src/core/analyze/file-roles.test.ts",
+            "startLine": 95,
+            "endLine": 97
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "失敗したときの表示",
+        "actor": "開発者",
+        "asIs": "テスト名からは、どのフレーバーで食い違ったか分からず、差分に出るパスから読み取っていた。",
+        "toBe": "テスト名にフレーバーが入る。目的に直接は対応しない、分割に伴う変化。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.test.ts",
+            "startLine": 95,
+            "endLine": 95
+          },
+          {
+            "path": "src/core/analyze/file-roles.test.ts",
+            "startLine": 196,
+            "endLine": 223
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/analyze/file-roles.test.ts",
+          "reason": "唯一の変更ファイル。everyPath から外れたフレーバーのループが describe.each と it.each に移り、組み合わせが減っていないかをたどれる。空白の差分を隠すと読みやすい。",
+          "evidence": [
+            {
+              "path": "src/core/analyze/file-roles.test.ts",
+              "startLine": 69,
+              "endLine": 80
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "src/core/analyze/file-roles.test.ts",
+          "summary": "重い網羅テスト 4 件をフレーバーごとに分け、比較するパスと期待値はそのままに 1 件あたりの時間を短くする。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "performance",
+        "severity": "low",
+        "title": "テスト全体の計算量は減らない",
+        "detail": "比較するパスの数は同じで、短くなるのは 1 件あたりの時間。stem や area を増やせば、1 フレーバーあたりの時間は再び延びる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.test.ts",
+            "startLine": 69,
+            "endLine": 80
+          }
+        ]
+      }
+    ]
+  }
+}
