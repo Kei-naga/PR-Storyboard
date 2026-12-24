@@ -1,0 +1,706 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T02:50:30.893Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "mcp-client"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 145,
+      "title": "Run oracle-gaps on a PR only when its result can change",
+      "body": "## Summary\n\nA full `oracle-gaps` run takes about 9 to 15 minutes in CI. Any change under `src/` started one, although the oracles own only 9 files. The nightly full run had no follow-up when it failed.\n\n- **Pull requests** run the full check only when an oracle, `tests/support/`, an owned source, or a gap check setting changed. The owned sources are read from the oracles' `owns` declarations. If the script cannot decide, the job fails instead of skipping.\n- **The nightly run** on main still covers everything. When it fails, one issue is opened with the run, the commit, the changes since the last passing run, and the remaining gaps. Later failures comment on that issue, and the next passing run closes it.\n- **Locally**, `AGENTS.md` now asks for the gap check on the owned sources concerned only.\n\nNo linked issue.\n\n## Behavior & Laws\n\n- Oracles / Laws: none changed\n- Acceptance tests: `tests/acceptance/harness/oracle-gaps-scope.test.ts`, `tests/acceptance/harness/oracle-gaps-report.test.ts`\n- `oracle-gaps` result (source, seed, remaining gaps): `src/core/render/export-changes.ts`, default seed, 37 mutants, 0 gaps (run locally to check the refactored `run-gaps.mjs`). This pull request changes the workflow, so its CI runs the full check.\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0031 (added)\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A) — N/A: no oracle or owned module changed\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- **Not exercised yet:** the `report` job runs only on main, so this pull request cannot run it. Its script is tested against a fake `fetch`; the artifact hand-over and the token permissions are first used after the merge. A manual run of the workflow on main would check the passing path.\n- **Accepted gap:** a change to code that no oracle owns can still create a gap in an owned source that uses it. The nightly run finds it, up to a day later.\n- The `report` job is separate so that installed packages never run with a token that can write issues.\n- agy review: 1 round, 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/145",
+      "author": "Kei-naga",
+      "baseSha": "e5c90a47a4ed8839ea964aa4eac5947e6e13ee2a",
+      "headSha": "730c949f0ca09c8b0cab0c45c577de24c648e3d5"
+    },
+    "files": [
+      {
+        "path": ".github/workflows/oracle-gaps.yml",
+        "status": "modified",
+        "additions": 41,
+        "deletions": 12,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 7
+          },
+          {
+            "start": 18,
+            "end": 65
+          }
+        ]
+      },
+      {
+        "path": "AGENTS.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 86,
+            "end": 92
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0031-scope-gap-runs-and-report-failures.md",
+        "status": "added",
+        "additions": 28,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 28
+          }
+        ]
+      },
+      {
+        "path": "scripts/gaps-affected.mjs",
+        "status": "added",
+        "additions": 34,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 34
+          }
+        ]
+      },
+      {
+        "path": "scripts/owned-sources.mjs",
+        "status": "added",
+        "additions": 47,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 47
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "discoverOwnedSources"
+          ]
+        }
+      },
+      {
+        "path": "scripts/report-gaps.mjs",
+        "status": "added",
+        "additions": 100,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 100
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "reportGaps"
+          ]
+        }
+      },
+      {
+        "path": "scripts/run-gaps.mjs",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 46,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 15
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/harness/oracle-gaps-report.test.ts",
+        "status": "added",
+        "additions": 182,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 182
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+        "status": "added",
+        "additions": 97,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 97
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "ci-deploy",
+        "severity": "high",
+        "title": "CI or deployment configuration changed (1 file)",
+        "evidence": [
+          {
+            "path": ".github/workflows/oracle-gaps.yml"
+          }
+        ],
+        "constraint": "ci-deploy",
+        "hardToReverse": false
+      },
+      {
+        "kind": "config-env",
+        "severity": "medium",
+        "title": "Environment or configuration changed: scripts/report-gaps.mjs",
+        "evidence": [
+          {
+            "path": "scripts/report-gaps.mjs"
+          }
+        ],
+        "constraint": "config",
+        "hardToReverse": false
+      }
+    ],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        },
+        {
+          "id": ".claude/hooks",
+          "changed": false
+        },
+        {
+          "id": ".github/workflows",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "scripts",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": ".claude/hooks",
+          "to": "scripts"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "tests/support"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 9,
+      "includedFiles": 9,
+      "excludedFiles": 0,
+      "totalAdditions": 532,
+      "totalDeletions": 59,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "PR の oracle-gaps は結果が変わりうるときだけ全件を回し、main での失敗は 1 件の Issue として成功するまで残るようになる。",
+      "why": "oracle-gaps の全件実行は CI で 9〜15 分ほどかかるが、オラクルが所有しない src/ のファイルだけを変えた PR でも毎回回っていた。また、毎晩の全件実行が失敗しても GitHub 標準の通知しかなく、対応すべき作業として残らなかった。PR の待ち時間を減らしつつ、PR で見逃した gap を翌晩に拾えるようにするのが目的。",
+      "approach": "PR では、直前のベースとの差分とオラクルの owns 宣言を照合し、全件実行が必要かを先に判定する。main では、チェックとは別のジョブが結果を受け取り、Issue の作成・コメント・クローズを行う。",
+      "what": "関係しない PR では依存のインストールと gap チェックが飛ばされ、判定だけで終わる。判定できないときはジョブが失敗する。main の実行が失敗すると Issue が開き、続けて失敗するとコメントが増え、次に成功すると閉じる。",
+      "userImpact": {
+        "hasImpact": false,
+        "description": "Behavvy の利用者から見える振る舞いは変わらない。影響を受けるのは、このリポジトリに PR を出す人と main を保守する人。"
+      },
+      "evidence": [
+        {
+          "path": ".github/workflows/oracle-gaps.yml",
+          "startLine": 18,
+          "endLine": 65
+        },
+        {
+          "path": "docs/adr/0031-scope-gap-runs-and-report-failures.md",
+          "startLine": 13,
+          "endLine": 22
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "所有していないコードだけを変えた PR",
+        "actor": "PR の作成者",
+        "asIs": "src/ のどのファイルを変えても全件実行が始まり、9〜15 分ほどかかった。",
+        "toBe": "オラクル、tests/support/、所有コード、gap チェックの設定のどれも変わっていなければ、判定だけで終わる。PR の待ち時間を減らす目的に対応する。",
+        "evidence": [
+          {
+            "path": ".github/workflows/oracle-gaps.yml",
+            "startLine": 28,
+            "endLine": 35
+          },
+          {
+            "path": "scripts/gaps-affected.mjs",
+            "startLine": 9,
+            "endLine": 34
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+              "startLine": 43,
+              "endLine": 78
+            }
+          ]
+        }
+      },
+      {
+        "topic": "全件実行が必要か判定できないとき",
+        "actor": "PR の作成者",
+        "asIs": "判定はワークフローの paths だけで行われ、判定に失敗するという状態がなかった。",
+        "toBe": "ベースが見つからない、または owns を読み取れないときは、チェックを飛ばさずジョブが失敗する。絞り込みで gap を黙って見逃さないためのもの。",
+        "evidence": [
+          {
+            "path": "scripts/gaps-affected.mjs",
+            "startLine": 19,
+            "endLine": 25
+          },
+          {
+            "path": "scripts/owned-sources.mjs",
+            "startLine": 36,
+            "endLine": 41
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+              "startLine": 80,
+              "endLine": 96
+            }
+          ]
+        }
+      },
+      {
+        "topic": "main での全件実行の失敗",
+        "actor": "main の保守者",
+        "asIs": "失敗しても GitHub 標準の通知だけで、作業項目は残らなかった。",
+        "toBe": "実行の URL、コミット、最後に成功した実行からの差分、残った gap を載せた Issue が 1 件開く。すでに開いていればコメントが増える。失敗を作業として残す目的に対応する。",
+        "evidence": [
+          {
+            "path": "scripts/report-gaps.mjs",
+            "startLine": 62,
+            "endLine": 86
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/oracle-gaps-report.test.ts",
+              "startLine": 102,
+              "endLine": 145
+            }
+          ]
+        }
+      },
+      {
+        "topic": "main での全件実行の回復",
+        "actor": "main の保守者",
+        "asIs": "失敗の Issue がなく、閉じる仕組みもなかった。",
+        "toBe": "次に成功すると、コメントを付けて Issue を閉じる。人が作った Issue や PR には触れない。直った失敗を残さないためのもの。",
+        "evidence": [
+          {
+            "path": "scripts/report-gaps.mjs",
+            "startLine": 87,
+            "endLine": 94
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/oracle-gaps-report.test.ts",
+              "startLine": 147,
+              "endLine": 169
+            }
+          ]
+        }
+      },
+      {
+        "topic": "チェックのジョブから報告ジョブへの受け渡し",
+        "actor": "main の保守者",
+        "asIs": "チェックのジョブだけがあり、ログは引き継がれなかった。",
+        "toBe": "失敗時のログを artifact で渡し、Issue の書き込み権限は依存を入れない別のジョブだけが持つ。失敗を Issue にする目的に対応する。",
+        "evidence": [
+          {
+            "path": ".github/workflows/oracle-gaps.yml",
+            "startLine": 36,
+            "endLine": 65
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "手元での gap チェック",
+        "actor": "変更を書くエージェントと開発者",
+        "asIs": "オラクルか所有コードを変えたら、手元で全件を回すと案内されていた。",
+        "toBe": "関わる所有コードだけを --source で回し、全件は CI に任せると案内される。待ち時間を減らす目的に対応する。",
+        "evidence": [
+          {
+            "path": "AGENTS.md",
+            "startLine": 89,
+            "endLine": 89
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": ".github/workflows/oracle-gaps.yml",
+          "reason": "いつ全件が回り、いつ報告されるかの条件と、ジョブごとの権限が分かる。",
+          "evidence": [
+            {
+              "path": ".github/workflows/oracle-gaps.yml",
+              "startLine": 18,
+              "endLine": 65
+            }
+          ]
+        },
+        {
+          "path": "scripts/gaps-affected.mjs",
+          "reason": "PR で全件実行を飛ばす条件が決まる。",
+          "evidence": [
+            {
+              "path": "scripts/gaps-affected.mjs",
+              "startLine": 9,
+              "endLine": 34
+            }
+          ]
+        },
+        {
+          "path": "scripts/report-gaps.mjs",
+          "reason": "Issue を開く・コメントする・閉じる条件と、対象の Issue の選び方が分かる。",
+          "evidence": [
+            {
+              "path": "scripts/report-gaps.mjs",
+              "startLine": 31,
+              "endLine": 95
+            }
+          ]
+        },
+        {
+          "path": "docs/adr/0031-scope-gap-runs-and-report-failures.md",
+          "reason": "受け入れた見逃しと、採らなかった案が書かれている。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": ".github/workflows/oracle-gaps.yml",
+          "summary": "PR では判定の結果で全件実行を分け、main では別のジョブで結果を報告する。"
+        },
+        {
+          "path": "AGENTS.md",
+          "summary": "手元の gap チェックを、関わる所有コードだけに絞る案内に変える。"
+        },
+        {
+          "path": "docs/adr/0031-scope-gap-runs-and-report-failures.md",
+          "summary": "実行範囲と失敗の扱いの決定、採らなかった案、受け入れた見逃しを記録する。"
+        },
+        {
+          "path": "scripts/gaps-affected.mjs",
+          "summary": "ベースからの差分が gap チェックの結果に影響しうるかを出力し、判定できなければ失敗する。"
+        },
+        {
+          "path": "scripts/owned-sources.mjs",
+          "summary": "owns 宣言から所有コードの一覧を読む処理。run-gaps.mjs から移し、判定でも使う。"
+        },
+        {
+          "path": "scripts/report-gaps.mjs",
+          "summary": "main の結果に応じて、失敗の Issue を開く、コメントする、閉じる。"
+        },
+        {
+          "path": "scripts/run-gaps.mjs",
+          "summary": "所有コードを読む処理を共有ファイルからの import に置き換える。"
+        },
+        {
+          "path": "tests/acceptance/harness/oracle-gaps-report.test.ts",
+          "summary": "偽の fetch を使い、Issue の作成・コメント・クローズと、触れてはいけない対象を確かめる。"
+        },
+        {
+          "path": "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+          "summary": "一時的な git リポジトリで、全件実行が必要・不要・判定不能の各場合を確かめる。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "missing-test-for-behavior-change",
+        "severity": "medium",
+        "title": "報告ジョブはマージ後に初めて動く",
+        "detail": "報告ジョブは main でしか動かないため、artifact の受け渡しとトークンの権限はこの PR の CI では確かめられない。スクリプトのテストは偽の fetch を使っている。",
+        "evidence": [
+          {
+            "path": ".github/workflows/oracle-gaps.yml",
+            "startLine": 43,
+            "endLine": 65
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "medium",
+        "title": "所有していないコードが生む gap は翌晩まで見つからない",
+        "detail": "所有コードから使われる、所有していないファイルだけの変更は、PR では全件実行の対象にならない。その変更で gap が生まれた場合、気づくのは毎晩の実行になる。ADR-0031 はこれを受け入れている。",
+        "evidence": [
+          {
+            "path": "scripts/gaps-affected.mjs",
+            "startLine": 22,
+            "endLine": 26
+          },
+          {
+            "path": "docs/adr/0031-scope-gap-runs-and-report-failures.md",
+            "startLine": 26,
+            "endLine": 26
+          }
+        ]
+      },
+      {
+        "kind": "security",
+        "severity": "low",
+        "title": "ワークフローに Issue の書き込み権限が加わる",
+        "detail": "報告ジョブだけが issues: write を持つ。このジョブは main でだけ動き、依存パッケージをインストールしない。",
+        "evidence": [
+          {
+            "path": ".github/workflows/oracle-gaps.yml",
+            "startLine": 43,
+            "endLine": 51
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "oracle-gaps の実行と報告",
+      "nodes": [
+        {
+          "id": "pr",
+          "label": "PR",
+          "status": "unchanged"
+        },
+        {
+          "id": "scope",
+          "label": "全件実行が必要か判定",
+          "detail": "判定できなければ失敗",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "scripts/gaps-affected.mjs",
+              "startLine": 19,
+              "endLine": 34
+            }
+          ]
+        },
+        {
+          "id": "skip",
+          "label": "判定だけで終了",
+          "status": "added"
+        },
+        {
+          "id": "main",
+          "label": "毎晩または手動の main 実行",
+          "status": "unchanged"
+        },
+        {
+          "id": "full",
+          "label": "全件の gap チェック",
+          "status": "unchanged"
+        },
+        {
+          "id": "report",
+          "label": "結果を報告",
+          "detail": "main のみ",
+          "status": "added",
+          "evidence": [
+            {
+              "path": ".github/workflows/oracle-gaps.yml",
+              "startLine": 43,
+              "endLine": 65
+            }
+          ]
+        },
+        {
+          "id": "open",
+          "label": "Issue を開く、またはコメント",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "scripts/report-gaps.mjs",
+              "startLine": 81,
+              "endLine": 86
+            }
+          ]
+        },
+        {
+          "id": "close",
+          "label": "開いている Issue を閉じる",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "scripts/report-gaps.mjs",
+              "startLine": 87,
+              "endLine": 93
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "pr",
+          "to": "scope",
+          "status": "added"
+        },
+        {
+          "from": "scope",
+          "to": "skip",
+          "label": "関係する変更なし",
+          "status": "added"
+        },
+        {
+          "from": "scope",
+          "to": "full",
+          "label": "関係する変更あり",
+          "status": "changed"
+        },
+        {
+          "from": "main",
+          "to": "full",
+          "status": "unchanged"
+        },
+        {
+          "from": "full",
+          "to": "report",
+          "label": "main のとき",
+          "status": "added"
+        },
+        {
+          "from": "report",
+          "to": "open",
+          "label": "失敗",
+          "status": "added"
+        },
+        {
+          "from": "report",
+          "to": "close",
+          "label": "成功",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}
