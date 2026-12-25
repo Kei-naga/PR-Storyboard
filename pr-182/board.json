@@ -1,0 +1,1274 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T17:07:54.691Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "claude-opus-5-6"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 182,
+      "title": "Analyze a change with the settings at its base",
+      "body": "## Summary\n\nThe analysis read `.behavvy.yml` and `.gitattributes` from the working directory. On the branch of a pull request, that let the change hide its own files by excluding them. For a pull request of another repository, it applied unrelated settings.\n\n- `noise`, `risk`, `limits` and the root `.gitattributes` now come from the base commit. They are read together with the pull request and travel in `pr.json`, so MCP and the CLI analyze alike.\n- Only `language` and `publish` still come from the local `.behavvy.yml`.\n- `--config` and `--gitattributes` still win over the settings at the base.\n- A pull request that changes these settings gets a risk that says so.\n- An invalid config now reads `Invalid config .behavvy.yml: language: expected \"ja\" or \"en\"` instead of the schema library's JSON. At the base it stops the analysis.\n\nCloses #174\nCloses #151\n\n## Behavior & Laws\n\n- Oracles / Laws: no law changes. No law speaks about where the settings come from.\n- Acceptance tests: `tests/acceptance/analyze/base-settings.test.ts` is new. It covers settings at the base, a change that tries to hide its own files, explicit settings, an invalid config, and which changes raise the risk. The CLI, MCP and GitHub contract tests cover their side of it.\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no owned module changed.\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0042\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- Stacked on #181.\n- **A pull request that adds or fixes `.behavvy.yml` is not analyzed with it.** The settings apply once merged. When the config at the base is invalid, the board of the pull request that fixes it needs `--config <file>`.\n- An invalid config stops the analysis instead of falling back to the defaults, because the defaults would silently drop risks such as those from `auth_paths`.\n- Collecting a pull request takes two more GitHub requests. A failure other than 404 fails the collection.\n- A `pr.json` saved by an earlier version holds no settings, so `analyze` uses the defaults for it.\n- GitHub's raw responses were checked by hand for a normal file, an empty file and a directory. The tests use fakes.\n- Cross-model review (`npm run review:agy`): 1 round, no findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/182",
+      "author": "Kei-naga",
+      "baseSha": "2183a9b0b15bab2ea02f5caaf807ab6a10793233",
+      "headSha": "b232970409243543d629dc8df85fb9901d7bf19a"
+    },
+    "files": [
+      {
+        "path": "README.ja.md",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 113,
+            "end": 121
+          }
+        ]
+      },
+      {
+        "path": "README.md",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 113,
+            "end": 121
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0042-analysis-settings-from-the-base.md",
+        "status": "added",
+        "additions": 34,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 34
+          }
+        ]
+      },
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 24,
+        "deletions": 19,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 16
+          },
+          {
+            "start": 131,
+            "end": 164
+          },
+          {
+            "start": 254,
+            "end": 263
+          },
+          {
+            "start": 494,
+            "end": 499
+          },
+          {
+            "start": 506,
+            "end": 512
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr-deep.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 6
+          },
+          {
+            "start": 92,
+            "end": 107
+          },
+          {
+            "start": 137,
+            "end": 151
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/base-settings.ts",
+        "status": "added",
+        "additions": 44,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 44
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "GITATTRIBUTES_PATH",
+            "detectSettingsChanges",
+            "resolveAnalysisSettings"
+          ]
+        }
+      },
+      {
+        "path": "src/core/analyze/config.test.ts",
+        "status": "modified",
+        "additions": 25,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          },
+          {
+            "start": 71,
+            "end": 100
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/config.ts",
+        "status": "modified",
+        "additions": 58,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 10
+          },
+          {
+            "start": 74,
+            "end": 126
+          },
+          {
+            "start": 129,
+            "end": 142
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "parseStoryboardConfig"
+          ],
+          "added": [
+            "CONFIG_PATH",
+            "ConfigError"
+          ]
+        }
+      },
+      {
+        "path": "src/core/analyze/index.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 6
+          },
+          {
+            "start": 13,
+            "end": 20
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "CONFIG_PATH",
+            "ConfigError",
+            "GITATTRIBUTES_PATH"
+          ]
+        }
+      },
+      {
+        "path": "src/core/render/signal-text-ja.test.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 87,
+            "end": 93
+          },
+          {
+            "start": 133,
+            "end": 139
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/signal-text-ja.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 17,
+            "end": 30
+          }
+        ]
+      },
+      {
+        "path": "src/core/schemas/index.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 99,
+            "end": 106
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "BaseSettings",
+            "BaseSettingsSchema"
+          ]
+        }
+      },
+      {
+        "path": "src/core/schemas/pr.ts",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 34,
+            "end": 47
+          },
+          {
+            "start": 55,
+            "end": 69
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "BaseSettings",
+            "BaseSettingsSchema"
+          ]
+        }
+      },
+      {
+        "path": "src/core/scm/github.ts",
+        "status": "modified",
+        "additions": 43,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 9
+          },
+          {
+            "start": 102,
+            "end": 108
+          },
+          {
+            "start": 116,
+            "end": 122
+          },
+          {
+            "start": 175,
+            "end": 181
+          },
+          {
+            "start": 204,
+            "end": 247
+          }
+        ]
+      },
+      {
+        "path": "src/mcp/server.ts",
+        "status": "modified",
+        "additions": 22,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 14
+          },
+          {
+            "start": 48,
+            "end": 57
+          },
+          {
+            "start": 85,
+            "end": 106
+          },
+          {
+            "start": 118,
+            "end": 124
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "McpServerDependencies"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 240,
+            "end": 246
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/analyze/base-settings.test.ts",
+        "status": "added",
+        "additions": 132,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 132
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/publish.test.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 187,
+            "end": 195
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/run-cli.test.ts",
+        "status": "modified",
+        "additions": 69,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 4
+          },
+          {
+            "start": 24,
+            "end": 97
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/pinned-change.test.ts",
+        "status": "modified",
+        "additions": 53,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 13
+          },
+          {
+            "start": 27,
+            "end": 42
+          },
+          {
+            "start": 60,
+            "end": 72
+          },
+          {
+            "start": 75,
+            "end": 81
+          },
+          {
+            "start": 222,
+            "end": 260
+          }
+        ]
+      },
+      {
+        "path": "tests/contract/github-scm-client.contract.test.ts",
+        "status": "modified",
+        "additions": 55,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 16,
+            "end": 23
+          },
+          {
+            "start": 100,
+            "end": 115
+          },
+          {
+            "start": 158,
+            "end": 209
+          }
+        ]
+      },
+      {
+        "path": "tests/support/builders/pr-builder.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          },
+          {
+            "start": 17,
+            "end": 23
+          },
+          {
+            "start": 69,
+            "end": 79
+          },
+          {
+            "start": 105,
+            "end": 111
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text-ja.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/analyze/base-settings.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/pinned-change.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/acceptance/cli/publish.test.ts",
+        "detail": "Assertions: +1 -1",
+        "evidence": [
+          {
+            "path": "tests/acceptance/cli/publish.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/contract/github-scm-client.contract.test.ts",
+        "detail": "Assertions: +5 -1",
+        "evidence": [
+          {
+            "path": "tests/contract/github-scm-client.contract.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 168,
+        "sourcesTotal": 168
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": false
+        },
+        {
+          "id": "oracles/render",
+          "changed": false
+        },
+        {
+          "id": "oracles/validate",
+          "changed": false
+        },
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/cli/hooks",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/collect",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/render",
+          "changed": true
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": true
+        },
+        {
+          "id": "src/core/scm",
+          "changed": true
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/collect",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": false
+        },
+        {
+          "id": "tests/contract",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": true
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/cli/hooks"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/scm"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/collect",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/builders",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 22,
+      "includedFiles": 22,
+      "excludedFiles": 0,
+      "totalAdditions": 610,
+      "totalDeletions": 41,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "PR の解析に、手元のファイルではなく base のコミットにある設定を使うようになる",
+      "why": "PR が同じ PR の中で除外設定を足すと、自分の変更をボードから隠せた。別のリポジトリの PR を調べると、手元の無関係な設定が当たった。設定に誤りがあるときのエラーも、どこを直せばよいか読み取れなかった。",
+      "approach": "PR を取得するときに base の .behavvy.yml と .gitattributes の本文も読み、取得したデータに入れて運ぶ。解析はそれを使い、--config と --gitattributes の指定があればそちらを優先する。",
+      "what": "取得データへの baseSettings の追加、GitHub からの読み取り、設定の解決と設定変更のリスク、CLI と MCP の受け渡し、設定エラーの文、README と ADR-0042。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "noise・risk・limits と .gitattributes は、マージされてから効くようになる。手元の設定ファイルを書き換えても解析は変わらない。language と publish は今までどおり手元の設定が効く。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/analyze/base-settings.ts"
+        },
+        {
+          "path": "docs/adr/0042-analysis-settings-from-the-base.md"
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "PR が自分で足した除外設定",
+        "actor": "ボードを読むレビュアー",
+        "asIs": "PR のブランチで解析すると、その PR が足した除外設定が効き、隠したいファイルがボードから消えた。",
+        "toBe": "PR の中の設定は使われず、ファイルはボードに残る。設定を変えたこと自体もリスクとして出る。PR が自分の変更を隠せなくなる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/base-settings.ts"
+          },
+          {
+            "path": "src/core/analyze/analyze-pr-deep.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/analyze/base-settings.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "別のリポジトリの PR の解析",
+        "actor": "CLI や MCP で PR を調べる人",
+        "asIs": "作業ディレクトリにある .behavvy.yml と .gitattributes が、どのリポジトリの PR にも当たった。",
+        "toBe": "手元のファイルは解析に使われず、対象の PR の base にある設定だけが効く。無関係な設定が当たらなくなる。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts"
+          },
+          {
+            "path": "src/mcp/server.ts"
+          },
+          {
+            "path": "src/core/scm/github.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/run-cli.test.ts"
+            },
+            {
+              "path": "tests/acceptance/mcp/pinned-change.test.ts"
+            },
+            {
+              "path": "tests/contract/github-scm-client.contract.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "base の設定が不正なとき",
+        "actor": "ボードを作る人と AI エージェント",
+        "asIs": "base の設定は読まれず、手元の設定が不正なときだけ、検証ライブラリの JSON を出して止まった。",
+        "toBe": "解析を止め、ファイル・コミット・キー・期待する値を 1 行で伝える。MCP では base を直すか --config を使うよう案内し、設定の中身は信頼しないデータとして分けて返す。どこを直せばよいか読み取れる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/config.ts"
+          },
+          {
+            "path": "src/mcp/server.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/analyze/config.test.ts"
+            },
+            {
+              "path": "tests/acceptance/cli/run-cli.test.ts"
+            },
+            {
+              "path": "tests/acceptance/mcp/pinned-change.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "設定を GitHub から読めなかったとき",
+        "actor": "ボードを作る人",
+        "asIs": "base の設定を読みに行かなかった。",
+        "toBe": "ファイルがなければ既定値で進む。それ以外の失敗では PR の取得ごと失敗し、違う設定のまま黙って解析することはない。",
+        "evidence": [
+          {
+            "path": "src/core/scm/github.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/contract/github-scm-client.contract.test.ts"
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "docs/adr/0042-analysis-settings-from-the-base.md",
+          "reason": "どの設定をどこから読むかと、採らなかった案がまとまっている"
+        },
+        {
+          "path": "src/core/analyze/base-settings.ts",
+          "reason": "設定の優先順位と、設定変更のリスクの条件がここで決まる"
+        },
+        {
+          "path": "tests/acceptance/analyze/base-settings.test.ts",
+          "reason": "PR が自分を隠せないことを具体例で確かめられる"
+        },
+        {
+          "path": "src/core/scm/github.ts",
+          "reason": "404 とそれ以外の失敗の扱いを確かめられる"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "README.ja.md",
+          "summary": "どの設定がどこから読まれるかの説明を追加"
+        },
+        {
+          "path": "README.md",
+          "summary": "どの設定がどこから読まれるかの説明を追加（英語）"
+        },
+        {
+          "path": "docs/adr/0042-analysis-settings-from-the-base.md",
+          "summary": "解析の設定を base から読む判断の記録"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "analyze と mcp で、指定されたファイルだけを解析の設定に使う"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr-deep.ts",
+          "summary": "決まった設定で解析し、設定変更のリスクを加える"
+        },
+        {
+          "path": "src/core/analyze/base-settings.ts",
+          "summary": "設定の優先順位と、設定変更の検出"
+        },
+        {
+          "path": "src/core/analyze/config.test.ts",
+          "summary": "設定エラーの文のテスト"
+        },
+        {
+          "path": "src/core/analyze/config.ts",
+          "summary": "設定エラーを 1 行の読める文にする ConfigError"
+        },
+        {
+          "path": "src/core/analyze/index.ts",
+          "summary": "新しい定数とエラーの公開"
+        },
+        {
+          "path": "src/core/render/signal-text-ja.test.ts",
+          "summary": "新しいリスクの日本語訳のテスト"
+        },
+        {
+          "path": "src/core/render/signal-text-ja.ts",
+          "summary": "新しいリスクの日本語訳"
+        },
+        {
+          "path": "src/core/schemas/index.ts",
+          "summary": "BaseSettings の公開"
+        },
+        {
+          "path": "src/core/schemas/pr.ts",
+          "summary": "PR データに任意の baseSettings を追加"
+        },
+        {
+          "path": "src/core/scm/github.ts",
+          "summary": "base のコミットから設定ファイルを読む"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "summary": "手元の設定を解析に渡さず、不正な設定を INVALID_CONFIG で伝える"
+        },
+        {
+          "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+          "summary": "解析用の設定の渡し方を新しい引数に合わせた"
+        },
+        {
+          "path": "tests/acceptance/analyze/base-settings.test.ts",
+          "summary": "base の設定・隠す試み・優先順位・リスクの条件のテスト"
+        },
+        {
+          "path": "tests/acceptance/cli/publish.test.ts",
+          "summary": "不正な設定のエラー文を厳密に確かめる"
+        },
+        {
+          "path": "tests/acceptance/cli/run-cli.test.ts",
+          "summary": "手元の設定が解析に効かないことと、指定の優先のテスト"
+        },
+        {
+          "path": "tests/acceptance/mcp/pinned-change.test.ts",
+          "summary": "MCP での base の設定と INVALID_CONFIG のテスト"
+        },
+        {
+          "path": "tests/contract/github-scm-client.contract.test.ts",
+          "summary": "設定ファイルの読み取りと失敗時の扱いのテスト"
+        },
+        {
+          "path": "tests/support/builders/pr-builder.ts",
+          "summary": "テスト用 PR に base の設定を持たせる"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "手元の設定ファイルが解析に効かなくなる",
+        "detail": "手元だけに .behavvy.yml を置いて除外やリスクの設定をしていた人は、base のブランチに入れるか --config を付ける必要がある。以前の版で保存した pr.json は設定を持たないので、既定値で解析される。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts"
+          },
+          {
+            "path": "src/mcp/server.ts"
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "base の設定が壊れていると、すべての PR でボードを作れない",
+        "detail": "既定値で続けるとリスクが黙って消えるため、止めることを選んでいる。直すまでは --config で別の設定を渡す必要がある。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/base-settings.ts"
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "解析に使う設定の決まり方",
+      "nodes": [
+        {
+          "id": "collect",
+          "label": "PR を取得",
+          "detail": "base の設定ファイルも読む",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/scm/github.ts"
+            }
+          ]
+        },
+        {
+          "id": "explicit",
+          "label": "--config / --gitattributes の指定",
+          "status": "unchanged"
+        },
+        {
+          "id": "local",
+          "label": "手元の設定ファイル",
+          "detail": "language と publish だけに使う",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/cli/run-cli.ts"
+            }
+          ]
+        },
+        {
+          "id": "resolve",
+          "label": "設定を決める",
+          "detail": "指定があれば優先し、なければ base",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/analyze/base-settings.ts"
+            }
+          ]
+        },
+        {
+          "id": "analyze",
+          "label": "解析",
+          "status": "unchanged"
+        },
+        {
+          "id": "stop",
+          "label": "エラーで止まる",
+          "status": "added"
+        },
+        {
+          "id": "board",
+          "label": "ボードの言語と公開の許可",
+          "status": "unchanged"
+        }
+      ],
+      "edges": [
+        {
+          "from": "collect",
+          "to": "resolve",
+          "label": "base の設定",
+          "status": "added"
+        },
+        {
+          "from": "explicit",
+          "to": "resolve",
+          "label": "優先"
+        },
+        {
+          "from": "resolve",
+          "to": "analyze"
+        },
+        {
+          "from": "resolve",
+          "to": "stop",
+          "label": "base の設定が不正",
+          "status": "added"
+        },
+        {
+          "from": "local",
+          "to": "analyze",
+          "label": "使わなくなった",
+          "status": "removed"
+        },
+        {
+          "from": "local",
+          "to": "board"
+        }
+      ]
+    }
+  }
+}
