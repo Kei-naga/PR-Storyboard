@@ -1,0 +1,2007 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T17:59:40.693Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "claude-opus-5-6"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 183,
+      "title": "Carry risk signals as typed values",
+      "body": "## Summary\n\n`facts.risks` held English sentences, and a Japanese board rewrote them with regular expressions. A small change to the English left it untranslated, every language needed its own set of expressions, and a reader of `board.json` had to parse counts and package names out of prose. The pull request comment stayed in English even with `language: ja`.\n\n- Each kind of risk now carries typed values (path, counts, package names and so on) and no `title` or `detail`.\n- The board and the pull request comment word those values in their own language. The wording of the board does not change.\n- The table of wordings is keyed by kind, so a new kind does not compile until every language words it.\n- Risks are told apart and ordered by kind and target instead of by title.\n- When a risk fires, and how severe it is, does not change.\n\nCloses #172\n\n## Behavior & Laws\n\n- Oracles / Laws: eight laws changed as approved by @Kei-naga on 2026-12-26. They speak of values where they spoke of titles and details, and the order is by kind and target. On the unchanged code, 590 tests in the eight changed oracle files failed; all 2378 oracle tests pass now.\n- Acceptance tests: the analysis and board tests follow the new shape. `signal-text.test.ts` raises every kind through the real analysis and checks its wording in both languages.\n- `oracle-gaps` result (source, seed, remaining gaps): `analyze-pr`, `module-dependencies`, `over-engineering`, `public-api`, `verification-changes`, seed 42, 893 mutants, 0 remaining gaps\n\n- [x] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0043\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- Stacked on #182.\n- **`board.json` changes shape.** `schemaVersion` stays 3, because version 3 is not released yet. A board saved by an earlier build does not load.\n- Risks now list grouped by kind. They used to follow the alphabetical order of the English titles.\n- MCP gives the AI the same values, without sentences.\n- Three mutants in `oracles/mutants/` follow the new code; what they check is the same.\n- `review:agy`: 1 round, 1 finding (low), 0 fixed, 1 dismissed. It asked to leave out an empty detail for a `public-api` signal without a rename or any export change; the analysis never raises such a signal.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/183",
+      "author": "Kei-naga",
+      "baseSha": "b232970409243543d629dc8df85fb9901d7bf19a",
+      "headSha": "a222740cdfe42316873f5e5704013e7051cf11bd"
+    },
+    "files": [
+      {
+        "path": "docs/adr/0043-signals-carry-values.md",
+        "status": "added",
+        "additions": 29,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 29
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+        "status": "modified",
+        "additions": 200,
+        "deletions": 57,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 68,
+            "end": 74
+          },
+          {
+            "start": 110,
+            "end": 116
+          },
+          {
+            "start": 1039,
+            "end": 1050
+          },
+          {
+            "start": 1083,
+            "end": 1095
+          },
+          {
+            "start": 1107,
+            "end": 1119
+          },
+          {
+            "start": 1130,
+            "end": 1142
+          },
+          {
+            "start": 1169,
+            "end": 1181
+          },
+          {
+            "start": 1255,
+            "end": 1267
+          },
+          {
+            "start": 1279,
+            "end": 1291
+          },
+          {
+            "start": 1301,
+            "end": 1315
+          },
+          {
+            "start": 1325,
+            "end": 1337
+          },
+          {
+            "start": 1348,
+            "end": 1360
+          },
+          {
+            "start": 1371,
+            "end": 1383
+          },
+          {
+            "start": 1426,
+            "end": 1438
+          },
+          {
+            "start": 1449,
+            "end": 1461
+          },
+          {
+            "start": 1490,
+            "end": 1496
+          },
+          {
+            "start": 1509,
+            "end": 1521
+          },
+          {
+            "start": 1532,
+            "end": 1544
+          },
+          {
+            "start": 1555,
+            "end": 1567
+          },
+          {
+            "start": 1659,
+            "end": 1670
+          },
+          {
+            "start": 1683,
+            "end": 1694
+          },
+          {
+            "start": 1704,
+            "end": 1716
+          },
+          {
+            "start": 1740,
+            "end": 1751
+          },
+          {
+            "start": 1767,
+            "end": 1778
+          },
+          {
+            "start": 1837,
+            "end": 1849
+          },
+          {
+            "start": 1860,
+            "end": 1872
+          },
+          {
+            "start": 1883,
+            "end": 1895
+          },
+          {
+            "start": 1906,
+            "end": 1918
+          },
+          {
+            "start": 1966,
+            "end": 1972
+          },
+          {
+            "start": 2578,
+            "end": 2584
+          },
+          {
+            "start": 2697,
+            "end": 2717
+          },
+          {
+            "start": 2732,
+            "end": 2746
+          },
+          {
+            "start": 2757,
+            "end": 2775
+          },
+          {
+            "start": 2892,
+            "end": 2905
+          },
+          {
+            "start": 2926,
+            "end": 2935
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+        "status": "modified",
+        "additions": 15,
+        "deletions": 27,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 12
+          },
+          {
+            "start": 16,
+            "end": 37
+          },
+          {
+            "start": 42,
+            "end": 48
+          },
+          {
+            "start": 156,
+            "end": 161
+          },
+          {
+            "start": 169,
+            "end": 175
+          },
+          {
+            "start": 187,
+            "end": 193
+          },
+          {
+            "start": 305,
+            "end": 311
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/code-risks.oracle.test.ts",
+        "status": "modified",
+        "additions": 99,
+        "deletions": 67,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 7,
+            "end": 13
+          },
+          {
+            "start": 16,
+            "end": 30
+          },
+          {
+            "start": 46,
+            "end": 54
+          },
+          {
+            "start": 65,
+            "end": 72
+          },
+          {
+            "start": 101,
+            "end": 107
+          },
+          {
+            "start": 112,
+            "end": 119
+          },
+          {
+            "start": 249,
+            "end": 262
+          },
+          {
+            "start": 776,
+            "end": 784
+          },
+          {
+            "start": 792,
+            "end": 811
+          },
+          {
+            "start": 840,
+            "end": 852
+          },
+          {
+            "start": 877,
+            "end": 888
+          },
+          {
+            "start": 909,
+            "end": 920
+          },
+          {
+            "start": 1013,
+            "end": 1024
+          },
+          {
+            "start": 1047,
+            "end": 1053
+          },
+          {
+            "start": 1093,
+            "end": 1099
+          },
+          {
+            "start": 1246,
+            "end": 1252
+          },
+          {
+            "start": 1265,
+            "end": 1271
+          },
+          {
+            "start": 1284,
+            "end": 1290
+          },
+          {
+            "start": 1303,
+            "end": 1309
+          },
+          {
+            "start": 1322,
+            "end": 1328
+          },
+          {
+            "start": 1454,
+            "end": 1465
+          },
+          {
+            "start": 1569,
+            "end": 1585
+          },
+          {
+            "start": 1615,
+            "end": 1621
+          },
+          {
+            "start": 1665,
+            "end": 1692
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/file-roles-model.ts",
+        "status": "modified",
+        "additions": 29,
+        "deletions": 36,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 168,
+            "end": 179
+          },
+          {
+            "start": 840,
+            "end": 900
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "ExpectedRisk"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "oracles/analyze/module-dependency.oracle.test.ts",
+        "status": "modified",
+        "additions": 23,
+        "deletions": 15,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 7,
+            "end": 13
+          },
+          {
+            "start": 201,
+            "end": 208
+          },
+          {
+            "start": 216,
+            "end": 229
+          },
+          {
+            "start": 232,
+            "end": 241
+          },
+          {
+            "start": 250,
+            "end": 263
+          },
+          {
+            "start": 343,
+            "end": 352
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+        "status": "modified",
+        "additions": 32,
+        "deletions": 43,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 10,
+            "end": 16
+          },
+          {
+            "start": 37,
+            "end": 44
+          },
+          {
+            "start": 58,
+            "end": 64
+          },
+          {
+            "start": 130,
+            "end": 136
+          },
+          {
+            "start": 145,
+            "end": 161
+          },
+          {
+            "start": 176,
+            "end": 182
+          },
+          {
+            "start": 463,
+            "end": 469
+          },
+          {
+            "start": 479,
+            "end": 485
+          },
+          {
+            "start": 624,
+            "end": 631
+          },
+          {
+            "start": 641,
+            "end": 648
+          },
+          {
+            "start": 728,
+            "end": 734
+          },
+          {
+            "start": 886,
+            "end": 892
+          },
+          {
+            "start": 901,
+            "end": 907
+          },
+          {
+            "start": 1072,
+            "end": 1078
+          },
+          {
+            "start": 1099,
+            "end": 1106
+          },
+          {
+            "start": 1236,
+            "end": 1245
+          },
+          {
+            "start": 1417,
+            "end": 1431
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/schema-definition.oracle.test.ts",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 15,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 27,
+            "end": 34
+          },
+          {
+            "start": 213,
+            "end": 219
+          },
+          {
+            "start": 233,
+            "end": 244
+          },
+          {
+            "start": 251,
+            "end": 259
+          },
+          {
+            "start": 390,
+            "end": 396
+          },
+          {
+            "start": 399,
+            "end": 405
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/verification-changes.oracle.test.ts",
+        "status": "modified",
+        "additions": 38,
+        "deletions": 37,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 55,
+            "end": 61
+          },
+          {
+            "start": 87,
+            "end": 98
+          },
+          {
+            "start": 402,
+            "end": 410
+          },
+          {
+            "start": 427,
+            "end": 433
+          },
+          {
+            "start": 440,
+            "end": 468
+          },
+          {
+            "start": 474,
+            "end": 482
+          },
+          {
+            "start": 493,
+            "end": 505
+          },
+          {
+            "start": 508,
+            "end": 517
+          },
+          {
+            "start": 728,
+            "end": 734
+          },
+          {
+            "start": 854,
+            "end": 860
+          },
+          {
+            "start": 886,
+            "end": 894
+          },
+          {
+            "start": 1025,
+            "end": 1031
+          },
+          {
+            "start": 1107,
+            "end": 1113
+          },
+          {
+            "start": 1134,
+            "end": 1142
+          },
+          {
+            "start": 1171,
+            "end": 1177
+          }
+        ]
+      },
+      {
+        "path": "oracles/laws.lock.json",
+        "status": "modified",
+        "additions": 16,
+        "deletions": 16,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 7,
+            "end": 14
+          },
+          {
+            "start": 31,
+            "end": 38
+          },
+          {
+            "start": 73,
+            "end": 86
+          },
+          {
+            "start": 163,
+            "end": 170
+          },
+          {
+            "start": 187,
+            "end": 200
+          },
+          {
+            "start": 235,
+            "end": 242
+          }
+        ]
+      },
+      {
+        "path": "oracles/mutants/analyze-pr.json",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 24,
+            "end": 34
+          },
+          {
+            "start": 58,
+            "end": 65
+          }
+        ]
+      },
+      {
+        "path": "oracles/mutants/code-risks.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 51,
+            "end": 57
+          }
+        ]
+      },
+      {
+        "path": "oracles/render/export-changes.oracle.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 162,
+            "end": 168
+          }
+        ]
+      },
+      {
+        "path": "oracles/validate/board-checks.oracle.test.ts",
+        "status": "modified",
+        "additions": 54,
+        "deletions": 19,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 43,
+            "end": 50
+          },
+          {
+            "start": 169,
+            "end": 209
+          },
+          {
+            "start": 221,
+            "end": 229
+          },
+          {
+            "start": 311,
+            "end": 317
+          },
+          {
+            "start": 329,
+            "end": 336
+          },
+          {
+            "start": 339,
+            "end": 351
+          },
+          {
+            "start": 362,
+            "end": 369
+          },
+          {
+            "start": 540,
+            "end": 546
+          },
+          {
+            "start": 550,
+            "end": 565
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr-deep.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 21,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 4
+          },
+          {
+            "start": 11,
+            "end": 17
+          },
+          {
+            "start": 23,
+            "end": 28
+          },
+          {
+            "start": 57,
+            "end": 62
+          },
+          {
+            "start": 84,
+            "end": 90
+          },
+          {
+            "start": 127,
+            "end": 134
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr.ts",
+        "status": "modified",
+        "additions": 29,
+        "deletions": 33,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 6
+          },
+          {
+            "start": 30,
+            "end": 36
+          },
+          {
+            "start": 114,
+            "end": 133
+          },
+          {
+            "start": 347,
+            "end": 354
+          },
+          {
+            "start": 414,
+            "end": 430
+          },
+          {
+            "start": 461,
+            "end": 467
+          },
+          {
+            "start": 474,
+            "end": 481
+          },
+          {
+            "start": 494,
+            "end": 500
+          },
+          {
+            "start": 504,
+            "end": 524
+          },
+          {
+            "start": 626,
+            "end": 632
+          },
+          {
+            "start": 636,
+            "end": 651
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/base-settings.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 36,
+            "end": 43
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/constraint-signals.test.ts",
+        "status": "modified",
+        "additions": 17,
+        "deletions": 12,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 12,
+            "end": 22
+          },
+          {
+            "start": 40,
+            "end": 48
+          },
+          {
+            "start": 51,
+            "end": 58
+          },
+          {
+            "start": 87,
+            "end": 93
+          },
+          {
+            "start": 193,
+            "end": 204
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/constraint-signals.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 8,
+            "end": 17
+          },
+          {
+            "start": 62,
+            "end": 68
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "RiskDraft"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/analyze/module-dependencies.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 98,
+            "end": 105
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/over-engineering.ts",
+        "status": "modified",
+        "additions": 20,
+        "deletions": 13,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 36
+          },
+          {
+            "start": 56,
+            "end": 73
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/public-api.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 12,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 3,
+            "end": 9
+          },
+          {
+            "start": 110,
+            "end": 116
+          },
+          {
+            "start": 123,
+            "end": 141
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/risk-order.test.ts",
+        "status": "added",
+        "additions": 61,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 61
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/risk-order.ts",
+        "status": "added",
+        "additions": 28,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 28
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "orderRisks"
+          ]
+        }
+      },
+      {
+        "path": "src/core/analyze/verification-changes.ts",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 10,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 135,
+            "end": 163
+          },
+          {
+            "start": 169,
+            "end": 177
+          },
+          {
+            "start": 204,
+            "end": 210
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/sticky-comment.test.ts",
+        "status": "modified",
+        "additions": 37,
+        "deletions": 27,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 52,
+            "end": 58
+          },
+          {
+            "start": 116,
+            "end": 137
+          },
+          {
+            "start": 144,
+            "end": 168
+          },
+          {
+            "start": 187,
+            "end": 205
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/sticky-comment.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 8,
+            "end": 14
+          },
+          {
+            "start": 123,
+            "end": 130
+          },
+          {
+            "start": 157,
+            "end": 164
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/index.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 24,
+            "end": 27
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "SignalText",
+            "describeSignal"
+          ]
+        }
+      },
+      {
+        "path": "src/core/render/render-html.test.ts",
+        "status": "modified",
+        "additions": 32,
+        "deletions": 13,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 51,
+            "end": 82
+          },
+          {
+            "start": 130,
+            "end": 144
+          },
+          {
+            "start": 361,
+            "end": 382
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/render-html.ts",
+        "status": "modified",
+        "additions": 16,
+        "deletions": 16,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 21,
+            "end": 27
+          },
+          {
+            "start": 514,
+            "end": 532
+          },
+          {
+            "start": 536,
+            "end": 543
+          },
+          {
+            "start": 551,
+            "end": 559
+          },
+          {
+            "start": 856,
+            "end": 862
+          },
+          {
+            "start": 871,
+            "end": 877
+          },
+          {
+            "start": 1167,
+            "end": 1173
+          },
+          {
+            "start": 1504,
+            "end": 1510
+          },
+          {
+            "start": 1522,
+            "end": 1528
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/signal-text-ja.test.ts",
+        "status": "deleted",
+        "additions": 0,
+        "deletions": 187,
+        "classification": "included",
+        "changedLineRanges": []
+      },
+      {
+        "path": "src/core/render/signal-text-ja.ts",
+        "status": "deleted",
+        "additions": 0,
+        "deletions": 107,
+        "classification": "included",
+        "changedLineRanges": [],
+        "exportChanges": {
+          "removed": [
+            "toJapaneseSignal"
+          ],
+          "changed": [],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/render/signal-text.test.ts",
+        "status": "added",
+        "additions": 220,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 220
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/signal-text.ts",
+        "status": "added",
+        "additions": 199,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 199
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "SignalText",
+            "describeSignal"
+          ]
+        }
+      },
+      {
+        "path": "src/core/schemas/facts.ts",
+        "status": "modified",
+        "additions": 58,
+        "deletions": 11,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 65,
+            "end": 128
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 146,
+            "end": 152
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/analyze/base-settings.test.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 33,
+            "end": 41
+          },
+          {
+            "start": 61,
+            "end": 68
+          }
+        ]
+      },
+      {
+        "path": "tests/fixtures/narratives/sample-facts.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 2,
+        "classification": "noise",
+        "exclusionReason": "fixture",
+        "changedLineRanges": [
+          {
+            "start": 59,
+            "end": 65
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/risk-order.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/analyze/base-settings.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/pinned-change.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in src/core/analyze/constraint-signals.test.ts",
+        "detail": "Assertions: +4 -4",
+        "evidence": [
+          {
+            "path": "src/core/analyze/constraint-signals.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in src/core/publish/sticky-comment.test.ts",
+        "detail": "Assertions: +8 -5",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in src/core/render/render-html.test.ts",
+        "detail": "Assertions: +1 -1",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/acceptance/analyze/analyze-pr-deep.test.ts",
+        "detail": "Assertions: +1 -1",
+        "evidence": [
+          {
+            "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "test-deletion",
+        "severity": "low",
+        "title": "Test file deleted: src/core/render/signal-text-ja.test.ts",
+        "detail": "Implementation also deleted: src/core/render/signal-text-ja.ts",
+        "evidence": [
+          {
+            "path": "src/core/render/signal-text-ja.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 170,
+        "sourcesTotal": 170
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "oracles",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "oracles/mutants",
+          "changed": true
+        },
+        {
+          "id": "oracles/render",
+          "changed": true
+        },
+        {
+          "id": "oracles/validate",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/collect",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": true
+        },
+        {
+          "id": "src/core/render",
+          "changed": true
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": true
+        },
+        {
+          "id": "src/core/scm",
+          "changed": false
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": false
+        },
+        {
+          "id": "tests/contract",
+          "changed": false
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/publish"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/builders",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 38,
+      "includedFiles": 37,
+      "excludedFiles": 1,
+      "totalAdditions": 1317,
+      "totalDeletions": 817,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "リスクを英文ではなく種類ごとの値で持ち、ボードと PR コメントの文章を言語ごとに作る",
+      "why": "リスクは英語の文で保存され、日本語のボードはその英文を正規表現で置き換えていた。英文を少し変えると訳が外れ、言語を足すたびに正規表現の組が増える。board.json を読む側は件数やパッケージ名を文から取り出すしかなく、PR コメントは日本語の設定でも英語のままだった。",
+      "approach": "リスクを 18 種類の決まった型にし、パス・件数・名前などの値だけを持たせる。文章は表示するときに、種類ごとの表から言語別に作る。表は全種類を必須にし、書き忘れると型検査で失敗する。全言語の文を解析時に作る案は、言語を足すたびに保存形式が変わるため採らなかった。",
+      "what": "facts.risks から title と detail がなくなり、種類ごとの値が入る。並び順と重複のまとめ方は、題名ではなく種類と対象で決まる。いつリスクが出るかと重大度は変えていない。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "日本語の設定では、PR コメントに並ぶ重大度の高いシグナルも日本語になる。ボードの文言は同じだが、シグナルは種類ごとに固まって並ぶ。以前の版で保存した board.json は読めなくなる。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/schemas/facts.ts"
+        },
+        {
+          "path": "src/core/render/signal-text.ts"
+        },
+        {
+          "path": "docs/adr/0043-signals-carry-values.md"
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "リスクの持ち方",
+        "actor": "board.json や MCP の応答を読む側",
+        "asIs": "件数やパッケージ名は、英語の title と detail の文から取り出すしかない。",
+        "toBe": "パス・件数・パッケージ名などを、種類ごとに決まった項目からそのまま読める。文から値を取り出すしかなかった問題に効く。",
+        "evidence": [
+          {
+            "path": "src/core/schemas/facts.ts"
+          },
+          {
+            "path": "src/core/analyze/analyze-pr.ts"
+          },
+          {
+            "path": "src/core/analyze/verification-changes.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/analyze-pr.oracle.test.ts"
+            },
+            {
+              "path": "oracles/analyze/verification-changes.oracle.test.ts"
+            },
+            {
+              "path": "oracles/analyze/code-risks.oracle.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "PR コメントの言語",
+        "actor": "PR コメントを日本語で読む人",
+        "asIs": "language が ja でも、重大度の高いシグナルの題名は英語で並ぶ。",
+        "toBe": "シグナルの題名も、コメントの言語で書かれる。日本語でも英語のままだった問題に効く。",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "ボードの文章の作り方",
+        "actor": "ボードの文言や言語を足す開発者",
+        "asIs": "日本語は、英文を正規表現で置き換えて作る。英文が変わると置き換えが外れ、英語のまま出る。",
+        "toBe": "英語も日本語も、種類と値から直接作る。種類を足して文を書き忘れると型検査で失敗する。英文の変更で訳が外れる問題に効く。",
+        "evidence": [
+          {
+            "path": "src/core/render/signal-text.ts"
+          },
+          {
+            "path": "src/core/render/render-html.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/render/signal-text.test.ts"
+            },
+            {
+              "path": "src/core/render/render-html.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "重複のまとめ方と並び順",
+        "actor": "ボードのシグナルを読む人",
+        "asIs": "英語の題名が同じリスクを 1 件にまとめ、題名の順に並べる。",
+        "toBe": "種類と対象が同じリスクを 1 件にまとめ、種類、対象の順に並べる。題名をなくしても、リスクを区別できるようにするため。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/risk-order.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/analyze/risk-order.test.ts"
+            },
+            {
+              "path": "oracles/analyze/verification-changes.oracle.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "秘密の疑いの伝え方",
+        "actor": "ボードを公開するチーム",
+        "asIs": "見つけた秘密の文字列を、title と detail に出さない。",
+        "toBe": "秘密の種類だけを値で持ち、見つけた文字列はどの値にも入れない。値で持つ形に変えても、漏らさない約束を保つため。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts"
+          },
+          {
+            "path": "src/core/schemas/facts.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/analyze-pr.oracle.test.ts"
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "docs/adr/0043-signals-carry-values.md",
+          "reason": "値で持つと決めた理由と、採らなかった案"
+        },
+        {
+          "path": "src/core/schemas/facts.ts",
+          "reason": "18 種類それぞれが持つ値の定義"
+        },
+        {
+          "path": "src/core/render/signal-text.ts",
+          "reason": "値から英語と日本語の文を作る表"
+        },
+        {
+          "path": "src/core/analyze/risk-order.ts",
+          "reason": "同じリスクとみなす基準と並び順"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "docs/adr/0043-signals-carry-values.md",
+          "summary": "リスクを値で持つ決定と理由"
+        },
+        {
+          "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+          "summary": "リスクの値と、秘密を漏らさないことの検証"
+        },
+        {
+          "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+          "summary": "CI のシグナルを値の形で検証"
+        },
+        {
+          "path": "oracles/analyze/code-risks.oracle.test.ts",
+          "summary": "公開 API と過剰な抽象のシグナルを値の形で検証"
+        },
+        {
+          "path": "oracles/analyze/file-roles-model.ts",
+          "summary": "オラクルのモデルを値の形に変更"
+        },
+        {
+          "path": "oracles/analyze/module-dependency.oracle.test.ts",
+          "summary": "モジュール依存のシグナルを両端の値で検証"
+        },
+        {
+          "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+          "summary": "ファイルの役割ごとのシグナルを値の形で検証"
+        },
+        {
+          "path": "oracles/analyze/schema-definition.oracle.test.ts",
+          "summary": "スキーマ定義のシグナルを値の形で検証"
+        },
+        {
+          "path": "oracles/analyze/verification-changes.oracle.test.ts",
+          "summary": "検証の変化の件数と並び順を検証"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "summary": "承認された 8 件の Law の変更"
+        },
+        {
+          "path": "oracles/mutants/analyze-pr.json",
+          "summary": "変異を新しいコードに合わせた"
+        },
+        {
+          "path": "oracles/mutants/code-risks.json",
+          "summary": "変異を新しいコードに合わせた"
+        },
+        {
+          "path": "oracles/render/export-changes.oracle.test.ts",
+          "summary": "入力のシグナルを新しい形に変更"
+        },
+        {
+          "path": "oracles/validate/board-checks.oracle.test.ts",
+          "summary": "入力のシグナルを種類ごとの値に変更"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr-deep.ts",
+          "summary": "リスクの統合を共通の並び替えに置き換え"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "summary": "各シグナルを文ではなく値で作る"
+        },
+        {
+          "path": "src/core/analyze/base-settings.ts",
+          "summary": "設定変更のシグナルを subject で区別"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.test.ts",
+          "summary": "題名の代わりに種類と値で確認"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.ts",
+          "summary": "分類前のリスクの型を種類別に対応"
+        },
+        {
+          "path": "src/core/analyze/module-dependencies.ts",
+          "summary": "依存の両端を from と to で持つ"
+        },
+        {
+          "path": "src/core/analyze/over-engineering.ts",
+          "summary": "抽象と実装の名前を値で持つ"
+        },
+        {
+          "path": "src/core/analyze/public-api.ts",
+          "summary": "改名元と公開要素の増減を値で持つ"
+        },
+        {
+          "path": "src/core/analyze/risk-order.test.ts",
+          "summary": "まとめ方と並び順のテスト"
+        },
+        {
+          "path": "src/core/analyze/risk-order.ts",
+          "summary": "種類と対象でまとめて並べる"
+        },
+        {
+          "path": "src/core/analyze/verification-changes.ts",
+          "summary": "検証の変化の件数を数値で持つ"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.test.ts",
+          "summary": "コメントの言語でシグナルが出ることを確認"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "summary": "シグナルの題名をコメントの言語で作る"
+        },
+        {
+          "path": "src/core/render/index.ts",
+          "summary": "文章を作る関数を公開"
+        },
+        {
+          "path": "src/core/render/render-html.test.ts",
+          "summary": "入力のシグナルを新しい形に変更"
+        },
+        {
+          "path": "src/core/render/render-html.ts",
+          "summary": "表示時に言語ごとの文を作る"
+        },
+        {
+          "path": "src/core/render/signal-text-ja.test.ts",
+          "summary": "正規表現による和訳のテストを削除"
+        },
+        {
+          "path": "src/core/render/signal-text-ja.ts",
+          "summary": "正規表現による和訳を削除"
+        },
+        {
+          "path": "src/core/render/signal-text.test.ts",
+          "summary": "全種類の文を両言語で確認"
+        },
+        {
+          "path": "src/core/render/signal-text.ts",
+          "summary": "種類ごとの英語と日本語の文の表"
+        },
+        {
+          "path": "src/core/schemas/facts.ts",
+          "summary": "リスクを 18 種類の型に分ける"
+        },
+        {
+          "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+          "summary": "題名の代わりに値で確認"
+        },
+        {
+          "path": "tests/acceptance/analyze/base-settings.test.ts",
+          "summary": "設定変更のシグナルを値で確認"
+        },
+        {
+          "path": "tests/fixtures/narratives/sample-facts.json",
+          "summary": "見本のリスクを新しい形に変更"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "以前の版で保存した board.json が読めない",
+        "detail": "リスクの形が変わるが schemaVersion は 3 のまま。3 は未リリースなので同じ番号に含めている。開発中の版で保存したボードは作り直しが要る。",
+        "evidence": [
+          {
+            "path": "src/core/schemas/facts.ts"
+          },
+          {
+            "path": "docs/adr/0043-signals-carry-values.md"
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "リスクが文章になるまで",
+      "nodes": [
+        {
+          "id": "detect",
+          "label": "変更からリスクを見つける",
+          "detail": "出る条件と重大度は同じ",
+          "status": "unchanged"
+        },
+        {
+          "id": "values",
+          "label": "種類ごとの値で持つ",
+          "detail": "以前は英語の文",
+          "status": "changed"
+        },
+        {
+          "id": "order",
+          "label": "種類と対象でまとめて並べる",
+          "detail": "以前は題名で判断",
+          "status": "changed"
+        },
+        {
+          "id": "word",
+          "label": "言語ごとの表で文を作る",
+          "status": "added"
+        },
+        {
+          "id": "board",
+          "label": "ボードに表示",
+          "detail": "文言は同じ",
+          "status": "unchanged"
+        },
+        {
+          "id": "comment",
+          "label": "PR コメントに表示",
+          "detail": "設定した言語で出る",
+          "status": "changed"
+        },
+        {
+          "id": "ai",
+          "label": "MCP で AI に渡す",
+          "detail": "値だけを渡す",
+          "status": "changed"
+        }
+      ],
+      "edges": [
+        {
+          "from": "detect",
+          "to": "values"
+        },
+        {
+          "from": "values",
+          "to": "order"
+        },
+        {
+          "from": "order",
+          "to": "word"
+        },
+        {
+          "from": "order",
+          "to": "ai"
+        },
+        {
+          "from": "word",
+          "to": "board"
+        },
+        {
+          "from": "word",
+          "to": "comment"
+        }
+      ]
+    }
+  }
+}
