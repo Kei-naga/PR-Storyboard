@@ -1,0 +1,355 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T09:22:51.910Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "mcp-client"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 159,
+      "title": "Release under MIT and say how to report vulnerabilities",
+      "body": "## Summary\n\nChoose MIT as the license and add a security policy, both needed before the first release (ADR-0028).\n\n- Add `LICENSE` (MIT) and declare it in `package.json` and the lockfile, so that both the repository and the npm package show it\n- Add `SECURITY.md`, which sends reporters to GitHub's private vulnerability reporting\n- Replace the \"not chosen yet\" and \"will be added\" notes in `CONTRIBUTING.md`\n\nRefs #140. The issue stays open until private vulnerability reporting is enabled.\n\n## Behavior & Laws\n\n- Oracles / Laws: N/A\n- Acceptance tests: N/A\n- `oracle-gaps` result (source, seed, remaining gaps): N/A (no owned code changed)\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision that needs an ADR (the license was chosen by the maintainer, from the candidates in #140)\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- **Before merging:** private vulnerability reporting is currently disabled, so the link in `SECURITY.md` does not work yet. A maintainer needs to enable it in the repository's security settings.\n- The copyright line reads `Copyright (c) 2026 Kei-naga`.\n- The first `npm run check` hit a 5-second timeout in `git-pages.test.ts` (\"starts again from the new tip when another push lands first\"). It passed alone and in a full rerun, with no change in between.\n- agy review: 1 round, 0 findings.\n- Written by an AI agent.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+      "url": "https://github.com/Kei-naga/behavvy/pull/159",
+      "author": "Kei-naga",
+      "baseSha": "17d7f884fe7f5d6bebc60ac6cd1fa0a944040ade",
+      "headSha": "73be887407b5c0ffc027961b792268c8bddb9752"
+    },
+    "files": [
+      {
+        "path": "CONTRIBUTING.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 89,
+            "end": 96
+          }
+        ]
+      },
+      {
+        "path": "LICENSE",
+        "status": "added",
+        "additions": 21,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 21
+          }
+        ]
+      },
+      {
+        "path": "SECURITY.md",
+        "status": "added",
+        "additions": 19,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 19
+          }
+        ]
+      },
+      {
+        "path": "package-lock.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "noise",
+        "exclusionReason": "lockfile",
+        "changedLineRanges": [
+          {
+            "start": 7,
+            "end": 13
+          }
+        ]
+      },
+      {
+        "path": "package.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 8
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 154,
+        "sourcesTotal": 154
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        }
+      ],
+      "edges": []
+    },
+    "stats": {
+      "totalFiles": 5,
+      "includedFiles": 4,
+      "excludedFiles": 1,
+      "totalAdditions": 44,
+      "totalDeletions": 2,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "Behavvy を MIT ライセンスで使えることと、脆弱性を非公開で報告する方法が、リポジトリを見れば分かるようになる",
+      "why": "ライセンスがないと第三者はコードを再利用できず、非公開の窓口がないと脆弱性の報告者は公開 Issue を使うしかない。どちらも最初の npm リリース（ADR-0028）までに用意すると約束していたが、未整備だった（#140）。リポジトリと npm パッケージの両方でライセンスが分かり、脆弱性を非公開で報告できる状態を目指す。",
+      "approach": "#140 の候補（MIT・Apache-2.0）からメンテナーが MIT を選んだ。報告の受付には独自の連絡先を設けず、GitHub の非公開の脆弱性報告を使う。",
+      "what": "LICENSE と SECURITY.md を追加し、package.json と lockfile に license を記載し、CONTRIBUTING.md の「未定」の記述を置き換えた。実行されるコードは変えていない。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "利用者は MIT の条件で使用・改変・再配布でき、貢献者は貢献が MIT で提供されることを事前に知る。報告者は SECURITY.md から報告先に進めるが、リンク先が使えるのは GitHub 側の設定を有効にした後になる。"
+      },
+      "evidence": [
+        {
+          "path": "LICENSE",
+          "startLine": 1,
+          "endLine": 21
+        },
+        {
+          "path": "SECURITY.md",
+          "startLine": 1,
+          "endLine": 19
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "利用条件",
+        "actor": "利用者",
+        "asIs": "ライセンスがなく、再利用してよいか分からない。",
+        "toBe": "リポジトリの LICENSE とパッケージのメタデータの両方で MIT と分かる。「ライセンスが分かる」という目的に対応する。",
+        "evidence": [
+          {
+            "path": "LICENSE",
+            "startLine": 1,
+            "endLine": 21
+          },
+          {
+            "path": "package.json",
+            "startLine": 5,
+            "endLine": 5
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "貢献の扱い",
+        "actor": "貢献者",
+        "asIs": "ライセンスは未定で、決まった後にその条件で扱うとだけ書かれている。",
+        "toBe": "貢献は MIT で提供されることに同意したものとして扱うと明記される。「ライセンスが分かる」という目的に対応する。",
+        "evidence": [
+          {
+            "path": "CONTRIBUTING.md",
+            "startLine": 94,
+            "endLine": 96
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "脆弱性の報告",
+        "actor": "報告者",
+        "asIs": "非公開で報告するよう求められるが、具体的な方法は書かれていない。",
+        "toBe": "GitHub の非公開報告へのリンク、書いてほしい内容、修正の対象になる版が示される。「非公開で報告できる」という目的に対応するが、GitHub 側の設定を有効にするまでは達成されない。",
+        "evidence": [
+          {
+            "path": "SECURITY.md",
+            "startLine": 1,
+            "endLine": 19
+          },
+          {
+            "path": "CONTRIBUTING.md",
+            "startLine": 92,
+            "endLine": 92
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "SECURITY.md",
+          "reason": "報告先、求める情報、修正の対象になる版という、対外的な約束を新しく書いている。",
+          "evidence": [
+            {
+              "path": "SECURITY.md",
+              "startLine": 1,
+              "endLine": 19
+            }
+          ]
+        },
+        {
+          "path": "LICENSE",
+          "reason": "利用条件と著作権者の表記（Kei-naga）を確かめられる。",
+          "evidence": [
+            {
+              "path": "LICENSE",
+              "startLine": 1,
+              "endLine": 3
+            }
+          ]
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "reason": "貢献に MIT を適用するという文言を確かめられる。",
+          "evidence": [
+            {
+              "path": "CONTRIBUTING.md",
+              "startLine": 92,
+              "endLine": 96
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "LICENSE",
+          "summary": "MIT ライセンスの本文。著作権表記は 2026 Kei-naga。"
+        },
+        {
+          "path": "SECURITY.md",
+          "summary": "脆弱性の非公開での報告方法と、修正の対象になる版を示す。"
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "summary": "「未定」「後で追加」の記述を、MIT と SECURITY.md への案内に置き換える。"
+        },
+        {
+          "path": "package.json",
+          "summary": "パッケージのメタデータに license: MIT を加える。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "security",
+        "severity": "medium",
+        "title": "報告先のリンクは、GitHub の設定を有効にするまで使えない",
+        "detail": "PR 作成前の確認では、このリポジトリの非公開の脆弱性報告は無効だった。無効のままマージすると、報告者は案内された方法で報告できない。",
+        "evidence": [
+          {
+            "path": "SECURITY.md",
+            "startLine": 7,
+            "endLine": 7
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "公開後のライセンスは取り消しにくい",
+        "detail": "MIT で受け取った人の権利は、後からライセンスを変えても残る。著作権者の表記も含め、マージ前に確定しておく必要がある。",
+        "evidence": [
+          {
+            "path": "LICENSE",
+            "startLine": 1,
+            "endLine": 21
+          }
+        ]
+      }
+    ]
+  }
+}
