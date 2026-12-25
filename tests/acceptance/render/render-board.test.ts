@@ -303,14 +303,14 @@ describe("renderAndSaveBoard acceptance flow", () => {
     ]);
     expect(section("verification")).toContain("Cache expiry &lt;script&gt;");
     expect(section("verification")).toContain('data-source="fact"><span class="badge badge-fact"');
-    expect(section("verification")).toContain("Test disabled in src/cache.test.ts");
+    expect(section("verification")).toContain("テストを無効化: src/cache.test.ts");
     // A changed test jumps to its row; an existing one is marked inferred and does not jump.
     expect(html).toContain('data-jump-file="src/cache.test.ts" data-test-origin="changed"');
     expect(html).not.toContain('data-jump-file="src/store.test.ts"');
     expect(html).toContain("既存の検証（PR で未変更・推定）");
     // The attention callout links each signal to the view that lists it.
     expect(section("attention-signals")).toContain(
-      'Test disabled in src/cache.test.ts</strong> — Disabling markers: +1 -0 <button type="button" class="link-btn" data-jump-view="checks">',
+      'テストを無効化: src/cache.test.ts</strong> — 無効化の指定: +1 -0 <button type="button" class="link-btn" data-jump-view="checks">',
     );
     expect(section("attention-signals")).not.toContain('data-jump-view="risks"');
     // Each fact signal is listed in exactly one group.

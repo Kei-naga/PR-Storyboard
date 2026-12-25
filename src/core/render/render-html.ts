@@ -20,7 +20,8 @@ import { type BuildBoardOptions, buildBoard } from "./build-board.js";
 import { type CoverageLabels, isFullyJudged, renderCoverage } from "./coverage.js";
 import { type ExportChangeLabels, renderExportChanges } from "./export-changes.js";
 import { renderBehaviorFlowSvg, renderDependencyGraphSvg } from "./render-flow-svg.js";
-import { escapeHtml, isSafeHttpUrl } from "./sanitize.js";
+import { escapeHtml, isSafeHttpUrl, renderInlineCode } from "./sanitize.js";
+import { toJapaneseSignal } from "./signal-text-ja.js";
 
 export type BoardLanguage = "ja" | "en";
 
@@ -848,7 +849,11 @@ const CLIENT_SCRIPT = `(function () {
 export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = {}): string {
   const lang: BoardLanguage = options.language ?? DEFAULT_STORYBOARD_CONFIG.language;
   const labels = LABELS[lang];
-  const { facts, narrative } = board;
+  const { narrative } = board;
+  const facts =
+    lang === "ja"
+      ? { ...board.facts, risks: board.facts.risks.map(toJapaneseSignal) }
+      : board.facts;
   const included = facts.files.filter((file) => file.classification === "included");
   const excluded = facts.files.filter((file) => file.classification === "noise");
   const fileByPath = new Map(facts.files.map((file) => [file.path, file]));
@@ -877,6 +882,9 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     evidence: risk.evidence,
     view: "risks",
   }));
+  // A fact quotes paths and names from the pull request, where a backtick is not Markdown.
+  const riskText = (risk: UnifiedRiskItem, text: string): string =>
+    risk.source === "ai" ? renderInlineCode(text) : escapeHtml(text);
   const bySeverity = (a: UnifiedRiskItem, b: UnifiedRiskItem) =>
     SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
   const unifiedRisks = [...groups.risk.map(fromFact), ...aiRisks].sort(bySeverity);
@@ -917,7 +925,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
 
   const headlineHtml =
     narrative !== null
-      ? `<p class="board-headline" data-source="ai">${badge("ai", labels)} <span>${escapeHtml(narrative.summary.headline)}</span></p>`
+      ? `<p class="board-headline" data-source="ai">${badge("ai", labels)} <span>${renderInlineCode(narrative.summary.headline)}</span></p>`
       : "";
 
   const degradedBanner = board.degraded
@@ -1030,7 +1038,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     const highList = attentionRisks
       .map(
         (risk) =>
-          `<li class="attention-item attention-high" data-source="${risk.source}">${badge(risk.source, labels)} <strong>${escapeHtml(risk.title)}</strong>${risk.detail !== undefined ? ` — ${escapeHtml(risk.detail)}` : ""} ${viewDetails(risk.view)}</li>`,
+          `<li class="attention-item attention-high" data-source="${risk.source}">${badge(risk.source, labels)} <strong>${riskText(risk, risk.title)}</strong>${risk.detail !== undefined ? ` — ${riskText(risk, risk.detail)}` : ""} ${viewDetails(risk.view)}</li>`,
       )
       .join("");
     const discList =
@@ -1039,11 +1047,11 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
         : [
             ...narrative.discrepancies.unexplainedChanges.map(
               (c) =>
-                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.unexplainedChanges)}:</strong> ${escapeHtml(c.description)} ${viewDetails("risks")}</li>`,
+                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.unexplainedChanges)}:</strong> ${renderInlineCode(c.description)} ${viewDetails("risks")}</li>`,
             ),
             ...narrative.discrepancies.unimplementedClaims.map(
               (c) =>
-                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.unimplementedClaims)}:</strong> ${escapeHtml(c.description)} ${viewDetails("risks")}</li>`,
+                `<li class="attention-item attention-discrepancy" data-source="ai">${badge("ai", labels)} <strong>${escapeHtml(labels.unimplementedClaims)}:</strong> ${renderInlineCode(c.description)} ${viewDetails("risks")}</li>`,
             ),
           ].join("");
     attentionHtml = `<section class="card card-attention" id="attention-signals">
@@ -1103,19 +1111,19 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   <div class="summary-cards">
     <div class="summary-block">
       <div class="summary-label">${escapeHtml(labels.why)}</div>
-      <p>${escapeHtml(narrative.summary.why)}</p>
+      <p>${renderInlineCode(narrative.summary.why)}</p>
     </div>
     <div class="summary-block">
       <div class="summary-label">${escapeHtml(labels.approach)}</div>
-      <p>${escapeHtml(narrative.summary.approach)}</p>
+      <p>${renderInlineCode(narrative.summary.approach)}</p>
     </div>
     <div class="summary-block summary-block-emphasis">
       <div class="summary-label">${escapeHtml(labels.what)}</div>
-      <p>${escapeHtml(narrative.summary.what)}</p>
+      <p>${renderInlineCode(narrative.summary.what)}</p>
     </div>
     <div class="summary-block">
       <div class="summary-label">${escapeHtml(labels.userImpact)}</div>
-      <p><strong class="impact-tag ${narrative.summary.userImpact.hasImpact ? "impact-yes" : "impact-no"}">${escapeHtml(narrative.summary.userImpact.hasImpact ? labels.impactYes : labels.impactNo)}</strong> ${escapeHtml(narrative.summary.userImpact.description)}</p>
+      <p><strong class="impact-tag ${narrative.summary.userImpact.hasImpact ? "impact-yes" : "impact-no"}">${escapeHtml(narrative.summary.userImpact.hasImpact ? labels.impactYes : labels.impactNo)}</strong> ${renderInlineCode(narrative.summary.userImpact.description)}</p>
     </div>
   </div>
   ${renderEvidenceList(narrative.summary.evidence, labels)}
@@ -1134,18 +1142,18 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       .map(
         (item, idx) => `<article class="comparison-card" data-source="ai">
       <div class="comparison-head">
-        <h3 class="comparison-topic">${escapeHtml(item.topic)}</h3>
-        ${item.actor !== undefined ? `<span class="actor-pill">${escapeHtml(labels.actorPrefix)}: ${escapeHtml(item.actor)}</span>` : ""}
+        <h3 class="comparison-topic">${renderInlineCode(item.topic)}</h3>
+        ${item.actor !== undefined ? `<span class="actor-pill">${escapeHtml(labels.actorPrefix)}: ${renderInlineCode(item.actor)}</span>` : ""}
       </div>
       <div class="comparison-grid">
         <div class="comparison-pane comparison-as-is">
           <div class="comparison-pane-label">${escapeHtml(labels.asIsLabel)}</div>
-          <p>${escapeHtml(item.asIs)}</p>
+          <p>${renderInlineCode(item.asIs)}</p>
         </div>
         <div class="comparison-arrow" aria-hidden="true">→</div>
         <div class="comparison-pane comparison-to-be">
           <div class="comparison-pane-label">${escapeHtml(labels.toBeLabel)}</div>
-          <p>${escapeHtml(item.toBe)}</p>
+          <p>${renderInlineCode(item.toBe)}</p>
         </div>
       </div>
       ${renderEvidenceList(item.evidence, labels)}
@@ -1177,7 +1185,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
           <button type="button" class="file-link-btn" data-jump-file="${escapeHtml(item.path)}"><code>${escapeHtml(item.path)}</code></button>
           ${diffHtml}
         </div>
-        <p class="starting-point-reason">${escapeHtml(item.reason)}</p>
+        <p class="starting-point-reason">${renderInlineCode(item.reason)}</p>
       </div>
     </li>`;
       })
@@ -1205,10 +1213,10 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
           node,
         ) => `<div class="flow-detail-card" data-node-detail-card="${escapeHtml(node.id)}" hidden>
         <div class="flow-detail-head">
-          <strong>${escapeHtml(node.label)}</strong>
+          <strong>${renderInlineCode(node.label)}</strong>
           <span class="status-pill status-pill-${node.status}">${escapeHtml(labels.flowStatusLabels[node.status])}</span>
         </div>
-        ${node.detail !== undefined ? `<p>${escapeHtml(node.detail)}</p>` : ""}
+        ${node.detail !== undefined ? `<p>${renderInlineCode(node.detail)}</p>` : ""}
         ${renderEvidenceList(node.evidence ?? [], labels)}
       </div>`,
       )
@@ -1218,7 +1226,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       <ul>${flow.nodes
         .map(
           (node) =>
-            `<li><strong>${escapeHtml(node.label)}</strong> <span class="status-pill status-pill-${node.status}">${escapeHtml(labels.flowStatusLabels[node.status])}</span>${node.detail !== undefined ? ` — ${escapeHtml(node.detail)}` : ""}${renderEvidenceList(node.evidence ?? [], labels)}</li>`,
+            `<li><strong>${renderInlineCode(node.label)}</strong> <span class="status-pill status-pill-${node.status}">${escapeHtml(labels.flowStatusLabels[node.status])}</span>${node.detail !== undefined ? ` — ${renderInlineCode(node.detail)}` : ""}${renderEvidenceList(node.evidence ?? [], labels)}</li>`,
         )
         .join("")}</ul>
     </details>`;
@@ -1227,7 +1235,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   <div class="section-head">
     <h2>${escapeHtml(labels.behaviorFlowHeading)} ${badge("ai", labels)} <span class="kind-pill">${escapeHtml(labels.flowKindLabels[flow.kind])}</span></h2>
   </div>
-  <h3 class="flow-title">${escapeHtml(flow.title)}</h3>
+  <h3 class="flow-title">${renderInlineCode(flow.title)}</h3>
   <div class="flow-legend">${legendHtml}</div>
   <div class="svg-viewport">${svgHtml}</div>
   <div class="flow-inspector">
@@ -1303,7 +1311,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
                 <button type="button" class="file-link-btn" data-jump-file="${escapeHtml(item.path)}"><code>${escapeHtml(item.path)}</code></button>
                 ${diffHtml}
               </div>
-              <p class="starting-point-reason">${escapeHtml(item.reason)}</p>
+              <p class="starting-point-reason">${renderInlineCode(item.reason)}</p>
               ${renderEvidenceList(item.evidence ?? [], labels)}
             </li>`;
           })
@@ -1319,7 +1327,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       const dir = getDirectory(file.path);
       const summaryCell =
         aiSummary !== undefined
-          ? `<span data-source="ai">${escapeHtml(aiSummary)}</span>`
+          ? `<span data-source="ai">${renderInlineCode(aiSummary)}</span>`
           : `<span class="muted">—</span>`;
       return `<tr data-file-row data-file-path="${escapeHtml(file.path)}" data-file-dir="${escapeHtml(dir)}" data-file-summary="${escapeHtml(aiSummary ?? "")}" data-starting-point="${isStartingPoint ? "true" : "false"}" data-has-risk="${hasRisk ? "true" : "false"}">
         <td>
@@ -1397,9 +1405,9 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
             ${badge(risk.source, labels)}
             <span class="sev-pill sev-${escapeHtml(risk.severity)}">${escapeHtml(risk.severity.toUpperCase())}</span>
             <span class="kind-pill">${escapeHtml(risk.kind)}</span>
-            <strong>${escapeHtml(risk.title)}</strong>
+            <strong>${riskText(risk, risk.title)}</strong>
           </div>
-          ${risk.detail !== undefined ? `<p class="risk-detail">${escapeHtml(risk.detail)}</p>` : ""}
+          ${risk.detail !== undefined ? `<p class="risk-detail">${riskText(risk, risk.detail)}</p>` : ""}
           ${renderEvidenceList(risk.evidence, labels)}
         </li>`,
     )
@@ -1448,7 +1456,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
           : `<ul class="discrepancy-list">${narrative.discrepancies.unexplainedChanges
               .map(
                 (item) =>
-                  `<li>${escapeHtml(item.description)}${renderEvidenceList(item.evidence, labels)}</li>`,
+                  `<li>${renderInlineCode(item.description)}${renderEvidenceList(item.evidence, labels)}</li>`,
               )
               .join("")}</ul>`
       }
@@ -1461,7 +1469,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
           : `<ul class="discrepancy-list">${narrative.discrepancies.unimplementedClaims
               .map(
                 (item) =>
-                  `<li>${escapeHtml(item.description)}${renderEvidenceList(item.evidence, labels)}</li>`,
+                  `<li>${renderInlineCode(item.description)}${renderEvidenceList(item.evidence, labels)}</li>`,
               )
               .join("")}</ul>`
       }
@@ -1485,7 +1493,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     .map((item, idx) => {
       const behavior = verification.behaviors[idx];
       return `<li class="verification-item">
-      <strong class="comparison-topic">${escapeHtml(item.topic)}</strong>
+      <strong class="comparison-topic">${renderInlineCode(item.topic)}</strong>
       ${behavior !== undefined ? renderVerification(behavior, labels) : ""}
     </li>`;
     })

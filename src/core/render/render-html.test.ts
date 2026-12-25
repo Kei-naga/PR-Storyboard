@@ -260,3 +260,110 @@ describe("what the board claims about a cited test", () => {
     expect(html).not.toMatch(/\.verification(-pill)?-covered \{[^}]*--ok/);
   });
 });
+
+describe("inline code in the AI's text", () => {
+  const narrative = buildNarrative({
+    summary: {
+      headline: "`headline`",
+      why: "`why`",
+      approach: "`approach`",
+      what: "`what`",
+      userImpact: { hasImpact: true, description: "`impact`" },
+      evidence,
+    },
+    asIsToBe: [
+      {
+        topic: "`topic`",
+        actor: "`actor`",
+        asIs: "`as-is`",
+        toBe: "`to-be`",
+        evidence,
+        verification: covered,
+      },
+    ],
+    discrepancies: {
+      unexplainedChanges: [{ description: "`unexplained`", evidence }],
+      unimplementedClaims: [{ description: "`unimplemented`", evidence }],
+    },
+    readingGuide: {
+      startingPoints: [{ path: "src/cache.ts", reason: "`reason`" }],
+      fileSummaries: [{ path: "src/cache.ts", summary: "`file-summary`" }],
+    },
+    risks: [
+      { kind: "other", severity: "high", title: "`risk-title`", detail: "`risk-detail`", evidence },
+    ],
+    behaviorFlow: {
+      kind: "flow",
+      title: "`flow-title`",
+      nodes: [
+        { id: "a", label: "`node-label`", detail: "`node-detail`", status: "added" },
+        { id: "b", label: "B", status: "added" },
+      ],
+      edges: [{ from: "a", to: "b", status: "added" }],
+    },
+  });
+
+  it("is shown as code wherever the text is read", () => {
+    const html = render(narrative);
+    const shown = new Set([...html.matchAll(/<code>([a-z-]+)<\/code>/g)].map((match) => match[1]));
+    expect([...shown].sort()).toEqual(
+      [
+        "actor",
+        "approach",
+        "as-is",
+        "file-summary",
+        "flow-title",
+        "headline",
+        "impact",
+        "node-detail",
+        "node-label",
+        "reason",
+        "risk-detail",
+        "risk-title",
+        // The directory of the changed files on the module map.
+        "src",
+        "to-be",
+        "topic",
+        "unexplained",
+        "unimplemented",
+        "what",
+        "why",
+      ].sort(),
+    );
+  });
+
+  it("puts no tag inside an attribute", () => {
+    expect(render(narrative)).toContain('data-file-summary="`file-summary`"');
+  });
+
+  it("leaves a backtick in a fact as it is", () => {
+    const html = render(buildNarrative(), [signal({ severity: "high", title: "In src/`a`.ts" })]);
+    expect(html).toContain("<strong>In src/`a`.ts</strong>");
+  });
+});
+
+describe("the wording of deterministic signals", () => {
+  const signals = [
+    signal({
+      kind: "test-deletion",
+      severity: "high",
+      title: "Test file deleted: src/cache.test.ts",
+      detail: "Implementation also deleted: src/cache.ts",
+      evidence: [{ path: "src/cache.test.ts" }],
+    }),
+    signal({ title: 'Single-implementation abstraction "Port" in src/cache.ts' }),
+  ];
+
+  it("follows the language of the board everywhere a signal is shown", () => {
+    const ja = render(buildNarrative(), signals, "ja");
+    // The attention callout, the verification view and the behavior whose test it weakens.
+    expect(ja.split("テストファイルを削除: src/cache.test.ts").length - 1).toBeGreaterThan(2);
+    expect(ja).toContain("実装も削除: src/cache.ts");
+    expect(ja).toContain("実装が 1 つしかない抽象「Port」を追加: src/cache.ts");
+    expect(ja).not.toMatch(/Test file deleted|Implementation also deleted|Single-implementation/);
+
+    const en = render(buildNarrative(), signals, "en");
+    expect(en).toContain("Test file deleted: src/cache.test.ts");
+    expect(en).not.toContain("テストファイルを削除");
+  });
+});

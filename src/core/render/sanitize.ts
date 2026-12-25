@@ -12,6 +12,12 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (ch) => HTML_ESCAPES.get(ch) as string);
 }
 
+/** Escapes text the AI wrote and shows its inline code, the only Markdown it is read for. */
+export function renderInlineCode(text: string): string {
+  // Escaping first is what makes this safe: the tags added here are the only ones in the result.
+  return escapeHtml(text).replace(/(?<!`)`([^`]+)`(?!`)/g, "<code>$1</code>");
+}
+
 export function isSafeHttpUrl(url: string | undefined): url is string {
   if (url === undefined || !SAFE_HTTP_URL_PREFIX.test(url)) {
     return false;
