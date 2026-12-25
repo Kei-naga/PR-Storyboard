@@ -167,6 +167,10 @@ function toFacts(plan: Plan): Facts {
           ]
         : [],
     ),
+    coverage: {
+      unjudged: [],
+      repository: { depth: "head-and-base", sourcesRead: 1, sourcesTotal: 1 },
+    },
     stats: {
       totalFiles: plan.files.length,
       includedFiles: plan.files.length,

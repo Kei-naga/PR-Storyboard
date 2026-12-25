@@ -94,6 +94,10 @@ function boardOf(options: { narrative: Narrative | null; risks?: Array<FactRiskS
       ],
       verificationFiles: ["src/render.test.ts"],
       risks: options.risks ?? [],
+      coverage: {
+        unjudged: [],
+        repository: { depth: "head-and-base", sourcesRead: 1, sourcesTotal: 1 },
+      },
       stats: {
         totalFiles: 1,
         includedFiles: 1,

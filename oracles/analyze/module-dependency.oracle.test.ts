@@ -320,7 +320,12 @@ function toInputs(plan: Plan): { pr: PrData; repoSnapshot: RepoAnalysisSnapshot 
       commits: [{ sha: "2222222", message: "Move modules" }],
       files,
     },
-    repoSnapshot: { repoFiles, changedFilePairs, ...(plan.baseKnown ? { baseFiles } : {}) },
+    repoSnapshot: {
+      trackedFiles: repoFiles.map((file) => file.path),
+      repoFiles,
+      changedFilePairs,
+      ...(plan.baseKnown ? { baseFiles } : {}),
+    },
   };
 }
 

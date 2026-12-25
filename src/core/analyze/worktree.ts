@@ -20,6 +20,11 @@ const SOURCE_FILE_EXTENSIONS: ReadonlySet<string> = new Set(
   ),
 );
 
+/** Whether the repository-wide analysis reads the file even when the PR leaves it alone. */
+export function isRepositorySource(filePath: string): boolean {
+  return SOURCE_FILE_EXTENSIONS.has(path.extname(filePath).toLowerCase());
+}
+
 export interface ReadOnlyWorktreeHandle {
   readonly rootDir: string;
   listFiles(): Promise<Array<string>>;
@@ -28,6 +33,8 @@ export interface ReadOnlyWorktreeHandle {
 }
 
 export interface RepoAnalysisSnapshot {
+  /** Every file tracked at head, whether or not it was read. */
+  trackedFiles: ReadonlyArray<string>;
   repoFiles: ReadonlyArray<RepoFileSnapshot>;
   changedFilePairs: ReadonlyArray<FileContentPair>;
   /**
@@ -221,7 +228,7 @@ export function selectCandidateRepoFiles(
   for (const filePath of trackedFiles) {
     if (includedChangedPaths.has(filePath)) {
       changedTracked.push(filePath);
-    } else if (SOURCE_FILE_EXTENSIONS.has(path.extname(filePath).toLowerCase())) {
+    } else if (isRepositorySource(filePath)) {
       extraSources.push(filePath);
     }
   }
@@ -291,7 +298,7 @@ export async function tryLoadRepoAnalysisSnapshotFromGit(
         });
       }
 
-      return { repoFiles, changedFilePairs, ...(hasBase ? { baseFiles } : {}) };
+      return { trackedFiles, repoFiles, changedFilePairs, ...(hasBase ? { baseFiles } : {}) };
     });
   } catch {
     return undefined;

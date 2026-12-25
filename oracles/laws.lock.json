@@ -42,6 +42,12 @@
     "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR."
   },
   {
+    "id": "board-shows-coverage",
+    "statement": "For every board, the coverage section shows, as facts, the depth of the analysis, how many of the source files it read, and every unjudged item with its language and files, escaped; and the board says all clear only when nothing is unjudged, both sides of the change were read, and no source file was left out.",
+    "authority": "docs/adr/0026-language-support-tiers.md; issue #127; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: the board tells what was not judged apart from what was not found, and withholds the all-clear while anything is unjudged, the analysis is shallow, or files were cut",
+    "limits": "Boards with no signals and no discrepancies, in Japanese and English, with a narrative that leaves nothing open or with none. What else withholds the all-clear, the notes beside the none-detected messages, and the styling are not checked."
+  },
+  {
     "id": "board-shows-export-changes",
     "statement": "For every board, the row of each included file with exportChanges shows every removed, changed, and added export name, escaped, as a fact; a row without them shows none, and they never mark the file as having a risk.",
     "authority": "docs/adr/0027-export-changes-as-facts.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: the board shows a changed file's removed, changed, and added export names on the file's row as a fact, and they are not a risk",
@@ -124,6 +130,18 @@
     "statement": "For every PR, each included changed file in facts.files that is neither a test nor a doc carries exportChanges with its sorted removed, changed, and added export names iff its exports changed; every other file carries none, and public API paths do not affect it.",
     "authority": "docs/adr/0027-export-changes-as-facts.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: an export change is a fact on the changed file, not a risk signal: each included file that is neither a test nor a doc carries its sorted removed, changed, and added export names iff its exports changed, whatever the public API paths are",
     "limits": "TypeScript functions only; one path per role; up to four files per PR; what counts as an export change in each language is public-api-change-detection-and-severity's promise."
+  },
+  {
+    "id": "facts-list-unjudged-items",
+    "statement": "For every pull request, coverage.unjudged lists exactly the items (syntax, disabling, assertions, new dependencies) that apply to its changed files and that the analysis cannot judge for their language, each with the language and the files.",
+    "authority": "docs/adr/0026-language-support-tiers.md; issue #127; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: what a language's definition leaves out is reported as not judged, apart from nothing detected; Rust syntax, read by regular expressions, counts as not judged",
+    "limits": "Tests a path cannot show, manifests of languages without a definition, extensionless scripts, omitted patches, and a parser that fails to load are not reported."
+  },
+  {
+    "id": "facts-state-analysis-depth",
+    "statement": "For every pull request and repository state, coverage.repository is the depth that was analyzed (the patch only, head only, or head and base) and, beyond the patch, how many of the tracked source files were read.",
+    "authority": "issue #127; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: the facts state the depth of the analysis and whether the file limit cut it",
+    "limits": "Snapshots given to the analysis; reading them from git is checked by unit tests. A pull request with only noise files is patch-only."
   },
   {
     "id": "module-dependency-new-on-new-edge",

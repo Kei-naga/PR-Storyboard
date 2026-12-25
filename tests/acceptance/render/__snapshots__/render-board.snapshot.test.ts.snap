@@ -197,6 +197,9 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     .open-strip { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; }
     .open-strip p { margin: 0; }
     .open-strip ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; padding: 0; }
+    #coverage p { margin: 0 0 4px; font-size: 0.9rem; }
+    .unjudged-list { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.88rem; overflow-wrap: anywhere; }
+    .unjudged-list ul { margin: 4px 0 0; padding-left: 28px; }
     .link-btn { border: none; background: transparent; color: var(--accent); font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 2px 4px; }
     .link-btn:hover { text-decoration: underline; }
     .file-link-btn { border: none; background: transparent; color: var(--accent); cursor: pointer; padding: 0; text-align: left; }
@@ -421,7 +424,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     </button>
     <button type="button" class="kpi-card" data-jump-view="risks">
       <span class="kpi-label">Risk Signals</span>
-      <span class="kpi-value kpi-ok">0</span>
+      <span class="kpi-value kpi-muted">0</span>
     </button>
     <button type="button" class="kpi-card" data-jump-view="reading">
       <span class="kpi-label">Evidence Starting Points</span>
@@ -447,6 +450,14 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       </div>
       <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">Fact</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong> <button type="button" class="link-btn" data-jump-view="checks">View details →</button></li><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">Fact</span> <strong>Test disabled in src/auth/session.test.ts</strong> — Disabling markers: +1 -0 <button type="button" class="link-btn" data-jump-view="checks">View details →</button></li></ul>
     </section>
+      <section class="card" id="coverage" data-source="fact">
+  <div class="section-head">
+    <h2>What Was Judged <span class="badge badge-fact" data-source="fact">Fact</span></h2>
+  </div>
+  <p data-depth="patch-only">Only the PR&#39;s patch was analyzed. The changed files in full and the rest of the repository were not read.</p>
+  
+  
+</section>
       
       
       
@@ -574,7 +585,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   <div class="section-head">
     <h2>Risk &amp; Side-Effect Signals (0)</h2>
   </div>
-  <p class="muted">No risk signals detected.</p>
+  <p class="muted">No risk signals detected. <button type="button" class="link-btn" data-jump-view="overview">Not everything was judged →</button></p>
 </section>
       
     </div>
@@ -1033,6 +1044,9 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     .open-strip { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; }
     .open-strip p { margin: 0; }
     .open-strip ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; padding: 0; }
+    #coverage p { margin: 0 0 4px; font-size: 0.9rem; }
+    .unjudged-list { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.88rem; overflow-wrap: anywhere; }
+    .unjudged-list ul { margin: 4px 0 0; padding-left: 28px; }
     .link-btn { border: none; background: transparent; color: var(--accent); font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 2px 4px; }
     .link-btn:hover { text-decoration: underline; }
     .file-link-btn { border: none; background: transparent; color: var(--accent); cursor: pointer; padding: 0; text-align: left; }
@@ -1287,6 +1301,14 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       </div>
       <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong> <button type="button" class="link-btn" data-jump-view="checks">詳細を見る →</button></li><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Test disabled in src/auth/session.test.ts</strong> — Disabling markers: +1 -0 <button type="button" class="link-btn" data-jump-view="checks">詳細を見る →</button></li><li class="attention-item attention-discrepancy" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <strong>説明のつかない変更:</strong> Lockfile updated alongside auth code. <button type="button" class="link-btn" data-jump-view="risks">詳細を見る →</button></li></ul>
     </section>
+      <section class="card" id="coverage" data-source="fact">
+  <div class="section-head">
+    <h2>判定の範囲 <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <p data-depth="patch-only">PR の差分だけを解析しました。変更したファイルの全体と、リポジトリのほかのファイルは読んでいません。</p>
+  
+  
+</section>
       <section class="card" id="summary" data-source="ai">
   <div class="section-head">
     <h2>サマリ <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>

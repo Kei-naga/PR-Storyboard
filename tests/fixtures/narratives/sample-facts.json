@@ -49,6 +49,10 @@
       "hardToReverse": false
     }
   ],
+  "coverage": {
+    "unjudged": [],
+    "repository": { "depth": "head-and-base", "sourcesRead": 3, "sourcesTotal": 3 }
+  },
   "stats": {
     "totalFiles": 3,
     "includedFiles": 2,

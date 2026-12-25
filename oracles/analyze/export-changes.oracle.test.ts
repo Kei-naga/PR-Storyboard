@@ -211,7 +211,9 @@ async function carriedBy(plan: Plan): Promise<Carried> {
         ...(publicApiPaths !== undefined ? { publicApiPaths } : {}),
       },
     },
-    ...(plan.source === "snapshot" ? { repoSnapshot: { repoFiles: [], changedFilePairs } } : {}),
+    ...(plan.source === "snapshot"
+      ? { repoSnapshot: { trackedFiles: [], repoFiles: [], changedFilePairs } }
+      : {}),
   });
   return FactsSchema.parse(facts).files.map((file) => ({
     path: file.path,

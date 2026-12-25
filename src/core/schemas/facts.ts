@@ -98,6 +98,37 @@ export const DependencyGraphSchema = z
   })
   .strict();
 
+/** What the analysis judges per language (ADR-0026). */
+export const JudgedItemSchema = z.enum(["syntax", "disabling", "assertions", "dependency"]);
+
+/** Changed files that an item applies to, in a language where the analysis cannot judge it. */
+export const UnjudgedSchema = z
+  .object({
+    item: JudgedItemSchema,
+    language: NonEmptyStringSchema,
+    files: z.array(NonEmptyStringSchema).min(1),
+  })
+  .strict();
+
+/** How far beyond the patch the analysis read, and how many of the tracked source files. */
+export const RepositoryCoverageSchema = z.union([
+  z.object({ depth: z.literal("patch-only") }).strict(),
+  z
+    .object({
+      depth: z.enum(["head-only", "head-and-base"]),
+      sourcesRead: z.number().int().min(0),
+      sourcesTotal: z.number().int().min(0),
+    })
+    .strict()
+    .refine(({ sourcesRead, sourcesTotal }) => sourcesRead <= sourcesTotal, {
+      message: "sourcesRead must not exceed sourcesTotal",
+    }),
+]);
+
+export const CoverageSchema = z
+  .object({ unjudged: z.array(UnjudgedSchema), repository: RepositoryCoverageSchema })
+  .strict();
+
 export const FactsStatsSchema = z
   .object({
     totalFiles: z.number().int().min(0),
@@ -134,6 +165,8 @@ export const FactsSchema = z
     /** Test files present at head, changed by the PR or not: what a verification may cite. */
     verificationFiles: z.array(NonEmptyStringSchema),
     risks: z.array(FactRiskSignalSchema),
+    /** Where the absence of a risk says nothing. */
+    coverage: CoverageSchema,
     dependencyGraph: DependencyGraphSchema.optional(),
     stats: FactsStatsSchema,
   })
@@ -145,6 +178,10 @@ export type FactFile = z.infer<typeof FactFileSchema>;
 export type DeterministicRiskKind = z.infer<typeof DeterministicRiskKindSchema>;
 export type ConstraintArea = z.infer<typeof ConstraintAreaSchema>;
 export type FactRiskSignal = z.infer<typeof FactRiskSignalSchema>;
+export type JudgedItem = z.infer<typeof JudgedItemSchema>;
+export type Unjudged = z.infer<typeof UnjudgedSchema>;
+export type RepositoryCoverage = z.infer<typeof RepositoryCoverageSchema>;
+export type Coverage = z.infer<typeof CoverageSchema>;
 export type DependencyGraph = z.infer<typeof DependencyGraphSchema>;
 export type FactsStats = z.infer<typeof FactsStatsSchema>;
 export type FactsPrMeta = z.infer<typeof FactsPrMetaSchema>;

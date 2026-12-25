@@ -19,6 +19,8 @@ export {
 export {
   type ConstraintArea,
   ConstraintAreaSchema,
+  type Coverage,
+  CoverageSchema,
   DependencyEdgeSchema,
   type DependencyGraph,
   DependencyGraphSchema,
@@ -39,6 +41,12 @@ export {
   FactsStatsSchema,
   type FileClassification,
   FileClassificationSchema,
+  type JudgedItem,
+  JudgedItemSchema,
+  type RepositoryCoverage,
+  RepositoryCoverageSchema,
+  type Unjudged,
+  UnjudgedSchema,
 } from "./facts.js";
 export {
   getBoardJsonSchema,

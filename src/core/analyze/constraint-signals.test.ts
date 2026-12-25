@@ -243,6 +243,7 @@ describe("analyzePrDeep", () => {
           risk: { authPaths: [], publicApiPaths: [surface] },
         },
         repoSnapshot: {
+          trackedFiles: [path],
           repoFiles: [{ path, content: head.join("\n") }],
           changedFilePairs: [
             {
@@ -269,6 +270,7 @@ describe("analyzePrDeep", () => {
       parser,
       config: parseStoryboardConfig("risk:\n  module_dependencies: true\n"),
       repoSnapshot: {
+        trackedFiles: ["src/shared/base.ts", path],
         repoFiles: [
           { path: "src/shared/base.ts", content: "export const shared = 1;" },
           { path, content: line },

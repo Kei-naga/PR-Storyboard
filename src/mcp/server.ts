@@ -229,6 +229,7 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
             commits: prData.commits,
             files: pagedFiles,
             verificationFiles: facts.verificationFiles,
+            coverage: facts.coverage,
           },
         };
 

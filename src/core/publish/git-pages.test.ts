@@ -52,6 +52,10 @@ function boardFor(prNumber: number, headSha: string): Board {
       files: [],
       verificationFiles: [],
       risks: [],
+      coverage: {
+        unjudged: [],
+        repository: { depth: "head-and-base", sourcesRead: 1, sourcesTotal: 1 },
+      },
       stats: {
         totalFiles: 0,
         includedFiles: 0,
