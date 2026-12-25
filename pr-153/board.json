@@ -1,0 +1,370 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T00:29:15.060Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 153,
+      "title": "Show the test-matching caveat only on request",
+      "body": "## Summary\n\nThe caveat under \"Tests Cited per Behavior Change\" is the same on every board, so it gets in the way once read. It now sits behind an information icon next to the heading and opens on request. The \"Related test cited by AI\" label on each match stays in view, so the match is still attributed to the AI.\n\nIt is a native `<details>`, so it needs no script. The other hints (starting points, module tiles) stay visible: they are one line each, and hiding them would hide that a tile can be clicked or that the starting points are not a reading order.\n\nCloses #152\n\n## Behavior & Laws\n\n- Oracles / Laws: none changed\n- Acceptance tests: board snapshots updated; a unit test in `src/core/render/render-html.test.ts` covers the closed state, the control's name and the visible label in both languages\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no oracle-owned behavior changed\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none needed)\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- Checked by hand in Chromium, in Japanese and English at 1100px and 360px: mouse, touch and keyboard (Tab, Enter, Space) open and close it, and mouse and touch also work with JavaScript disabled. The accessibility tree exposes the control's name and collapsed state. Not checked in Firefox or WebKit, nor with an actual screen reader.\n- A printed board shows the caveat only if it was opened first.\n- agy review: 1 round, 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/153",
+      "author": "Kei-naga",
+      "baseSha": "6c76754d92e4a50526b3661fca38e6753a9e0e02",
+      "headSha": "f21ff6a1c457bd230bb60673894b9e0e47219dfe"
+    },
+    "files": [
+      {
+        "path": "src/core/render/render-html.test.ts",
+        "status": "modified",
+        "additions": 23,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 179,
+            "end": 207
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/render-html.ts",
+        "status": "modified",
+        "additions": 17,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 118,
+            "end": 124
+          },
+          {
+            "start": 230,
+            "end": 236
+          },
+          {
+            "start": 357,
+            "end": 363
+          },
+          {
+            "start": 1414,
+            "end": 1426
+          },
+          {
+            "start": 1631,
+            "end": 1645
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+        "status": "modified",
+        "additions": 23,
+        "deletions": 4,
+        "classification": "noise",
+        "exclusionReason": "snapshot",
+        "changedLineRanges": [
+          {
+            "start": 170,
+            "end": 184
+          },
+          {
+            "start": 1006,
+            "end": 1020
+          },
+          {
+            "start": 1456,
+            "end": 1468
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "oracles/render",
+          "changed": false
+        },
+        {
+          "id": "oracles/validate",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/render",
+          "changed": true
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/render",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 3,
+      "includedFiles": 2,
+      "excludedFiles": 1,
+      "totalAdditions": 63,
+      "totalDeletions": 7,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "検証の対応付けについての説明文が最初は閉じた状態になり、見出し横のアイコンを押すと開くようになる。",
+      "why": "「振る舞いごとに対応する検証」の見出し下にある説明文は、どのボードでも同じ内容で、一度読んだ人には邪魔になる（#152）。必要なときだけ読めるようにしつつ、対応付けが AI の判断であることは伝わり続けるようにするのが目的。",
+      "approach": "ブラウザ標準の開閉要素 <details> を使い、スクリプトなしでマウス・キーボード・タッチから開閉できるようにした。アイコンには、何の説明かを伝える名前を日本語と英語で付けた。",
+      "what": "説明文の文面は変えず、見出し横の情報アイコンの中に移した。各項目の「AI が対応付けた検証あり」ラベルは従来どおり常に表示する。起点やモジュールのヒントは表示したままにしている。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "ボードを読む人には、最初は説明文が見えず、アイコンだけが見える。初めて読む人が機械で確かめた範囲を知るには、アイコンを開く必要がある。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/render/render-html.ts",
+          "startLine": 1414,
+          "endLine": 1426
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "検証の対応付けについての説明文の表示",
+        "actor": "ボードを読む人",
+        "asIs": "見出しの下に、説明文が常に表示されていた。",
+        "toBe": "最初は閉じていて、見出し横のアイコンを押すと同じ文面が開く。「AI が対応付けた検証あり」ラベルは開閉に関係なく表示される。必要なときだけ読めるようにする目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 1414,
+            "endLine": 1426
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 182,
+              "endLine": 203
+            }
+          ]
+        }
+      },
+      {
+        "topic": "アイコンが何の説明かの伝わり方",
+        "actor": "スクリーンリーダーの利用者",
+        "asIs": "説明文は通常の段落で、開閉の操作はなかった。",
+        "toBe": "開閉の操作に「振る舞いの変化と検証の対応付けについて」（英語では About how tests are matched to behavior changes）という名前が付く。説明を隠しても、そこに何があるか分かるようにする目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 230,
+            "endLine": 236
+          },
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 357,
+            "endLine": 363
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 182,
+              "endLine": 203
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/render/render-html.ts",
+          "reason": "説明文を開閉要素に移した箇所と、アイコンの名前、配置のスタイルがある。"
+        },
+        {
+          "path": "src/core/render/render-html.test.ts",
+          "reason": "最初は閉じていること、名前があること、ラベルが常に見えることを日英で確かめるテストがある。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "src/core/render/render-html.ts",
+          "summary": "検証の説明文を見出し横の <details> に移し、日英の名前とアイコンのスタイルを追加した。"
+        },
+        {
+          "path": "src/core/render/render-html.test.ts",
+          "summary": "説明文が閉じた開閉要素の中にあり、AI のラベルがその外にあることを日英で確かめるテストを追加した。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "missing-test-for-behavior-change",
+        "severity": "low",
+        "title": "実際の開閉操作と配置は自動テストで確かめていない",
+        "detail": "テストが見るのは生成された HTML の構造まで。PR の説明によると、マウス・キーボード・タッチの操作は Chromium で手動確認し、Firefox、WebKit、実際のスクリーンリーダーでは確認していない。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 1631,
+            "endLine": 1645
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "印刷すると説明文が載らないことがある",
+        "detail": "PR の説明によると、印刷したボードに説明文が載るのは、先に開いておいた場合だけになる。",
+        "evidence": [
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 1414,
+            "endLine": 1426
+          }
+        ]
+      }
+    ]
+  }
+}
