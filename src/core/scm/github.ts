@@ -91,23 +91,15 @@ export class GitHubScmClient implements ScmClient {
   }
 
   async getPullRequest(ref: PullRequestRef): Promise<PullRequestData> {
-    if (!Number.isInteger(ref.prNumber) || ref.prNumber < 1) {
-      throw new RangeError(`Invalid pull request number: ${String(ref.prNumber)}`);
-    }
     const { owner, name } = parseRepoSlug(ref.repo);
 
     // Fetch PR metadata before paginating commits/files so auth, 404, or rate-limit
     // errors fail fast without wasting two extra API calls.
-    const prResponse = await this.octokit.rest.pulls.get({
-      owner,
-      repo: name,
-      pull_number: ref.prNumber,
-    });
+    const pr = await this.fetchPullRequest(ref);
 
     // GitHub's REST API hard-caps listCommits at 250 and listFiles at 3000
     // without returning a rel="next" link; we warn below when counts indicate
     // truncation instead of silently hiding missing PR data.
-    const pr = prResponse.data;
     const [rawCommits, rawFiles, headFiles] = await Promise.all([
       this.octokit.paginate(this.octokit.rest.pulls.listCommits, {
         owner,
@@ -184,11 +176,28 @@ export class GitHubScmClient implements ScmClient {
     return { ...change, pullRequest };
   }
 
+  async getHeadSha(ref: PullRequestRef): Promise<string> {
+    return (await this.fetchPullRequest(ref)).head.sha;
+  }
+
   async isPublicRepository(repo: string): Promise<boolean> {
     const { owner, name } = parseRepoSlug(repo);
     const { data } = await this.octokit.rest.repos.get({ owner, repo: name });
     // Older GitHub Enterprise servers report no visibility.
     return data.private === false && (data.visibility ?? "public") === "public";
+  }
+
+  private async fetchPullRequest(ref: PullRequestRef) {
+    if (!Number.isInteger(ref.prNumber) || ref.prNumber < 1) {
+      throw new RangeError(`Invalid pull request number: ${String(ref.prNumber)}`);
+    }
+    const { owner, name } = parseRepoSlug(ref.repo);
+    const { data } = await this.octokit.rest.pulls.get({
+      owner,
+      repo: name,
+      pull_number: ref.prNumber,
+    });
+    return data;
   }
 
   // The head listing only widens which unchanged tests may back a behavior change, so losing it

@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   analyzePrDeep,
   buildBoard,
+  type Facts,
   FactsSchema,
   parseStoryboardConfig,
   renderBoardHtml,
@@ -16,6 +17,7 @@ import {
 import { createMcpHandler } from "../../../src/mcp/index.js";
 import { buildPr } from "../../support/builders/index.js";
 import { FixedClock, InMemoryBoardStore, InMemoryScmClient } from "../../support/fakes/index.js";
+import { untrustedData } from "../../support/mcp-results.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -216,7 +218,7 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
     expect(facts.risks.some((r) => r.kind === "over-engineering")).toBe(false);
   });
 
-  it("exposes dependencyGraph and code risks via MCP get_pr_facts", async () => {
+  it("exposes dependencyGraph and code risks via MCP start_board", async () => {
     const pr = buildPr()
       .withRepo("example/app")
       .withNumber(15)
@@ -267,33 +269,20 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
     });
     await client.connect(transport);
     try {
-      const res = await client.callTool({ name: "get_pr_facts", arguments: { pr: 15 } });
-      const text = (res.content as Array<{ type: string; text: string }>)[0]?.text ?? "";
-      const jsonText = text
-        .replace(/^<untrusted_pr_data>\n/, "")
-        .replace(/\n<\/untrusted_pr_data>$/, "");
-      const payload = JSON.parse(jsonText) as {
-        dependencyGraph?: {
-          modules: Array<{ id: string; changed: boolean }>;
-          edges: Array<{ from: string; to: string }>;
-        };
-        risks: Array<{ kind: string; severity: string }>;
-        untrustedPrData: { coverage: unknown };
-      };
-      expect(payload.untrustedPrData.coverage).toEqual({
+      const res = await client.callTool({ name: "start_board", arguments: { pr: 15 } });
+      const { facts } = untrustedData(res) as { facts: Facts };
+      expect(facts.coverage).toEqual({
         unjudged: [],
         repository: { depth: "head-only", sourcesRead: 2, sourcesTotal: 2 },
       });
-      expect(payload.dependencyGraph).toEqual({
+      expect(facts.dependencyGraph).toEqual({
         modules: [
           { id: "src/api", changed: true },
           { id: "src/auth", changed: false },
         ],
         edges: [{ from: "src/api", to: "src/auth" }],
       });
-      expect(payload.risks.some((r) => r.kind === "public-api" && r.severity === "high")).toBe(
-        true,
-      );
+      expect(facts.risks.some((r) => r.kind === "public-api" && r.severity === "high")).toBe(true);
     } finally {
       await client.close();
     }

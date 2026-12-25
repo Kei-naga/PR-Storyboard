@@ -150,6 +150,18 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
     expect(requests.every((req) => req.authHeader === "token test-token-value")).toBe(true);
   });
 
+  it("reads the current head with a single request", async () => {
+    const { recordedFetch, requests } = createRecordedFetch();
+    const client = new GitHubScmClient({ token: "test-token-value", fetch: recordedFetch });
+
+    expect(await client.getHeadSha({ repo: "example/app", prNumber: 42 })).toBe(
+      "2222222222222222222222222222222222222222",
+    );
+    expect(requests.map(({ url }) => new URL(url).pathname)).toEqual([
+      "/repos/example/app/pulls/42",
+    ]);
+  });
+
   it("normalizes a null PR body from GitHub API to an empty string", async () => {
     const { recordedFetch } = createRecordedFetch({ nullBody: true });
     const client = new GitHubScmClient({

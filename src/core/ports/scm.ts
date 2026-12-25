@@ -12,6 +12,8 @@ export interface PullRequestRef {
 
 export interface ScmClient {
   getPullRequest(ref: PullRequestRef): Promise<PullRequestData>;
+  /** The commit the pull request's head is at now. */
+  getHeadSha(ref: PullRequestRef): Promise<string>;
   /** Whether anyone can read the repository; rejects when that cannot be told. */
   isPublicRepository(repo: string): Promise<boolean>;
 }

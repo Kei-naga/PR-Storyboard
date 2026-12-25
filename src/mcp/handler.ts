@@ -1,7 +1,11 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { createStoryboardMcpServer, type McpServerDependencies } from "./server.js";
+import {
+  createPinnedChanges,
+  createStoryboardMcpServer,
+  type McpServerDependencies,
+} from "./server.js";
 
 const DEFAULT_ALLOWED_HOSTNAMES: ReadonlyArray<string> = ["localhost", "127.0.0.1", "[::1]", "::1"];
 const DEFAULT_MAX_BODY_BYTES = 4 * 1024 * 1024;
@@ -91,6 +95,8 @@ export function createMcpHandler(
       ? new Set(options.allowedOrigins.map((origin) => new URL(origin).origin))
       : undefined;
 
+  const changes = createPinnedChanges(deps);
+
   return {
     async fetch(request: Request): Promise<Response> {
       // Enforce Host/Origin allowlist directly rather than the deprecated SDK option so
@@ -108,7 +114,7 @@ export function createMcpHandler(
         });
       }
 
-      const server = createStoryboardMcpServer(deps);
+      const server = createStoryboardMcpServer(deps, changes);
       const transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,

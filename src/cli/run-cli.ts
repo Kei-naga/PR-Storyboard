@@ -96,6 +96,7 @@ function createLazyGitHubScm(): ScmClient {
   };
   return {
     getPullRequest: async (ref) => resolve().getPullRequest(ref),
+    getHeadSha: async (ref) => resolve().getHeadSha(ref),
     isPublicRepository: async (repo) => resolve().isPublicRepository(repo),
   };
 }
