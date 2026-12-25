@@ -135,28 +135,29 @@ function detectFileChanges(file: PrFile, sides: Sides, risks: Array<RiskDraft>):
       risks.push({
         kind: "test-disabled",
         severity: "high",
-        title: `Test disabled in ${file.path}`,
-        detail: `Disabling markers: +${disabledAdded} -${disabledRemoved}`,
+        path: file.path,
+        added: disabledAdded,
+        removed: disabledRemoved,
         evidence,
       });
     }
     const added = matching(sides.added, isAssertion);
     const removed = matching(sides.removed, isAssertion);
-    const detail = `Assertions: +${added.length} -${removed.length}`;
+    const counts = { added: added.length, removed: removed.length };
     if (removed.length > added.length) {
       risks.push({
         kind: "assertion-removed",
         severity: "medium",
-        title: `Assertions removed in ${file.path}`,
-        detail,
+        path: file.path,
+        ...counts,
         evidence,
       });
     } else if (hasRewrittenAssertion(removed, added)) {
       risks.push({
         kind: "expectation-changed",
         severity: "low",
-        title: `Expectations changed in ${file.path}`,
-        detail,
+        path: file.path,
+        ...counts,
         evidence,
       });
     }
@@ -168,8 +169,9 @@ function detectFileChanges(file: PrFile, sides: Sides, risks: Array<RiskDraft>):
       risks.push({
         kind: "check-suppressed",
         severity: "medium",
-        title: `Checks suppressed in ${file.path}`,
-        detail: `Suppressions: +${added} -${removed}`,
+        path: file.path,
+        added,
+        removed,
         evidence,
       });
     }
@@ -202,7 +204,7 @@ export function detectVerificationChanges(
     risks.push({
       kind: "snapshot-bulk-update",
       severity: "medium",
-      title: `Snapshots updated in bulk (${snapshotLines} lines removed)`,
+      removedLines: snapshotLines,
       evidence: snapshotPaths.sort().map((path) => ({ path })),
     });
   }

@@ -27,8 +27,8 @@
  *
  * The model reads each history's construction: each file's role, its path shape, its status, and
  * whether its lines include a removed field. It predicts the schema-definition signals in UTF-16
- * title order. The driver renders a unified diff for each file, runs `analyzePr`, and records the
- * schema-definition signals with their severity, title, and evidence. Files of other roles share
+ * path order. The driver renders a unified diff for each file, runs `analyzePr`, and records the
+ * schema-definition signals with their severity, path, and evidence. Files of other roles share
  * each PR, so a signal raised for the wrong file shows. The area and the hard-to-reverse mark of
  * each signal, and the pattern table itself, are checked by `src/core/analyze/constraint-signals.test.ts`.
  *
@@ -213,7 +213,7 @@ function toPr(plan: Plan): PrData {
 
 interface SchemaSignal {
   severity: string;
-  title: string;
+  path: string;
   evidence: Array<string>;
 }
 
@@ -233,12 +233,12 @@ function model(plan: Plan): Array<SchemaSignal> {
       return [
         {
           severity: lineLost ? "high" : "medium",
-          title: `Schema definition changed: ${path}`,
+          path,
           evidence: [path],
         },
       ];
     })
-    .sort((a, b) => compareUtf16(a.title, b.title));
+    .sort((a, b) => compareUtf16(a.path, b.path));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -251,10 +251,9 @@ function drive(plan: Plan, observe: (checkpoint: string, value: unknown) => void
       "schema",
       analyzePr(toPr(plan))
         .risks.filter((risk) => risk.kind === "schema-definition")
-        .map((risk) => ({
-          severity: String(risk.severity),
-          title: String(risk.title),
-          evidence: risk.evidence.map((ref) => String(ref.path)),
+        .map(({ kind: _kind, constraint: _area, hardToReverse: _hard, evidence, ...values }) => ({
+          ...values,
+          evidence: evidence.map((ref) => ref.path),
         })),
     );
   } catch (error) {
@@ -391,9 +390,7 @@ oracleProperty({
       history: { constructed: "interface definition shape 0 fires" },
       driver: (plan, observe) => {
         const path = pathOf(plan.files[0] as FilePlan, 0);
-        observe("schema", [
-          { severity: "high", title: `Schema definition changed: ${path}`, evidence: [path] },
-        ]);
+        observe("schema", [{ severity: "high", path, evidence: [path] }]);
       },
     },
     {
@@ -402,9 +399,7 @@ oracleProperty({
       history: { constructed: "test definition shape 0 silent" },
       driver: (plan, observe) => {
         const path = pathOf(plan.files[0] as FilePlan, 0);
-        observe("schema", [
-          { severity: "high", title: `Schema definition changed: ${path}`, evidence: [path] },
-        ]);
+        observe("schema", [{ severity: "high", path, evidence: [path] }]);
       },
     },
   ],

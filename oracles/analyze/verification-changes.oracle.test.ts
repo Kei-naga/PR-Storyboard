@@ -55,7 +55,7 @@
  * added ones. For every PR, `snapshot-bulk-update` fires once iff the snapshot paths lose at least
  * 20 lines in all, citing each snapshot path that lost one. For every PR, `check-suppressed` fires
  * for an included non-doc file iff its added lines hold more suppressions than its removed lines.
- * Each signal carries its counts in `detail` and cites its file; the order of `pr.files` does not
+ * Each signal carries its counts as numbers and cites its file; the order of `pr.files` does not
  * change the result. All rest on docs/adr/0016-mapping-behavior-to-verification.md and the
  * decision in each law's authority. A break shows up as a skipped test or a deleted assertion
  * that the board does not flag, or as a flag on a line that only moved.
@@ -87,12 +87,12 @@ const DECISION =
   "docs/adr/0016-mapping-behavior-to-verification.md; issue #46; Decision by Kei-naga (GitHub Kei-naga), 2026-12-16";
 const PLACE =
   "Decision by Kei-naga (GitHub Kei-naga), 2026-12-16: disabling markers and assertions count only in code, outside strings, templates, regex literals and comments; suppressions count only as directives right after the opener of a comment or as the code attributes #[allow(, #![allow( and @SuppressWarnings";
-const AUTHORITY_DISABLED = `${DECISION}; ${PLACE}: test-disabled (high) fires for an included test-code file that remains at head when its added lines hold more disabling markers than its removed lines`;
-const AUTHORITY_ASSERTIONS = `${DECISION}; ${PLACE}: in the same files, assertion-removed (medium) fires when removed lines hold more assertions than added lines; otherwise a rewritten assertion is expectation-changed (low), a change of promise, not a weakening`;
+const AUTHORITY_DISABLED = `${DECISION}; ${PLACE}: test-disabled (high) fires for an included test-code file that remains at head when its added lines hold more disabling markers than its removed lines; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences: the added and removed counts are numbers`;
+const AUTHORITY_ASSERTIONS = `${DECISION}; ${PLACE}: in the same files, assertion-removed (medium) fires when removed lines hold more assertions than added lines; otherwise a rewritten assertion is expectation-changed (low), a change of promise, not a weakening; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences: the added and removed counts are numbers`;
 const AUTHORITY_SNAPSHOTS = `${DECISION}: snapshot-bulk-update (medium) fires when snapshot paths, noise or not, lose at least 20 lines in all`;
-const AUTHORITY_SUPPRESSED = `${DECISION}; ${PLACE}: check-suppressed (medium) fires for an included file that is not a doc, production code and tests alike, when its added lines hold more suppression comments than its removed lines`;
+const AUTHORITY_SUPPRESSED = `${DECISION}; ${PLACE}: check-suppressed (medium) fires for an included file that is not a doc, production code and tests alike, when its added lines hold more suppression comments than its removed lines; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences: the added and removed counts are numbers`;
 const AUTHORITY_ORDER =
-  "docs/adr/0005-deterministic-shallow-analysis.md; docs/adr/0010-test-strategy.md: analysis does not depend on the order of its input files";
+  "docs/adr/0005-deterministic-shallow-analysis.md; docs/adr/0010-test-strategy.md: analysis does not depend on the order of its input files; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal is told apart and ordered by its kind and its target, since it has no title";
 const LIMITS =
   "One catalog marker kind per line, with or without leading spaces; each line read alone, so a string or block comment that spans lines is code past its first line; up to 4 files of 32 lines; paths from fixed shapes per role (their classification is owned by risk-file-roles.oracle.test.ts and analyze-pr.oracle.test.ts).";
 
@@ -402,9 +402,9 @@ function toPr(files: ReadonlyArray<{ file: FilePlan; index: number }>): PrData {
 interface ExpectedRisk {
   kind: string;
   severity: string;
-  title: string;
-  detail: string | null;
   evidence: Array<string>;
+  /** The values the kind carries. */
+  [value: string]: unknown;
 }
 
 const compareUtf16 = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -427,7 +427,7 @@ function hasRewrittenAssertion(removed: ReadonlyArray<string>, added: ReadonlyAr
 }
 
 function expectedRisks(plan: Plan): Array<ExpectedRisk> {
-  const risks: Array<ExpectedRisk> = [];
+  const risks: Array<ExpectedRisk & { path?: string }> = [];
   const snapshotPaths: Array<string> = [];
   let snapshotLines = 0;
   plan.files.forEach((file, index) => {
@@ -440,28 +440,29 @@ function expectedRisks(plan: Plan): Array<ExpectedRisk> {
         risks.push({
           kind: "test-disabled",
           severity: "high",
-          title: `Test disabled in ${path}`,
-          detail: `Disabling markers: +${disabledAdded} -${disabledRemoved}`,
+          path,
+          added: disabledAdded,
+          removed: disabledRemoved,
           evidence: [path],
         });
       }
       const added = side(file, "assert", "+");
       const removed = side(file, "assert", "-");
-      const detail = `Assertions: +${added.length} -${removed.length}`;
+      const counts = { added: added.length, removed: removed.length };
       if (removed.length > added.length) {
         risks.push({
           kind: "assertion-removed",
           severity: "medium",
-          title: `Assertions removed in ${path}`,
-          detail,
+          path,
+          ...counts,
           evidence: [path],
         });
       } else if (hasRewrittenAssertion(removed, added)) {
         risks.push({
           kind: "expectation-changed",
           severity: "low",
-          title: `Expectations changed in ${path}`,
-          detail,
+          path,
+          ...counts,
           evidence: [path],
         });
       }
@@ -473,8 +474,9 @@ function expectedRisks(plan: Plan): Array<ExpectedRisk> {
         risks.push({
           kind: "check-suppressed",
           severity: "medium",
-          title: `Checks suppressed in ${path}`,
-          detail: `Suppressions: +${added} -${removed}`,
+          path,
+          added,
+          removed,
           evidence: [path],
         });
       }
@@ -491,12 +493,13 @@ function expectedRisks(plan: Plan): Array<ExpectedRisk> {
     risks.push({
       kind: "snapshot-bulk-update",
       severity: "medium",
-      title: `Snapshots updated in bulk (${snapshotLines} lines removed)`,
-      detail: null,
+      removedLines: snapshotLines,
       evidence: snapshotPaths.sort(compareUtf16),
     });
   }
-  return risks.sort((a, b) => compareUtf16(a.title, b.title));
+  return risks.sort(
+    (a, b) => compareUtf16(a.kind, b.kind) || compareUtf16(a.path ?? "", b.path ?? ""),
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -505,13 +508,10 @@ function expectedRisks(plan: Plan): Array<ExpectedRisk> {
 
 function toObserved(risks: ReadonlyArray<FactRiskSignal>): Array<ExpectedRisk> {
   return risks
-    .filter((risk) => VERIFICATION_KINDS.has(String(risk.kind)))
-    .map((risk) => ({
-      kind: String(risk.kind),
-      severity: String(risk.severity),
-      title: String(risk.title),
-      detail: risk.detail === undefined ? null : String(risk.detail),
-      evidence: risk.evidence.map((ref) => String(ref.path)),
+    .filter((risk) => VERIFICATION_KINDS.has(risk.kind))
+    .map(({ constraint: _area, hardToReverse: _hard, evidence, ...values }) => ({
+      ...values,
+      evidence: evidence.map((ref) => ref.path),
     }));
 }
 
@@ -728,7 +728,7 @@ oracleProperty({
   owns: ["src/core/analyze/verification-changes.ts"],
   law: {
     statement:
-      "For every PR, test-disabled (high) fires for an included test-code file that remains at head iff its added lines hold more disabling markers than its removed lines, with the counts in detail.",
+      "For every PR, test-disabled (high) fires for an included test-code file that remains at head iff its added lines hold more disabling markers than its removed lines, with the added and removed counts as numbers.",
     authority: AUTHORITY_DISABLED,
     limits: LIMITS,
   },
@@ -854,7 +854,7 @@ oracleProperty({
   owns: ["src/core/analyze/verification-changes.ts"],
   law: {
     statement:
-      "For every included test-code file that remains at head, assertion-removed (medium) fires iff its removed lines hold more assertions than its added lines, and otherwise expectation-changed (low) fires iff some removed assertion, trimmed, has no equal among the added ones; both carry the counts in detail.",
+      "For every included test-code file that remains at head, assertion-removed (medium) fires iff its removed lines hold more assertions than its added lines, and otherwise expectation-changed (low) fires iff some removed assertion, trimmed, has no equal among the added ones; both carry the added and removed counts as numbers.",
     authority: AUTHORITY_ASSERTIONS,
     limits: LIMITS,
   },
@@ -886,8 +886,9 @@ oracleProperty({
           {
             kind: "assertion-removed",
             severity: "medium",
-            title: `Assertions removed in ${path}`,
-            detail: "Assertions: +1 -1",
+            path,
+            added: 1,
+            removed: 1,
             evidence: [path],
           },
         ];
@@ -1024,8 +1025,7 @@ oracleProperty({
           {
             kind: "snapshot-bulk-update",
             severity: "medium",
-            title: "Snapshots updated in bulk (19 lines removed)",
-            detail: null,
+            removedLines: 19,
             evidence: [pathOf(plan.files[0] as FilePlan, 0)],
           },
         ];
@@ -1107,7 +1107,7 @@ oracleProperty({
   owns: ["src/core/analyze/verification-changes.ts"],
   law: {
     statement:
-      "For every PR, check-suppressed (medium) fires for an included file that is not a doc, production code and tests alike, iff its added lines hold more suppression comments than its removed lines, with the counts in detail.",
+      "For every PR, check-suppressed (medium) fires for an included file that is not a doc, production code and tests alike, iff its added lines hold more suppression comments than its removed lines, with the added and removed counts as numbers.",
     authority: AUTHORITY_SUPPRESSED,
     limits: LIMITS,
   },
@@ -1134,8 +1134,9 @@ oracleProperty({
           {
             kind: "check-suppressed",
             severity: "medium",
-            title: `Checks suppressed in ${path}`,
-            detail: "Suppressions: +1 -0",
+            path,
+            added: 1,
+            removed: 0,
             evidence: [path],
           },
         ];
@@ -1170,7 +1171,7 @@ oracleProperty({
   owns: ["src/core/analyze/verification-changes.ts"],
   law: {
     statement:
-      "For every PR, analyzePr returns the same verification-change signals, in UTF-16 title order, whatever the order of pr.files.",
+      "For every PR, analyzePr returns the same verification-change signals, in UTF-16 order of kind, then of path, whatever the order of pr.files.",
     authority: AUTHORITY_ORDER,
     limits: LIMITS,
   },

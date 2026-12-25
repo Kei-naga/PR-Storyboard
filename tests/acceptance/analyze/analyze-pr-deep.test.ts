@@ -146,9 +146,7 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
     expect(changed?.exportChanges?.changed).toEqual(["verify"]);
 
     const overEng = facts.risks.filter((r) => r.kind === "over-engineering");
-    expect(overEng.map((r) => r.title)).toEqual([
-      'Single-implementation abstraction "TokenCache" in src/auth/token.ts',
-    ]);
+    expect(overEng).toMatchObject([{ path: "src/auth/token.ts", name: "TokenCache" }]);
 
     // Board HTML renders the dependency graph SVG cleanly
     const board = buildBoard({

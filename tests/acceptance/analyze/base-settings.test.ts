@@ -33,7 +33,9 @@ async function analyze(
     included: facts.files
       .filter(({ classification }) => classification === "included")
       .map(({ path }) => path),
-    settings: facts.risks.filter(({ title }) => title.startsWith("Behavvy settings changed")),
+    settings: facts.risks.filter(
+      (risk) => risk.kind === "config-env" && risk.subject === "behavvy-settings",
+    ),
   };
 }
 
@@ -59,8 +61,8 @@ describe("the settings a change is analyzed with", () => {
         kind: "config-env",
         constraint: "config",
         severity: "medium",
-        title: `Behavvy settings changed: ${path}`,
-        detail: "They decide which files boards leave out and which risks boards report.",
+        path,
+        subject: "behavvy-settings",
         evidence: [{ path }],
         hardToReverse: false,
       })),

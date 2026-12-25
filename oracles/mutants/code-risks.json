@@ -51,7 +51,7 @@
     "id": "over-engineering-flags-unreferenced-new-export",
     "source": "src/core/analyze/over-engineering.ts",
     "find": "    const baseAbstractionNames = ",
-    "replace": "    const baseExports = new Set(baseParsed.exports.map((e) => e.name));\n    const unused = headParsed.exports.map((e) => e.name).filter((name) => !baseExports.has(name) && !repoFiles.some((other) => normalizeRepoPath(other.path) !== normalizedPath && other.content.includes(name)));\n    if (unused.length > 0) {\n      const title = `Unused new export in ${file.path}`;\n      byTitle.set(title, { kind: \"over-engineering\", severity: \"low\", title, detail: `Unused exports: ${unused.join(\", \")}`, evidence: [{ path: file.path }] });\n    }\n    const baseAbstractionNames = ",
+    "replace": "    const baseExports = new Set(baseParsed.exports.map((e) => e.name));\n    const unused = headParsed.exports.map((e) => e.name).filter((name) => !baseExports.has(name) && !repoFiles.some((other) => normalizeRepoPath(other.path) !== normalizedPath && other.content.includes(name)));\n    if (unused.length > 0) {\n      risks.push({ kind: \"over-engineering\", severity: \"low\", path: file.path, name: unused.join(\", \"), abstraction: \"interface\", implementation: { path: file.path, name: unused.join(\", \") }, evidence: [{ path: file.path }] });\n    }\n    const baseAbstractionNames = ",
     "intent": "call a new export that nothing references over-engineering",
     "author": "issue-84"
   }

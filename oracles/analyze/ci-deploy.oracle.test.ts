@@ -4,9 +4,9 @@
  * `src/core/analyze/analyze-pr.ts#analyzePr`, which places the signal among the PR's risks.
  *
  * ```ts
- * analyzePr(pr("k8s/app0.yaml")) // → "CI or deployment configuration changed (1 file)"
+ * analyzePr(pr("k8s/app0.yaml")) // → one ci-deploy, citing k8s/app0.yaml
  * analyzePr(pr("k8s/app0.yaml", ".github/workflows/ci1.yml"))
- * // → "CI or deployment configuration changed (2 files)", citing the workflow, then k8s/app0.yaml
+ * // → one ci-deploy, citing the workflow, then k8s/app0.yaml
  * analyzePr(pr("tests/app0/Dockerfile")) // → no ci-deploy
  * analyzePr(pr("sub0/.github/workflows/ci.yml")) // → no ci-deploy
  * ```
@@ -16,21 +16,22 @@
  * beside each application.
  *
  * The signal belongs to the PR, not to a file: a reader checks a change of the pipeline as a whole,
- * so the files are its evidence and its title carries their number. A file counts when its path is
- * a workflow, a Dockerfile, a Compose file, a Terraform file, or lies under `k8s/`, `helm/`, or
+ * so the files are its evidence and it carries no other value. A file counts when its path is a
+ * workflow, a Dockerfile, a Compose file, a Terraform file, or lies under `k8s/`, `helm/`, or
  * `deploy/`, unless the file is a test or a doc.
  *
  * For every PrData, analyzePr emits exactly one high ci-deploy signal when at least one changed
  * file that is neither a test nor a doc matches a CI or deployment path, and none otherwise; its
- * evidence lists every matching file exactly once in path order, and its title states how many
- * files match (docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga
- * (GitHub Kei-naga), 2026-12-22). A break shows up as a board filled with one card per workflow, a
- * file missing from the card, or a test fixture shown as a change of the pipeline.
+ * evidence lists every matching file exactly once in path order
+ * (docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga (GitHub
+ * Kei-naga), 2026-12-22). A break shows up as a board filled with one card per workflow, a file
+ * missing from the card, or a test fixture shown as a change of the pipeline.
  *
  * The model reads each history's construction: each file's role and its path. It predicts the
  * ci-deploy signals with the paths in UTF-16 order. The driver runs `analyzePr` and records every
- * ci-deploy signal with its severity, title, detail, and evidence. Files of other roles share each
- * PR, so a signal that cites the wrong file shows.
+ * ci-deploy signal with its severity, its evidence, and any other value it carries. Files of other
+ * roles share each PR, so a signal that cites the wrong file shows. The area and the
+ * hard-to-reverse mark are checked by `src/core/analyze/constraint-signals.test.ts`.
  *
  * Limits: file names are matched case-sensitively, as the other path rules are; a renamed file
  * counts by its new path and is not generated; paths in one PR are distinct; up to 6 files.
@@ -41,7 +42,7 @@ import { analyzePr } from "../../src/core/analyze/index.js";
 import type { PrData } from "../../src/core/schemas/index.js";
 
 const AUTHORITY_CI_DEPLOY =
-  "docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: ci-deploy is one signal for the whole PR with the files as its evidence, and test and doc files do not count";
+  "docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: ci-deploy is one signal for the whole PR with the files as its evidence, and test and doc files do not count; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences, and the evidence already gives the number of files";
 const LIMITS =
   "File names matched case-sensitively; no renamed files, which count by their new path; distinct paths in one PR; which signals other than ci-deploy fire is owned by the other analyze oracles; up to 6 files.";
 
@@ -155,8 +156,6 @@ function toPr(plan: Plan): PrData {
 
 interface CiDeploySignal {
   severity: string;
-  title: string;
-  detail: string | null;
   evidence: Array<unknown>;
 }
 
@@ -170,13 +169,7 @@ const countingPaths = (plan: Plan): Array<string> =>
   plan.files.flatMap((file, index) => (counts(file) ? [pathOf(file, index)] : []));
 
 function signal(paths: ReadonlyArray<string>): CiDeploySignal {
-  const count = paths.length === 1 ? "1 file" : `${paths.length} files`;
-  return {
-    severity: "high",
-    title: `CI or deployment configuration changed (${count})`,
-    detail: null,
-    evidence: paths.map((path) => ({ path })),
-  };
+  return { severity: "high", evidence: paths.map((path) => ({ path })) };
 }
 
 function model(plan: Plan): Array<CiDeploySignal> {
@@ -194,12 +187,7 @@ function drive(plan: Plan, observe: (checkpoint: string, value: unknown) => void
       "ci-deploy",
       analyzePr(toPr(plan))
         .risks.filter((risk) => risk.kind === "ci-deploy")
-        .map((risk) => ({
-          severity: risk.severity,
-          title: risk.title,
-          detail: risk.detail ?? null,
-          evidence: risk.evidence,
-        })),
+        .map(({ kind: _kind, constraint: _area, hardToReverse: _hard, ...values }) => values),
     );
   } catch (error) {
     observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
@@ -317,7 +305,7 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts#analyzePr"],
   law: {
     statement:
-      "For every PrData, analyzePr emits exactly one high ci-deploy signal when at least one changed file that is neither a test nor a doc matches a CI or deployment path, and none otherwise; its evidence lists every matching file exactly once in path order, and its title states how many files match.",
+      "For every PrData, analyzePr emits exactly one high ci-deploy signal when at least one changed file that is neither a test nor a doc matches a CI or deployment path, and none otherwise; its evidence lists every matching file exactly once in path order.",
     authority: AUTHORITY_CI_DEPLOY,
     limits: LIMITS,
   },

@@ -21,7 +21,7 @@ import { type CoverageLabels, isFullyJudged, renderCoverage } from "./coverage.j
 import { type ExportChangeLabels, renderExportChanges } from "./export-changes.js";
 import { renderBehaviorFlowSvg, renderDependencyGraphSvg } from "./render-flow-svg.js";
 import { escapeHtml, isSafeHttpUrl, renderInlineCode } from "./sanitize.js";
-import { toJapaneseSignal } from "./signal-text-ja.js";
+import { describeSignal } from "./signal-text.js";
 
 export type BoardLanguage = "ja" | "en";
 
@@ -514,7 +514,11 @@ function renderCitedVerification(behavior: BehaviorVerification, labels: Labels)
 }
 
 // "Weakened" is a fact the board lays over the AI's claim (ADR-0016); the other statuses are claims.
-function renderVerification(behavior: BehaviorVerification, labels: Labels): string {
+function renderVerification(
+  behavior: BehaviorVerification,
+  labels: Labels,
+  lang: BoardLanguage,
+): string {
   const source = behavior.status === "weakened" ? "fact" : "ai";
   const weakenedBy =
     behavior.weakenedBy.length === 0
@@ -522,7 +526,7 @@ function renderVerification(behavior: BehaviorVerification, labels: Labels): str
       : `<div class="weakened-by" data-source="fact"><span class="evidence-label">${escapeHtml(labels.weakenedBy)}:</span> ${behavior.weakenedBy
           .map(
             (signal) =>
-              `<span class="weakened-signal"><span class="kind-pill">${escapeHtml(signal.kind)}</span> ${escapeHtml(signal.title)}</span>`,
+              `<span class="weakened-signal"><span class="kind-pill">${escapeHtml(signal.kind)}</span> ${escapeHtml(describeSignal(signal, lang).title)}</span>`,
           )
           .join(" ")}</div>`;
   return `<div class="verification verification-${behavior.status}" data-verification-status="${behavior.status}">
@@ -532,7 +536,8 @@ function renderVerification(behavior: BehaviorVerification, labels: Labels): str
       </div>`;
 }
 
-function renderFactSignal(signal: FactRiskSignal, labels: Labels): string {
+function renderFactSignal(signal: FactRiskSignal, labels: Labels, lang: BoardLanguage): string {
+  const { title, detail } = describeSignal(signal, lang);
   const area =
     signal.constraint === undefined
       ? ""
@@ -546,9 +551,9 @@ function renderFactSignal(signal: FactRiskSignal, labels: Labels): string {
             <span class="sev-pill sev-${escapeHtml(signal.severity)}">${escapeHtml(signal.severity.toUpperCase())}</span>
             ${hard}${area}
             <span class="kind-pill">${escapeHtml(signal.kind)}</span>
-            <strong>${escapeHtml(signal.title)}</strong>
+            <strong>${escapeHtml(title)}</strong>
           </div>
-          ${signal.detail !== undefined ? `<p class="risk-detail">${escapeHtml(signal.detail)}</p>` : ""}
+          ${detail !== undefined ? `<p class="risk-detail">${escapeHtml(detail)}</p>` : ""}
           ${renderEvidenceList(signal.evidence, labels)}
         </li>`;
 }
@@ -851,11 +856,7 @@ const CLIENT_SCRIPT = `(function () {
 export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = {}): string {
   const lang: BoardLanguage = options.language ?? DEFAULT_STORYBOARD_CONFIG.language;
   const labels = LABELS[lang];
-  const { narrative } = board;
-  const facts =
-    lang === "ja"
-      ? { ...board.facts, risks: board.facts.risks.map(toJapaneseSignal) }
-      : board.facts;
+  const { facts, narrative } = board;
   const included = facts.files.filter((file) => file.classification === "included");
   const excluded = facts.files.filter((file) => file.classification === "noise");
   const fileByPath = new Map(facts.files.map((file) => [file.path, file]));
@@ -870,8 +871,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     source: "fact",
     severity: risk.severity,
     kind: risk.kind,
-    title: risk.title,
-    ...(risk.detail !== undefined ? { detail: risk.detail } : {}),
+    ...describeSignal(risk, lang),
     evidence: risk.evidence,
     view: onChecksView.has(risk) ? "checks" : "risks",
   });
@@ -1167,7 +1167,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
         </div>
       </div>
       ${renderEvidenceList(item.evidence, labels)}
-      ${verification?.behaviors[idx] !== undefined ? renderVerification(verification.behaviors[idx], labels) : ""}
+      ${verification?.behaviors[idx] !== undefined ? renderVerification(verification.behaviors[idx], labels, lang) : ""}
     </article>`,
       )
       .join("\n    ")}
@@ -1504,7 +1504,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       const behavior = verification.behaviors[idx];
       return `<li class="verification-item">
       <strong class="comparison-topic">${renderInlineCode(item.topic)}</strong>
-      ${behavior !== undefined ? renderVerification(behavior, labels) : ""}
+      ${behavior !== undefined ? renderVerification(behavior, labels, lang) : ""}
     </li>`;
     })
     .join("")}</ul>
@@ -1522,7 +1522,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   ${
     signals.length === 0
       ? noneDetected(empty)
-      : `<ul class="risk-list">${signals.map((signal) => renderFactSignal(signal, labels)).join("")}</ul>`
+      : `<ul class="risk-list">${signals.map((signal) => renderFactSignal(signal, labels, lang)).join("")}</ul>`
   }
 </section>`;
   const constraintSection = renderSignalSection(

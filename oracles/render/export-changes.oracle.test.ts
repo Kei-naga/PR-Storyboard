@@ -162,7 +162,7 @@ function toFacts(plan: Plan): Facts {
             {
               kind: "auth-permission" as const,
               severity: "medium" as const,
-              title: `Signal on f${i}`,
+              path: pathOf(i),
               evidence: [{ path: pathOf(i) }],
               hardToReverse: false,
             },

@@ -98,7 +98,8 @@ export function detectNewModuleDependencies(
       return classifyRisk({
         kind: "module-dependency-new",
         severity: "medium",
-        title: `New module dependency: ${from} -> ${to}`,
+        from,
+        to,
         evidence: [...(headImporters.get(key) as Set<string>)].sort().map((path) => ({ path })),
       });
     });

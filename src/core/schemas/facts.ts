@@ -65,17 +65,64 @@ export const ConstraintAreaSchema = z.enum([
   "architecture",
 ]);
 
-export const FactRiskSignalSchema = z
-  .object({
-    kind: DeterministicRiskKindSchema,
-    severity: RiskSeveritySchema,
-    title: NonEmptyStringSchema,
-    detail: z.string().optional(),
-    evidence: z.array(EvidenceRefSchema),
-    constraint: ConstraintAreaSchema.optional(),
-    hardToReverse: z.boolean(),
-  })
-  .strict();
+const NamesSchema = z.array(NonEmptyStringSchema);
+const CountSchema = z.number().int().min(0);
+
+const signalOf = <K extends z.infer<typeof DeterministicRiskKindSchema>, V extends z.ZodRawShape>(
+  kind: K,
+  values: V,
+) =>
+  z
+    .object({
+      kind: z.literal(kind),
+      severity: RiskSeveritySchema,
+      ...values,
+      evidence: z.array(EvidenceRefSchema),
+      constraint: ConstraintAreaSchema.optional(),
+      hardToReverse: z.boolean(),
+    })
+    .strict();
+
+const ON_PATH = { path: NonEmptyStringSchema };
+const PACKAGES = { ...ON_PATH, packages: NamesSchema.min(1) };
+const LINE_COUNTS = { ...ON_PATH, added: CountSchema, removed: CountSchema };
+
+/**
+ * One signal of the analysis. It carries the values its kind is about and no sentence; whoever
+ * shows it words it in the reader's language (ADR-0043).
+ */
+export const FactRiskSignalSchema = z.discriminatedUnion("kind", [
+  signalOf("dependency-new", PACKAGES),
+  signalOf("dependency-major", PACKAGES),
+  signalOf("db-migration", ON_PATH),
+  signalOf("config-env", { ...ON_PATH, subject: z.enum(["environment", "behavvy-settings"]) }),
+  signalOf("ci-deploy", {}),
+  signalOf("auth-permission", ON_PATH),
+  signalOf("public-api", {
+    ...ON_PATH,
+    previousPath: NonEmptyStringSchema.optional(),
+    ...ExportChangesSchema.shape,
+  }),
+  signalOf("test-deletion", { ...ON_PATH, deletedImplementations: NamesSchema }),
+  signalOf("test-insufficient", { changedLines: CountSchema }),
+  signalOf("secret-suspect", {
+    ...ON_PATH,
+    secret: z.enum(["aws-access-key", "github-token", "private-key-header", "hardcoded-literal"]),
+  }),
+  signalOf("over-engineering", {
+    ...ON_PATH,
+    name: NonEmptyStringSchema,
+    abstraction: z.enum(["interface", "abstract-class", "trait"]),
+    implementation: z.object({ ...ON_PATH, name: NonEmptyStringSchema }).strict(),
+  }),
+  signalOf("test-disabled", LINE_COUNTS),
+  signalOf("assertion-removed", LINE_COUNTS),
+  signalOf("expectation-changed", LINE_COUNTS),
+  signalOf("snapshot-bulk-update", { removedLines: CountSchema }),
+  signalOf("check-suppressed", LINE_COUNTS),
+  signalOf("schema-definition", ON_PATH),
+  signalOf("module-dependency-new", { from: NonEmptyStringSchema, to: NonEmptyStringSchema }),
+]);
 
 export const DependencyModuleSchema = z
   .object({

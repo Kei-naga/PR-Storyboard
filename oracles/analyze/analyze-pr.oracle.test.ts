@@ -68,7 +68,7 @@
  * neither tests nor docs, `ci-deploy`,
  * `auth-permission` including `risk.authPaths`, `test-deletion`, `test-insufficient`,
  * `secret-suspect`), citing only files in `pr.files` and never leaking matched secret values into
- * `title` or `detail` (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga
+ * any value of a signal (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga
  * (GitHub Kei-naga), 2026-12-12). The verification-change kinds (`test-disabled`,
  * `assertion-removed`, `expectation-changed`, `snapshot-bulk-update`, `check-suppressed`) are
  * owned by verification-changes.oracle.test.ts; these histories raise none of them.
@@ -110,7 +110,7 @@ const AUTHORITY_NOISE =
 const AUTHORITY_RANGES =
   "docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: changedLineRanges extracts [newStart, newStart + newCount - 1] for each unified diff hunk with newCount > 0";
 const AUTHORITY_RISKS =
-  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: deterministic risk detectors cover dependencies (package.json + non-JS manifests), db-migration, config-env (.env files for all files; env-var patch references only for files that are neither tests nor docs, per issue #32; a config/ directory alone never raises it, per issue #84 and the Decision by Kei-naga (GitHub Kei-naga), 2026-12-22), ci-deploy, auth-permission, test-deletion, test-insufficient (>=50 included code lines and no test-code file changed, per issue #32), and secret-suspect without leaking secret values";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: deterministic risk detectors cover dependencies (package.json + non-JS manifests), db-migration, config-env (.env files for all files; env-var patch references only for files that are neither tests nor docs, per issue #32; a config/ directory alone never raises it, per issue #84 and the Decision by Kei-naga (GitHub Kei-naga), 2026-12-22), ci-deploy, auth-permission, test-deletion, test-insufficient (>=50 included code lines and no test-code file changed, per issue #32), and secret-suspect without leaking secret values; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences, and none of them holds a matched secret";
 const AUTHORITY_DETERMINISM =
   "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: analyzePr is deterministic and invariant to pr.files permutation";
 
@@ -1039,10 +1039,12 @@ function buildPatchFromHunks(hunks: ReadonlyArray<HunkSpec>): string {
   return `${lines.join("\n")}\n`;
 }
 
+/** One signal; the fields past these three are the values its kind carries. */
 interface ExpectedRiskSignature {
   kind: string;
   severity: string;
   evidencePaths: ReadonlyArray<string>;
+  [value: string]: unknown;
 }
 
 function materializeRiskScenario(plan: RiskScenarioPlan): {
@@ -1081,7 +1083,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+          {
+            kind: "dependency-new",
+            severity: "medium",
+            path: "package.json",
+            packages: ["zod"],
+            evidencePaths: ["package.json"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1099,7 +1107,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+          {
+            kind: "dependency-new",
+            severity: "medium",
+            path: "package.json",
+            packages: ["@org/shared", "custom-lib", "tool"],
+            evidencePaths: ["package.json"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1116,7 +1130,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+          {
+            kind: "dependency-new",
+            severity: "medium",
+            path: "package.json",
+            packages: ["lodash"],
+            evidencePaths: ["package.json"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1149,7 +1169,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "dependency-major", severity: "high", evidencePaths: ["package.json"] },
+          {
+            kind: "dependency-major",
+            severity: "high",
+            path: "package.json",
+            packages: ["vitest"],
+            evidencePaths: ["package.json"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1229,7 +1255,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+          {
+            kind: "dependency-new",
+            severity: "medium",
+            path: "package.json",
+            packages: ["zod"],
+            evidencePaths: ["package.json"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1247,7 +1279,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "dependency-new", severity: "medium", evidencePaths: ["package.json"] },
+          {
+            kind: "dependency-new",
+            severity: "medium",
+            path: "package.json",
+            packages: ["left-pad"],
+            evidencePaths: ["package.json"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1263,7 +1301,15 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
           },
         ]),
         options: {},
-        expectedRisks: [{ kind: "dependency-new", severity: "medium", evidencePaths: ["go.mod"] }],
+        expectedRisks: [
+          {
+            kind: "dependency-new",
+            severity: "medium",
+            path: "go.mod",
+            packages: ["github.com/pkg/errors"],
+            evidencePaths: ["go.mod"],
+          },
+        ],
         forbiddenSecretSubstrings: [],
       };
     case "cargo-dependency-new":
@@ -1279,7 +1325,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "dependency-new", severity: "medium", evidencePaths: ["Cargo.toml"] },
+          {
+            kind: "dependency-new",
+            severity: "medium",
+            path: "Cargo.toml",
+            packages: ["serde"],
+            evidencePaths: ["Cargo.toml"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1296,7 +1348,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "dependency-new", severity: "medium", evidencePaths: ["Cargo.toml"] },
+          {
+            kind: "dependency-new",
+            severity: "medium",
+            path: "Cargo.toml",
+            packages: ["insta"],
+            evidencePaths: ["Cargo.toml"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1313,7 +1371,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "dependency-new", severity: "medium", evidencePaths: ["Cargo.toml"] },
+          {
+            kind: "dependency-new",
+            severity: "medium",
+            path: "Cargo.toml",
+            packages: ["serde"],
+            evidencePaths: ["Cargo.toml"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1362,7 +1426,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "dependency-new", severity: "medium", evidencePaths: ["pyproject.toml"] },
+          {
+            kind: "dependency-new",
+            severity: "medium",
+            path: "pyproject.toml",
+            packages: ["httpx"],
+            evidencePaths: ["pyproject.toml"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1379,7 +1449,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "dependency-new", severity: "medium", evidencePaths: ["requirements.txt"] },
+          {
+            kind: "dependency-new",
+            severity: "medium",
+            path: "requirements.txt",
+            packages: ["pydantic"],
+            evidencePaths: ["requirements.txt"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1414,6 +1490,7 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
           {
             kind: "db-migration",
             severity: "high",
+            path: "db/migrations/20260601_add_sessions.sql",
             evidencePaths: ["db/migrations/20260601_add_sessions.sql"],
           },
         ],
@@ -1432,7 +1509,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "config-env", severity: "medium", evidencePaths: [".env.example"] },
+          {
+            kind: "config-env",
+            severity: "medium",
+            path: ".env.example",
+            subject: "environment",
+            evidencePaths: [".env.example"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1449,7 +1532,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "config-env", severity: "medium", evidencePaths: [".env.test.local"] },
+          {
+            kind: "config-env",
+            severity: "medium",
+            path: ".env.test.local",
+            subject: "environment",
+            evidencePaths: [".env.test.local"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1466,7 +1555,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "config-env", severity: "medium", evidencePaths: ["src/client.ts"] },
+          {
+            kind: "config-env",
+            severity: "medium",
+            path: "src/client.ts",
+            subject: "environment",
+            evidencePaths: ["src/client.ts"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1564,7 +1659,12 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "auth-permission", severity: "high", evidencePaths: ["src/auth/session.ts"] },
+          {
+            kind: "auth-permission",
+            severity: "high",
+            path: "src/auth/session.ts",
+            evidencePaths: ["src/auth/session.ts"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1583,7 +1683,12 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
           config: makeConfig({ risk: { authPaths: ["src/guards/**"] } }),
         },
         expectedRisks: [
-          { kind: "auth-permission", severity: "high", evidencePaths: ["src/guards/policy.ts"] },
+          {
+            kind: "auth-permission",
+            severity: "high",
+            path: "src/guards/policy.ts",
+            evidencePaths: ["src/guards/policy.ts"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1599,7 +1704,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "test-deletion", severity: "high", evidencePaths: ["src/math.test.ts"] },
+          {
+            kind: "test-deletion",
+            severity: "high",
+            path: "src/math.test.ts",
+            deletedImplementations: [],
+            evidencePaths: ["src/math.test.ts"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1629,7 +1740,12 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "test-insufficient", severity: "medium", evidencePaths: ["src/engine.ts"] },
+          {
+            kind: "test-insufficient",
+            severity: "medium",
+            changedLines: TEST_INSUFFICIENT_THRESHOLD + extra,
+            evidencePaths: ["src/engine.ts"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1651,7 +1767,12 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "test-insufficient", severity: "medium", evidencePaths: ["src/engine.ts"] },
+          {
+            kind: "test-insufficient",
+            severity: "medium",
+            changedLines: TEST_INSUFFICIENT_THRESHOLD + extra,
+            evidencePaths: ["src/engine.ts"],
+          },
         ],
         forbiddenSecretSubstrings: [],
       };
@@ -1716,7 +1837,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "secret-suspect", severity: "high", evidencePaths: ["src/upload.ts"] },
+          {
+            kind: "secret-suspect",
+            severity: "high",
+            path: "src/upload.ts",
+            secret: "aws-access-key",
+            evidencePaths: ["src/upload.ts"],
+          },
         ],
         forbiddenSecretSubstrings: [SYNTHETIC_AWS_KEY],
       };
@@ -1733,7 +1860,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "secret-suspect", severity: "high", evidencePaths: ["src/sync.ts"] },
+          {
+            kind: "secret-suspect",
+            severity: "high",
+            path: "src/sync.ts",
+            secret: "github-token",
+            evidencePaths: ["src/sync.ts"],
+          },
         ],
         forbiddenSecretSubstrings: [SYNTHETIC_GH_TOKEN],
       };
@@ -1750,7 +1883,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "secret-suspect", severity: "high", evidencePaths: ["src/cert.ts"] },
+          {
+            kind: "secret-suspect",
+            severity: "high",
+            path: "src/cert.ts",
+            secret: "private-key-header",
+            evidencePaths: ["src/cert.ts"],
+          },
         ],
         forbiddenSecretSubstrings: [SYNTHETIC_PEM_HEADER],
       };
@@ -1767,7 +1906,13 @@ function materializeRiskScenario(plan: RiskScenarioPlan): {
         ]),
         options: {},
         expectedRisks: [
-          { kind: "secret-suspect", severity: "high", evidencePaths: ["src/integration.ts"] },
+          {
+            kind: "secret-suspect",
+            severity: "high",
+            path: "src/integration.ts",
+            secret: "hardcoded-literal",
+            evidencePaths: ["src/integration.ts"],
+          },
         ],
         forbiddenSecretSubstrings: [SYNTHETIC_GENERIC_SECRET],
       };
@@ -1821,11 +1966,7 @@ function sortRiskSignatures(
   risks: ReadonlyArray<ExpectedRiskSignature>,
 ): Array<ExpectedRiskSignature> {
   return [...risks]
-    .map((risk) => ({
-      kind: risk.kind,
-      severity: risk.severity,
-      evidencePaths: [...risk.evidencePaths].sort(),
-    }))
+    .map((risk) => ({ ...risk, evidencePaths: [...risk.evidencePaths].sort() }))
     .sort((a, b) =>
       a.kind === b.kind
         ? a.evidencePaths.join(",").localeCompare(b.evidencePaths.join(","))
@@ -2437,7 +2578,7 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
-      "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env from .env files or from env-var patch references in files that are neither tests nor docs, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into title or detail; its histories raise none of the verification-change kinds owned by verification-changes.oracle.test.ts.",
+      "For every PrData and config, analyzePr emits the exact deterministic risk signals matching changed files and patches (dependency-new, dependency-major, db-migration, config-env from .env files or from env-var patch references in files that are neither tests nor docs, ci-deploy, auth-permission, test-deletion, test-insufficient, secret-suspect), citing only files present in pr.files and never leaking matched secret strings into any value of a signal; its histories raise none of the verification-change kinds owned by verification-changes.oracle.test.ts.",
     authority: AUTHORITY_RISKS,
     limits:
       "Covers all Phase 1 deterministic risk kinds excluding tree-sitter public-api and over-engineering (#13) and the verification-change kinds (#46, verification-changes.oracle.test.ts).",
@@ -2556,33 +2697,21 @@ oracleProperty({
     const knownPaths = new Set(scenario.pr.files.map((file) => file.path));
     try {
       const facts = analyzePr(scenario.pr, scenario.options);
-      const serializedText = facts.risks
-        .map((risk) => `${risk.title}\n${risk.detail ?? ""}`)
-        .join("\n");
+      const serializedRisks = JSON.stringify(facts.risks);
       const leakedSecret = scenario.forbiddenSecretSubstrings.some((secret) =>
-        serializedText.includes(secret),
+        serializedRisks.includes(JSON.stringify(secret).slice(1, -1)),
       );
-      const detailKinds = new Set(["dependency-new", "dependency-major", "secret-suspect"]);
       const allEvidenceKnown = facts.risks.every(
         (risk) =>
-          typeof risk.title === "string" &&
-          risk.title.trim().length > 0 &&
-          (!detailKinds.has(risk.kind) ||
-            (typeof risk.detail === "string" &&
-              risk.detail.trim().length > 0 &&
-              !risk.detail.includes("undefined"))) &&
           Array.isArray(risk.evidence) &&
           risk.evidence.length > 0 &&
           risk.evidence.every((ref) => knownPaths.has(ref.path)),
       );
       observe("risks", {
         signatures: sortRiskSignatures(
-          facts.risks.map((risk) => ({
-            kind: String(risk.kind),
-            severity: String(risk.severity),
-            evidencePaths: Array.isArray(risk.evidence)
-              ? risk.evidence.map((ref) => String(ref.path))
-              : [],
+          facts.risks.map(({ constraint: _area, hardToReverse: _hard, evidence, ...values }) => ({
+            ...values,
+            evidencePaths: Array.isArray(evidence) ? evidence.map((ref) => ref.path) : [],
           })),
         ),
         leakedSecret,
@@ -2603,7 +2732,7 @@ oracleProperty({
     if (actual.leakedSecret) {
       return violation(
         "risks",
-        "risk signal leaked matched raw secret value into title or detail",
+        "risk signal leaked matched raw secret value",
         "analyze-deterministic-risk-signals",
         { actual, expected: { leakedSecret: false } },
       );
@@ -2611,7 +2740,7 @@ oracleProperty({
     if (!actual.allEvidenceKnown) {
       return violation(
         "risks",
-        "risk signal had empty title or cited unknown/missing evidence",
+        "risk signal cited unknown/missing evidence",
         "analyze-deterministic-risk-signals",
         { actual, expected: { allEvidenceKnown: true } },
       );
@@ -2628,13 +2757,19 @@ oracleProperty({
   },
   calibrations: [
     {
-      name: "rejects leaked raw secret in risk detail",
+      name: "rejects leaked raw secret in a risk value",
       law: "analyze-deterministic-risk-signals",
       history: { constructed: "risk detector handles secret-aws-added" },
       driver: (_plan, observe) => {
         observe("risks", {
           signatures: [
-            { kind: "secret-suspect", severity: "high", evidencePaths: ["src/upload.ts"] },
+            {
+              kind: "secret-suspect",
+              severity: "high",
+              path: "src/upload.ts",
+              secret: "aws-access-key",
+              evidencePaths: ["src/upload.ts"],
+            },
           ],
           leakedSecret: true,
           allEvidenceKnown: true,
@@ -2757,9 +2892,14 @@ oracleProperty({
       const first = analyzePr(pr, options);
       const second = analyzePr(pr, options);
       const permuted = analyzePr(permutedPr, options);
-      const isCodeUnitSorted = first.risks.every(
-        (risk, idx) => idx === 0 || (first.risks[idx - 1]?.title ?? "") <= risk.title,
-      );
+      const sortKeys = first.risks.map((risk): [string, string] => [
+        risk.kind,
+        "path" in risk ? risk.path : "",
+      ]);
+      const isCodeUnitSorted = sortKeys.every(([kind, path], idx) => {
+        const [previousKind, previousPath] = sortKeys[idx - 1] ?? ["", ""];
+        return previousKind < kind || (previousKind === kind && previousPath <= path);
+      });
       observe("comparison", {
         first,
         second,
@@ -2786,7 +2926,10 @@ oracleProperty({
         "comparison",
         "risks were not sorted in locale-independent UTF-16 code-unit order",
         "analyze-deterministic-and-order-independent",
-        { actual: actual.firstNormalized, expected: "risk titles in code-unit order" },
+        {
+          actual: actual.firstNormalized,
+          expected: "risks in code-unit order of kind, then of path",
+        },
       );
     }
     const repeatDiff = differs(

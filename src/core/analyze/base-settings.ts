@@ -36,8 +36,8 @@ export function detectSettingsChanges(files: ReadonlyArray<PrFile>): Array<FactR
     classifyRisk({
       kind: "config-env",
       severity: "medium",
-      title: `Behavvy settings changed: ${path}`,
-      detail: "They decide which files boards leave out and which risks boards report.",
+      path,
+      subject: "behavvy-settings",
       evidence: [{ path }],
     }),
   );

@@ -4,26 +4,33 @@ import { classifyRisk, type RiskDraft } from "./constraint-signals.js";
 import { normalizeRepoPath, type RepoFileSnapshot } from "./dependency-graph.js";
 import { isDocPath, isTestPath } from "./file-roles.js";
 import type { FileContentPair } from "./public-api.js";
+import { orderRisks } from "./risk-order.js";
+
+interface Implementation {
+  path: string;
+  name: string;
+}
 
 export function detectOverEngineeringSignals(
   repoFiles: ReadonlyArray<RepoFileSnapshot>,
   changedFiles: ReadonlyArray<FileContentPair>,
   parser: CodeParser,
 ): Array<FactRiskSignal> {
-  const implByTarget = new Map<string, Set<string>>();
+  const implByTarget = new Map<string, Map<string, Implementation>>();
   for (const file of repoFiles) {
     const path = normalizeRepoPath(file.path);
     for (const impl of parser.parse(path, file.content).implementations) {
-      let set = implByTarget.get(impl.targetName);
-      if (set === undefined) {
-        set = new Set<string>();
-        implByTarget.set(impl.targetName, set);
+      const name = impl.implementorName;
+      let impls = implByTarget.get(impl.targetName);
+      if (impls === undefined) {
+        impls = new Map();
+        implByTarget.set(impl.targetName, impls);
       }
-      set.add(`${path}:${impl.implementorName}`);
+      impls.set(`${path}:${name}`, { path, name });
     }
   }
 
-  const byTitle = new Map<string, RiskDraft>();
+  const risks: Array<RiskDraft> = [];
 
   for (const file of changedFiles) {
     if (file.headContent === undefined) {
@@ -49,18 +56,18 @@ export function detectOverEngineeringSignals(
     for (const abs of newAbstractionsByName.values()) {
       const impls = implByTarget.get(abs.name);
       if (impls !== undefined && impls.size === 1) {
-        const onlyImpl = [...impls][0] as string;
-        const title = `Single-implementation abstraction "${abs.name}" in ${file.path}`;
-        byTitle.set(title, {
+        risks.push({
           kind: "over-engineering",
           severity: "low",
-          title,
-          detail: `New ${abs.kind} "${abs.name}" has only 1 implementation (${onlyImpl}).`,
+          path: file.path,
+          name: abs.name,
+          abstraction: abs.kind,
+          implementation: [...impls.values()][0] as Implementation,
           evidence: [{ path: file.path }],
         });
       }
     }
   }
 
-  return [...byTitle.keys()].sort().map((title) => classifyRisk(byTitle.get(title) as RiskDraft));
+  return orderRisks(risks).map(classifyRisk);
 }

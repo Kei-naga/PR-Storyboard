@@ -8,7 +8,10 @@ import { isDocPath, isTestPath } from "./file-roles.js";
 import { createGlobMatcher } from "./glob.js";
 
 /** A risk signal before it is placed among the specification and constraint changes. */
-export type RiskDraft = Omit<FactRiskSignal, "constraint" | "hardToReverse">;
+export type RiskDraft = Unplaced<FactRiskSignal>;
+
+// Distributes over the kinds; a plain Omit would keep only the fields they all share.
+type Unplaced<S> = S extends unknown ? Omit<S, "constraint" | "hardToReverse"> : never;
 
 const AREA_BY_KIND: Partial<Record<DeterministicRiskKind, ConstraintArea>> = {
   "public-api": "public-api",
@@ -59,7 +62,7 @@ export function detectSchemaDefinitionChange(file: PrFile): RiskDraft | undefine
   return {
     kind: "schema-definition",
     severity: file.deletions > 0 ? "high" : "medium",
-    title: `Schema definition changed: ${file.path}`,
+    path: file.path,
     evidence: [{ path: file.path }],
   };
 }
