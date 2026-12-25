@@ -203,8 +203,31 @@ describe("escapeMarkdownText", () => {
     ["a block on a new line", "ok\n# Heading\n- item", "ok #\u200b Heading \\- item"],
     ["an entity", "&lt;", "&amp;lt;"],
     ["a comment close", "--> <!--", "\\-\\-&gt; &lt;\\!\\-\\-"],
+    ["a GH- reference", "GH-12 gh-3", "GH\\-\u200b12 gh\\-\u200b3"],
+    [
+      "an advisory ID",
+      "GHSA-jfh8-c2jp-5v3q CVE-2021-44228",
+      "GHSA\\-\u200bjfh8\\-c2jp\\-5v3q CVE\\-\u200b2021\\-44228",
+    ],
+    ["a short commit SHA", "f9e6411", "f9e641\u200b1"],
+    [
+      "a full commit SHA",
+      "f9e6411b614c5aaeb9eac51e7f8b80037c7eb896",
+      "f9e641\u200b1b614c\u200b5aaeb9\u200beac51e\u200b7f8b80\u200b037c7e\u200bb896",
+    ],
+    ["an advisory ID right after a broken SHA", "abcdefCVE-1", "abcdef\u200bCVE\\-\u200b1"],
+    ["math", "$x$ $$y$$", "\u200b$x\u200b$ \u200b$\u200b$y\u200b$\u200b$"],
+    ["a task box", "[ ] a [x] b", "\\[\u200b \\] a \\[\u200bx\\] b"],
   ])("neutralizes %s", (_name, input, expected) => {
     expect(escapeMarkdownText(input, 500)).toBe(expected);
+  });
+
+  it.each([
+    ["words", "high-level through-put"],
+    ["a file path", "src/core/index"],
+    ["six hex digits", "abcdef 123456"],
+  ])("adds no break to %s", (_name, input) => {
+    expect(escapeMarkdownText(input, 500)).not.toContain("\u200b");
   });
 
   it("clips long text to the limit, counting code points", () => {

@@ -78,19 +78,29 @@ const LABELS: Record<BoardLanguage, Labels> = {
 };
 
 /**
+ * What GitHub turns into a link, an emoji or a checkbox after it has rendered the Markdown, where a
+ * backslash no longer helps: mentions, references, URLs, advisory IDs, commit SHAs and task boxes.
+ */
+const GITHUB_SHORTHAND = /[@#:]|GH-(?=\d)|(?:GHSA|CVE)-|[0-9a-f]{6}(?=[0-9a-f])|\[(?=[ x]\] )/gi;
+
+/**
  * Renders text that came from a pull request or an AI as inert Markdown: one line, no HTML, no
- * links or images, no emphasis, and no mentions or references that would notify anyone.
+ * links or images, no emphasis or math, and no mentions or references that would notify anyone.
  */
 export function escapeMarkdownText(text: string, maxChars: number): string {
   const chars = [...text.replace(/\s+/g, " ").trim()];
   const clipped =
     chars.length > maxChars ? `${chars.slice(0, maxChars - 1).join("")}…` : chars.join("");
-  return clipped
-    .replace(/[\\`*_{}[\]()+\-.!|~]/g, "\\$&")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replace(/[@#:]/g, "$&\u200b");
+  return (
+    clipped
+      .replace(GITHUB_SHORTHAND, "$&\u200b")
+      // Not after the dollar sign: GitHub still renders that as math.
+      .replace(/\$/g, "\u200b$&")
+      .replace(/[\\`*_{}[\]()+\-.!|~]/g, "\\$&")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+  );
 }
 
 function safeLink(label: string, url: string | undefined): string | undefined {
