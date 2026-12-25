@@ -398,7 +398,7 @@
       <p class="board-headline" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <span>Behavvy を MIT ライセンスで使えることと、脆弱性を非公開で報告する方法が、リポジトリを見れば分かるようになる</span></p>
       <div class="meta">
         <span>対象範囲: <code>17d7f884fe7f5d6bebc60ac6cd1fa0a944040ade…73be887407b5c0ffc027961b792268c8bddb9752</code></span>
-        <span>生成日時: <code>2026-12-25T09:22:51.910Z</code></span>
+        <span>生成日時: <code>2026-12-25T09:27:39.629Z</code></span>
         <span>生成手段: <code>manual / mcp-client</code></span>
         <span>+44 / -2 (4/5)</span>
       </div>
@@ -423,7 +423,7 @@
       <span class="kpi-label">リスクシグナル</span>
       <span class="kpi-pills">
           
-          <span class="sev-pill sev-medium">M 1</span>
+          
           <span class="sev-pill sev-low">L 1</span>
         </span>
     </button>
@@ -440,14 +440,14 @@
       <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">流れと影響 <span class="tab-count">1</span></button>
       <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約 <span class="tab-count">3</span></button>
       <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">4</span></button>
-      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">2</span></button>
+      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">1</span></button>
     </div>
     <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all>すべて表示</button>
   </nav>
     <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
       <section class="open-strip" id="open-items">
       <p>高リスクのシグナルと PR 説明との乖離は検出されませんでしたが、次の項目が残っています。</p>
-      <ul><li><button type="button" class="link-btn" data-jump-view="checks" data-open-count="3">対応する検証のない振る舞い変化: 3 →</button></li><li><button type="button" class="link-btn" data-jump-view="risks" data-open-count="1">中リスクのシグナル (リスクと乖離): 1 →</button></li></ul>
+      <ul><li><button type="button" class="link-btn" data-jump-view="checks" data-open-count="3">対応する検証のない振る舞い変化: 3 →</button></li></ul>
     </section>
       <section class="card" id="coverage" data-source="fact">
   <div class="section-head">
@@ -472,11 +472,11 @@
     </div>
     <div class="summary-block summary-block-emphasis">
       <div class="summary-label">What（振る舞いの変化）</div>
-      <p>LICENSE と SECURITY.md を追加し、package.json と lockfile に license を記載し、CONTRIBUTING.md の「未定」の記述を置き換えた。実行されるコードは変えていない。</p>
+      <p>LICENSE と SECURITY.md を追加し、package.json と lockfile に license を記載し、CONTRIBUTING.md の「未定」の記述を置き換えた。実行されるコードは変えていない。GitHub の非公開報告の設定は、この差分とは別に有効にした。</p>
     </div>
     <div class="summary-block">
       <div class="summary-label">利用者・呼び出し元への影響</div>
-      <p><strong class="impact-tag impact-yes">あり</strong> 利用者は MIT の条件で使用・改変・再配布でき、貢献者は貢献が MIT で提供されることを事前に知る。報告者は SECURITY.md から報告先に進めるが、リンク先が使えるのは GitHub 側の設定を有効にした後になる。</p>
+      <p><strong class="impact-tag impact-yes">あり</strong> 利用者は MIT の条件で使用・改変・再配布でき、貢献者は貢献が MIT で提供されることを事前に知る。報告者は SECURITY.md から GitHub の非公開報告に進める。</p>
     </div>
   </div>
   <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="LICENSE"><code>LICENSE:L1-L21</code></button> <button type="button" class="evidence-chip" data-jump-file="SECURITY.md"><code>SECURITY.md:L1-L19</code></button></div>
@@ -545,7 +545,7 @@
         <div class="comparison-arrow" aria-hidden="true">→</div>
         <div class="comparison-pane comparison-to-be">
           <div class="comparison-pane-label">変更後（To-Be）</div>
-          <p>GitHub の非公開報告へのリンク、書いてほしい内容、修正の対象になる版が示される。「非公開で報告できる」という目的に対応するが、GitHub 側の設定を有効にするまでは達成されない。</p>
+          <p>GitHub の非公開報告へのリンク、書いてほしい内容、修正の対象になる版が示される。「非公開で報告できる」という目的に対応する。</p>
         </div>
       </div>
       <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="SECURITY.md"><code>SECURITY.md:L1-L19</code></button> <button type="button" class="evidence-chip" data-jump-file="CONTRIBUTING.md"><code>CONTRIBUTING.md:L92</code></button></div>
@@ -744,11 +744,11 @@
         <td><span class="file-status file-status-added">added</span></td>
         <td><span class="diff-stat"><span class="diff-add">+21</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
         <td><span data-source="ai">MIT ライセンスの本文。著作権表記は 2026 Kei-naga。</span></td>
-      </tr><tr data-file-row data-file-path="SECURITY.md" data-file-dir="." data-file-summary="脆弱性の非公開での報告方法と、修正の対象になる版を示す。" data-starting-point="true" data-has-risk="true">
+      </tr><tr data-file-row data-file-path="SECURITY.md" data-file-dir="." data-file-summary="脆弱性の非公開での報告方法と、修正の対象になる版を示す。" data-starting-point="true" data-has-risk="false">
         <td>
           <code>SECURITY.md</code>
           <span class="mini-pill mini-pill-priority">起点</span>
-          <span class="mini-pill mini-pill-risk">リスクあり</span>
+          
         </td>
         <td><span class="file-status file-status-added">added</span></td>
         <td><span class="diff-stat"><span class="diff-add">+19</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
@@ -776,33 +776,24 @@
     <div class="view-panel" id="panel-risks" data-view-panel="risks" role="tabpanel" aria-labelledby="tab-risks">
       <section class="card" id="risks">
   <div class="section-head">
-    <h2>リスク・副作用シグナル (2)</h2>
+    <h2>リスク・副作用シグナル (1)</h2>
   </div>
   <div class="toolbar">
     <div class="filter-group" role="group" aria-label="深刻度">
       <span class="filter-label">深刻度:</span>
       <button type="button" class="filter-btn is-active" data-risk-severity-filter="all">すべて</button>
       <button type="button" class="filter-btn" data-risk-severity-filter="high">High (0)</button>
-      <button type="button" class="filter-btn" data-risk-severity-filter="medium">Medium (1)</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="medium">Medium (0)</button>
       <button type="button" class="filter-btn" data-risk-severity-filter="low">Low (1)</button>
     </div>
     <div class="filter-group" role="group" aria-label="出所">
       <span class="filter-label">出所:</span>
       <button type="button" class="filter-btn is-active" data-risk-source-filter="all">すべて</button>
       <button type="button" class="filter-btn" data-risk-source-filter="fact">事実 (0)</button>
-      <button type="button" class="filter-btn" data-risk-source-filter="ai">AI 推定 (2)</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="ai">AI 推定 (1)</button>
     </div>
   </div>
-  <ul class="risk-list"><li class="risk risk-medium" data-risk-item data-severity="medium" data-source="ai">
-          <div class="risk-head">
-            <span class="badge badge-ai" data-source="ai">AI 推定</span>
-            <span class="sev-pill sev-medium">MEDIUM</span>
-            <span class="kind-pill">security</span>
-            <strong>報告先のリンクは、GitHub の設定を有効にするまで使えない</strong>
-          </div>
-          <p class="risk-detail">PR 作成前の確認では、このリポジトリの非公開の脆弱性報告は無効だった。無効のままマージすると、報告者は案内された方法で報告できない。</p>
-          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="SECURITY.md"><code>SECURITY.md:L7</code></button></div>
-        </li><li class="risk risk-low" data-risk-item data-severity="low" data-source="ai">
+  <ul class="risk-list"><li class="risk risk-low" data-risk-item data-severity="low" data-source="ai">
           <div class="risk-head">
             <span class="badge badge-ai" data-source="ai">AI 推定</span>
             <span class="sev-pill sev-low">LOW</span>

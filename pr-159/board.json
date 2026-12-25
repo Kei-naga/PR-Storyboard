@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T09:22:51.910Z",
+  "generatedAt": "2026-12-25T09:27:39.629Z",
   "generation": {
     "mode": "manual",
     "generator": "mcp-client"
@@ -12,7 +12,7 @@
       "repo": "Kei-naga/behavvy",
       "number": 159,
       "title": "Release under MIT and say how to report vulnerabilities",
-      "body": "## Summary\n\nChoose MIT as the license and add a security policy, both needed before the first release (ADR-0028).\n\n- Add `LICENSE` (MIT) and declare it in `package.json` and the lockfile, so that both the repository and the npm package show it\n- Add `SECURITY.md`, which sends reporters to GitHub's private vulnerability reporting\n- Replace the \"not chosen yet\" and \"will be added\" notes in `CONTRIBUTING.md`\n\nRefs #140. The issue stays open until private vulnerability reporting is enabled.\n\n## Behavior & Laws\n\n- Oracles / Laws: N/A\n- Acceptance tests: N/A\n- `oracle-gaps` result (source, seed, remaining gaps): N/A (no owned code changed)\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision that needs an ADR (the license was chosen by the maintainer, from the candidates in #140)\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- **Before merging:** private vulnerability reporting is currently disabled, so the link in `SECURITY.md` does not work yet. A maintainer needs to enable it in the repository's security settings.\n- The copyright line reads `Copyright (c) 2026 Kei-naga`.\n- The first `npm run check` hit a 5-second timeout in `git-pages.test.ts` (\"starts again from the new tip when another push lands first\"). It passed alone and in a full rerun, with no change in between.\n- agy review: 1 round, 0 findings.\n- Written by an AI agent.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+      "body": "## Summary\n\nChoose MIT as the license and add a security policy, both needed before the first release (ADR-0028).\n\n- Add `LICENSE` (MIT) and declare it in `package.json` and the lockfile, so that both the repository and the npm package show it\n- Add `SECURITY.md`, which sends reporters to GitHub's private vulnerability reporting\n- Replace the \"not chosen yet\" and \"will be added\" notes in `CONTRIBUTING.md`\n\nCloses #140\n\n## Behavior & Laws\n\n- Oracles / Laws: N/A\n- Acceptance tests: N/A\n- `oracle-gaps` result (source, seed, remaining gaps): N/A (no owned code changed)\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision that needs an ADR (the license was chosen by the maintainer, from the candidates in #140)\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- Private vulnerability reporting is now enabled in the repository settings, so the link in `SECURITY.md` has a working destination.\n- The copyright line reads `Copyright (c) 2026 Kei-naga`.\n- The first `npm run check` hit a 5-second timeout in `git-pages.test.ts` (\"starts again from the new tip when another push lands first\"). It passed alone and in a full rerun, with no change in between.\n- agy review: 1 round, 0 findings.\n- Written by an AI agent.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
       "url": "https://github.com/Kei-naga/behavvy/pull/159",
       "author": "Kei-naga",
       "baseSha": "17d7f884fe7f5d6bebc60ac6cd1fa0a944040ade",
@@ -186,10 +186,10 @@
       "headline": "Behavvy を MIT ライセンスで使えることと、脆弱性を非公開で報告する方法が、リポジトリを見れば分かるようになる",
       "why": "ライセンスがないと第三者はコードを再利用できず、非公開の窓口がないと脆弱性の報告者は公開 Issue を使うしかない。どちらも最初の npm リリース（ADR-0028）までに用意すると約束していたが、未整備だった（#140）。リポジトリと npm パッケージの両方でライセンスが分かり、脆弱性を非公開で報告できる状態を目指す。",
       "approach": "#140 の候補（MIT・Apache-2.0）からメンテナーが MIT を選んだ。報告の受付には独自の連絡先を設けず、GitHub の非公開の脆弱性報告を使う。",
-      "what": "LICENSE と SECURITY.md を追加し、package.json と lockfile に license を記載し、CONTRIBUTING.md の「未定」の記述を置き換えた。実行されるコードは変えていない。",
+      "what": "LICENSE と SECURITY.md を追加し、package.json と lockfile に license を記載し、CONTRIBUTING.md の「未定」の記述を置き換えた。実行されるコードは変えていない。GitHub の非公開報告の設定は、この差分とは別に有効にした。",
       "userImpact": {
         "hasImpact": true,
-        "description": "利用者は MIT の条件で使用・改変・再配布でき、貢献者は貢献が MIT で提供されることを事前に知る。報告者は SECURITY.md から報告先に進めるが、リンク先が使えるのは GitHub 側の設定を有効にした後になる。"
+        "description": "利用者は MIT の条件で使用・改変・再配布でき、貢献者は貢献が MIT で提供されることを事前に知る。報告者は SECURITY.md から GitHub の非公開報告に進める。"
       },
       "evidence": [
         {
@@ -246,7 +246,7 @@
         "topic": "脆弱性の報告",
         "actor": "報告者",
         "asIs": "非公開で報告するよう求められるが、具体的な方法は書かれていない。",
-        "toBe": "GitHub の非公開報告へのリンク、書いてほしい内容、修正の対象になる版が示される。「非公開で報告できる」という目的に対応するが、GitHub 側の設定を有効にするまでは達成されない。",
+        "toBe": "GitHub の非公開報告へのリンク、書いてほしい内容、修正の対象になる版が示される。「非公開で報告できる」という目的に対応する。",
         "evidence": [
           {
             "path": "SECURITY.md",
@@ -324,19 +324,6 @@
       ]
     },
     "risks": [
-      {
-        "kind": "security",
-        "severity": "medium",
-        "title": "報告先のリンクは、GitHub の設定を有効にするまで使えない",
-        "detail": "PR 作成前の確認では、このリポジトリの非公開の脆弱性報告は無効だった。無効のままマージすると、報告者は案内された方法で報告できない。",
-        "evidence": [
-          {
-            "path": "SECURITY.md",
-            "startLine": 7,
-            "endLine": 7
-          }
-        ]
-      },
       {
         "kind": "other",
         "severity": "low",
