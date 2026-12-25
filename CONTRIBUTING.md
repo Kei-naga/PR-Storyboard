@@ -68,6 +68,14 @@ The default checks never call GitHub or any AI service. They use fakes, recorded
 
 The checklist lives in the pull request template (`.github/pull_request_template.md`).
 
+## Releasing
+
+Maintainers publish to npm from a tag ([ADR-0034](docs/adr/0034-publish-from-tags-with-approval.md)):
+
+1. Merge a pull request that sets the version with `npm version <version> --no-git-tag-version`. A version with a prerelease part, such as `0.1.0-beta.0`, goes to the `next` tag on npm.
+2. Tag the merge commit on `main` with `v<version>` and push the tag.
+3. Approve the `npm` environment in the `release` workflow run. The workflow then publishes the package and creates the GitHub release.
+
 ## Code, tests, comments and commit messages
 
 Keep each kind of information in its own place:
