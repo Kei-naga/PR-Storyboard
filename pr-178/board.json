@@ -1,0 +1,655 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T15:59:01.893Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 178,
+      "title": "Refuse to push a board outside the PR's repository from the CLI",
+      "body": "## Summary\n\n`behavvy publish --target github-pages --push` did not check where it pushes. In a clone of another repository, it put the board on that repository's `gh-pages`, and the visibility check could not stop it because it looks at the pull request's repository. This was reproduced with acceptance tests that failed on the unchanged code.\n\nThe check that `publish_board` already made now lives in `src/core/publish/push-repository.ts`, and both MCP and the CLI use it. The CLI checks the remote that `--remote` names (`origin` by default). When any push URL is not the pull request's repository, it writes nothing, prints the reason, and exits with 1. The MCP decision, error code and message are unchanged.\n\nCloses #175\n\n## Behavior & Laws\n\n- Oracles / Laws: none; no oracle owns the publish code\n- Acceptance tests: `tests/acceptance/cli/publish.test.ts` (six refusals, and a push through `--remote` when `origin` is a fork); the existing `tests/acceptance/mcp/publish-board.test.ts` passes unchanged\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0038 (added; extends the push target check of ADR-0024 to the CLI)\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- **Please confirm the decision in ADR-0038:** pushing to another repository on purpose is not allowed, even with `publish.allow_private_pages`. `--site-dir` remains for that use.\n- **URLs that are now refused in the CLI:** a URL with an embedded token (`https://x-access-token:...@github.com/...`) or an SSH host alias is refused even when it points to the right repository, as MCP already does.\n- agy review: 1 round, 0 findings.\n- An AI agent wrote this change.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\r\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/178",
+      "author": "Kei-naga",
+      "baseSha": "f9e6411b614c5aaeb9eac51e7f8b80037c7eb896",
+      "headSha": "b4715de6028bc893de6eca10c1038f9c7b8123e8"
+    },
+    "files": [
+      {
+        "path": "docs/adr/0038-cli-publishes-only-to-the-pr-repository.md",
+        "status": "added",
+        "additions": 21,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 21
+          }
+        ]
+      },
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 23,
+            "end": 33
+          },
+          {
+            "start": 386,
+            "end": 398
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/index.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 6,
+            "end": 16
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "PushRepositoryInput",
+            "PushRepositoryRefusal",
+            "refuseOtherRepository"
+          ]
+        }
+      },
+      {
+        "path": "src/core/publish/push-repository.ts",
+        "status": "added",
+        "additions": 61,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 61
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "PushRepositoryInput",
+            "PushRepositoryRefusal",
+            "refuseOtherRepository"
+          ]
+        }
+      },
+      {
+        "path": "src/mcp/server.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 35,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 15,
+            "end": 21
+          },
+          {
+            "start": 80,
+            "end": 85
+          },
+          {
+            "start": 452,
+            "end": 464
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/publish.test.ts",
+        "status": "modified",
+        "additions": 66,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 19,
+            "end": 29
+          },
+          {
+            "start": 32,
+            "end": 39
+          },
+          {
+            "start": 248,
+            "end": 312
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text-ja.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 162,
+        "sourcesTotal": 162
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/cli/hooks",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": true
+        },
+        {
+          "id": "src/core/render",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "src/cli",
+          "to": "src/cli/hooks"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/publish"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 6,
+      "includedFiles": 6,
+      "excludedFiles": 0,
+      "totalAdditions": 170,
+      "totalDeletions": 38,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "CLI の publish --push は、push 先が PR のリポジトリだけでなければ、何も書き込まずに終了コード 1 で止まる",
+      "why": "MCP の publish_board は、origin の push 先が PR のリポジトリだけでなければ拒否する（ADR-0024）。CLI の publish --push にはこの確認がなく、別のリポジトリの clone で動かすと、その gh-pages にボードが入っていた。公開範囲の確認は PR のリポジトリに対して行うので、これを止められない。CLI からも、PR と関係のないリポジトリにボードを置かないようにするのが目的である（#175）。",
+      "approach": "MCP サーバの中にあった確認を core の refuseOtherRepository に移し、MCP と CLI の両方から呼ぶ。CLI では --remote で選んだ remote を対象にし、公開範囲の確認と push より前に呼ぶ。",
+      "what": "CLI は、選んだ remote の pushurl（なければ url）をすべて読み、1 つでも PR のリポジトリでなければ理由を示して止まる。別のリポジトリへの push を許可する手段は設けず、その決定を ADR-0038 に書いた。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "CLI で --push を使う人は、フォークや別のリポジトリの clone から push できなくなる。PR のリポジトリを指していても、トークンを埋め込んだ URL や SSH のホストの別名では拒否される。MCP の利用者から見た動作は変わらない。"
+      },
+      "evidence": [
+        {
+          "path": "src/cli/run-cli.ts",
+          "startLine": 389,
+          "endLine": 395
+        },
+        {
+          "path": "src/core/publish/push-repository.ts",
+          "startLine": 40,
+          "endLine": 61
+        },
+        {
+          "path": "docs/adr/0038-cli-publishes-only-to-the-pr-repository.md"
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "別のリポジトリの clone からの push",
+        "actor": "CLI の利用者",
+        "asIs": "origin がフォークや GitHub の外でも、pushurl にフォークが含まれていても、確認せずに gh-pages へ push し、終了コード 0 で終わる。",
+        "toBe": "実際の push 先と PR のリポジトリの名前を示し、何も push せずに終了コード 1 で終わる。PR と関係のないリポジトリにボードを置かないという目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 389,
+            "endLine": 395
+          },
+          {
+            "path": "src/core/publish/push-repository.ts",
+            "startLine": 44,
+            "endLine": 60
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 251,
+              "endLine": 294
+            }
+          ]
+        }
+      },
+      {
+        "topic": "--remote で選んだ remote の扱い",
+        "actor": "CLI の利用者",
+        "asIs": "--remote で選んだ remote の push 先は確かめない。存在しない remote では、git のエラーがそのまま出る。",
+        "toBe": "origin ではなく、選んだ remote の push 先で判定する。origin がフォークでも、選んだ remote が PR のリポジトリなら push できる。設定に URL がない remote は「nowhere」と示して拒否する。実際に push する先を確かめるという目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 389,
+            "endLine": 394
+          },
+          {
+            "path": "src/core/publish/push-repository.ts",
+            "startLine": 29,
+            "endLine": 38
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 251,
+              "endLine": 309
+            }
+          ]
+        }
+      },
+      {
+        "topic": "allow_private_pages と push 先の関係",
+        "actor": "CLI の利用者",
+        "asIs": "publish.allow_private_pages を true にすると公開範囲の確認が省かれ、別のリポジトリへの push もそのまま通る。",
+        "toBe": "この設定があっても、別のリポジトリへの push は拒否する。設定の許可が別のリポジトリにまで及ばないようにするもので、同じ目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 389,
+            "endLine": 396
+          },
+          {
+            "path": "docs/adr/0038-cli-publishes-only-to-the-pr-repository.md",
+            "startLine": 13,
+            "endLine": 16
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 251,
+              "endLine": 294
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/publish/push-repository.ts",
+          "reason": "何を PR のリポジトリとみなし、何を拒否するかがここで決まる。"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "reason": "どの remote を、どの順番で確かめるかが分かる。",
+          "evidence": [
+            {
+              "path": "src/cli/run-cli.ts",
+              "startLine": 386,
+              "endLine": 398
+            }
+          ]
+        },
+        {
+          "path": "docs/adr/0038-cli-publishes-only-to-the-pr-repository.md",
+          "reason": "別のリポジトリへの push を認めないという決定と、その影響が書かれている。"
+        },
+        {
+          "path": "tests/acceptance/cli/publish.test.ts",
+          "reason": "拒否する 6 つの場合と、--remote で push できる場合が並んでいる。",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 251,
+              "endLine": 309
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "docs/adr/0038-cli-publishes-only-to-the-pr-repository.md",
+          "summary": "CLI の --push も PR のリポジトリに限り、例外を設けないという決定を記録する。"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "--push のとき、公開範囲の確認より前に、選んだ remote の push 先を確かめて止める。"
+        },
+        {
+          "path": "src/core/publish/index.ts",
+          "summary": "共有する確認 refuseOtherRepository とその型を公開する。"
+        },
+        {
+          "path": "src/core/publish/push-repository.ts",
+          "summary": "remote の push 先をすべて読み、PR のリポジトリだけでなければ拒否の理由を返す。MCP から移した判定を、任意の remote で使えるようにした。"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "summary": "自前の判定をやめて core の確認を origin に対して呼ぶ。エラーコードとメッセージの文面は同じ。"
+        },
+        {
+          "path": "tests/acceptance/cli/publish.test.ts",
+          "summary": "拒否する 6 つの場合と --remote の選択を確かめる。既存の push のテストは、GitHub の URL を origin に持つ clone を使うように変えた。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "正しいリポジトリを指していても、拒否される URL の形がある",
+        "detail": "受け付けるのは、GitHub の通常の HTTPS か SSH の形だけである。CI などでトークンを埋め込んだ URL（https://x-access-token:…@github.com/…）や SSH のホストの別名を使っている場合、これまで通っていた publish --push が止まる。そのときの理由は「a remote outside GitHub」と表示される。この形の URL を確かめるテストはない。",
+        "evidence": [
+          {
+            "path": "src/core/publish/push-repository.ts",
+            "startLine": 3,
+            "endLine": 4
+          },
+          {
+            "path": "docs/adr/0038-cli-publishes-only-to-the-pr-repository.md",
+            "startLine": 18,
+            "endLine": 21
+          }
+        ]
+      },
+      {
+        "kind": "breaking-change",
+        "severity": "low",
+        "title": "意図して別のリポジトリに push する手段がなくなる",
+        "detail": "--base-url と組み合わせて別のリポジトリの Pages に push していた利用者は、--site-dir で並べて自分で push する形に変える必要がある。",
+        "evidence": [
+          {
+            "path": "docs/adr/0038-cli-publishes-only-to-the-pr-repository.md",
+            "startLine": 13,
+            "endLine": 20
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "CLI の publish --target github-pages --push",
+      "nodes": [
+        {
+          "id": "start",
+          "label": "publish --push を実行",
+          "status": "unchanged"
+        },
+        {
+          "id": "target",
+          "label": "remote の push 先を確かめる",
+          "detail": "--remote（既定は origin）の pushurl、なければ url",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/cli/run-cli.ts",
+              "startLine": 389,
+              "endLine": 395
+            }
+          ]
+        },
+        {
+          "id": "visibility",
+          "label": "PR のリポジトリの公開範囲を確かめる",
+          "status": "unchanged"
+        },
+        {
+          "id": "push",
+          "label": "gh-pages に push",
+          "status": "unchanged"
+        },
+        {
+          "id": "refuse",
+          "label": "理由を示して終了コード 1",
+          "detail": "何も書き込まない",
+          "status": "changed"
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "target",
+          "status": "added"
+        },
+        {
+          "from": "target",
+          "to": "visibility",
+          "label": "PR のリポジトリだけ",
+          "status": "added"
+        },
+        {
+          "from": "target",
+          "to": "refuse",
+          "label": "それ以外を含む・URL がない",
+          "status": "added"
+        },
+        {
+          "from": "visibility",
+          "to": "push",
+          "label": "公開してよい",
+          "status": "unchanged"
+        },
+        {
+          "from": "visibility",
+          "to": "refuse",
+          "label": "公開してはいけない",
+          "status": "unchanged"
+        }
+      ]
+    }
+  }
+}
