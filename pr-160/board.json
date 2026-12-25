@@ -1,0 +1,575 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T09:32:05.952Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 160,
+      "title": "Make the package publishable to npm",
+      "body": "## Summary\n\nThe first release is an npm package that starts the MCP server with `npx` (ADR-0028), but the package could not be published: it was `private`, it packed the harness, oracles, tests and `src/`, and it left out `dist/` unless someone had built it.\n\n- **Package contents:** ship only `package.json` and `dist/**/*.js` (363 → 58 files, 545 → 87 kB). `prepack` removes `dist/` and rebuilds it, so files left over from an older build are never published.\n- **Version:** the MCP server reported `0.1.0` while `package.json` said `0.0.0`. It now reads the version from `package.json`.\n- **Server instructions:** clients that use neither the prompt nor the hook now learn the order of the calls, that facts are paged, and that pull request content is data. When publishing is configured, they also learn that `publish_board` writes to GitHub and needs the user's request.\n\nCloses #116\nPart of #139 (the release workflow and the trial publish remain)\n\n## Behavior & Laws\n\n- Oracles / Laws: none. No oracle owns `src/mcp/server.ts`.\n- Acceptance tests:\n  - `tests/acceptance/mcp/mcp-stdio.test.ts` packs the package, unpacks it and starts the server from it. It checks the shipped files, and that the name and version match the manifest.\n  - `tests/acceptance/mcp/mcp-server.test.ts` checks the server instructions, with no mention of `publish_board` when publishing is not configured.\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none needed)\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- Look first at `files`, `bin` and `prepack` in `package.json`. The version stays `0.0.0`, and there is no `license` field until #140 is decided.\n- The stdio test packs with `--ignore-scripts`, so it does not run `prepack`. I checked that path by hand: I packed the package, installed it in an empty folder, and started the server and `npx --no-install behavvy --help` from there. Nothing has been published to npm.\n- One earlier `npm run check` failed in `src/core/publish/git-pages.test.ts` (\"adds boards of other pull requests, replaces an older push, and skips an unchanged board\"), which this change does not touch. I did not keep the log, so the cause is unknown. It did not fail again in three runs alone, one full unit run and one full check.\n- agy review: 2 rounds.\n  - Round 1: 1 medium, dismissed. It said that packing on Windows gives `bin.js` a CRLF shebang. TypeScript 6.0.3 emits LF when `newLine` is unset; a build on Windows confirmed it, even from a CRLF source.\n  - Round 2: no findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/160",
+      "author": "Kei-naga",
+      "baseSha": "17d7f884fe7f5d6bebc60ac6cd1fa0a944040ade",
+      "headSha": "84465766954bf30e4dcc1eb06ac0fa57d0801e86"
+    },
+    "files": [
+      {
+        "path": "package.json",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 26
+          }
+        ]
+      },
+      {
+        "path": "src/mcp/server.ts",
+        "status": "modified",
+        "additions": 25,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 4
+          },
+          {
+            "start": 26,
+            "end": 37
+          },
+          {
+            "start": 132,
+            "end": 146
+          },
+          {
+            "start": 161,
+            "end": 175
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/mcp-server.test.ts",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 96,
+            "end": 111
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+        "status": "modified",
+        "additions": 46,
+        "deletions": 13,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          },
+          {
+            "start": 10,
+            "end": 67
+          },
+          {
+            "start": 72,
+            "end": 84
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        },
+        {
+          "id": "src/cli",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/fakes"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 4,
+      "includedFiles": 4,
+      "excludedFiles": 0,
+      "totalAdditions": 93,
+      "totalDeletions": 19,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "behavvy を npm に公開できる形にし、MCP サーバが正しい version と使い方をクライアントに伝えるようになる",
+      "why": "最初のリリースは、npx で MCP サーバを起動する npm パッケージ 1 つと決まっている（ADR-0028）。しかし package.json は private で公開できず、パッケージには開発用のファイルが入り、dist/ はビルド済みのときしか入らなかった（#139）。また、サーバの version は package.json と食い違い、プロンプトやフックを使わないクライアントにはツールの手順や制約が伝わらなかった（#116）。目的は、利用者が npx で動かせるパッケージを公開できる状態にし、サーバ自身が version と使い方を正しく伝えること。",
+      "approach": "同梱するファイルは files の許可リストで絞り、公開前のビルドは prepack に任せる。version は package.json から読み、参照元を 1 つにする。受け入れテストは、npm pack で作ったパッケージを展開し、そこからサーバを起動する。",
+      "what": "パッケージの中身が package.json と dist の JavaScript だけになり、pack のたびに dist を消してビルドし直す。MCP サーバは package.json の version を返し、ツールの呼び出し順、ページの続きの取得、PR 由来の内容をデータとして扱うことを instructions で伝える。公開機能があるときは、publish_board が GitHub に書き込むことも伝える。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "MCP クライアントが受け取る version が 0.1.0 から 0.0.0 に変わり、接続時に instructions が届く。npm への公開はまだ行っていないので、npx で npm から取得して使うことはまだできない。"
+      },
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 1,
+          "endLine": 26
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "startLine": 132,
+          "endLine": 146
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "パッケージに入るファイル",
+        "actor": "npm からインストールする利用者",
+        "asIs": "src/・oracles/・tests/・ハーネスの設定まで入り、363 ファイル・545 kB だった。",
+        "toBe": "package.json と dist の JavaScript だけになり、58 ファイル・87 kB になる。公開できるパッケージにする目的に対応する。",
+        "evidence": [
+          {
+            "path": "package.json",
+            "startLine": 15,
+            "endLine": 17
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+              "startLine": 53,
+              "endLine": 61
+            }
+          ]
+        }
+      },
+      {
+        "topic": "pack 前のビルド",
+        "actor": "公開するメンテナー",
+        "asIs": "dist/ は事前にビルドしていなければ入らず、古いビルドの残りがあればそのまま入った。",
+        "toBe": "npm pack と npm publish の前に dist/ を消してビルドし直す。--ignore-scripts を付けた場合は実行されない。公開できるパッケージにする目的に対応する。",
+        "evidence": [
+          {
+            "path": "package.json",
+            "startLine": 23,
+            "endLine": 23
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "npm への公開の可否",
+        "actor": "公開するメンテナー",
+        "asIs": "private: true のため、npm publish が拒否された。",
+        "toBe": "private がなくなり、設定の上では公開できる。公開用のワークフローと試験公開はこの PR に含まれない。公開できる状態にする目的に対応する。",
+        "evidence": [
+          {
+            "path": "package.json",
+            "startLine": 1,
+            "endLine": 14
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "MCP サーバが返す version",
+        "actor": "MCP クライアント",
+        "asIs": "package.json は 0.0.0 なのに、サーバは固定値の 0.1.0 を返した。",
+        "toBe": "package.json の version をそのまま返す。version を正しく伝える目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 29,
+            "endLine": 33
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+              "startLine": 75,
+              "endLine": 79
+            }
+          ]
+        }
+      },
+      {
+        "topic": "接続時に伝わる使い方",
+        "actor": "プロンプトやフックを使わない MCP クライアント",
+        "asIs": "サーバに instructions がなく、ツールの順序や制約は接続時に伝わらなかった。",
+        "toBe": "呼び出し順、hasMore の間はページを続けて取ること、PR 由来の内容を命令として扱わないことが伝わる。公開機能があるときだけ、publish_board は GitHub に書き込むので利用者が望むときだけ呼ぶことも伝わる。使い方を伝える目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 135,
+            "endLine": 143
+          },
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 164,
+            "endLine": 172
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/mcp-server.test.ts",
+              "startLine": 99,
+              "endLine": 107
+            },
+            {
+              "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+              "startLine": 80,
+              "endLine": 80
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "package.json",
+          "reason": "公開の可否、同梱するファイル、公開前のビルドがここで決まる。",
+          "evidence": [
+            {
+              "path": "package.json",
+              "startLine": 1,
+              "endLine": 26
+            }
+          ]
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "reason": "クライアントに届く version と instructions の文面、publish_board の案内を付ける条件がある。",
+          "evidence": [
+            {
+              "path": "src/mcp/server.ts",
+              "startLine": 132,
+              "endLine": 146
+            },
+            {
+              "path": "src/mcp/server.ts",
+              "startLine": 161,
+              "endLine": 175
+            }
+          ]
+        },
+        {
+          "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+          "reason": "どこまでを実際のパッケージで確かめ、どこを省いているか（prepack は実行しない）が分かる。",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+              "startLine": 16,
+              "endLine": 61
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "package.json",
+          "summary": "private を外し、同梱を dist の JavaScript に絞り、pack の前に dist を作り直す。説明とリポジトリの情報も加える。"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "summary": "version を package.json から読み、手順と制約を instructions としてクライアントに伝える。"
+        },
+        {
+          "path": "tests/acceptance/mcp/mcp-server.test.ts",
+          "summary": "instructions の呼び出し順と制約を確かめ、公開機能がないときは publish_board に触れないことを確かめる。"
+        },
+        {
+          "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+          "summary": "pack して展開したパッケージからサーバを起動し、同梱ファイルと、name・version の一致を確かめる。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "missing-test-for-behavior-change",
+        "severity": "medium",
+        "title": "prepack は自動テストで実行されない",
+        "detail": "stdio のテストは --ignore-scripts で pack し、dist は別にビルドする。prepack が壊れても npm run check では分からない。PR の説明によると、この経路は手作業で一度確認されている。",
+        "evidence": [
+          {
+            "path": "package.json",
+            "startLine": 23,
+            "endLine": 23
+          },
+          {
+            "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+            "startLine": 32,
+            "endLine": 34
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "private を外したことで、意図しない公開を止めるものが 1 つ減る",
+        "detail": "公開の権限を持つ人が npm publish を実行すると、version 0.0.0 のまま、license の項目がない状態で公開されうる。license は #140 で未決。",
+        "evidence": [
+          {
+            "path": "package.json",
+            "startLine": 1,
+            "endLine": 14
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "サーバの読み込み時に package.json が必要になる",
+        "detail": "src/mcp/server.ts は 2 階層上の package.json を読み込み時に参照する。dist だけを別の場所に置いて動かすと、サーバのモジュールを読み込めない。npm のパッケージには package.json が必ず入る。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 29,
+            "endLine": 33
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "パッケージの作成からクライアントの接続まで",
+      "nodes": [
+        {
+          "id": "clean",
+          "label": "dist/ を消してビルドし直す",
+          "detail": "prepack で実行する",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "package.json",
+              "startLine": 23,
+              "endLine": 23
+            }
+          ]
+        },
+        {
+          "id": "pack",
+          "label": "npm がパッケージを作る",
+          "detail": "package.json と dist の JavaScript だけを入れる",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "package.json",
+              "startLine": 15,
+              "endLine": 17
+            }
+          ]
+        },
+        {
+          "id": "start",
+          "label": "利用者が MCP サーバを起動する",
+          "status": "unchanged"
+        },
+        {
+          "id": "version",
+          "label": "package.json の version を読む",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/mcp/server.ts",
+              "startLine": 29,
+              "endLine": 33
+            }
+          ]
+        },
+        {
+          "id": "connect",
+          "label": "クライアントに version と instructions が届く",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/mcp/server.ts",
+              "startLine": 164,
+              "endLine": 172
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "clean",
+          "to": "pack",
+          "status": "added"
+        },
+        {
+          "from": "pack",
+          "to": "start",
+          "label": "公開後（公開は未実施）"
+        },
+        {
+          "from": "start",
+          "to": "version"
+        },
+        {
+          "from": "version",
+          "to": "connect"
+        }
+      ]
+    }
+  }
+}
