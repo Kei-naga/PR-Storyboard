@@ -1,0 +1,529 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T11:14:54.519Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 166,
+      "title": "Stage releases on npm and approve them there",
+      "body": "## Summary\n\nThe `release` workflow now stages the package on npm, and a maintainer approves it there with two-factor authentication. Before, the workflow ran `npm publish` after an approval on GitHub, so control of the GitHub side was enough to publish. npm recommends the staged setup, and a new trusted publisher allows only `npm stage publish` by default. That default is why the first release run failed with `403 OIDC permission denied for this action`.\n\nThe GitHub release moves to its own workflow, `github-release.yml`. GitHub is not told when the package is approved on npm, so a maintainer starts it on the tag. It fails unless that exact version is public on npm.\n\nPart of #139\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: none. Only the workflows and documents change.\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0036 supersedes ADR-0035\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- Not tested: staging with the real trusted publisher, and the new workflow on GitHub. Both need this merged and a tag pushed. Locally, `npm stage publish --dry-run` accepted the tarball, and the version check passed for `v0.0.0` and failed for an unpublished version, `v0`, `vlatest`, `v` and `main`.\n- After merging, remove the required reviewer from the `npm` environment, or each release needs two approvals. Keep its `v*` tag restriction. On npm, leave `npm publish` unticked for the trusted publisher.\n- The tag `v0.1.0-beta.0` has to move to the merge commit, because the tagged commit still has the old workflow. That version was never published.\n- agy review: 2 rounds. Round 1 had two findings about the version check, both fixed. Round 2 had none.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/166",
+      "author": "Kei-naga",
+      "baseSha": "e8be323c49e227153fc47a5ba394741d81f6d5e3",
+      "headSha": "7a8e73db539ff5d82e333d8a12c3a9a0cc234341"
+    },
+    "files": [
+      {
+        "path": ".github/workflows/github-release.yml",
+        "status": "added",
+        "additions": 27,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 27
+          }
+        ]
+      },
+      {
+        "path": ".github/workflows/release.yml",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 23,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 34,
+            "end": 59
+          }
+        ]
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 70,
+            "end": 81
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0035-publish-from-tags-with-approval.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 6
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0036-stage-on-npm-and-approve-there.md",
+        "status": "added",
+        "additions": 32,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 32
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text-ja.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "ci-deploy",
+        "severity": "high",
+        "title": "CI or deployment configuration changed (2 files)",
+        "evidence": [
+          {
+            "path": ".github/workflows/github-release.yml"
+          },
+          {
+            "path": ".github/workflows/release.yml"
+          }
+        ],
+        "constraint": "ci-deploy",
+        "hardToReverse": false
+      }
+    ],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        },
+        {
+          "id": ".github/workflows",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        }
+      ],
+      "edges": []
+    },
+    "stats": {
+      "totalFiles": 5,
+      "includedFiles": 5,
+      "excludedFiles": 0,
+      "totalAdditions": 69,
+      "totalDeletions": 26,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "タグを push しても npm には仮置きまでしか進まず、メンテナーが npm の二要素認証で承認して初めて公開される",
+      "why": "最初のリリースは npm の 403（OIDC permission denied for this action）で失敗した。新しい trusted publisher は、初期設定では npm stage publish しか許可しない。npm publish を許可すれば直るが、それでは GitHub 側を操作できるだけで公開できてしまう。まだ利用者がいないうちに、npm が最も安全だと勧める、仮置きして npm で承認する構成に切り替えることが目的。",
+      "approach": "release ワークフローの公開コマンドを npm stage publish に替える。npm での承認は GitHub に通知されないため、GitHub Release の作成は、手動で動かす別のワークフローに分ける。",
+      "what": "release は、パッケージの確認と仮置きで終わる。新しい github-release は、タグと同じ版が npm に公開済みのときだけ GitHub Release を作る。手順書を直し、ADR-0035 を ADR-0036 で置き換えた。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "影響を受けるのはリリースするメンテナー。承認の場所が GitHub から npm に移り、GitHub Release を作る操作が増える。パッケージの中身と、利用者の使い方は変わらない。"
+      },
+      "evidence": [
+        {
+          "path": ".github/workflows/release.yml",
+          "startLine": 37,
+          "endLine": 59
+        },
+        {
+          "path": ".github/workflows/github-release.yml",
+          "startLine": 1,
+          "endLine": 27
+        },
+        {
+          "path": "docs/adr/0036-stage-on-npm-and-approve-there.md",
+          "startLine": 7,
+          "endLine": 13
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "公開の承認",
+        "actor": "メンテナー",
+        "asIs": "GitHub の environment npm で承認すると、ワークフローが npm publish で公開する。",
+        "toBe": "ワークフローは仮置きまでを行い、メンテナーが npm で二要素認証を使って承認すると公開される。GitHub 側だけでは公開できないようにする目的に当たる。",
+        "evidence": [
+          {
+            "path": ".github/workflows/release.yml",
+            "startLine": 37,
+            "endLine": 59
+          },
+          {
+            "path": "CONTRIBUTING.md",
+            "startLine": 75,
+            "endLine": 78
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "GitHub Release を作る時期",
+        "actor": "メンテナー",
+        "asIs": "公開ジョブが成功すると、続けて自動で作られる。",
+        "toBe": "npm での承認後に、タグを指定して手動で github-release を動かす。承認前の版の Release を作らずに仮置きへ切り替えるための変更。",
+        "evidence": [
+          {
+            "path": ".github/workflows/github-release.yml",
+            "startLine": 3,
+            "endLine": 6
+          },
+          {
+            "path": "CONTRIBUTING.md",
+            "startLine": 78,
+            "endLine": 78
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "npm にない版を指定したとき",
+        "actor": "メンテナー",
+        "asIs": "GitHub Release だけを作る操作はなく、版が npm にあるかの確認もなかった。",
+        "toBe": "タグの版が npm が返す版と完全に一致しなければ、GitHub Release を作らずに失敗する。v0 のような範囲、vlatest のような dist-tag、ブランチも失敗する。承認前の版の Release を作らないためのもの。",
+        "evidence": [
+          {
+            "path": ".github/workflows/github-release.yml",
+            "startLine": 15,
+            "endLine": 17
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": [
+        {
+          "description": "environment npm の承認者を外すことと、trusted publisher に npm publish を許可しないことは、このリポジトリの外の設定で、差分では確かめられない。承認者を残すと承認が 2 回になる。",
+          "evidence": [
+            {
+              "path": "docs/adr/0036-stage-on-npm-and-approve-there.md",
+              "startLine": 19,
+              "endLine": 21
+            }
+          ]
+        }
+      ]
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": ".github/workflows/release.yml",
+          "reason": "タグの push で行う処理が、公開から仮置きに変わる箇所。",
+          "evidence": [
+            {
+              "path": ".github/workflows/release.yml",
+              "startLine": 37,
+              "endLine": 59
+            }
+          ]
+        },
+        {
+          "path": ".github/workflows/github-release.yml",
+          "reason": "公開済みかの判定と、GitHub Release を作る条件がある。",
+          "evidence": [
+            {
+              "path": ".github/workflows/github-release.yml",
+              "startLine": 14,
+              "endLine": 27
+            }
+          ]
+        },
+        {
+          "path": "docs/adr/0036-stage-on-npm-and-approve-there.md",
+          "reason": "以前は採らなかった staged publishing を選び直した理由がある。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": ".github/workflows/release.yml",
+          "summary": "公開ジョブを、npm stage publish で仮置きする stage ジョブに変え、GitHub Release のジョブを外した。"
+        },
+        {
+          "path": ".github/workflows/github-release.yml",
+          "summary": "タグで手動起動し、同じ版が npm にあるときだけ GitHub Release を作る新しいワークフロー。"
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "summary": "リリース手順を、npm での承認と GitHub Release の手動起動に合わせた。"
+        },
+        {
+          "path": "docs/adr/0035-publish-from-tags-with-approval.md",
+          "summary": "ステータスを Superseded by ADR-0036 に変えた。"
+        },
+        {
+          "path": "docs/adr/0036-stage-on-npm-and-approve-there.md",
+          "summary": "npm での承認に移す決定と、その理由、採らなかった案の記録。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "missing-test-for-behavior-change",
+        "severity": "medium",
+        "title": "実際の仮置きと GitHub Release の作成は未確認",
+        "detail": "手元で確かめたのは、npm stage publish のドライランと、版を比べるコマンドの結果まで。trusted publisher を使った仮置きと新しいワークフローは、マージしてタグを push するまで動かせない。",
+        "evidence": [
+          {
+            "path": ".github/workflows/release.yml",
+            "startLine": 52,
+            "endLine": 59
+          },
+          {
+            "path": ".github/workflows/github-release.yml",
+            "startLine": 12,
+            "endLine": 27
+          }
+        ]
+      },
+      {
+        "kind": "security",
+        "severity": "medium",
+        "title": "守りは npm 側の設定に依存する",
+        "detail": "trusted publisher に npm publish を許可すると、ワークフローを書き換えられる人は npm の承認なしに公開できる。この設定はリポジトリの中からは確かめられない。",
+        "evidence": [
+          {
+            "path": "docs/adr/0036-stage-on-npm-and-approve-there.md",
+            "startLine": 19,
+            "endLine": 31
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "タグの push から GitHub Release まで",
+      "nodes": [
+        {
+          "id": "tag",
+          "label": "v* タグを push",
+          "status": "unchanged"
+        },
+        {
+          "id": "package",
+          "label": "チェックとパッケージの起動確認",
+          "status": "unchanged"
+        },
+        {
+          "id": "ghapprove",
+          "label": "GitHub で承認",
+          "detail": "environment の承認者は、マージ後に画面で外す",
+          "status": "removed"
+        },
+        {
+          "id": "stage",
+          "label": "npm に仮置き",
+          "detail": "npm stage publish",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": ".github/workflows/release.yml",
+              "startLine": 52,
+              "endLine": 59
+            }
+          ]
+        },
+        {
+          "id": "npmapprove",
+          "label": "npm で二要素認証を使って承認",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "CONTRIBUTING.md",
+              "startLine": 77,
+              "endLine": 77
+            }
+          ]
+        },
+        {
+          "id": "public",
+          "label": "npm で公開",
+          "status": "unchanged"
+        },
+        {
+          "id": "dispatch",
+          "label": "github-release を手動で起動",
+          "status": "added",
+          "evidence": [
+            {
+              "path": ".github/workflows/github-release.yml",
+              "startLine": 5,
+              "endLine": 6
+            }
+          ]
+        },
+        {
+          "id": "check",
+          "label": "同じ版が npm にあるか確認",
+          "status": "added",
+          "evidence": [
+            {
+              "path": ".github/workflows/github-release.yml",
+              "startLine": 15,
+              "endLine": 17
+            }
+          ]
+        },
+        {
+          "id": "release",
+          "label": "GitHub Release を作成",
+          "status": "changed"
+        },
+        {
+          "id": "fail",
+          "label": "作らずに失敗",
+          "status": "added"
+        }
+      ],
+      "edges": [
+        {
+          "from": "tag",
+          "to": "package"
+        },
+        {
+          "from": "package",
+          "to": "ghapprove",
+          "status": "removed"
+        },
+        {
+          "from": "ghapprove",
+          "to": "public",
+          "status": "removed"
+        },
+        {
+          "from": "package",
+          "to": "stage",
+          "status": "changed"
+        },
+        {
+          "from": "stage",
+          "to": "npmapprove",
+          "status": "added"
+        },
+        {
+          "from": "npmapprove",
+          "to": "public",
+          "status": "added"
+        },
+        {
+          "from": "public",
+          "to": "dispatch",
+          "status": "added"
+        },
+        {
+          "from": "dispatch",
+          "to": "check",
+          "status": "added"
+        },
+        {
+          "from": "check",
+          "to": "release",
+          "label": "一致",
+          "status": "added"
+        },
+        {
+          "from": "check",
+          "to": "fail",
+          "label": "不一致",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}
