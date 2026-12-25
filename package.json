@@ -1,17 +1,27 @@
 {
   "name": "behavvy",
   "version": "0.0.0",
-  "private": true,
+  "description": "Boards for checking that the behavior a pull request changes matches its purpose.",
+  "homepage": "https://github.com/Kei-naga/behavvy#readme",
+  "bugs": "https://github.com/Kei-naga/behavvy/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kei-naga/behavvy.git"
+  },
   "license": "MIT",
   "type": "module",
   "bin": {
-    "behavvy": "./dist/cli/bin.js"
+    "behavvy": "dist/cli/bin.js"
   },
+  "files": [
+    "dist/**/*.js"
+  ],
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepack": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && npm run build",
     "check": "npm run lint && npm run lint:oracles && npm run typecheck && npm run test:unit && npm run test:laws && npm run test:oracles && npm run test:acceptance && npm run test:contract",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
