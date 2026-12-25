@@ -1,0 +1,559 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T00:46:38.342Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "Claude Code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 155,
+      "title": "Gather what the analysis knows per language in one place",
+      "body": "## Summary\n\nWhat the analysis knows about each language (extensions, test names, disabling markers, assertions, manifests, …) was spread over five files, so nobody could read which items are judged for a language, and it was easy to fill in only some of the lists. This gathers it into one definition per language in `src/core/analyze/languages.ts`. A list that a definition leaves out means the item cannot be judged there. The next pull request derives \"not judged\" from that.\n\nADR-0033 records the owner's per-language decisions from #127, so a reader can tell an intended limit from a temporary one.\n\nRefs #127 (the first of its three v0.1 items; the issue stays open)\n\n## Behavior & Laws\n\n- Oracles / Laws: unchanged\n- Acceptance tests: unchanged\n- Unit tests: `src/core/analyze/languages.test.ts` checks the definitions themselves\n- `oracle-gaps` result: `src/core/analyze/analyze-pr.ts` and `src/core/analyze/verification-changes.ts`, seed 42: 647 mutants, 647 killed, 0 gaps\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0033 (support policy per language), which applies the tiers of ADR-0026\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- **No behavior change:** the builds before and after were compared on 47,520 generated paths and 506,195 checks, with 0 differences.\n- ADR-0033 lists Groovy and Haskell as undecided, because #127 does not mention them.\n- **agy review:** 2 rounds. Round 1 had one low finding: `anyOf([])` would match everything. Dismissed: its replacement, `patternOf`, is only called with keys that at least one language lists. Round 2, on the later commits, had no findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/155",
+      "author": "Kei-naga",
+      "baseSha": "ecc654bf5fbaa537e51b56875d7d3c13f53a5219",
+      "headSha": "c05534b85d24701eaf87e21570f148a5ab99ca63"
+    },
+    "files": [
+      {
+        "path": "docs/adr/0033-support-policy-per-language.md",
+        "status": "added",
+        "additions": 33,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 33
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr.ts",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 37,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 26,
+            "end": 32
+          },
+          {
+            "start": 37,
+            "end": 46
+          },
+          {
+            "start": 77,
+            "end": 83
+          },
+          {
+            "start": 106,
+            "end": 112
+          },
+          {
+            "start": 347,
+            "end": 358
+          },
+          {
+            "start": 423,
+            "end": 429
+          },
+          {
+            "start": 433,
+            "end": 439
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/code-parser.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 20,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 6
+          },
+          {
+            "start": 45,
+            "end": 50
+          },
+          {
+            "start": 73,
+            "end": 79
+          },
+          {
+            "start": 235,
+            "end": 241
+          },
+          {
+            "start": 658,
+            "end": 666
+          },
+          {
+            "start": 671,
+            "end": 677
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/file-roles.ts",
+        "status": "modified",
+        "additions": 40,
+        "deletions": 88,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 18
+          },
+          {
+            "start": 34,
+            "end": 59
+          },
+          {
+            "start": 138,
+            "end": 150
+          },
+          {
+            "start": 163,
+            "end": 182
+          },
+          {
+            "start": 190,
+            "end": 199
+          },
+          {
+            "start": 203,
+            "end": 208
+          },
+          {
+            "start": 211,
+            "end": 217
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/languages.test.ts",
+        "status": "added",
+        "additions": 84,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 84
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/languages.ts",
+        "status": "added",
+        "additions": 291,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 291
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "CommentStyle",
+            "Grammar",
+            "LANGUAGES",
+            "LanguageDefinition",
+            "ManifestReader",
+            "collect",
+            "languageOfExtension",
+            "patternOf"
+          ]
+        }
+      },
+      {
+        "path": "src/core/analyze/verification-changes.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 12,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 7
+          },
+          {
+            "start": 10,
+            "end": 23
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/worktree.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 25,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 11
+          },
+          {
+            "start": 14,
+            "end": 24
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/render",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 8,
+      "includedFiles": 8,
+      "excludedFiles": 0,
+      "totalAdditions": 479,
+      "totalDeletions": 182,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "言語ごとに何を判定できるかが 1 つの定義で読めるようになる。PR の検出結果は変えない。",
+      "why": "拡張子・テスト名・無効化の印・アサーション・マニフェストなどの言語別の知識が 5 つのファイルに散らばり、ある言語で何が判定できるのかを読み取れず、一部の一覧だけ埋めた状態にも気づきにくかった。#127 は「検出なし」と「判定していない」をボードで区別することを目指しており、この PR はその 3 項目のうち最初の 1 つ。",
+      "approach": "言語ごとの定義を languages.ts に集め、各検出は collect と patternOf でそこから一覧とパターンを組み立てる。定義で省いた一覧は「その項目は判定できない」という意味になる。言語ごとの方針は ADR-0033 に記録する。",
+      "what": "テストの認識、無効化・アサーション削除・チェック抑制の検出、新しい依存の検出、構文解析の対象、リポジトリから読む拡張子が、すべて同じ定義を参照する。どの言語の制限が暫定で、どれが上げる候補に入っていないかは ADR-0033 の表で分かる。",
+      "userImpact": {
+        "hasImpact": false,
+        "description": "ボードの利用者から見える検出結果は変えない意図の変更。「未判定」の表示はこの PR には含まれない。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/analyze/languages.ts",
+          "startLine": 1,
+          "endLine": 291
+        },
+        {
+          "path": "docs/adr/0033-support-policy-per-language.md",
+          "startLine": 1,
+          "endLine": 33
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "言語ごとに判定できる項目の読み取り",
+        "actor": "解析を保守する人",
+        "asIs": "5 つのファイルの一覧を突き合わせないと、ある言語で何が判定できるか分からなかった。",
+        "toBe": "languages.ts の 1 つの定義を見れば分かり、省かれた一覧は判定できない項目を示す。判定範囲を読めるようにするという目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/languages.ts",
+            "startLine": 10,
+            "endLine": 43
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/analyze/languages.test.ts",
+              "startLine": 5,
+              "endLine": 43
+            }
+          ]
+        }
+      },
+      {
+        "topic": "判定できない項目の意図",
+        "actor": "解析を保守する人",
+        "asIs": "段階の分け方は ADR-0026 にあったが、どの言語がどの段階で、欠けた項目が暫定なのかは #127 にしか書かれていなかった。",
+        "toBe": "ADR-0033 の表で、暫定で A に上げる候補の言語と、候補に入れていない言語を区別できる。Groovy と Haskell は方針未定と書かれている。意図した制限と暫定の制限を分けるという目的に当たる。",
+        "evidence": [
+          {
+            "path": "docs/adr/0033-support-policy-per-language.md",
+            "startLine": 13,
+            "endLine": 33
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "検出の一覧の出どころ",
+        "actor": "PR を解析する処理",
+        "asIs": "テスト名、無効化の印、アサーション、マニフェスト、ロックファイルなどを各ファイルが個別に持っていた。",
+        "toBe": "同じ検出を、言語の定義から組み立てた一覧とパターンで行う。検出結果は変えない意図で、一覧を 1 か所に集めるという目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/verification-changes.ts",
+            "startLine": 10,
+            "endLine": 23
+          },
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 1,
+            "endLine": 18
+          },
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 347,
+            "endLine": 358
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/verification-changes.oracle.test.ts"
+            },
+            {
+              "path": "oracles/analyze/analyze-pr.oracle.test.ts"
+            },
+            {
+              "path": "src/core/analyze/file-roles.test.ts"
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/analyze/languages.ts",
+          "reason": "言語の定義そのもの。省いた一覧が何を意味するかもここに書かれている。",
+          "evidence": [
+            {
+              "path": "src/core/analyze/languages.ts",
+              "startLine": 10,
+              "endLine": 43
+            }
+          ]
+        },
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "reason": "テストの認識とコメント構文が、定義からどう組み立てられるかを追える。CamelCase の接尾辞の扱いは書き方が変わっている。",
+          "evidence": [
+            {
+              "path": "src/core/analyze/file-roles.ts",
+              "startLine": 34,
+              "endLine": 59
+            },
+            {
+              "path": "src/core/analyze/file-roles.ts",
+              "startLine": 138,
+              "endLine": 150
+            }
+          ]
+        },
+        {
+          "path": "src/core/analyze/verification-changes.ts",
+          "reason": "1 本の長い正規表現だった無効化・アサーション・抑制の印が、定義の結合に置き換わっている。",
+          "evidence": [
+            {
+              "path": "src/core/analyze/verification-changes.ts",
+              "startLine": 10,
+              "endLine": 23
+            }
+          ]
+        },
+        {
+          "path": "docs/adr/0033-support-policy-per-language.md",
+          "reason": "言語ごとの方針が意図どおりかを確かめる場所。",
+          "evidence": [
+            {
+              "path": "docs/adr/0033-support-policy-per-language.md",
+              "startLine": 13,
+              "endLine": 27
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "docs/adr/0033-support-policy-per-language.md",
+          "summary": "言語ごとの段階と、制限が暫定かどうかを記録する。"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "summary": "ロックファイル、生成モック、環境変数の参照、マニフェストの検出を言語の定義から組み立てる。"
+        },
+        {
+          "path": "src/core/analyze/code-parser.ts",
+          "summary": "拡張子に対応する文法を言語の定義から引く。"
+        },
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "summary": "テストのパス、収集されるテスト、コメント構文、テスト名の接尾辞を言語の定義から組み立てる。"
+        },
+        {
+          "path": "src/core/analyze/languages.test.ts",
+          "summary": "定義の重複、空の一覧、結合できないパターンがないことと、リポジトリから読む拡張子を確かめる。"
+        },
+        {
+          "path": "src/core/analyze/languages.ts",
+          "summary": "言語ごとの定義と、定義から一覧・パターンを集める関数。"
+        },
+        {
+          "path": "src/core/analyze/verification-changes.ts",
+          "summary": "無効化・アサーション・チェック抑制の印を言語の定義から組み立てる。"
+        },
+        {
+          "path": "src/core/analyze/worktree.ts",
+          "summary": "リポジトリから読む拡張子を言語の定義から決める。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "定義への追記が全言語の検出に効く",
+        "detail": "パターンはファイルの言語にかかわらず照合されるため、ある言語の定義に足した印は他の言語のテストでも数えられる。従来の一覧と同じ性質だが、言語ごとの定義という見た目からは気づきにくく、コメントで説明されている。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/languages.ts",
+            "startLine": 10,
+            "endLine": 17
+          }
+        ]
+      }
+    ]
+  }
+}
