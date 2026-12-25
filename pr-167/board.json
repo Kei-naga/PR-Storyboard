@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T11:54:57.663Z",
+  "generatedAt": "2026-12-25T12:25:41.208Z",
   "generation": {
     "mode": "manual",
     "generator": "claude-code"
@@ -16,7 +16,7 @@
       "url": "https://github.com/Kei-naga/behavvy/pull/167",
       "author": "Kei-naga",
       "baseSha": "e6e2bbc8162a995f46bae7ecd05bca0dc7dfe0ac",
-      "headSha": "e132732b1095ad2b19a7e18bfc94944e8c049190"
+      "headSha": "5ec6c5adbbb85980cdbc47618882eb062e9f61f5"
     },
     "files": [
       {
@@ -35,26 +35,26 @@
       {
         "path": "README.ja.md",
         "status": "added",
-        "additions": 152,
+        "additions": 151,
         "deletions": 0,
         "classification": "included",
         "changedLineRanges": [
           {
             "start": 1,
-            "end": 152
+            "end": 151
           }
         ]
       },
       {
         "path": "README.md",
         "status": "added",
-        "additions": 152,
+        "additions": 151,
         "deletions": 0,
         "classification": "included",
         "changedLineRanges": [
           {
             "start": 1,
-            "end": 152
+            "end": 151
           }
         ]
       },
@@ -335,7 +335,7 @@
       "totalFiles": 8,
       "includedFiles": 8,
       "excludedFiles": 0,
-      "totalAdditions": 428,
+      "totalAdditions": 426,
       "totalDeletions": 5,
       "truncated": false
     }
@@ -345,7 +345,7 @@
     "summary": {
       "headline": "利用者は README を読むだけで、Behavvy で何が分かるか、自分の言語でどこまで使えるかを知り、最初のボードを作り始められるようになる。",
       "why": "リポジトリにも npm のページにも、Behavvy が何で、どう導入するのかを伝える文書がなかった（#82）。npm での配布が始まり、利用者が最初に読む文書が必要になった。使うかどうかを決め、使い始めるところまでを README だけで済ませられることを目指す。",
-      "approach": "利用者の行動に要ることだけを書き、開発者向けの情報は載せない。コードの写しになる設定・対応言語・バージョンは、テストで正本と突き合わせて古くなるのを防ぐ。",
+      "approach": "利用者の行動に要ることだけを書き、開発者向けの情報は載せない。冒頭では、振る舞いの変化がひと目で分かるという価値を伝える。コードの写しになる設定・対応言語・バージョンは、テストで正本と突き合わせて古くなるのを防ぐ。",
       "what": "英語と日本語の README を追加した。内容は、ボードで分かること、3 段階の導入手順、対応言語、設定、今後の予定。製品の動作は変わらない（設定スキーマを export しただけ）。",
       "userImpact": {
         "hasImpact": true,
@@ -355,12 +355,12 @@
         {
           "path": "README.md",
           "startLine": 1,
-          "endLine": 152
+          "endLine": 151
         },
         {
           "path": "README.ja.md",
           "startLine": 1,
-          "endLine": 152
+          "endLine": 151
         }
       ]
     },
@@ -369,12 +369,12 @@
         "topic": "導入のしかた",
         "actor": "初めて使う人",
         "asIs": "README がなく、設定ファイルの書き方も頼み方も分からなかった。",
-        "toBe": "手元で作る、PR で共有する、自動で作る、の順に、コピーできる設定と頼み方の例が読める。使い始めるところまでを README で済ませる、という目的に当たる。",
+        "toBe": "手元で作る、PR で共有する、自動で作る、の順に、コピーできる設定と頼み方の例が読める。動作を確認できているのは Claude Code だけであることも分かる。使い始めるところまでを README で済ませる、という目的に当たる。",
         "evidence": [
           {
             "path": "README.md",
-            "startLine": 20,
-            "endLine": 99
+            "startLine": 18,
+            "endLine": 98
           }
         ],
         "verification": {
@@ -396,8 +396,8 @@
         "evidence": [
           {
             "path": "README.md",
-            "startLine": 101,
-            "endLine": 111
+            "startLine": 100,
+            "endLine": 110
           }
         ],
         "verification": {
@@ -419,8 +419,8 @@
         "evidence": [
           {
             "path": "README.md",
-            "startLine": 113,
-            "endLine": 143
+            "startLine": 112,
+            "endLine": 142
           },
           {
             "path": "src/core/analyze/config.ts",
@@ -447,8 +447,8 @@
         "evidence": [
           {
             "path": "README.md",
-            "startLine": 145,
-            "endLine": 148
+            "startLine": 144,
+            "endLine": 147
           },
           {
             "path": "docs/adr/0037-readme-for-users.md",
@@ -546,13 +546,13 @@
       {
         "kind": "other",
         "severity": "medium",
-        "title": "Claude Code からの導入を通しで試していない",
+        "title": "README の手順での導入を通しで試していない",
         "detail": "公開済みの npm パッケージが起動し、4 つのツールを返すことまでは確かめた。README の手順どおりに Claude Code へ登録し、ボードを作って公開するところまでは試していない。",
         "evidence": [
           {
             "path": "README.md",
-            "startLine": 28,
-            "endLine": 64
+            "startLine": 27,
+            "endLine": 63
           }
         ]
       },
@@ -564,8 +564,8 @@
         "evidence": [
           {
             "path": "README.md",
-            "startLine": 145,
-            "endLine": 148
+            "startLine": 144,
+            "endLine": 147
           }
         ]
       }
