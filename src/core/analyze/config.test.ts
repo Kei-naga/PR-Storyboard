@@ -4,7 +4,7 @@ import { DEFAULT_MAX_CHANGED_LINES, parseStoryboardConfig } from "./config.js";
 describe("parseStoryboardConfig", () => {
   it("returns default configuration for empty YAML", () => {
     expect(parseStoryboardConfig("")).toEqual({
-      language: "ja",
+      language: "en",
       noise: { extra: [] },
       risk: { authPaths: [] },
       limits: { maxChangedLines: DEFAULT_MAX_CHANGED_LINES },
@@ -64,6 +64,11 @@ limits:
     expect(parseStoryboardConfig("language: en\n")).not.toHaveProperty("publish");
     expect(() => parseStoryboardConfig('publish:\n  allow_private_pages: "yes"\n')).toThrow();
     expect(() => parseStoryboardConfig("publish:\n  allow_private: true\n")).toThrow();
+  });
+
+  it("reads language, and falls back to English when the file does not name one", () => {
+    expect(parseStoryboardConfig("language: ja\n").language).toBe("ja");
+    expect(parseStoryboardConfig("noise:\n  extra: []\n").language).toBe("en");
   });
 
   it("rejects invalid limit values, unsupported languages, and unknown keys", () => {

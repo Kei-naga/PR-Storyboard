@@ -58,7 +58,7 @@ export interface StoryboardConfig {
 }
 
 export const DEFAULT_STORYBOARD_CONFIG: StoryboardConfig = {
-  language: "ja",
+  language: "en",
   noise: {
     extra: [],
   },

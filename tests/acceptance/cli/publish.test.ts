@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -77,6 +77,36 @@ async function setup() {
   return { workDir, run, comments, boardPath, scm: world.scm };
 }
 
+/** Runs every command that writes text for readers and checks the language of each output. */
+async function expectLanguage(
+  world: Pick<Awaited<ReturnType<typeof setup>>, "workDir" | "run" | "comments" | "boardPath">,
+  args: ReadonlyArray<string>,
+  expected: string,
+): Promise<void> {
+  const { workDir, run, comments, boardPath } = world;
+  const facts = path.join(path.dirname(boardPath), "facts.json");
+  const board = ["--board", boardPath];
+
+  const results = [
+    await run(["render", "--facts", facts, "--out", "again", ...args]),
+    await run(["publish", ...board, "--target", "github-pages", "--site-dir", "site", ...args]),
+    await run(["publish", ...board, "--target", "actions-artifact", "--out", "artifact", ...args]),
+    await run(["comment", ...board, ...args]),
+  ];
+
+  expect(results.map((result) => result.stderr)).toEqual(["", "", "", ""]);
+  const htmlPaths = [
+    JSON.parse(results[0]?.stdout ?? "").htmlPath,
+    path.join(workDir, "site", "pr-83", "index.html"),
+    path.join(workDir, "artifact", "index.html"),
+  ];
+  for (const htmlPath of htmlPaths) {
+    expect(readFileSync(htmlPath, "utf8")).toContain(`<html lang="${expected}"`);
+  }
+  const body = comments.comments({ repo: "Example/App", prNumber: 83 })[0]?.body;
+  expect(body).toContain(expected === "ja" ? "縮退版" : "Degraded board");
+}
+
 describe("behavvy publish and comment", () => {
   it("publishes the board to a Pages checkout and an artifact directory, rendered from board.json", async () => {
     const { workDir, run, boardPath } = await setup();
@@ -116,8 +146,49 @@ describe("behavvy publish and comment", () => {
     expect(artifact.code).toBe(0);
     expect(JSON.parse(artifact.stdout).target).toBe("actions-artifact");
     expect(readFileSync(path.join(workDir, "artifact", "index.html"), "utf8")).toContain(
-      'lang="ja"',
+      'lang="en"',
     );
+  });
+
+  it.each([
+    ["English by default", undefined, [], "en"],
+    ["the language .behavvy.yml names", "language: ja\n", [], "ja"],
+    ["the language --lang names over the config", "language: ja\n", ["--lang", "en"], "en"],
+  ])("renders, publishes and comments in %s", async (_name, config, langArgs, expected) => {
+    const { workDir, run, comments, boardPath } = await setup();
+    if (config !== undefined) writeFileSync(path.join(workDir, ".behavvy.yml"), config);
+
+    await expectLanguage({ workDir, run, comments, boardPath }, langArgs, expected);
+  });
+
+  it("reads the language from the file --config names", async () => {
+    const { workDir, run, comments, boardPath } = await setup();
+    writeFileSync(path.join(workDir, "other.yml"), "language: ja\n");
+
+    await expectLanguage({ workDir, run, comments, boardPath }, ["--config", "other.yml"], "ja");
+  });
+
+  it("writes nothing for readers when the config is invalid", async () => {
+    const { workDir, run, comments, boardPath } = await setup();
+    const facts = path.join(path.dirname(boardPath), "facts.json");
+    const board = ["--board", boardPath];
+    writeFileSync(path.join(workDir, ".behavvy.yml"), "language: EN\n");
+
+    const results = [
+      await run(["render", "--facts", facts, "--out", "again"]),
+      await run(["publish", ...board, "--target", "github-pages", "--site-dir", "site"]),
+      await run(["publish", ...board, "--target", "actions-artifact", "--out", "artifact"]),
+      await run(["comment", ...board]),
+    ];
+
+    for (const result of results) {
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("language");
+    }
+    for (const dir of ["again", "site", "artifact"]) {
+      expect(existsSync(path.join(workDir, dir))).toBe(false);
+    }
+    expect(comments.comments({ repo: "Example/App", prNumber: 83 })).toEqual([]);
   });
 
   it.each([

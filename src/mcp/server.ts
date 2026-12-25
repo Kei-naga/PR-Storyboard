@@ -6,6 +6,7 @@ import {
   type BoardStore,
   buildStickyComment,
   type Clock,
+  DEFAULT_STORYBOARD_CONFIG,
   type GitRunner,
   getNarrativeJsonSchema,
   type IssueCommentsPort,
@@ -340,7 +341,8 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
           validatedNarrative = check.value;
         }
 
-        const effectiveLang = language ?? deps.language ?? deps.config?.language ?? "ja";
+        const effectiveLang =
+          language ?? deps.language ?? deps.config?.language ?? DEFAULT_STORYBOARD_CONFIG.language;
 
         const saved = await renderAndSaveBoard({
           facts,
@@ -458,7 +460,11 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
               `${refusal.message} This server reads the config only when it starts.`,
             );
           }
-          const effectiveLang = language ?? deps.language ?? deps.config?.language ?? "ja";
+          const effectiveLang =
+            language ??
+            deps.language ??
+            deps.config?.language ??
+            DEFAULT_STORYBOARD_CONFIG.language;
           // Rendering again from the validated board means the published HTML never depends on
           // a board.html that something else could have changed.
           const pushed = await pushToGitHubPages({
