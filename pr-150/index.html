@@ -386,10 +386,10 @@
       <h1><a href="https://github.com/Kei-naga/behavvy/pull/150" rel="noopener noreferrer">Show boards in English unless a repository asks otherwise</a></h1>
       <p class="board-headline" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <span>言語を指定しないとき、ボードと PR コメントが日本語ではなく英語で表示される。</span></p>
       <div class="meta">
-        <span>対象範囲: <code>358597f3a87c30cf4b44ccee6ee83d06d0b794cf…0c46b3201ec1878157835239609cf538b32a07ea</code></span>
-        <span>生成日時: <code>2026-12-24T16:54:56.008Z</code></span>
+        <span>対象範囲: <code>358597f3a87c30cf4b44ccee6ee83d06d0b794cf…2086b20fcc9ccb578500560907a35d8c0b98731f</code></span>
+        <span>生成日時: <code>2026-12-25T00:11:33.046Z</code></span>
         <span>生成手段: <code>manual / claude-code</code></span>
-        <span>+108 / -18 (9/9)</span>
+        <span>+132 / -19 (9/9)</span>
       </div>
       <div class="triage-grid" aria-label="トリアージ要約">
     <button type="button" class="kpi-card" data-jump-view="overview">
@@ -402,7 +402,7 @@
     </button>
     <button type="button" class="kpi-card" data-jump-view="checks">
       <span class="kpi-label">対応する検証のない振る舞い変化</span>
-      <span class="kpi-value kpi-warn">1 <span class="kpi-sub">/ 3</span></span>
+      <span class="kpi-value kpi-ok">0 <span class="kpi-sub">/ 3</span></span>
     </button>
     <button type="button" class="kpi-card" data-jump-view="checks">
       <span class="kpi-label">仕様・制約の変化</span>
@@ -427,17 +427,14 @@
     <div class="view-tablist" role="tablist" aria-label="ボードビュー切替">
       <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">概要</button>
       <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">流れと影響 <span class="tab-count">2</span></button>
-      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約 <span class="tab-count">1</span></button>
+      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約</button>
       <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">9</span></button>
       <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">2</span></button>
     </div>
     <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all>すべて表示</button>
   </nav>
     <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
-      <section class="open-strip" id="open-items">
-      <p>高リスクのシグナルと PR 説明との乖離は検出されませんでしたが、次の項目が残っています。</p>
-      <ul><li><button type="button" class="link-btn" data-jump-view="checks" data-open-count="1">対応する検証のない振る舞い変化: 1 →</button></li></ul>
-    </section>
+      <div class="calm-strip" role="status">高・中リスクのシグナル、PR 説明との乖離、対応する検証がない・弱まった振る舞いの変化は検出されませんでした。</div>
       <section class="card" id="summary" data-source="ai">
   <div class="section-head">
     <h2>サマリ <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
@@ -526,13 +523,13 @@
         <div class="comparison-arrow" aria-hidden="true">→</div>
         <div class="comparison-pane comparison-to-be">
           <div class="comparison-pane-label">変更後（To-Be）</div>
-          <p>これらのコマンドも設定を読むので、不正な `.behavvy.yml` があると失敗する。目的そのものには応えず、設定を読むことに伴う変化。</p>
+          <p>これらのコマンドも設定を読むので、不正な `.behavvy.yml` があると終了コード 1 で止まり、ボードもコメントも書かない。書き間違いが黙って英語表示になるのを防ぎ、`language: ja` の表示を保つ目的を支える。</p>
         </div>
       </div>
       <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/cli/run-cli.ts"><code>src/cli/run-cli.ts:L326</code></button> <button type="button" class="evidence-chip" data-jump-file="src/cli/run-cli.ts"><code>src/cli/run-cli.ts:L370</code></button> <button type="button" class="evidence-chip" data-jump-file="src/cli/run-cli.ts"><code>src/cli/run-cli.ts:L439</code></button></div>
-      <div class="verification verification-uncovered" data-verification-status="uncovered">
-        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 対応する検証なし</span>
-        
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/cli/publish.test.ts" data-test-origin="changed"><code>tests/acceptance/cli/publish.test.ts:L171-L191</code> <span class="origin-tag">PR で変更</span></button></div>
         
       </div>
     </article>
@@ -565,7 +562,7 @@
       <div class="starting-point-body">
         <div class="starting-point-top">
           <button type="button" class="file-link-btn" data-jump-file="tests/acceptance/cli/publish.test.ts"><code>tests/acceptance/cli/publish.test.ts</code></button>
-          <span class="diff-stat"><span class="diff-add">+49</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:98%"></span><span class="diff-bar-del" style="width:2%"></span></span></span>
+          <span class="diff-stat"><span class="diff-add">+73</span><span class="diff-del">-2</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:97%"></span><span class="diff-bar-del" style="width:3%"></span></span></span>
         </div>
         <p class="starting-point-reason">既定・設定・`--lang`・`--config` ごとの期待する表示言語が並んでいる。</p>
       </div>
@@ -755,7 +752,7 @@
           </div>
           <div class="module-tile-meta">
             <span>1 ファイル</span>
-            <span>+49 / -1</span>
+            <span>+73 / -2</span>
           </div>
           <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:100%"></div></div>
         </button><button type="button" class="module-tile module-tile-risk" data-filter-dir="src/cli">
@@ -767,7 +764,7 @@
             <span>1 ファイル</span>
             <span>+20 / -11</span>
           </div>
-          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:62%"></div></div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:41%"></div></div>
         </button><button type="button" class="module-tile" data-filter-dir="tests/acceptance/mcp">
           <div class="module-tile-top">
             <code>tests/acceptance/mcp</code>
@@ -777,7 +774,7 @@
             <span>1 ファイル</span>
             <span>+19 / -0</span>
           </div>
-          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:38%"></div></div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:25%"></div></div>
         </button><button type="button" class="module-tile" data-filter-dir="src/mcp">
           <div class="module-tile-top">
             <code>src/mcp</code>
@@ -787,7 +784,7 @@
             <span>1 ファイル</span>
             <span>+8 / -2</span>
           </div>
-          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:20%"></div></div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:13%"></div></div>
         </button><button type="button" class="module-tile module-tile-risk" data-filter-dir="src/core/analyze">
           <div class="module-tile-top">
             <code>src/core/analyze</code>
@@ -797,7 +794,7 @@
             <span>2 ファイル</span>
             <span>+7 / -2</span>
           </div>
-          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:18%"></div></div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:12%"></div></div>
         </button><button type="button" class="module-tile" data-filter-dir="src/core/publish">
           <div class="module-tile-top">
             <code>src/core/publish</code>
@@ -854,9 +851,9 @@
       </div>
     </li><li class="verification-item">
       <strong class="comparison-topic">不正な設定ファイルがあるとき</strong>
-      <div class="verification verification-uncovered" data-verification-status="uncovered">
-        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 対応する検証なし</span>
-        
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/cli/publish.test.ts" data-test-origin="changed"><code>tests/acceptance/cli/publish.test.ts:L171-L191</code> <span class="origin-tag">PR で変更</span></button></div>
         
       </div>
     </li></ul>
@@ -899,7 +896,7 @@
             </li><li class="starting-point-card" data-source="ai">
               <div class="starting-point-card-head">
                 <button type="button" class="file-link-btn" data-jump-file="tests/acceptance/cli/publish.test.ts"><code>tests/acceptance/cli/publish.test.ts</code></button>
-                <span class="diff-stat"><span class="diff-add">+49</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:98%"></span><span class="diff-bar-del" style="width:2%"></span></span></span>
+                <span class="diff-stat"><span class="diff-add">+73</span><span class="diff-del">-2</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:97%"></span><span class="diff-bar-del" style="width:3%"></span></span></span>
               </div>
               <p class="starting-point-reason">既定・設定・`--lang`・`--config` ごとの期待する表示言語が並んでいる。</p>
               <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/cli/publish.test.ts"><code>tests/acceptance/cli/publish.test.ts:L80-L108</code></button></div>
@@ -992,15 +989,15 @@
         <td><span class="file-status file-status-modified">modified</span></td>
         <td><span class="diff-stat"><span class="diff-add">+8</span><span class="diff-del">-2</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:80%"></span><span class="diff-bar-del" style="width:20%"></span></span></span></td>
         <td><span data-source="ai">render_board と publish_board の最後のフォールバックを共通の既定に変更。</span></td>
-      </tr><tr data-file-row data-file-path="tests/acceptance/cli/publish.test.ts" data-file-dir="tests/acceptance/cli" data-file-summary="CLI の各出力の言語を、既定・設定・--lang・--config の組で確かめる。" data-starting-point="true" data-has-risk="false">
+      </tr><tr data-file-row data-file-path="tests/acceptance/cli/publish.test.ts" data-file-dir="tests/acceptance/cli" data-file-summary="CLI の各出力の言語を、既定・設定・--lang・--config の組で確かめ、不正な設定では何も書かないことも確かめる。" data-starting-point="true" data-has-risk="false">
         <td>
           <code>tests/acceptance/cli/publish.test.ts</code>
           <span class="mini-pill mini-pill-priority">起点</span>
           
         </td>
         <td><span class="file-status file-status-modified">modified</span></td>
-        <td><span class="diff-stat"><span class="diff-add">+49</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:98%"></span><span class="diff-bar-del" style="width:2%"></span></span></span></td>
-        <td><span data-source="ai">CLI の各出力の言語を、既定・設定・--lang・--config の組で確かめる。</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+73</span><span class="diff-del">-2</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:97%"></span><span class="diff-bar-del" style="width:3%"></span></span></span></td>
+        <td><span data-source="ai">CLI の各出力の言語を、既定・設定・--lang・--config の組で確かめ、不正な設定では何も書かないことも確かめる。</span></td>
       </tr><tr data-file-row data-file-path="tests/acceptance/mcp/publish-board.test.ts" data-file-dir="tests/acceptance/mcp" data-file-summary="MCP で保存・公開したボードとコメントの言語を、既定と設定ありで確かめる。" data-starting-point="false" data-has-risk="false">
         <td>
           <code>tests/acceptance/mcp/publish-board.test.ts</code>
@@ -1051,11 +1048,11 @@
           <div class="risk-head">
             <span class="badge badge-ai" data-source="ai">AI 推定</span>
             <span class="sev-pill sev-low">LOW</span>
-            <span class="kind-pill">missing-test-for-behavior-change</span>
-            <strong>不正な設定で render・comment が失敗することを確かめるテストがない</strong>
+            <span class="kind-pill">other</span>
+            <strong>不正な設定のエラーに、どのファイルが悪いかが出ない</strong>
           </div>
-          <p class="risk-detail">これらのコマンドは設定を新しく読むので、不正な `.behavvy.yml` で失敗するようになった。この振る舞いを直接確かめるテストは挙げられない。</p>
-          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/cli/run-cli.ts"><code>src/cli/run-cli.ts:L326</code></button> <button type="button" class="evidence-chip" data-jump-file="src/cli/run-cli.ts"><code>src/cli/run-cli.ts:L439</code></button></div>
+          <p class="risk-detail">`.behavvy.yml` は `--config` を付けなくても読まれるので、利用者が原因に気づきにくい。#151 で対応する予定。</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/cli/run-cli.ts"><code>src/cli/run-cli.ts:L326</code></button></div>
         </li></ul>
   <p class="muted empty-notice" data-risk-empty hidden>条件に一致する項目はありません。</p>
 </section>

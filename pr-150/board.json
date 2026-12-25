@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T16:54:56.008Z",
+  "generatedAt": "2026-12-25T00:11:33.046Z",
   "generation": {
     "mode": "manual",
     "generator": "claude-code"
@@ -12,11 +12,11 @@
       "repo": "Kei-naga/behavvy",
       "number": 150,
       "title": "Show boards in English unless a repository asks otherwise",
-      "body": "## Summary\n\nBoards and pull request comments are now in English unless a language is given, so that people outside this project can read them on first use.\n\n- The default lives in one place, `DEFAULT_STORYBOARD_CONFIG.language`. The renderer, the sticky comment and the MCP server all fall back to it.\n- The CLI's `render`, `publish` and `comment` now resolve the language as `--lang`, then the config file, then the default. They ignored the config before, so changing only the default would have switched repositories with `language: ja` to English. `render` and `comment` gain `--config`.\n- This repository gets a `.behavvy.yml` with `language: ja`, so its own boards stay Japanese. The issue says `.pr-storyboard.yml`; ADR-0029 renamed that file.\n\nThe README explanation is tracked in #82.\n\nCloses #142\n\n## Behavior & Laws\n\n- Oracles / Laws: none changed\n- Acceptance tests: `tests/acceptance/cli/publish.test.ts` (default, config, `--lang` over config, `--config`, on every command that writes text for readers) and `tests/acceptance/mcp/publish-board.test.ts` (default and config, board and comment)\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no oracle-owned source changed\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (CLI help text)\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- `render`, `publish` and `comment` now fail on an invalid `.behavvy.yml` in the working directory, because they read it. Before, only `publish --push` did.\n- agy review: 1 round, 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "body": "## Summary\n\nBoards and pull request comments are now in English unless a language is given, so that people outside this project can read them on first use.\n\n- The default lives in one place, `DEFAULT_STORYBOARD_CONFIG.language`. The renderer, the sticky comment and the MCP server all fall back to it.\n- The CLI's `render`, `publish` and `comment` now resolve the language as `--lang`, then the config file, then the default. They ignored the config before, so changing only the default would have switched repositories with `language: ja` to English. `render` and `comment` gain `--config`.\n- This repository gets a `.behavvy.yml` with `language: ja`, so its own boards stay Japanese. The issue says `.pr-storyboard.yml`; ADR-0029 renamed that file.\n\nThe README explanation is tracked in #82.\n\nCloses #142\n\n## Behavior & Laws\n\n- Oracles / Laws: none changed\n- Acceptance tests: `tests/acceptance/cli/publish.test.ts` (default, config, `--lang` over config, `--config` and an invalid config, on every command that writes text for readers) and `tests/acceptance/mcp/publish-board.test.ts` (default and config, board and comment)\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no oracle-owned source changed\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (CLI help text)\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- `render`, `publish` and `comment` now fail on an invalid `.behavvy.yml` in the working directory, because they read it. Before, only `publish --push` did. An acceptance test checks that they stop without writing anything. The error does not name the file yet; #151 tracks that.\n- agy review: 2 rounds (the whole change, then the added test), 0 findings in each.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
       "url": "https://github.com/Kei-naga/behavvy/pull/150",
       "author": "Kei-naga",
       "baseSha": "358597f3a87c30cf4b44ccee6ee83d06d0b794cf",
-      "headSha": "0c46b3201ec1878157835239609cf538b32a07ea"
+      "headSha": "2086b20fcc9ccb578500560907a35d8c0b98731f"
     },
     "files": [
       {
@@ -157,17 +157,21 @@
       {
         "path": "tests/acceptance/cli/publish.test.ts",
         "status": "modified",
-        "additions": 49,
-        "deletions": 1,
+        "additions": 73,
+        "deletions": 2,
         "classification": "included",
         "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          },
           {
             "start": 77,
             "end": 112
           },
           {
             "start": 146,
-            "end": 173
+            "end": 196
           }
         ]
       },
@@ -468,8 +472,8 @@
       "totalFiles": 9,
       "includedFiles": 9,
       "excludedFiles": 0,
-      "totalAdditions": 108,
-      "totalDeletions": 18,
+      "totalAdditions": 132,
+      "totalDeletions": 19,
       "truncated": false
     }
   },
@@ -588,7 +592,7 @@
         "topic": "不正な設定ファイルがあるとき",
         "actor": "CLI の利用者",
         "asIs": "`render`・`comment`・`--push` なしの `publish` は設定ファイルを読まないので、不正な `.behavvy.yml` があっても動いた。",
-        "toBe": "これらのコマンドも設定を読むので、不正な `.behavvy.yml` があると失敗する。目的そのものには応えず、設定を読むことに伴う変化。",
+        "toBe": "これらのコマンドも設定を読むので、不正な `.behavvy.yml` があると終了コード 1 で止まり、ボードもコメントも書かない。書き間違いが黙って英語表示になるのを防ぎ、`language: ja` の表示を保つ目的を支える。",
         "evidence": [
           {
             "path": "src/cli/run-cli.ts",
@@ -607,7 +611,14 @@
           }
         ],
         "verification": {
-          "status": "uncovered"
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 171,
+              "endLine": 191
+            }
+          ]
         }
       }
     ],
@@ -682,7 +693,7 @@
         },
         {
           "path": "tests/acceptance/cli/publish.test.ts",
-          "summary": "CLI の各出力の言語を、既定・設定・--lang・--config の組で確かめる。"
+          "summary": "CLI の各出力の言語を、既定・設定・--lang・--config の組で確かめ、不正な設定では何も書かないことも確かめる。"
         },
         {
           "path": "tests/acceptance/mcp/publish-board.test.ts",
@@ -705,20 +716,15 @@
         ]
       },
       {
-        "kind": "missing-test-for-behavior-change",
+        "kind": "other",
         "severity": "low",
-        "title": "不正な設定で render・comment が失敗することを確かめるテストがない",
-        "detail": "これらのコマンドは設定を新しく読むので、不正な `.behavvy.yml` で失敗するようになった。この振る舞いを直接確かめるテストは挙げられない。",
+        "title": "不正な設定のエラーに、どのファイルが悪いかが出ない",
+        "detail": "`.behavvy.yml` は `--config` を付けなくても読まれるので、利用者が原因に気づきにくい。#151 で対応する予定。",
         "evidence": [
           {
             "path": "src/cli/run-cli.ts",
             "startLine": 326,
             "endLine": 326
-          },
-          {
-            "path": "src/cli/run-cli.ts",
-            "startLine": 439,
-            "endLine": 439
           }
         ]
       }
