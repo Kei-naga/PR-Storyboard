@@ -332,6 +332,12 @@ describe("inline code in the AI's text", () => {
     );
   });
 
+  it("stays in one run of text in a heading that lays its children out in a row", () => {
+    const html = render(narrative);
+    expect(html).toContain('<h3 class="comparison-topic"><span><code>topic</code></span></h3>');
+    expect(html).toContain('<h3 class="flow-title"><span><code>flow-title</code></span></h3>');
+  });
+
   it("puts no tag inside an attribute", () => {
     expect(render(narrative)).toContain('data-file-summary="`file-summary`"');
   });

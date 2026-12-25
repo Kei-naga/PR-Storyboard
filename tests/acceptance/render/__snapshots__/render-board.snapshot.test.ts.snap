@@ -1340,7 +1340,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   <div class="comparison-list">
     <article class="comparison-card" data-source="ai">
       <div class="comparison-head">
-        <h3 class="comparison-topic">Session token persistence</h3>
+        <h3 class="comparison-topic"><span>Session token persistence</span></h3>
         <span class="actor-pill">対象: Signed-in browser users</span>
       </div>
       <div class="comparison-grid">
@@ -1363,7 +1363,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     </article>
     <article class="comparison-card" data-source="ai">
       <div class="comparison-head">
-        <h3 class="comparison-topic">Session expiry</h3>
+        <h3 class="comparison-topic"><span>Session expiry</span></h3>
         
       </div>
       <div class="comparison-grid">
@@ -1410,7 +1410,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   <div class="section-head">
     <h2>振る舞い・状態遷移フロー <span class="badge badge-ai" data-source="ai">AI 推定</span> <span class="kind-pill">処理フロー</span></h2>
   </div>
-  <h3 class="flow-title">Login session storage transition</h3>
+  <h3 class="flow-title"><span>Login session storage transition</span></h3>
   <div class="flow-legend"><span class="legend-item"><span class="legend-swatch swatch-unchanged"></span>変更なし</span><span class="legend-item"><span class="legend-swatch swatch-added"></span>追加</span><span class="legend-item"><span class="legend-swatch swatch-changed"></span>変更</span><span class="legend-item"><span class="legend-swatch swatch-removed"></span>削除</span></div>
   <div class="svg-viewport"><svg class="board-svg behavior-flow-svg" viewBox="0 0 644 138" role="img" aria-label="振る舞い・状態遷移フロー: Login session storage transition">
     <defs><marker id="bf-arrow-unchanged" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-unchanged"/></marker><marker id="bf-arrow-added" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-added"/></marker><marker id="bf-arrow-changed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-changed"/></marker><marker id="bf-arrow-removed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-removed"/></marker></defs>

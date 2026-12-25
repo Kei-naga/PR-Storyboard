@@ -1142,7 +1142,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       .map(
         (item, idx) => `<article class="comparison-card" data-source="ai">
       <div class="comparison-head">
-        <h3 class="comparison-topic">${renderInlineCode(item.topic)}</h3>
+        <h3 class="comparison-topic"><span>${renderInlineCode(item.topic)}</span></h3>
         ${item.actor !== undefined ? `<span class="actor-pill">${escapeHtml(labels.actorPrefix)}: ${renderInlineCode(item.actor)}</span>` : ""}
       </div>
       <div class="comparison-grid">
@@ -1235,7 +1235,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   <div class="section-head">
     <h2>${escapeHtml(labels.behaviorFlowHeading)} ${badge("ai", labels)} <span class="kind-pill">${escapeHtml(labels.flowKindLabels[flow.kind])}</span></h2>
   </div>
-  <h3 class="flow-title">${renderInlineCode(flow.title)}</h3>
+  <h3 class="flow-title"><span>${renderInlineCode(flow.title)}</span></h3>
   <div class="flow-legend">${legendHtml}</div>
   <div class="svg-viewport">${svgHtml}</div>
   <div class="flow-inspector">
