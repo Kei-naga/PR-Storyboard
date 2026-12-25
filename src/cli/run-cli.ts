@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -35,6 +35,8 @@ import {
   verifyPublishableBoard,
 } from "../core/index.js";
 import { startHttpMcpServer, startStdioMcpServer } from "../mcp/index.js";
+import { postToolUseContext, readPostToolUse } from "./hooks/claude-code.js";
+import { type RunProgram, suggestBoard } from "./hooks/pr-create.js";
 
 export interface CliRuntimeDeps {
   scm?: ScmClient;
@@ -46,6 +48,9 @@ export interface CliRuntimeDeps {
   stdout?: (text: string) => void;
   stderr?: (text: string) => void;
   detectRepo?: (cwd: string) => string | undefined;
+  readStdin?: () => string;
+  env?: Readonly<Record<string, string | undefined>>;
+  runProgram?: RunProgram;
 }
 
 const HELP_TEXT = `behavvy - Understand pull requests before reading the diff
@@ -59,6 +64,7 @@ Usage:
   behavvy publish  --board <board.json> --target actions-artifact --out <dir> [--lang ja|en] [--config <file>]
   behavvy comment  --board <board.json> [--board-url <url>] [--artifact-url <url>] [--author <login>] [--lang ja|en] [--config <file>]
   behavvy mcp      [--transport stdio|http] [--port <port>] [--repo <owner/name>] [--out <dir>] [--lang ja|en] [--config <file>] [--gitattributes <file>]
+  behavvy hook     pr-create  (Claude Code PostToolUse hook: after \`gh pr create\`, asks the agent for the board)
 `;
 
 export function parseGitHubRemoteUrl(remote: string): string | undefined {
@@ -499,6 +505,26 @@ export async function runCli(
           return 0;
         }
         throw new RangeError(`Unsupported --transport "${transport}": expected "stdio" or "http".`);
+      }
+
+      case "hook": {
+        const { positionals } = parseArgs({ args: [...rest], options: {}, allowPositionals: true });
+        if (positionals.length !== 1 || positionals[0] !== "pr-create") {
+          throw new RangeError("The hook to run is required: `behavvy hook pr-create`.");
+        }
+        let stdin: string;
+        try {
+          stdin = deps.readStdin?.() ?? readFileSync(0, "utf8");
+        } catch {
+          // A hook that cannot tell what ran has nothing to say, and must not look like a failure.
+          return 0;
+        }
+        const projectDir = (deps.env ?? process.env).CLAUDE_PROJECT_DIR;
+        const finished = readPostToolUse(stdin, projectDir, cwd);
+        const context =
+          finished !== undefined ? suggestBoard(finished, deps.runProgram) : undefined;
+        if (context !== undefined) stdout(postToolUseContext(context));
+        return 0;
       }
 
       default:

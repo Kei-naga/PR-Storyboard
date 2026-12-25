@@ -2,7 +2,7 @@
   "mcpServers": {
     "behavvy": {
       "command": "node",
-      "args": ["scripts/storyboard-mcp.mjs"]
+      "args": ["scripts/behavvy.mjs", "mcp"]
     }
   }
 }

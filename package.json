@@ -8,6 +8,7 @@
     "type": "git",
     "url": "git+https://github.com/Kei-naga/behavvy.git"
   },
+  "license": "MIT",
   "type": "module",
   "bin": {
     "behavvy": "dist/cli/bin.js"

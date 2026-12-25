@@ -26,7 +26,9 @@ beforeAll(() => {
     [tscBin, "-p", "tsconfig.build.json", "--outDir", path.join(stageDir, "dist")],
     { cwd: REPO_ROOT, stdio: "pipe" },
   );
-  copyFileSync(path.join(REPO_ROOT, "package.json"), path.join(stageDir, "package.json"));
+  for (const file of ["package.json", "LICENSE"]) {
+    copyFileSync(path.join(REPO_ROOT, file), path.join(stageDir, file));
+  }
   mkdirSync(path.join(stageDir, "src"));
   copyFileSync(path.join(REPO_ROOT, "src", "cli", "bin.ts"), path.join(stageDir, "src", "bin.ts"));
   // Through a shell, because npm is a .cmd file on Windows. Without the scripts, because prepack
@@ -50,14 +52,17 @@ afterAll(() => {
 });
 
 describe("Behavvy MCP server over stdio", () => {
-  it("ships only the compiled JavaScript and the manifest", () => {
+  it("ships only the compiled JavaScript, the manifest and the license", () => {
     const shipped = readdirSync(packageDir, { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) =>
         path.relative(packageDir, path.join(entry.parentPath, entry.name)).replaceAll("\\", "/"),
       );
     expect(shipped).toContain("dist/cli/bin.js");
-    expect(shipped.filter((file) => !/^dist\/.+\.js$/.test(file))).toEqual(["package.json"]);
+    expect(shipped.filter((file) => !/^dist\/.+\.js$/.test(file)).sort()).toEqual([
+      "LICENSE",
+      "package.json",
+    ]);
   });
 
   it("starts from the packed package and responds to listTools, listPrompts, getPrompt, and get_board_schema without network calls", async () => {
