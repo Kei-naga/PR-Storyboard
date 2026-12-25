@@ -23,9 +23,11 @@ import {
   parseStoryboardConfig,
   publishToGitHubPages,
   pushToGitHubPages,
+  refuseOtherRepository,
   refusePrivatePages,
   renderAndSaveBoard,
   renderBoardHtml,
+  runGit,
   type ScmClient,
   type StoryboardConfig,
   SystemClock,
@@ -384,6 +386,13 @@ export async function runCli(
             if (values["site-dir"] !== undefined) {
               throw new RangeError("Option --push cannot be combined with --site-dir.");
             }
+            const mismatch = await refuseOtherRepository({
+              git: runGit,
+              repoDir: cwd,
+              remote: values.remote ?? "origin",
+              repo: board.facts.pr.repo,
+            });
+            if (mismatch !== undefined) throw new Error(mismatch.message);
             const refusal = await refusePrivatePages(resolveScm(), board.facts.pr.repo, config);
             if (refusal !== undefined) throw new Error(refusal.message);
             const pushed = await pushToGitHubPages({

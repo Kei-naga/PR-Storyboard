@@ -15,6 +15,7 @@ import {
   parseRepoSlug,
   pushToGitHubPages,
   type RepoAnalysisSnapshot,
+  refuseOtherRepository,
   refusePrivatePages,
   renderAndSaveBoard,
   renderBoardHtml,
@@ -77,30 +78,6 @@ function resolveRepoArg(repoArg: string | undefined, defaultRepo: string | undef
   }
   parseRepoSlug(resolved);
   return resolved;
-}
-
-const GITHUB_REMOTE =
-  /^(?:https:\/\/github\.com\/|ssh:\/\/git@github\.com\/|git@github\.com:)([^/]+\/[^/]+?)(?:\.git)?\/?$/i;
-
-async function configValues(git: GitRunner, repoDir: string, key: string): Promise<Array<string>> {
-  // `git config` exits 1 when the key is unset.
-  const out = await git(["config", "--get-all", key], repoDir).catch(() => "");
-  return out.split("\n").flatMap((line) => (line.trim() === "" ? [] : [line.trim()]));
-}
-
-/**
- * The repositories that `git push origin` in `repoDir` pushes to, as `owner/name` on GitHub, or
- * undefined for a URL outside GitHub. Configured URLs, not `git remote get-url`: an insteadOf
- * rewrite says where git connects, while the configured URL says which repository it is.
- */
-async function originPushRepositories(
-  git: GitRunner,
-  repoDir: string,
-): Promise<Array<string | undefined>> {
-  const pushUrls = await configValues(git, repoDir, "remote.origin.pushurl");
-  const urls =
-    pushUrls.length > 0 ? pushUrls : await configValues(git, repoDir, "remote.origin.url");
-  return urls.map((url) => GITHUB_REMOTE.exec(url)?.[1]);
 }
 
 function toolError(error: string, message: string, extra: Record<string, unknown> = {}) {
@@ -475,17 +452,13 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
             );
           }
           const git = publish.git ?? runGit;
-          const targets = await originPushRepositories(git, publish.repoDir);
-          if (
-            targets.length === 0 ||
-            targets.some((target) => target?.toLowerCase() !== boardPr.repo.toLowerCase())
-          ) {
-            const named = targets.map((target) => target ?? "a remote outside GitHub").join(", ");
-            return toolError(
-              "REPOSITORY_MISMATCH",
-              `origin of ${publish.repoDir} pushes to ${named || "nowhere"}, not only ${boardPr.repo}. Publish from a clone of ${boardPr.repo}.`,
-            );
-          }
+          const mismatch = await refuseOtherRepository({
+            git,
+            repoDir: publish.repoDir,
+            remote: "origin",
+            repo: boardPr.repo,
+          });
+          if (mismatch !== undefined) return toolError(mismatch.code, mismatch.message);
           const refusal = await refusePrivatePages(deps.scm, boardPr.repo, deps.config);
           if (refusal !== undefined) {
             return toolError(
