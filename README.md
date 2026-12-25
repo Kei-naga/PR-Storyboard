@@ -119,12 +119,12 @@ language: en
 noise:
   # Files to leave out, on top of the lockfiles and generated files Behavvy already skips.
   extra:
-    - "fixtures/**"
+    - "examples/**"
 
 risk:
   # Files that always raise an authentication or permission signal when they change.
   auth_paths:
-    - "src/session/**"
+    - "src/accounts/**"
   # Files whose exports are your public API. A changed export here raises a signal.
   public_api_paths:
     - "src/index.ts"

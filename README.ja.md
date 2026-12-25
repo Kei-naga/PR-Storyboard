@@ -119,12 +119,12 @@ language: en
 noise:
   # ボードの対象から外すファイル。ロックファイルや生成ファイルは、書かなくても外れる。
   extra:
-    - "fixtures/**"
+    - "examples/**"
 
 risk:
   # 変更されたら必ず認証・権限のシグナルを出すファイル。
   auth_paths:
-    - "src/session/**"
+    - "src/accounts/**"
   # 公開 API を export しているファイル。ここの export が変わるとシグナルを出す。
   public_api_paths:
     - "src/index.ts"
