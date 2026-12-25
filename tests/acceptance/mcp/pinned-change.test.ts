@@ -194,6 +194,7 @@ describe("one change from start_board to the board", () => {
     "example/app#0@a..b",
     "app#42@a..b",
     "../app#42@a..b",
+    "example/..#42@a..b",
     "example/app#42@a/b..c",
     `example/app#${"9".repeat(20)}@a..b`,
   ])("refuses %j, which is not a change", async (change) => {

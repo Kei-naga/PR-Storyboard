@@ -1,4 +1,10 @@
-import type { Facts, PullRequestData, PullRequestRef, ScmClient } from "../core/index.js";
+import {
+  type Facts,
+  type PullRequestData,
+  type PullRequestRef,
+  parseRepoSlug,
+  type ScmClient,
+} from "../core/index.js";
 
 /** A pull request at the two commits `start_board` analyzed. */
 export interface ChangeId extends PullRequestRef {
@@ -22,11 +28,20 @@ export class ChangeError extends Error {
   }
 }
 
-const CHANGE_ID = /^([\w-]+\/[\w.-]+)#([1-9]\d{0,14})@([\w-]+)\.\.([\w-]+)$/;
+const CHANGE_ID = /^([^#]+)#([1-9]\d{0,14})@([\w-]+)\.\.([\w-]+)$/;
 const MAX_KEPT_CHANGES = 4;
 
 function formatChangeId({ repo, prNumber, baseSha, headSha }: ChangeId): string {
   return `${repo}#${prNumber}@${baseSha}..${headSha}`;
+}
+
+function isRepoSlug(text: string): boolean {
+  try {
+    parseRepoSlug(text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function parseChangeId(text: string): ChangeId {
@@ -35,7 +50,8 @@ export function parseChangeId(text: string): ChangeId {
     repo === undefined ||
     prNumber === undefined ||
     baseSha === undefined ||
-    headSha === undefined
+    headSha === undefined ||
+    !isRepoSlug(repo)
   ) {
     throw new ChangeError(
       "INVALID_CHANGE",
