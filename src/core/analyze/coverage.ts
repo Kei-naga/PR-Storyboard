@@ -23,6 +23,7 @@ const MANIFESTS = LANGUAGES.flatMap(({ name, manifests = [] }) =>
 const isProgram = (path: string, extension: string): boolean =>
   extension !== "" &&
   !NON_PROGRAM_EXTENSIONS.has(extension) &&
+  !matchGlob(path, "Dockerfile.*") &&
   !isDocPath(path) &&
   !isDataPath(path) &&
   !isTestInputPath(path);

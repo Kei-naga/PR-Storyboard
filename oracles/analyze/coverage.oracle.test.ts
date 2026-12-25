@@ -138,7 +138,7 @@ const KINDS: ReadonlyMap<string, Kind> = new Map([
 /** Files with nothing left unjudged: a manifest that is read, or not a program at all. */
 const SETTLED: ReadonlyArray<string> = [
   "package.json pyproject.toml requirements-dev.txt go.mod Cargo.toml",
-  "Makefile .gitignore .env.local README.md notes.rst config.yml data.json tsconfig.jsonc a.ini",
+  "Makefile Dockerfile.prod .gitignore .env.local README.md notes.rst config.yml data.json tsconfig.jsonc a.ini",
   "page.html site.css site.scss logo.svg logo.png font.woff2 clip.mp4 app.zip table.csv notes.txt",
   "api.proto schema.graphql event.avsc schema.prisma main.tf layout.xml App.sln Strings.resx app.properties",
 ].flatMap((line) => line.split(" "));
