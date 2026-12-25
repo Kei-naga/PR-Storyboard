@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T10:22:09.934Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 165,
+      "title": "Release 0.1.0-beta.0",
+      "body": "## Summary\n\nSets the version to `0.1.0-beta.0`, to try the release workflow and `npx` before 0.1.0. npm already has `0.0.0`, and a published version cannot be replaced. Because this is a prerelease, the workflow puts it on the `next` tag, so a plain `npx behavvy` does not pick it up.\n\nMerging this publishes nothing. The package goes to npm after someone pushes the tag `v0.1.0-beta.0` and a maintainer approves the run.\n\nPart of #139\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: `tests/acceptance/mcp/mcp-stdio.test.ts` checks that the MCP server reports the version in `package.json`\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none needed)\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- `scripts/verify-package.mjs` passed locally on the packed `0.1.0-beta.0`.\n- Before pushing the tag, check that the trusted publisher is registered on npm (`Kei-naga/behavvy`, `release.yml`, environment `npm`). I could not check it from here.\n- agy review: 1 round, no findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/165",
+      "author": "Kei-naga",
+      "baseSha": "63e00349908c223478948d75ea56161aba31b39a",
+      "headSha": "efa9f52d606924181247be301629cbc30dbc9ece"
+    },
+    "files": [
+      {
+        "path": "package-lock.json",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "noise",
+        "exclusionReason": "lockfile",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 12
+          }
+        ]
+      },
+      {
+        "path": "package.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 6
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text-ja.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        }
+      ],
+      "edges": []
+    },
+    "stats": {
+      "totalFiles": 2,
+      "includedFiles": 1,
+      "excludedFiles": 1,
+      "totalAdditions": 3,
+      "totalDeletions": 3,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "version が 0.1.0-beta.0 になり、試験版として npm に公開する準備が整う",
+      "why": "v0.1 の公開前に、タグから npm に公開するワークフローと npx での起動を試験版で確かめたい（#139）。npm には 0.0.0 が公開済みで、同じ version は公開し直せないため、新しい version が要る。",
+      "approach": "プレリリースの version にする。公開ワークフローはこの形の version を npm の next タグに置くので、version を指定しない利用者には届かない。",
+      "what": "package.json と package-lock.json の version を 0.0.0 から 0.1.0-beta.0 に変える。マージしただけでは公開されず、v0.1.0-beta.0 のタグの push と、メンテナーの承認の後に公開される。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "このコードから動かした MCP サーバは、クライアントに 0.1.0-beta.0 を返す。npm の利用者への影響は、タグの push と承認が済むまでない。"
+      },
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "MCP サーバが返す version",
+        "actor": "MCP クライアント",
+        "asIs": "0.0.0 を返す。",
+        "toBe": "0.1.0-beta.0 を返す。試験版を見分けられるようにする目的に対応する。",
+        "evidence": [
+          {
+            "path": "package.json",
+            "startLine": 3,
+            "endLine": 3
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/mcp-stdio.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "公開ワークフローが受け付けるタグ",
+        "actor": "公開するメンテナー",
+        "asIs": "package.json と一致する v0.0.0 だけが通るが、その version は npm に公開済みで、公開し直せない。",
+        "toBe": "v0.1.0-beta.0 が通り、承認後に npm の next タグへ公開される。公開の流れを試験版で確かめる目的に対応する。",
+        "evidence": [
+          {
+            "path": "package.json",
+            "startLine": 3,
+            "endLine": 3
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "package.json",
+          "reason": "公開する version がここで決まり、タグ名もこれに合わせる必要がある。",
+          "evidence": [
+            {
+              "path": "package.json",
+              "startLine": 3,
+              "endLine": 3
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "package.json",
+          "summary": "version を 0.1.0-beta.0 に上げる。サーバが返す version と、公開に使うタグ名がこれで決まる。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "npm への認証はまだ試されていない",
+        "detail": "PR の説明によると、npm の trusted publisher が登録されているかは未確認。登録がないか値が違う場合、タグの push と承認の後、公開の段階で失敗する。",
+        "evidence": [
+          {
+            "path": "package.json",
+            "startLine": 3,
+            "endLine": 3
+          }
+        ]
+      }
+    ]
+  }
+}
