@@ -5,9 +5,16 @@ export type CommentStyle = "c" | "c-preprocessed" | "hash" | "haskell";
 
 export type Grammar = "typescript" | "tsx" | "javascript" | "python" | "go";
 
+export interface Manifest {
+  readonly path: string;
+  /** Left out where the analysis knows the manifest by name but cannot read its dependencies. */
+  readonly reader?: ManifestReader;
+}
+
 /**
- * Everything the analysis knows about one language (ADR-0026). A list left out means the analysis
- * cannot judge that item there, so its silence says nothing.
+ * Everything the analysis knows about one language (ADR-0026). A list left out, or a
+ * manifest without a reader, means the analysis cannot judge that item there, so its silence says
+ * nothing.
  *
  * Patterns are matched whatever the file's language: a marker listed for Go also counts in a Lua
  * test. A name glob that ends in `.*` likewise holds for every language.
@@ -37,7 +44,7 @@ export interface LanguageDefinition {
   /** What a comment that silences a checker starts with, after its opener. */
   readonly suppressionDirectives?: ReadonlyArray<RegExp>;
   readonly suppressionAttributes?: ReadonlyArray<RegExp>;
-  readonly manifests?: ReadonlyArray<{ readonly path: string; readonly reader: ManifestReader }>;
+  readonly manifests?: ReadonlyArray<Manifest>;
   readonly lockfiles?: ReadonlyArray<string>;
   readonly generatedMocks?: ReadonlyArray<string>;
   readonly envAccess?: ReadonlyArray<RegExp>;
@@ -156,6 +163,7 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     disablingMarkers: [JUNIT_DISABLED],
     assertions: [ASSERT],
     suppressionAttributes: [/@SuppressWarnings\b/],
+    manifests: [{ path: "pom.xml" }],
   },
   {
     name: "Kotlin",
@@ -180,6 +188,7 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     ],
     disablingMarkers: [JUNIT_DISABLED],
     assertions: [ASSERT],
+    manifests: [{ path: "*.gradle.kts" }],
   },
   {
     name: "C#",
@@ -187,6 +196,11 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     comments: "c",
     testNames: ["*Test.cs", "*Tests.cs"],
     testPaths: ["**/*.Tests/**", "**/*.UnitTests/**", "**/*.IntegrationTests/**"],
+    manifests: [
+      { path: "*.csproj" },
+      { path: "Directory.Packages.props" },
+      { path: "packages.config" },
+    ],
   },
   {
     name: "Ruby",
@@ -199,6 +213,7 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     assertions: [EXPECT, SHOULD],
     lockfiles: ["Gemfile.lock"],
     envAccess: [/ENV\[/],
+    manifests: [{ path: "Gemfile" }, { path: "*.gemspec" }],
   },
   {
     name: "PHP",
@@ -207,6 +222,7 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     testNames: ["*Test.php"],
     assertions: [ASSERT],
     lockfiles: ["composer.lock"],
+    manifests: [{ path: "composer.json" }],
   },
   {
     name: "Swift",
@@ -214,6 +230,7 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     comments: "c",
     testNames: ["*Tests.swift"],
     assertions: [/\bXCTAssert\w*\s*\(/],
+    manifests: [{ path: "Package.swift" }],
   },
   {
     name: "Scala",
@@ -221,6 +238,7 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     comments: "c",
     testNames: ["*Spec.scala", "*Suite.scala"],
     assertions: [ASSERT],
+    manifests: [{ path: "build.sbt" }],
   },
   {
     name: "Groovy",
@@ -229,6 +247,7 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     comments: "c",
     testNames: ["*Spec.groovy", "*Test.groovy"],
     assertions: [ASSERT],
+    manifests: [{ path: "*.gradle" }],
   },
   {
     name: "Elixir",
@@ -237,6 +256,7 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     comments: "hash",
     testNames: ["*_test.*"],
     assertions: [ASSERT],
+    manifests: [{ path: "mix.exs" }],
   },
   {
     name: "Dart",
@@ -247,6 +267,7 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     testPaths: ["**/integration_test/**", "**/test_driver/**"],
     assertions: [EXPECT],
     generatedMocks: ["*.mocks.dart"],
+    manifests: [{ path: "pubspec.yaml" }],
   },
   {
     name: "C / C++",
@@ -255,6 +276,7 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     comments: "c-preprocessed",
     // Including Chromium-style unit tests.
     testNames: ["*_test.*", "*_unittest.*"],
+    manifests: [{ path: "conanfile.txt" }, { path: "vcpkg.json" }],
   },
   {
     name: "Haskell",
@@ -262,8 +284,29 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     repositoryExtensions: [],
     comments: "haskell",
     testNames: ["*Spec.hs"],
+    manifests: [{ path: "*.cabal" }, { path: "package.yaml" }],
   },
 ];
+
+/**
+ * Extensions of files that are not programs, so there is nothing in them to judge. Any other
+ * extension without a language counts as a program that the analysis cannot read.
+ */
+export const NON_PROGRAM_EXTENSIONS: ReadonlySet<string> = new Set([
+  // Data and configuration
+  ...["jsonc", "json5", "jsonl", "ndjson", "csv", "tsv", "xml", "plist", "properties", "conf"],
+  ...["config", "props", "targets", "sln", "resx", "tf", "tfvars", "hcl", "dockerfile", "lock"],
+  // Interface and schema definitions
+  ...["proto", "graphql", "gql", "prisma"],
+  // Text, markup and styles
+  ...["txt", "log", "pdf", "po", "pot", "xlf", "strings", "html", "htm", "css", "scss", "sass"],
+  ...["less", "map", "patch", "diff"],
+  // Images, fonts, audio and video
+  ...["svg", "png", "jpg", "jpeg", "gif", "webp", "avif", "ico", "bmp", "woff", "woff2", "ttf"],
+  ...["otf", "eot", "mp3", "wav", "ogg", "mp4", "webm", "mov"],
+  // Archives and binaries
+  ...["zip", "gz", "tgz", "tar", "jar", "wasm", "bin"],
+]);
 
 const BY_EXTENSION: ReadonlyMap<string, LanguageDefinition> = new Map(
   LANGUAGES.flatMap((language) => language.extensions.map((ext) => [ext, language] as const)),

@@ -588,6 +588,10 @@ function buildFacts(scenario: ScenarioFiles): Facts {
       ...scenario.unchangedTests,
     ],
     risks: [],
+    coverage: {
+      unjudged: [],
+      repository: { depth: "head-and-base", sourcesRead: 1, sourcesTotal: 1 },
+    },
     stats: {
       totalFiles: files.length,
       includedFiles,

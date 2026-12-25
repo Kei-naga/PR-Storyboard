@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPr } from "../../../tests/support/builders/index.js";
 import { analyzePr } from "../analyze/index.js";
-import type { Board, FactRiskSignal, Narrative } from "../schemas/index.js";
+import type { Board, FactRiskSignal, Facts, Narrative } from "../schemas/index.js";
 import { type BoardLanguage, renderBoardHtml } from "./render-html.js";
 
 const evidence = [{ path: "src/cache.ts" }];
@@ -64,17 +64,24 @@ function signal(overrides: Partial<FactRiskSignal>): FactRiskSignal {
 
 const constraintSignal = signal({ kind: "config-env", constraint: "config" });
 
+/** Coverage that leaves nothing out, so a test of another rule is not decided by it. */
+const everythingJudged: Facts["coverage"] = {
+  unjudged: [],
+  repository: { depth: "head-and-base", sourcesRead: 2, sourcesTotal: 2 },
+};
+
 function render(
   narrative: Narrative | null,
   risks: ReadonlyArray<FactRiskSignal> = [],
   language: BoardLanguage = "en",
+  coverage: Facts["coverage"] = everythingJudged,
 ): string {
   const board: Board = {
     schemaVersion: 2,
     generatedAt: "2026-06-15T09:30:00.000Z",
     generation: { mode: narrative === null ? "facts-only" : "manual", generator: "test" },
     degraded: narrative === null,
-    facts: { ...facts, risks: [...risks] },
+    facts: { ...facts, risks: [...risks], coverage },
     narrative,
   };
   return renderBoardHtml(board, { language });
@@ -151,6 +158,52 @@ describe("the lead of the overview", () => {
     expect(html).toContain('id="attention-signals"');
     expect(html).not.toContain(ALL_CLEAR);
     expect(html).not.toContain('id="open-items"');
+  });
+});
+
+describe("a board that did not judge everything", () => {
+  const patchOnly: Facts["coverage"] = { unjudged: [], repository: { depth: "patch-only" } };
+  const notes = (html: string) =>
+    [...html.matchAll(/<section class="card" id="([\w-]+)"(.*?)<\/section>/gs)]
+      .filter((section) => section[2]?.includes("Not everything was judged →"))
+      .map((section) => section[1]);
+
+  it("leads with what the silence covers instead of an all-clear", () => {
+    const html = render(buildNarrative(), [], "en", patchOnly);
+    expect(html).toContain("In what was judged, no high- or medium-severity signals");
+    expect(render(buildNarrative(), [], "ja", patchOnly)).toContain("判定した範囲では、");
+    expect(openItems(html)).toEqual([]);
+  });
+
+  it("still leads with the open items when there are any", () => {
+    const html = render(uncovered, [], "en", patchOnly);
+    expect(html).toContain("but these items remain");
+    expect(openItems(html)).toEqual([["checks", 1]]);
+  });
+
+  it("shows a count of none as good only when everything was judged", () => {
+    const good = (html: string) => html.split('<span class="kpi-value kpi-ok">0</span>').length - 1;
+    const muted = (html: string) =>
+      html.split('<span class="kpi-value kpi-muted">0</span>').length - 1;
+    const partly = render(buildNarrative(), [], "en", patchOnly);
+    const fully = render(buildNarrative());
+
+    expect(muted(partly)).toBe(2);
+    expect(muted(fully)).toBe(0);
+    expect(good(fully)).toBe(good(partly) + 2);
+  });
+
+  it("says so beside each message that nothing was detected", () => {
+    expect(notes(render(buildNarrative(), [], "en", patchOnly))).toEqual([
+      "verification-changes",
+      "constraint-changes",
+      "risks",
+    ]);
+    expect(notes(render(buildNarrative(), [constraintSignal], "en", patchOnly))).toEqual([
+      "verification-changes",
+      "risks",
+    ]);
+    expect(notes(render(buildNarrative()))).toEqual([]);
   });
 });
 

@@ -5,6 +5,7 @@ import {
   createRegexCodeParser,
   createTreeSitterCodeParser,
 } from "./code-parser.js";
+import { measureRepositoryCoverage } from "./coverage.js";
 import { buildDependencyGraph, type RepoFileSnapshot } from "./dependency-graph.js";
 import { detectModuleDependencyRisks } from "./module-dependencies.js";
 import { detectOverEngineeringSignals } from "./over-engineering.js";
@@ -153,6 +154,7 @@ export async function analyzePrDeep(
       return changes === undefined ? file : { ...file, exportChanges: changes };
     }),
     risks: mergedRisks,
+    coverage: { ...baseFacts.coverage, repository: measureRepositoryCoverage(snapshot) },
     ...(dependencyGraph.modules.length > 0 ? { dependencyGraph } : {}),
   };
 }

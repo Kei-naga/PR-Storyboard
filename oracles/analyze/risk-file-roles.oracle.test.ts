@@ -1308,7 +1308,7 @@ async function driveExportChanges(
   try {
     const facts = await analyzePrDeep(pr, {
       parser,
-      repoSnapshot: { repoFiles: [], changedFilePairs: [changed] },
+      repoSnapshot: { trackedFiles: [], repoFiles: [], changedFilePairs: [changed] },
     });
     observe(
       "exportChanges",

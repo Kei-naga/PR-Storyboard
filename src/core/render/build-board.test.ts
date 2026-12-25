@@ -27,6 +27,10 @@ function factsOf(truncated: boolean): Facts {
     ],
     verificationFiles: [],
     risks: [],
+    coverage: {
+      unjudged: [],
+      repository: { depth: "head-and-base", sourcesRead: 1, sourcesTotal: 1 },
+    },
     stats: {
       totalFiles: 1,
       includedFiles: 1,

@@ -12,6 +12,7 @@ import {
   detectSchemaDefinitionChange,
   type RiskDraft,
 } from "./constraint-signals.js";
+import { findUnjudged } from "./coverage.js";
 import {
   COMMENT_LINE_PATTERN,
   fileSubject,
@@ -348,7 +349,7 @@ function pushNewDependencyRisk(
 
 function detectDependencyRisks(file: PrFile, risks: Array<RiskDraft>): void {
   const manifest = MANIFESTS.find(({ path }) => matchGlob(file.path, path));
-  if (file.patch === undefined || manifest === undefined) {
+  if (file.patch === undefined || manifest?.reader === undefined) {
     return;
   }
 
@@ -661,6 +662,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     files,
     verificationFiles,
     risks: sortedRisks,
+    coverage: { unjudged: findUnjudged(files), repository: { depth: "patch-only" } },
     stats: {
       totalFiles: files.length,
       includedFiles,

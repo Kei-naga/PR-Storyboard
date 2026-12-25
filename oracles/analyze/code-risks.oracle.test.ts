@@ -845,7 +845,7 @@ async function risksAddedByExportDiff(
   const deep = await analyzePrDeep(pr, {
     parser,
     config,
-    repoSnapshot: { repoFiles: [], changedFilePairs: [...files] },
+    repoSnapshot: { trackedFiles: [], repoFiles: [], changedFilePairs: [...files] },
   });
   return deep.risks.filter((risk) => !plainTitles.has(risk.title));
 }

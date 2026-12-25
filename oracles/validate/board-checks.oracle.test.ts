@@ -200,6 +200,10 @@ function materialize(plan: Plan): { facts: Facts; narrative: Narrative } {
     files,
     verificationFiles: POOL.slice(0, TEST_COUNT),
     risks,
+    coverage: {
+      unjudged: [],
+      repository: { depth: "head-and-base", sourcesRead: 1, sourcesTotal: 1 },
+    },
     stats: {
       totalFiles: files.length,
       includedFiles: files.filter((file) => file.classification === "included").length,

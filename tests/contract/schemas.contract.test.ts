@@ -3,6 +3,7 @@ import {
   AsIsToBeItemSchema,
   BehaviorFlowSchema,
   BoardSchema,
+  CoverageSchema,
   FactsSchema,
   getBoardJsonSchema,
   getFactsJsonSchema,
@@ -97,6 +98,10 @@ describe("Core Zod schemas and JSON Schema generation", () => {
       ],
       verificationFiles: [],
       risks: [],
+      coverage: {
+        unjudged: [],
+        repository: { depth: "head-and-base", sourcesRead: 1, sourcesTotal: 1 },
+      },
       stats: {
         totalFiles: 1,
         includedFiles: 1,
@@ -178,6 +183,10 @@ describe("Core Zod schemas and JSON Schema generation", () => {
       ],
       verificationFiles: [],
       risks: [],
+      coverage: {
+        unjudged: [],
+        repository: { depth: "head-and-base", sourcesRead: 1, sourcesTotal: 1 },
+      },
       stats: {
         totalFiles: 1,
         includedFiles: 1,
@@ -252,6 +261,10 @@ describe("Core Zod schemas and JSON Schema generation", () => {
       ],
       verificationFiles: [],
       risks: [],
+      coverage: {
+        unjudged: [],
+        repository: { depth: "head-and-base", sourcesRead: 1, sourcesTotal: 1 },
+      },
       stats: {
         totalFiles: 2,
         includedFiles: 1,
@@ -265,5 +278,18 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     if (!result.success) {
       expect(result.error.issues[0]?.path).toEqual(["files"]);
     }
+  });
+
+  it("rejects coverage that contradicts itself", () => {
+    const accepts = (repository: unknown, unjudged: Array<unknown> = []) =>
+      CoverageSchema.safeParse({ unjudged, repository }).success;
+    const patchOnly = { depth: "patch-only" };
+
+    expect(accepts(patchOnly)).toBe(true);
+    expect(accepts({ depth: "head-only", sourcesRead: 1, sourcesTotal: 1 })).toBe(true);
+    expect(accepts({ depth: "head-only", sourcesRead: 2, sourcesTotal: 1 })).toBe(false);
+    expect(accepts({ ...patchOnly, sourcesRead: 1, sourcesTotal: 1 })).toBe(false);
+    expect(accepts({ depth: "head-and-base" })).toBe(false);
+    expect(accepts(patchOnly, [{ item: "syntax", language: "Ruby", files: [] }])).toBe(false);
   });
 });

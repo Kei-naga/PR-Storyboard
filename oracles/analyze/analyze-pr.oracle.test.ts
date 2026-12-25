@@ -1936,7 +1936,7 @@ oracleProperty({
 oracleProperty({
   id: "analyze-noise-classification-rules",
   owns: ["src/core/analyze/analyze-pr.ts"],
-  work: { ratio: 1.02 },
+  work: { ratio: 1.01 },
   law: {
     statement:
       "For every file in pr.files, analyzePr classifies it as noise with a deterministic exclusionReason iff it matches config noise.extra, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile/snapshot/mock (including *.mocks.dart)/fixture/generated-path rule, or a generated-code marker in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines), or of the old file (removed patch lines) when the file is deleted; otherwise included.",

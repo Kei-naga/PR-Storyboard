@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { collect, LANGUAGES, languageOfExtension, patternOf } from "./languages.js";
+import {
+  collect,
+  LANGUAGES,
+  languageOfExtension,
+  NON_PROGRAM_EXTENSIONS,
+  patternOf,
+} from "./languages.js";
 import { selectCandidateRepoFiles } from "./worktree.js";
 
 describe("LANGUAGES", () => {
@@ -53,6 +59,20 @@ describe("languageOfExtension", () => {
     ["constructor", undefined],
   ])("reads %s as %s", (extension, name) => {
     expect(languageOfExtension(extension)?.name).toBe(name);
+  });
+});
+
+describe("NON_PROGRAM_EXTENSIONS", () => {
+  it.each(["csv", "proto", "css", "svg", "zip"])("holds %s", (extension) => {
+    expect(NON_PROGRAM_EXTENSIONS.has(extension)).toBe(true);
+  });
+
+  it.each(["lua", "sh", "sql", "vue"])("leaves out %s, which holds a program", (extension) => {
+    expect(NON_PROGRAM_EXTENSIONS.has(extension)).toBe(false);
+  });
+
+  it("holds no extension of a defined language", () => {
+    expect([...NON_PROGRAM_EXTENSIONS].filter(languageOfExtension)).toEqual([]);
   });
 });
 

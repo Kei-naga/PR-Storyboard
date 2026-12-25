@@ -17,6 +17,7 @@ import {
   type VerificationStatus,
 } from "./board-checks.js";
 import { type BuildBoardOptions, buildBoard } from "./build-board.js";
+import { type CoverageLabels, isFullyJudged, renderCoverage } from "./coverage.js";
 import { type ExportChangeLabels, renderExportChanges } from "./export-changes.js";
 import { renderBehaviorFlowSvg, renderDependencyGraphSvg } from "./render-flow-svg.js";
 import { escapeHtml, isSafeHttpUrl } from "./sanitize.js";
@@ -67,6 +68,8 @@ interface Labels {
   attentionAllClear: string;
   attentionOpenItems: string;
   attentionFactsOnly: string;
+  attentionNotAllJudged: string;
+  notAllJudged: string;
   openMediumSignals: string;
   openWeakened: string;
   attentionViewDetails: string;
@@ -131,6 +134,7 @@ interface Labels {
   hardToReverseBadge: string;
   constraintAreaLabels: Record<ConstraintArea, string>;
   exportChangeLabels: ExportChangeLabels;
+  coverageLabels: CoverageLabels;
 }
 
 const LABELS: Record<BoardLanguage, Labels> = {
@@ -168,6 +172,9 @@ const LABELS: Record<BoardLanguage, Labels> = {
       "高リスクのシグナルと PR 説明との乖離は検出されませんでしたが、次の項目が残っています。",
     attentionFactsOnly:
       "高リスクのシグナルは検出されませんでした。PR 説明との乖離と、振る舞いに対応する検証は、事実のみのボードでは判定していません。",
+    attentionNotAllJudged:
+      "判定した範囲では、高・中リスクのシグナル、PR 説明との乖離、対応する検証がない・弱まった振る舞いの変化は検出されませんでした。判定していないものがあります。「判定の範囲」を確認してください。",
+    notAllJudged: "判定していないものがあります",
     openMediumSignals: "中リスクのシグナル",
     openWeakened: "対応する検証が弱まった振る舞い変化",
     attentionViewDetails: "詳細を見る",
@@ -259,6 +266,23 @@ const LABELS: Record<BoardLanguage, Labels> = {
       changed: "変わった export",
       added: "増えた export",
     },
+    coverageLabels: {
+      heading: "判定の範囲",
+      depths: {
+        "patch-only":
+          "PR の差分だけを解析しました。変更したファイルの全体と、リポジトリのほかのファイルは読んでいません。",
+        "head-only":
+          "変更後のリポジトリを解析しました。変更前のコードを読めなかったので、前後の全体は比べていません。",
+        "head-and-base": "変更前と変更後のリポジトリを解析しました。",
+      },
+      sourcesRead: "読んだソースファイル",
+      unjudged: {
+        syntax: "未判定: 構文から分かる変化（export、公開 API など）",
+        disabling: "未判定: テストの無効化",
+        assertions: "未判定: アサーションの減少",
+        dependency: "未判定: 新しい依存",
+      },
+    },
   },
   en: {
     factBadge: "Fact",
@@ -294,6 +318,9 @@ const LABELS: Record<BoardLanguage, Labels> = {
       "No high-severity signals or PR description discrepancies detected, but these items remain.",
     attentionFactsOnly:
       "No high-severity signals detected. Discrepancies with the PR description and the tests for behavior changes are not judged on a facts-only board.",
+    attentionNotAllJudged:
+      "In what was judged, no high- or medium-severity signals, PR description discrepancies, or behavior changes whose cited test is missing or weakened were detected. Not everything was judged: see What Was Judged.",
+    notAllJudged: "Not everything was judged",
     openMediumSignals: "Medium-severity signals",
     openWeakened: "Behavior Changes Whose Cited Test Weakened",
     attentionViewDetails: "View details",
@@ -384,6 +411,23 @@ const LABELS: Record<BoardLanguage, Labels> = {
       removed: "Exports removed",
       changed: "Exports changed",
       added: "Exports added",
+    },
+    coverageLabels: {
+      heading: "What Was Judged",
+      depths: {
+        "patch-only":
+          "Only the PR's patch was analyzed. The changed files in full and the rest of the repository were not read.",
+        "head-only":
+          "The repository after the change was analyzed. The code before it could not be read, so the two were not compared in full.",
+        "head-and-base": "The repository before and after the change was analyzed.",
+      },
+      sourcesRead: "Source files read",
+      unjudged: {
+        syntax: "Not judged: changes seen in the syntax (exports, public API)",
+        disabling: "Not judged: disabled tests",
+        assertions: "Not judged: removed assertions",
+        dependency: "Not judged: new dependencies",
+      },
     },
   },
 };
@@ -892,9 +936,12 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
         ? `<span class="kpi-value kpi-warn">${discrepancyCount}</span>`
         : `<span class="kpi-value kpi-ok">0</span>`;
 
+  const fullyJudged = isFullyJudged(facts.coverage);
+  const noneDetectedKpi = `<span class="kpi-value ${fullyJudged ? "kpi-ok" : "kpi-muted"}">0</span>`;
+
   const riskPillsHtml =
     unifiedRisks.length === 0
-      ? `<span class="kpi-value kpi-ok">0</span>`
+      ? noneDetectedKpi
       : `<span class="kpi-pills">
           ${highRisks.length > 0 ? `<span class="sev-pill sev-high">H ${highRisks.length}</span>` : ""}
           ${mediumRisks.length > 0 ? `<span class="sev-pill sev-medium">M ${mediumRisks.length}</span>` : ""}
@@ -908,7 +955,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
 
   const constraintValueHtml =
     groups.constraint.length === 0
-      ? `<span class="kpi-value kpi-ok">0</span>`
+      ? noneDetectedKpi
       : `<span class="kpi-value${hardToReverseCount > 0 ? " kpi-warn" : ""}">${groups.constraint.length}${hardToReverseCount > 0 ? ` <span class="kpi-sub">· ${escapeHtml(labels.kpiHardToReverse)} ${hardToReverseCount}</span>` : ""}</span>`;
 
   const startingPointsValueHtml =
@@ -964,6 +1011,14 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   </nav>`;
 
   // Overview: Attention Callout (high risks + discrepancies), else what is left to check
+  // Where the analysis did not look, "none detected" alone would read as "there is none".
+  const noneDetected = (message: string) =>
+    `<p class="muted">${escapeHtml(message)}${
+      fullyJudged
+        ? ""
+        : ` <button type="button" class="link-btn" data-jump-view="overview">${escapeHtml(labels.notAllJudged)} →</button>`
+    }</p>`;
+
   let attentionHtml = "";
   if (attentionRisks.length > 0 || discrepancyCount > 0) {
     // The callout gathers signals from two views, so each item links to the one that lists it.
@@ -1011,11 +1066,16 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
         view: "risks",
       },
     ].filter((item) => item.count > 0);
-    if (narrative !== null && openItems.length === 0) {
+    if (narrative !== null && openItems.length === 0 && fullyJudged) {
       attentionHtml = `<div class="calm-strip" role="status">${escapeHtml(labels.attentionAllClear)}</div>`;
     } else {
       // Without a narrative nothing judged the behavior, so silence there is not an all-clear.
-      const lead = narrative === null ? labels.attentionFactsOnly : labels.attentionOpenItems;
+      const lead =
+        narrative === null
+          ? labels.attentionFactsOnly
+          : openItems.length === 0
+            ? labels.attentionNotAllJudged
+            : labels.attentionOpenItems;
       const items = openItems
         .map(
           (item) =>
@@ -1348,7 +1408,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   </div>
   ${
     unifiedRisks.length === 0
-      ? `<p class="muted">${escapeHtml(labels.noRisks)}</p>`
+      ? noneDetected(labels.noRisks)
       : `<div class="toolbar">
     <div class="filter-group" role="group" aria-label="${escapeHtml(labels.riskFilterSeverity)}">
       <span class="filter-label">${escapeHtml(labels.riskFilterSeverity)}:</span>
@@ -1437,7 +1497,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   </div>
   ${
     signals.length === 0
-      ? `<p class="muted">${escapeHtml(empty)}</p>`
+      ? noneDetected(empty)
       : `<ul class="risk-list">${signals.map((signal) => renderFactSignal(signal, labels)).join("")}</ul>`
   }
 </section>`;
@@ -1644,6 +1704,9 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     .open-strip { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; }
     .open-strip p { margin: 0; }
     .open-strip ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; padding: 0; }
+    #coverage p { margin: 0 0 4px; font-size: 0.9rem; }
+    .unjudged-list { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.88rem; overflow-wrap: anywhere; }
+    .unjudged-list ul { margin: 4px 0 0; padding-left: 28px; }
     .link-btn { border: none; background: transparent; color: var(--accent); font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 2px 4px; }
     .link-btn:hover { text-decoration: underline; }
     .file-link-btn { border: none; background: transparent; color: var(--accent); cursor: pointer; padding: 0; text-align: left; }
@@ -1855,6 +1918,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     ${viewTabsHtml}
     <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
       ${attentionHtml}
+      ${renderCoverage(facts.coverage, labels.coverageLabels, badge("fact", labels))}
       ${summarySection}
       ${asIsToBeSection}
       ${startingPointsPreviewSection}

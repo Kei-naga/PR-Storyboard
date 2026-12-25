@@ -203,6 +203,7 @@ describe("disposable read-only git worktree", () => {
     expect(snapshot?.baseFiles).toEqual([
       { path: "src/old/mod.ts", content: "export const a = 1;\n" },
     ]);
+    expect(snapshot?.trackedFiles).toEqual(["src/new/mod.ts"]);
   });
 
   it("skips oversized and binary base blobs in readFileAtRef and skips escaping symlinks in readFile", async () => {

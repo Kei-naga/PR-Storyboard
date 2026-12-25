@@ -219,6 +219,7 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
           },
           stats: facts.stats,
           risks: facts.risks,
+          coverage: facts.coverage,
           ...(facts.dependencyGraph !== undefined
             ? { dependencyGraph: facts.dependencyGraph }
             : {}),

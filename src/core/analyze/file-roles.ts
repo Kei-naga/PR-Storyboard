@@ -66,11 +66,11 @@ export const isDocPath = createGlobMatcher(DOC_PATH_PATTERNS, { ignoreCase: true
 
 export const isDotenvPath = createGlobMatcher(DOTENV_PATH_PATTERNS, { ignoreCase: true });
 
-const isDataPath = createGlobMatcher(DATA_PATH_PATTERNS, { ignoreCase: true });
+export const isDataPath = createGlobMatcher(DATA_PATH_PATTERNS, { ignoreCase: true });
 
 const isCiMetadataPath = createGlobMatcher(CI_METADATA_PATH_PATTERNS);
 
-const isTestInputPath = createGlobMatcher(TEST_INPUT_PATH_PATTERNS);
+export const isTestInputPath = createGlobMatcher(TEST_INPUT_PATH_PATTERNS);
 
 const isCollectedTest = createGlobMatcher(COLLECTED_TEST_PATTERNS);
 
@@ -113,7 +113,11 @@ export function isCollectedTestPath(filePath: string): boolean {
   );
 }
 
-function splitFileName(filePath: string): { baseName: string; stem: string; extension: string } {
+export function splitFileName(filePath: string): {
+  baseName: string;
+  stem: string;
+  extension: string;
+} {
   const normalized = filePath.replaceAll("\\", "/");
   const baseName = normalized.slice(normalized.lastIndexOf("/") + 1);
   const dot = baseName.lastIndexOf(".");
