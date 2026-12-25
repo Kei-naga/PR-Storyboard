@@ -397,10 +397,10 @@
       <h1><a href="https://github.com/Kei-naga/behavvy/pull/167" rel="noopener noreferrer">Add a README for users in English and Japanese</a></h1>
       <p class="board-headline" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <span>利用者は README を読むだけで、Behavvy で何が分かるか、自分の言語でどこまで使えるかを知り、最初のボードを作り始められるようになる。</span></p>
       <div class="meta">
-        <span>対象範囲: <code>e6e2bbc8162a995f46bae7ecd05bca0dc7dfe0ac…26c3128887d6f277e7715e3c1ba59cd7f4296ccc</code></span>
-        <span>生成日時: <code>2026-12-25T12:34:25.818Z</code></span>
+        <span>対象範囲: <code>e6e2bbc8162a995f46bae7ecd05bca0dc7dfe0ac…4bd043f6297c82ddad74fb1cff255b125293638b</code></span>
+        <span>生成日時: <code>2026-12-25T12:40:29.625Z</code></span>
         <span>生成手段: <code>manual / claude-code</code></span>
-        <span>+430 / -5 (8/8)</span>
+        <span>+431 / -6 (9/9)</span>
       </div>
       <div class="triage-grid" aria-label="トリアージ要約">
     <button type="button" class="kpi-card" data-jump-view="overview">
@@ -413,7 +413,7 @@
     </button>
     <button type="button" class="kpi-card" data-jump-view="checks">
       <span class="kpi-label">対応する検証のない振る舞い変化</span>
-      <span class="kpi-value kpi-warn">1 <span class="kpi-sub">/ 5</span></span>
+      <span class="kpi-value kpi-warn">2 <span class="kpi-sub">/ 6</span></span>
     </button>
     <button type="button" class="kpi-card" data-jump-view="checks">
       <span class="kpi-label">仕様・制約の変化</span>
@@ -429,7 +429,7 @@
     </button>
     <button type="button" class="kpi-card" data-jump-view="reading">
       <span class="kpi-label">最初にたどる根拠</span>
-      <span class="kpi-value">4 <span class="kpi-sub">/ 8</span></span>
+      <span class="kpi-value">4 <span class="kpi-sub">/ 9</span></span>
     </button>
   </div>
     </header>
@@ -438,8 +438,8 @@
     <div class="view-tablist" role="tablist" aria-label="ボードビュー切替">
       <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">概要</button>
       <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">流れと影響 <span class="tab-count">1</span></button>
-      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約 <span class="tab-count">1</span></button>
-      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">8</span></button>
+      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約 <span class="tab-count">2</span></button>
+      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">9</span></button>
       <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">2</span></button>
     </div>
     <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all>すべて表示</button>
@@ -447,7 +447,7 @@
     <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
       <section class="open-strip" id="open-items">
       <p>高リスクのシグナルと PR 説明との乖離は検出されませんでしたが、次の項目が残っています。</p>
-      <ul><li><button type="button" class="link-btn" data-jump-view="checks" data-open-count="1">対応する検証のない振る舞い変化: 1 →</button></li><li><button type="button" class="link-btn" data-jump-view="risks" data-open-count="1">中リスクのシグナル (リスクと乖離): 1 →</button></li></ul>
+      <ul><li><button type="button" class="link-btn" data-jump-view="checks" data-open-count="2">対応する検証のない振る舞い変化: 2 →</button></li><li><button type="button" class="link-btn" data-jump-view="risks" data-open-count="1">中リスクのシグナル (リスクと乖離): 1 →</button></li></ul>
     </section>
       <section class="card" id="coverage" data-source="fact">
   <div class="section-head">
@@ -472,7 +472,7 @@
     </div>
     <div class="summary-block summary-block-emphasis">
       <div class="summary-label">What（振る舞いの変化）</div>
-      <p>英語と日本語の README を追加した。内容は、ボードで分かること、3 段階の導入手順、対応言語、設定、今後の予定。製品の動作は変わらない（設定スキーマを export しただけ）。</p>
+      <p>英語と日本語の README を追加した。内容は、ボードで分かること、3 段階の導入手順、対応言語、設定、今後の予定。製品側の変更は、<code>behavvy --help</code> の 1 行目の説明と、テストから読むための設定スキーマの export だけ。</p>
     </div>
     <div class="summary-block">
       <div class="summary-label">利用者・呼び出し元への影響</div>
@@ -601,6 +601,29 @@
         
       </div>
     </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>コマンドのヘルプ</span></h3>
+        <span class="actor-pill">対象: コマンドラインで使う人</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p><code>behavvy --help</code> の 1 行目は、差分を読む前に PR を理解する道具だと説明していた。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>PR で振る舞いがどう変わるかがひと目で分かる道具だと説明する。README の冒頭と伝え方がそろう。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/cli/run-cli.ts"><code>src/cli/run-cli.ts:L56</code></button></div>
+      <div class="verification verification-uncovered" data-verification-status="uncovered">
+        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 対応する検証なし</span>
+        
+        
+      </div>
+    </article>
   </div>
 </section>
       <section class="card" id="starting-points-preview" data-source="ai">
@@ -654,9 +677,9 @@
   </div>
   <div class="dep-graph-block" data-source="fact">
       <h3>モジュール依存グラフ <span class="badge badge-fact" data-source="fact">事実</span></h3>
-      <div class="svg-viewport"><svg class="board-svg dep-graph-svg" viewBox="0 0 746 884" role="img" aria-label="モジュール依存グラフ">
+      <div class="svg-viewport"><svg class="board-svg dep-graph-svg" viewBox="0 0 1000 820" role="img" aria-label="モジュール依存グラフ">
     <defs><marker id="dep-arrow-unchanged" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-unchanged"/></marker><marker id="dep-arrow-added" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-added"/></marker><marker id="dep-arrow-changed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-changed"/></marker><marker id="dep-arrow-removed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-removed"/></marker></defs>
-    <path d="M 214 238 C 241 238, 247 398, 274 398" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 302 C 241 302, 247 398, 274 398" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 373 420 C 373 874, 119 874, 119 264" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 373 420 C 373 874, 119 874, 119 520" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 241 366, 247 398, 274 398" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 430 C 241 430, 247 398, 274 398" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 558 C 241 558, 247 462, 274 462" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 622 C 241 622, 247 462, 274 462" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 686 C 241 686, 247 398, 274 398" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 686 C 241 686, 247 462, 274 462" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 750 C 241 750, 247 462, 274 462" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 814 C 241 814, 247 462, 274 462" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 462 C 495 462, 501 430, 528 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/>
+    <path d="M 214 238 C 469.6 238, 526.4 398, 782 398" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 366 C 495 366, 501 302, 528 302" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 366 C 495 366, 501 366, 528 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 366 C 495 366, 501 430, 528 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 366 C 749 366, 755 398, 782 398" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 881 420 C 881 810, 119 810, 119 264" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 881 420 C 881 810, 119 810, 119 456" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 302 C 469.6 302, 526.4 398, 782 398" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 469.6 366, 526.4 398, 782 398" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 494 C 241 494, 247 366, 274 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 494 C 241 494, 247 430, 274 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 558 C 241 558, 247 430, 274 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 622 C 469.6 622, 526.4 398, 782 398" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 622 C 241 622, 247 430, 274 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 686 C 241 686, 247 430, 274 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 750 C 241 750, 247 430, 274 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 430 C 495 430, 501 494, 528 494" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/>
     <g class="dep-node dep-node-changed" data-filter-dir="." tabindex="0" role="button" aria-label=".">
         <rect x="24" y="24" width="190" height="44" rx="8" class="dep-node-rect"/>
         <text x="119" y="50" text-anchor="middle" class="dep-node-label">.</text>
@@ -669,42 +692,51 @@
       </g><g class="dep-node dep-node-unchanged" data-filter-dir="oracles/analyze" tabindex="0" role="button" aria-label="oracles/analyze">
         <rect x="24" y="216" width="190" height="44" rx="8" class="dep-node-rect"/>
         <text x="119" y="242" text-anchor="middle" class="dep-node-label">oracles/analyze</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/cli" tabindex="0" role="button" aria-label="src/cli">
+        <rect x="278" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="373" y="370" text-anchor="middle" class="dep-node-label">src/cli</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/cli/hooks" tabindex="0" role="button" aria-label="src/cli/hooks">
+        <rect x="532" y="280" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="627" y="306" text-anchor="middle" class="dep-node-label">src/cli/hooks</text>
       </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core" tabindex="0" role="button" aria-label="src/core">
-        <rect x="24" y="280" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="119" y="306" text-anchor="middle" class="dep-node-label">src/core</text>
+        <rect x="532" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="627" y="370" text-anchor="middle" class="dep-node-label">src/core</text>
       </g><g class="dep-node dep-node-changed" data-filter-dir="src/core/analyze" tabindex="0" role="button" aria-label="src/core/analyze">
-        <rect x="278" y="376" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="373" y="402" text-anchor="middle" class="dep-node-label">src/core/analyze</text>
+        <rect x="786" y="376" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="881" y="402" text-anchor="middle" class="dep-node-label">src/core/analyze</text>
       </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/publish" tabindex="0" role="button" aria-label="src/core/publish">
-        <rect x="24" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="119" y="370" text-anchor="middle" class="dep-node-label">src/core/publish</text>
+        <rect x="24" y="280" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="306" text-anchor="middle" class="dep-node-label">src/core/publish</text>
       </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/render" tabindex="0" role="button" aria-label="src/core/render">
-        <rect x="24" y="408" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="119" y="434" text-anchor="middle" class="dep-node-label">src/core/render</text>
+        <rect x="24" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="370" text-anchor="middle" class="dep-node-label">src/core/render</text>
       </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/schemas" tabindex="0" role="button" aria-label="src/core/schemas">
-        <rect x="24" y="472" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="119" y="498" text-anchor="middle" class="dep-node-label">src/core/schemas</text>
-      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/cli" tabindex="0" role="button" aria-label="tests/acceptance/cli">
-        <rect x="24" y="536" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="119" y="562" text-anchor="middle" class="dep-node-label">tests/acceptance/cli</text>
-      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/collect" tabindex="0" role="button" aria-label="tests/acceptance/collect">
-        <rect x="24" y="600" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="119" y="626" text-anchor="middle" class="dep-node-label">tests/acceptance/col…</text>
-      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/acceptance/harness" tabindex="0" role="button" aria-label="tests/acceptance/harness">
-        <rect x="24" y="664" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="119" y="690" text-anchor="middle" class="dep-node-label">tests/acceptance/har…</text>
-      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/mcp" tabindex="0" role="button" aria-label="tests/acceptance/mcp">
-        <rect x="24" y="728" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="119" y="754" text-anchor="middle" class="dep-node-label">tests/acceptance/mcp</text>
-      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/render" tabindex="0" role="button" aria-label="tests/acceptance/render">
-        <rect x="24" y="792" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="119" y="818" text-anchor="middle" class="dep-node-label">tests/acceptance/ren…</text>
-      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/support" tabindex="0" role="button" aria-label="tests/support">
-        <rect x="278" y="440" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="373" y="466" text-anchor="middle" class="dep-node-label">tests/support</text>
-      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/support/fakes" tabindex="0" role="button" aria-label="tests/support/fakes">
+        <rect x="24" y="408" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="434" text-anchor="middle" class="dep-node-label">src/core/schemas</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/mcp" tabindex="0" role="button" aria-label="src/mcp">
         <rect x="532" y="408" width="190" height="44" rx="8" class="dep-node-rect"/>
-        <text x="627" y="434" text-anchor="middle" class="dep-node-label">tests/support/fakes</text>
+        <text x="627" y="434" text-anchor="middle" class="dep-node-label">src/mcp</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/cli" tabindex="0" role="button" aria-label="tests/acceptance/cli">
+        <rect x="24" y="472" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="498" text-anchor="middle" class="dep-node-label">tests/acceptance/cli</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/collect" tabindex="0" role="button" aria-label="tests/acceptance/collect">
+        <rect x="24" y="536" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="562" text-anchor="middle" class="dep-node-label">tests/acceptance/col…</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/acceptance/harness" tabindex="0" role="button" aria-label="tests/acceptance/harness">
+        <rect x="24" y="600" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="626" text-anchor="middle" class="dep-node-label">tests/acceptance/har…</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/mcp" tabindex="0" role="button" aria-label="tests/acceptance/mcp">
+        <rect x="24" y="664" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="690" text-anchor="middle" class="dep-node-label">tests/acceptance/mcp</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/render" tabindex="0" role="button" aria-label="tests/acceptance/render">
+        <rect x="24" y="728" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="754" text-anchor="middle" class="dep-node-label">tests/acceptance/ren…</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/support" tabindex="0" role="button" aria-label="tests/support">
+        <rect x="278" y="408" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="373" y="434" text-anchor="middle" class="dep-node-label">tests/support</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/support/fakes" tabindex="0" role="button" aria-label="tests/support/fakes">
+        <rect x="532" y="472" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="627" y="498" text-anchor="middle" class="dep-node-label">tests/support/fakes</text>
       </g>
   </svg></div>
     </div>
@@ -759,6 +791,16 @@
           <div class="module-tile-meta">
             <span>1 ファイル</span>
             <span>+2 / -1</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="src/cli">
+          <div class="module-tile-top">
+            <code>src/cli</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+1 / -1</span>
           </div>
           <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
         </button><button type="button" class="module-tile" data-filter-dir="docs/images">
@@ -819,6 +861,13 @@
         <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L68-L71</code> <span class="origin-tag">PR で変更</span></button></div>
         
       </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">コマンドのヘルプ</strong>
+      <div class="verification verification-uncovered" data-verification-status="uncovered">
+        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 対応する検証なし</span>
+        
+        
+      </div>
     </li></ul>
 </section>
       <section class="card" id="verification-changes" data-source="fact">
@@ -873,7 +922,7 @@
             </li></ul>
 </div>
   <div class="subsection" id="included-files">
-    <h3>対象ファイル一覧 (8)</h3>
+    <h3>対象ファイル一覧 (9)</h3>
     <div class="toolbar">
       <input type="search" class="search-input" data-file-search placeholder="ファイルパスや要約で絞り込み…" aria-label="ファイルパスや要約で絞り込み…">
       <div class="filter-group" role="group">
@@ -941,6 +990,15 @@
         <td><span class="file-status file-status-added">added</span></td>
         <td><span class="diff-stat"><span class="diff-zero">0</span></span></td>
         <td><span data-source="ai">README の冒頭に載せる、ボードの見本画像。</span></td>
+      </tr><tr data-file-row data-file-path="src/cli/run-cli.ts" data-file-dir="src/cli" data-file-summary="ヘルプの 1 行目の説明文を、README の伝え方に合わせた。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/cli/run-cli.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">ヘルプの 1 行目の説明文を、README の伝え方に合わせた。</span></td>
       </tr><tr data-file-row data-file-path="src/core/analyze/config.ts" data-file-dir="src/core/analyze" data-file-summary="設定スキーマをテストから読めるように export した。動作は変わらない。" data-starting-point="false" data-has-risk="false">
         <td>
           <code>src/core/analyze/config.ts</code>
