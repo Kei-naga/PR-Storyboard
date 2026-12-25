@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Behavvy: Kei-naga/behavvy#163 — Leave Dart generated files out of the review and make the Japanese board readable</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --fg: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --fact-bg: #dbeafe;
+      --fact-fg: #1e40af;
+      --ai-bg: #ede9fe;
+      --ai-fg: #5b21b6;
+      --high: #dc2626;
+      --high-bg: #fef2f2;
+      --med: #d97706;
+      --med-bg: #fffbeb;
+      --low: #0284c7;
+      --low-bg: #f0f9ff;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --as-is-bg: #fff5f5;
+      --as-is-border: #fecaca;
+      --as-is-fg: #991b1b;
+      --to-be-bg: #f0fdf4;
+      --to-be-border: #bbf7d0;
+      --to-be-fg: #166534;
+      --flow-unchanged-fill: #f8fafc;
+      --flow-unchanged-stroke: #94a3b8;
+      --flow-added-fill: #ecfdf5;
+      --flow-added-stroke: #10b981;
+      --flow-changed-fill: #fffbeb;
+      --flow-changed-stroke: #f59e0b;
+      --flow-removed-fill: #fef2f2;
+      --flow-removed-stroke: #ef4444;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120;
+        --card: #111827;
+        --surface: #1e293b;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #263247;
+        --border-strong: #3b4b66;
+        --accent: #60a5fa;
+        --accent-soft: #172554;
+        --fact-bg: #1e3a8a;
+        --fact-fg: #bfdbfe;
+        --ai-bg: #3b0764;
+        --ai-fg: #e9d5ff;
+        --high: #f87171;
+        --high-bg: #450a0a;
+        --med: #fbbf24;
+        --med-bg: #451a03;
+        --low: #38bdf8;
+        --low-bg: #082f49;
+        --ok: #34d399;
+        --ok-bg: #022c22;
+        --as-is-bg: #2a1215;
+        --as-is-border: #7f1d1d;
+        --as-is-fg: #fca5a5;
+        --to-be-bg: #0c261c;
+        --to-be-border: #14532d;
+        --to-be-fg: #86efac;
+        --flow-unchanged-fill: #1e293b;
+        --flow-unchanged-stroke: #64748b;
+        --flow-added-fill: #052e16;
+        --flow-added-stroke: #34d399;
+        --flow-changed-fill: #422006;
+        --flow-changed-stroke: #fbbf24;
+        --flow-removed-fill: #450a0a;
+        --flow-removed-stroke: #f87171;
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --surface: #1e293b;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263247;
+      --border-strong: #3b4b66;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+      --fact-bg: #1e3a8a;
+      --fact-fg: #bfdbfe;
+      --ai-bg: #3b0764;
+      --ai-fg: #e9d5ff;
+      --high: #f87171;
+      --high-bg: #450a0a;
+      --med: #fbbf24;
+      --med-bg: #451a03;
+      --low: #38bdf8;
+      --low-bg: #082f49;
+      --ok: #34d399;
+      --ok-bg: #022c22;
+      --as-is-bg: #2a1215;
+      --as-is-border: #7f1d1d;
+      --as-is-fg: #fca5a5;
+      --to-be-bg: #0c261c;
+      --to-be-border: #14532d;
+      --to-be-fg: #86efac;
+      --flow-unchanged-fill: #1e293b;
+      --flow-unchanged-stroke: #64748b;
+      --flow-added-fill: #052e16;
+      --flow-added-stroke: #34d399;
+      --flow-changed-fill: #422006;
+      --flow-changed-stroke: #fbbf24;
+      --flow-removed-fill: #450a0a;
+      --flow-removed-stroke: #f87171;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif; background: var(--bg); color: var(--fg); line-height: 1.55; }
+    main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 56px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.87em; }
+    button { font: inherit; color: inherit; }
+
+    /* Header & Triage */
+    header.board-header { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 14px; box-shadow: var(--shadow); }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .repo-ref { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .theme-btn { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; }
+    .theme-btn:hover { border-color: var(--border-strong); }
+    header.board-header h1 { margin: 8px 0 6px; font-size: 1.45rem; letter-spacing: -0.01em; line-height: 1.3; }
+    .board-headline { margin: 6px 0 12px; font-size: 1rem; color: var(--fg); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; background: var(--surface); border-left: 3px solid var(--ai-fg); padding: 8px 12px; border-radius: 6px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.83rem; color: var(--muted); }
+    .triage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .kpi-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .kpi-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.15rem; font-weight: 700; }
+    .kpi-sub { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+    .kpi-ok { color: var(--ok); }
+    .kpi-warn { color: var(--med); }
+    .kpi-muted { color: var(--muted); }
+    .kpi-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Navigation Tabs */
+    .view-nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 16px; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+    .view-tablist { display: flex; gap: 6px; flex-wrap: wrap; }
+    .view-tab { border: 1px solid transparent; background: transparent; padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s ease, color 0.15s ease; }
+    .view-tab:hover { color: var(--fg); background: var(--surface); }
+    .view-tab.is-active { background: var(--accent); color: #ffffff; }
+    .view-tab.is-active .tab-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+    .view-tab-all { margin-left: auto; }
+    .tab-count { font-size: 0.75rem; padding: 1px 6px; border-radius: 999px; background: var(--surface); color: var(--muted); }
+    .view-panel { display: grid; gap: 14px; animation: fadeIn 0.16s ease; }
+    html.js-ready .view-panel[hidden] { display: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .view-panel { animation: none; } .kpi-card { transition: none; } }
+
+    /* Cards & Badges */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); }
+    .card-attention { border-color: var(--med); background: linear-gradient(180deg, var(--med-bg), var(--card) 90px); }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .section-head h2, .section-head-hinted h2 { margin: 0; font-size: 1.08rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    /* Floated, not flex: the opened text takes the full width below without moving the icon. */
+    .section-head-hinted { display: flow-root; margin-bottom: 12px; }
+    .section-head-hinted h2 { float: left; max-width: calc(100% - 36px); min-height: 28px; margin-right: 8px; }
+    .heading-hint summary { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; list-style: none; cursor: pointer; }
+    .heading-hint summary::-webkit-details-marker { display: none; }
+    .heading-hint .hint-text { clear: both; margin: 0; padding-top: 8px; }
+    .hint-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 0.72rem; font-weight: 700; line-height: 1; color: var(--muted); }
+    .heading-hint summary:hover .hint-icon, .heading-hint[open] .hint-icon { color: var(--accent); }
+    .card h3 { margin: 14px 0 8px; font-size: 0.96rem; display: flex; align-items: center; gap: 6px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; }
+    .badge-fact { background: var(--fact-bg); color: var(--fact-fg); }
+    .badge-ai { background: var(--ai-bg); color: var(--ai-fg); }
+    .sev-pill { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.73rem; font-weight: 700; }
+    .sev-high { background: var(--high-bg); color: var(--high); border: 1px solid var(--high); }
+    .sev-medium { background: var(--med-bg); color: var(--med); border: 1px solid var(--med); }
+    .sev-low { background: var(--low-bg); color: var(--low); border: 1px solid var(--low); }
+    .kind-pill, .actor-pill, .status-pill, .reason-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+    .actor-pill { background: var(--accent-soft); border-color: var(--border-strong); color: var(--accent); }
+    .mini-pill { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.69rem; font-weight: 700; }
+    .mini-pill-priority { background: var(--accent-soft); color: var(--accent); }
+    .mini-pill-risk { background: var(--high-bg); color: var(--high); }
+    .banner-degraded { background: var(--med-bg); border: 1px solid var(--med); color: var(--fg); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
+    .calm-strip { background: var(--ok-bg); border: 1px solid var(--ok); color: var(--ok); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; font-weight: 600; }
+    .open-strip { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; }
+    .open-strip p { margin: 0; }
+    .open-strip ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; padding: 0; }
+    #coverage p { margin: 0 0 4px; font-size: 0.9rem; }
+    .unjudged-list { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.88rem; overflow-wrap: anywhere; }
+    .unjudged-list ul { margin: 4px 0 0; padding-left: 28px; }
+    .link-btn { border: none; background: transparent; color: var(--accent); font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 2px 4px; }
+    .link-btn:hover { text-decoration: underline; }
+    .file-link-btn { border: none; background: transparent; color: var(--accent); cursor: pointer; padding: 0; text-align: left; }
+    .file-link-btn:hover { text-decoration: underline; }
+
+    /* Attention List */
+    .attention-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .attention-item { padding: 8px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); font-size: 0.9rem; }
+    .attention-high { border-left: 4px solid var(--high); }
+    .attention-discrepancy { border-left: 4px solid var(--med); }
+
+    /* Summary Grid */
+    .summary-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .summary-block { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .summary-block-emphasis { border-color: var(--accent); background: var(--accent-soft); }
+    .summary-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .summary-block p { margin: 0; font-size: 0.93rem; }
+    .impact-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; margin-right: 6px; }
+    .impact-yes { background: var(--med-bg); color: var(--med); }
+    .impact-no { background: var(--ok-bg); color: var(--ok); }
+
+    /* As-Is -> To-Be */
+    .comparison-list { display: grid; gap: 12px; }
+    .comparison-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+    .comparison-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .comparison-topic { margin: 0; font-size: 0.98rem; color: var(--fg); }
+    .comparison-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+    .comparison-pane { border-radius: 8px; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 4px; }
+    .comparison-pane p { margin: 4px 0 0; font-size: 0.92rem; }
+    .comparison-pane-label { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.02em; }
+    .comparison-as-is { background: var(--as-is-bg); border-color: var(--as-is-border); }
+    .comparison-as-is .comparison-pane-label { color: var(--as-is-fg); }
+    .comparison-to-be { background: var(--to-be-bg); border-color: var(--to-be-border); }
+    .comparison-to-be .comparison-pane-label { color: var(--to-be-fg); }
+    .comparison-arrow { display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 700; color: var(--muted); padding: 0 2px; }
+
+    /* Evidence Chips */
+    .evidence { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+    .evidence-label { font-weight: 600; }
+    .evidence-chip { border: 1px solid var(--border); background: var(--card); border-radius: 6px; padding: 2px 7px; cursor: pointer; font-size: 0.78rem; color: var(--accent); transition: border-color 0.12s ease, background 0.12s ease; }
+    .evidence-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Must-Read */
+    .starting-point-preview-list, .starting-point-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .starting-point-preview-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .starting-point-body { flex: 1; min-width: 0; }
+    .starting-point-top, .starting-point-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .starting-point-reason { margin: 4px 0 0; font-size: 0.91rem; }
+    .starting-point-card { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+
+    /* Verification & Constraints */
+    .verification { display: grid; gap: 6px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; background: var(--card); }
+    .verification-uncovered { border-left-color: var(--med); }
+    .verification-weakened { border-left-color: var(--high); }
+    .verification .evidence { margin-top: 0; }
+    .verification-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 700; }
+    .verification-pill-uncovered { color: var(--med); }
+    .verification-pill-weakened { color: var(--high); }
+    .verification-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+    .verification-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .weakened-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+    .weakened-signal { display: inline-flex; align-items: center; gap: 4px; color: var(--high); }
+    .evidence-chip-static { cursor: default; color: var(--muted); border-style: dashed; }
+    .origin-tag { font-size: 0.7rem; font-weight: 600; color: var(--muted); }
+    .area-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border-strong); }
+    .hard-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; background: var(--high); color: #ffffff; }
+    .risk.risk-hard { border-color: var(--high); background: var(--high-bg); }
+
+    /* SVG Flow & Dependency Graph */
+    .flow-title { margin: 0 0 8px; font-size: 0.98rem; }
+    .flow-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 3px; border: 2px solid; display: inline-block; }
+    .swatch-unchanged { background: var(--flow-unchanged-fill); border-color: var(--flow-unchanged-stroke); }
+    .swatch-added { background: var(--flow-added-fill); border-color: var(--flow-added-stroke); }
+    .swatch-changed { background: var(--flow-changed-fill); border-color: var(--flow-changed-stroke); }
+    .swatch-removed { background: var(--flow-removed-fill); border-color: var(--flow-removed-stroke); }
+    .svg-viewport { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 8px; }
+    .board-svg { display: block; width: 100%; height: auto; max-height: 460px; }
+    .flow-node { cursor: pointer; transition: opacity 0.15s ease; }
+    .flow-node.is-dimmed, .flow-edge.is-dimmed { opacity: 0.28; }
+    .flow-node.is-active .flow-node-rect { stroke-width: 3px; }
+    .flow-node-rect { stroke-width: 1.8px; }
+    .flow-status-unchanged { fill: var(--flow-unchanged-fill); stroke: var(--flow-unchanged-stroke); }
+    .flow-status-added { fill: var(--flow-added-fill); stroke: var(--flow-added-stroke); }
+    .flow-status-changed { fill: var(--flow-changed-fill); stroke: var(--flow-changed-stroke); }
+    .flow-status-removed { fill: var(--flow-removed-fill); stroke: var(--flow-removed-stroke); }
+    .flow-node-status { font-size: 10px; font-weight: 700; stroke: none; fill: var(--muted); }
+    .flow-node-status.flow-status-added { fill: var(--ok); }
+    .flow-node-status.flow-status-changed { fill: var(--med); }
+    .flow-node-status.flow-status-removed { fill: var(--high); }
+    .flow-node-evidence-count { font-size: 10px; fill: var(--accent); font-weight: 600; }
+    .flow-node-label { font-size: 12.5px; font-weight: 600; fill: var(--fg); }
+    .flow-edge-path { fill: none; stroke-width: 2px; transition: opacity 0.15s ease, stroke-width 0.15s ease; }
+    .flow-edge.is-active .flow-edge-path { stroke-width: 3px; }
+    .flow-edge-unchanged { stroke: var(--flow-unchanged-stroke); }
+    .flow-edge-added { stroke: var(--flow-added-stroke); }
+    .flow-edge-changed { stroke: var(--flow-changed-stroke); }
+    .flow-edge-removed { stroke: var(--flow-removed-stroke); stroke-dasharray: 5 3; }
+    .flow-arrow-unchanged { fill: var(--flow-unchanged-stroke); }
+    .flow-arrow-added { fill: var(--flow-added-stroke); }
+    .flow-arrow-changed { fill: var(--flow-changed-stroke); }
+    .flow-arrow-removed { fill: var(--flow-removed-stroke); }
+    .flow-edge-pill { fill: var(--card); stroke: var(--border); stroke-width: 1px; }
+    .flow-edge-label { font-size: 11px; fill: var(--muted); font-weight: 600; }
+    .seq-lifeline { stroke: var(--border-strong); stroke-width: 1.5px; stroke-dasharray: 5 4; }
+    .flow-inspector { margin-top: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .flow-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .flow-detail-card p { margin: 6px 0 0; font-size: 0.9rem; }
+    .status-pill-added { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+    .status-pill-changed { color: var(--med); border-color: var(--med); background: var(--med-bg); }
+    .status-pill-removed { color: var(--high); border-color: var(--high); background: var(--high-bg); }
+    .flow-fallback-list { margin-top: 10px; font-size: 0.86rem; }
+    .dep-node { cursor: pointer; }
+    .dep-node-rect { stroke-width: 1.6px; }
+    .dep-node-changed .dep-node-rect { fill: var(--accent-soft); stroke: var(--accent); }
+    .dep-node-unchanged .dep-node-rect { fill: var(--surface); stroke: var(--border-strong); }
+    .dep-node-label { font-size: 12px; fill: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .dep-edge-path { fill: none; stroke: var(--border-strong); stroke-width: 1.6px; }
+
+    /* Module Impact Grid */
+    .hint-text { font-size: 0.83rem; margin: 0 0 10px; }
+    .module-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .module-tile { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; text-align: left; transition: border-color 0.15s ease; }
+    .module-tile:hover { border-color: var(--accent); }
+    .module-tile-risk { border-left: 4px solid var(--high); }
+    .module-tile-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; }
+    .module-tile-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); width: 100%; }
+    .module-churn-track { width: 100%; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .module-churn-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+    /* Filters, Tables & Diff Bars */
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .search-input { flex: 1 1 220px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--fg); font-size: 0.88rem; }
+    .filter-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .filter-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-right: 2px; }
+    .filter-btn { border: 1px solid var(--border); background: var(--surface); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; cursor: pointer; color: var(--muted); }
+    .filter-btn.is-active { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 600; }
+    .active-dir-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent); font-size: 0.8rem; }
+    .chip-clear { border: none; background: transparent; color: var(--accent); cursor: pointer; font-weight: 700; padding: 0; }
+    .table-wrap { overflow-x: auto; }
+    .file-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .file-table th { text-align: left; font-size: 0.76rem; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--border-strong); }
+    .file-table td { border-top: 1px solid var(--border); padding: 8px; vertical-align: top; }
+    .file-table tr.is-highlighted { animation: rowPulse 1.8s ease; }
+    @keyframes rowPulse { 0% { background: var(--accent-soft); } 70% { background: var(--accent-soft); } 100% { background: transparent; } }
+    .export-changes { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+    .file-status { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); }
+    .file-status-added { color: var(--ok); border-color: var(--ok); }
+    .file-status-deleted { color: var(--high); border-color: var(--high); }
+    .diff-stat { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; white-space: nowrap; }
+    .diff-add { color: var(--ok); font-weight: 600; }
+    .diff-del { color: var(--high); font-weight: 600; }
+    .diff-zero { color: var(--muted); }
+    .diff-bar { display: inline-flex; width: 42px; height: 6px; border-radius: 999px; overflow: hidden; background: var(--border); }
+    .diff-bar-add { background: var(--ok); height: 100%; }
+    .diff-bar-del { background: var(--high); height: 100%; }
+    .excluded-drawer { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .excluded-drawer summary { cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+    .excluded-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.85rem; }
+
+    /* Risks & Discrepancies */
+    .risk-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .risk { padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--border); background: var(--surface); border-radius: 8px; }
+    .risk-high { border-left-color: var(--high); }
+    .risk-medium { border-left-color: var(--med); }
+    .risk-low { border-left-color: var(--low); }
+    .risk-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .risk-detail { margin: 6px 0 0; font-size: 0.9rem; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .discrepancy-col { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .discrepancy-col h3 { margin-top: 0; }
+    .discrepancy-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 0.9rem; }
+    .muted { color: var(--muted); }
+    .empty-notice { padding: 12px; text-align: center; }
+
+    @media (max-width: 760px) {
+      .triage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary-cards { grid-template-columns: 1fr; }
+      .comparison-grid { grid-template-columns: 1fr; }
+      .comparison-arrow { transform: rotate(90deg); padding: 2px 0; }
+      .view-tab-all { margin-left: 0; }
+    }
+    @media print {
+      .view-nav, .toolbar, .theme-btn { display: none !important; }
+      html.js-ready .view-panel[hidden] { display: grid !important; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="board-header" data-source="fact">
+      <div class="header-top">
+        <div class="repo-ref"><span class="badge badge-fact" data-source="fact">事実</span> <code>Kei-naga/behavvy#163</code></div>
+        <button type="button" class="theme-btn" data-theme-toggle>テーマ切替</button>
+      </div>
+      <h1><a href="https://github.com/Kei-naga/behavvy/pull/163" rel="noopener noreferrer">Leave Dart generated files out of the review and make the Japanese board readable</a></h1>
+      <p class="board-headline" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <span>Dart の lockfile と生成ファイルがレビュー対象から外れ、日本語ボードでは決定的シグナルが日本語に、AI の本文のインラインコードがコード表示になる。</span></p>
+      <div class="meta">
+        <span>対象範囲: <code>1f71a0ca5e0ef749a01529d822bfa5148507c7fa…1e4cfc0945cf520da622edaa313c05303ffe3dd8</code></span>
+        <span>生成日時: <code>2026-12-25T09:47:00.011Z</code></span>
+        <span>生成手段: <code>manual / claude-code</code></span>
+        <span>+677 / -48 (11/12)</span>
+      </div>
+      <div class="triage-grid" aria-label="トリアージ要約">
+    <button type="button" class="kpi-card" data-jump-view="overview">
+      <span class="kpi-label">利用者・呼び出し元影響</span>
+      <span class="kpi-value kpi-warn">あり</span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="risks">
+      <span class="kpi-label">PR 説明との乖離</span>
+      <span class="kpi-value kpi-ok">0</span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">対応する検証のない振る舞い変化</span>
+      <span class="kpi-value kpi-ok">0 <span class="kpi-sub">/ 4</span></span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">仕様・制約の変化</span>
+      <span class="kpi-value kpi-ok">0</span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="risks">
+      <span class="kpi-label">リスクシグナル</span>
+      <span class="kpi-pills">
+          
+          
+          <span class="sev-pill sev-low">L 2</span>
+        </span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="reading">
+      <span class="kpi-label">最初にたどる根拠</span>
+      <span class="kpi-value">5 <span class="kpi-sub">/ 11</span></span>
+    </button>
+  </div>
+    </header>
+    
+    <nav class="view-nav" aria-label="ボードビュー切替">
+    <div class="view-tablist" role="tablist" aria-label="ボードビュー切替">
+      <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">概要</button>
+      <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">流れと影響 <span class="tab-count">2</span></button>
+      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約 <span class="tab-count">1</span></button>
+      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">11</span></button>
+      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">2</span></button>
+    </div>
+    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all>すべて表示</button>
+  </nav>
+    <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="calm-strip" role="status">高・中リスクのシグナル、PR 説明との乖離、対応する検証がない・弱まった振る舞いの変化は検出されませんでした。</div>
+      <section class="card" id="coverage" data-source="fact">
+  <div class="section-head">
+    <h2>判定の範囲 <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <p data-depth="head-and-base">変更前と変更後のリポジトリを解析しました。</p>
+  <p data-sources>読んだソースファイル: 156 / 156</p>
+  
+</section>
+      <section class="card" id="summary" data-source="ai">
+  <div class="section-head">
+    <h2>サマリ <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  </div>
+  <div class="summary-cards">
+    <div class="summary-block">
+      <div class="summary-label">Why（背景・課題）</div>
+      <p>Flutter の PR では、読む順番の案内が `pubspec.lock` や `build_runner` の出力に使われ、テストに似た名前の生成ファイルを消すと high の「テスト削除」シグナルが出ていた（#33）。日本語ボードでは最も急ぐカードが英語のままで、AI の本文にはバッククォートがそのまま見えていた（#35 の v0.1 分）。どちらも、確認すべき振る舞いへ早くたどり着けるようにするのが目的。</p>
+    </div>
+    <div class="summary-block">
+      <div class="summary-label">Approach（方針）</div>
+      <p>ノイズ判定は、言語定義に生成ファイル名（`generatedPaths`）と lockfile を足し、標準ヘッダをマーカーに加えた。表示は、Facts を英語のまま保ち、ボードを描くときにだけ文言を日本語へ置き換える。インラインコードは、先にエスケープしてから `&lt;code&gt;` を足す。</p>
+    </div>
+    <div class="summary-block summary-block-emphasis">
+      <div class="summary-label">What（振る舞いの変化）</div>
+      <p>`pubspec.lock`、`*.g.dart`・`*.freezed.dart`・`*.gr.dart`・`*.gen.dart`、先頭 5 行のコメントに `GENERATED CODE - DO NOT MODIFY BY HAND` があるファイルがノイズになる。日本語ボードのシグナルの見出しと詳細は日本語になり、AI の本文の単独バッククォートの対はコード表示になる。</p>
+    </div>
+    <div class="summary-block">
+      <div class="summary-label">利用者・呼び出し元への影響</div>
+      <p><strong class="impact-tag impact-yes">あり</strong> Dart の PR では、レビュー対象のファイル数とシグナルが変わる。日本語ボードの読者には文言の変化が見え、英語ボードではインラインコードの表示だけが変わる。</p>
+    </div>
+  </div>
+  <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/languages.ts"><code>src/core/analyze/languages.ts:L269-L276</code></button> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/analyze-pr.ts"><code>src/core/analyze/analyze-pr.ts:L80-L87</code></button> <button type="button" class="evidence-chip" data-jump-file="src/core/render/render-html.ts"><code>src/core/render/render-html.ts:L849-L859</code></button> <button type="button" class="evidence-chip" data-jump-file="src/core/render/sanitize.ts"><code>src/core/render/sanitize.ts:L12-L23</code></button></div>
+</section>
+      <section class="card" id="as-is-to-be" data-source="ai">
+  <div class="section-head">
+    <h2>変更前後（As-Is → To-Be） <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  </div>
+  <div class="comparison-list">
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic">Dart の lockfile と生成ファイル名</h3>
+        <span class="actor-pill">対象: Dart の PR のレビュアー</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>`pubspec.lock` や `user.g.dart` は、手で書いたファイルと同じくレビュー対象に数えられていた。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>`lockfile` または `generated-path` の理由つきで除外される。`lib/gen.dart` や `lib/debug.dart` のような似た名前は対象に残る。読む範囲を手書きのコードに絞る目的に対応する。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/languages.ts"><code>src/core/analyze/languages.ts:L269-L276</code></button> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/analyze-pr.ts"><code>src/core/analyze/analyze-pr.ts:L54-L60</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="oracles/analyze/analyze-pr.oracle.test.ts" data-test-origin="changed"><code>oracles/analyze/analyze-pr.oracle.test.ts:L687-L825</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic">Dart の生成コードヘッダ</h3>
+        <span class="actor-pill">対象: Dart の PR のレビュアー</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>ヘッダ `GENERATED CODE - DO NOT MODIFY BY HAND` は認識されず、生成された `*_test.dart` を消すと high の「テスト削除」シグナルが出ていた。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>先頭 5 行のコメントにこのヘッダがあれば、削除されたファイルも含めて `generated-marker` として除外される。コード行の文字列にあるだけなら対象に残る。対応しようのないシグナルを減らす目的に対応する。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/analyze-pr.ts"><code>src/core/analyze/analyze-pr.ts:L80-L87</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="oracles/analyze/analyze-pr.oracle.test.ts" data-test-origin="changed"><code>oracles/analyze/analyze-pr.oracle.test.ts:L687-L825</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic">日本語ボードの決定的シグナル</h3>
+        <span class="actor-pill">対象: 日本語ボードの読者</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>見出しと詳細は `Test disabled in …` のような英語だった。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>「テストを無効化: …」のように日本語で表示される。対応表にない文言は英語のまま残り、英語ボードと Facts は変わらない。急ぐカードを読みやすくする目的に対応する。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/signal-text-ja.ts"><code>src/core/render/signal-text-ja.ts:L1-L100</code></button> <button type="button" class="evidence-chip" data-jump-file="src/core/render/render-html.ts"><code>src/core/render/render-html.ts:L849-L859</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/signal-text-ja.test.ts" data-test-origin="changed"><code>src/core/render/signal-text-ja.test.ts:L1-L185</code> <span class="origin-tag">PR で変更</span></button> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/render/render-board.test.ts" data-test-origin="changed"><code>tests/acceptance/render/render-board.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic">AI の本文のインラインコード</h3>
+        <span class="actor-pill">対象: ボードの読者</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>識別子を囲むバッククォートが文字のまま見えていた。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>単独バッククォートの対が `&lt;code&gt;` で表示される。Fact の文言・属性・SVG の図の中ではバッククォートのまま残る。本文を読みやすくする目的に対応する。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/sanitize.ts"><code>src/core/render/sanitize.ts:L12-L23</code></button> <button type="button" class="evidence-chip" data-jump-file="src/core/render/render-html.ts"><code>src/core/render/render-html.ts:L882-L890</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/sanitize.test.ts" data-test-origin="changed"><code>src/core/render/sanitize.test.ts:L35-L71</code> <span class="origin-tag">PR で変更</span></button> <button type="button" class="evidence-chip" data-jump-file="src/core/render/render-html.test.ts" data-test-origin="changed"><code>src/core/render/render-html.test.ts:L260-L375</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+  </div>
+</section>
+      <section class="card" id="starting-points-preview" data-source="ai">
+  <div class="section-head">
+    <h2>最初にたどる根拠ファイル <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+    <button type="button" class="link-btn" data-jump-view="reading">全ファイルを見る →</button>
+  </div>
+  <p class="muted hint-text">振る舞いの根拠として最初に開くファイルです。読む順番の指示ではありません。</p>
+  <ul class="starting-point-preview-list">
+    <li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="src/core/analyze/languages.ts"><code>src/core/analyze/languages.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+4</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">除外される Dart のファイル名が一覧で分かる。</p>
+      </div>
+    </li><li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="src/core/analyze/analyze-pr.ts"><code>src/core/analyze/analyze-pr.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+3</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:75%"></span><span class="diff-bar-del" style="width:25%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">名前とヘッダが判定に効く箇所。</p>
+      </div>
+    </li><li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="src/core/render/sanitize.ts"><code>src/core/render/sanitize.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+6</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">信頼できない AI の本文に HTML タグを足す唯一の箇所で、エスケープとの順序を確かめられる。</p>
+      </div>
+    </li><li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="src/core/render/signal-text-ja.ts"><code>src/core/render/signal-text-ja.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+100</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">シグナルの種類ごとの日本語の文言と、未知の文言の扱いが分かる。</p>
+      </div>
+    </li><li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="src/core/render/render-html.ts"><code>src/core/render/render-html.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+34</span><span class="diff-del">-26</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:57%"></span><span class="diff-bar-del" style="width:43%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">どの文言が変換され、Fact と AI でどう扱いが分かれるかを追える。</p>
+      </div>
+    </li>
+  </ul>
+</section>
+    </div>
+    <div class="view-panel" id="panel-flow" data-view-panel="flow" role="tabpanel" aria-labelledby="tab-flow">
+      <section class="card" id="behavior-flow" data-source="ai">
+  <div class="section-head">
+    <h2>振る舞い・状態遷移フロー <span class="badge badge-ai" data-source="ai">AI 推定</span> <span class="kind-pill">処理フロー</span></h2>
+  </div>
+  <h3 class="flow-title">PR のファイルがボードに表示されるまで</h3>
+  <div class="flow-legend"><span class="legend-item"><span class="legend-swatch swatch-unchanged"></span>変更なし</span><span class="legend-item"><span class="legend-swatch swatch-added"></span>追加</span><span class="legend-item"><span class="legend-swatch swatch-changed"></span>変更</span><span class="legend-item"><span class="legend-swatch swatch-removed"></span>削除</span></div>
+  <div class="svg-viewport"><svg class="board-svg behavior-flow-svg" viewBox="0 0 1736 244" role="img" aria-label="振る舞い・状態遷移フロー: PR のファイルがボードに表示されるまで">
+    <defs><marker id="bf-arrow-unchanged" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-unchanged"/></marker><marker id="bf-arrow-added" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-added"/></marker><marker id="bf-arrow-changed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-changed"/></marker><marker id="bf-arrow-removed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-removed"/></marker></defs>
+    <g class="flow-edge" data-from="files" data-to="classify" data-status="unchanged">
+        <path d="M 252 69 C 320 69, 320 69, 388 69" class="flow-edge-path flow-edge-unchanged" marker-end="url(#bf-arrow-unchanged)"/>
+        
+      </g><g class="flow-edge" data-from="classify" data-to="facts" data-status="unchanged">
+        <path d="M 616 69 C 684 69, 684 122, 752 122" class="flow-edge-path flow-edge-unchanged" marker-end="url(#bf-arrow-unchanged)"/>
+        
+      </g><g class="flow-edge" data-from="facts" data-to="ja" data-status="added">
+        <path d="M 980 122 C 1048 122, 1048 122, 1116 122" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        <rect x="1026" y="97" width="44" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="1048" y="110" text-anchor="middle" class="flow-edge-label">ja</text>
+      </g><g class="flow-edge" data-from="facts" data-to="board" data-status="unchanged">
+        <path d="M 980 122 C 1230 122, 1230 122, 1480 122" class="flow-edge-path flow-edge-unchanged" marker-end="url(#bf-arrow-unchanged)"/>
+        <rect x="1208" y="97" width="44" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="1230" y="110" text-anchor="middle" class="flow-edge-label">en</text>
+      </g><g class="flow-edge" data-from="ja" data-to="board" data-status="added">
+        <path d="M 1344 122 C 1412 122, 1412 122, 1480 122" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        
+      </g><g class="flow-edge" data-from="narrative" data-to="code" data-status="added">
+        <path d="M 252 175 C 320 175, 320 175, 388 175" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        
+      </g><g class="flow-edge" data-from="code" data-to="board" data-status="added">
+        <path d="M 616 175 C 1048 175, 1048 122, 1480 122" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        
+      </g>
+    <g class="flow-node" data-node-id="files" data-status="unchanged" tabindex="0" role="button" aria-label="PR のファイル (変更なし)">
+        <rect x="28" y="30" width="224" height="78" rx="10" class="flow-node-rect flow-status-unchanged"/>
+        <text x="40" y="48" class="flow-node-status flow-status-unchanged">変更なし</text>
+        
+        <text x="140" y="76" text-anchor="middle" class="flow-node-label"><tspan x="140" dy="0">PR のファイル</tspan></text>
+      </g><g class="flow-node" data-node-id="classify" data-status="changed" tabindex="0" role="button" aria-label="ノイズ判定 (変更)">
+        <rect x="392" y="30" width="224" height="78" rx="10" class="flow-node-rect flow-status-changed"/>
+        <text x="404" y="48" class="flow-node-status flow-status-changed">変更</text>
+        <text x="604" y="48" text-anchor="end" class="flow-node-evidence-count">1 ref</text>
+        <text x="504" y="76" text-anchor="middle" class="flow-node-label"><tspan x="504" dy="0">ノイズ判定</tspan></text>
+      </g><g class="flow-node" data-node-id="facts" data-status="unchanged" tabindex="0" role="button" aria-label="Facts（英語の文言） (変更なし)">
+        <rect x="756" y="83" width="224" height="78" rx="10" class="flow-node-rect flow-status-unchanged"/>
+        <text x="768" y="101" class="flow-node-status flow-status-unchanged">変更なし</text>
+        
+        <text x="868" y="129" text-anchor="middle" class="flow-node-label"><tspan x="868" dy="0">Facts（英語の文言）</tspan></text>
+      </g><g class="flow-node" data-node-id="narrative" data-status="unchanged" tabindex="0" role="button" aria-label="AI の本文 (変更なし)">
+        <rect x="28" y="136" width="224" height="78" rx="10" class="flow-node-rect flow-status-unchanged"/>
+        <text x="40" y="154" class="flow-node-status flow-status-unchanged">変更なし</text>
+        
+        <text x="140" y="182" text-anchor="middle" class="flow-node-label"><tspan x="140" dy="0">AI の本文</tspan></text>
+      </g><g class="flow-node" data-node-id="ja" data-status="added" tabindex="0" role="button" aria-label="日本語への置き換え (追加)">
+        <rect x="1120" y="83" width="224" height="78" rx="10" class="flow-node-rect flow-status-added"/>
+        <text x="1132" y="101" class="flow-node-status flow-status-added">追加</text>
+        <text x="1332" y="101" text-anchor="end" class="flow-node-evidence-count">1 ref</text>
+        <text x="1232" y="129" text-anchor="middle" class="flow-node-label"><tspan x="1232" dy="0">日本語への置き換え</tspan></text>
+      </g><g class="flow-node" data-node-id="code" data-status="added" tabindex="0" role="button" aria-label="エスケープとコード表示 (追加)">
+        <rect x="392" y="136" width="224" height="78" rx="10" class="flow-node-rect flow-status-added"/>
+        <text x="404" y="154" class="flow-node-status flow-status-added">追加</text>
+        <text x="604" y="154" text-anchor="end" class="flow-node-evidence-count">1 ref</text>
+        <text x="504" y="182" text-anchor="middle" class="flow-node-label"><tspan x="504" dy="0">エスケープとコード表示</tspan></text>
+      </g><g class="flow-node" data-node-id="board" data-status="changed" tabindex="0" role="button" aria-label="ボードの HTML (変更)">
+        <rect x="1484" y="83" width="224" height="78" rx="10" class="flow-node-rect flow-status-changed"/>
+        <text x="1496" y="101" class="flow-node-status flow-status-changed">変更</text>
+        <text x="1696" y="101" text-anchor="end" class="flow-node-evidence-count">1 ref</text>
+        <text x="1596" y="129" text-anchor="middle" class="flow-node-label"><tspan x="1596" dy="0">ボードの HTML</tspan></text>
+      </g>
+  </svg></div>
+  <div class="flow-inspector">
+    <p class="muted" data-flow-inspector-hint>ノードにホバーまたはクリックすると詳細と根拠を表示します。</p>
+    <div class="flow-detail-card" data-node-detail-card="files" hidden>
+        <div class="flow-detail-head">
+          <strong>PR のファイル</strong>
+          <span class="status-pill status-pill-unchanged">変更なし</span>
+        </div>
+        
+        
+      </div><div class="flow-detail-card" data-node-detail-card="classify" hidden>
+        <div class="flow-detail-head">
+          <strong>ノイズ判定</strong>
+          <span class="status-pill status-pill-changed">変更</span>
+        </div>
+        <p>Dart の lockfile・生成ファイル名・ヘッダを加えた</p>
+        <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/analyze-pr.ts"><code>src/core/analyze/analyze-pr.ts:L54-L60</code></button></div>
+      </div><div class="flow-detail-card" data-node-detail-card="facts" hidden>
+        <div class="flow-detail-head">
+          <strong>Facts（英語の文言）</strong>
+          <span class="status-pill status-pill-unchanged">変更なし</span>
+        </div>
+        
+        
+      </div><div class="flow-detail-card" data-node-detail-card="narrative" hidden>
+        <div class="flow-detail-head">
+          <strong>AI の本文</strong>
+          <span class="status-pill status-pill-unchanged">変更なし</span>
+        </div>
+        
+        
+      </div><div class="flow-detail-card" data-node-detail-card="ja" hidden>
+        <div class="flow-detail-head">
+          <strong>日本語への置き換え</strong>
+          <span class="status-pill status-pill-added">追加</span>
+        </div>
+        <p>日本語ボードのときだけ</p>
+        <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/signal-text-ja.ts"><code>src/core/render/signal-text-ja.ts:L85-L100</code></button></div>
+      </div><div class="flow-detail-card" data-node-detail-card="code" hidden>
+        <div class="flow-detail-head">
+          <strong>エスケープとコード表示</strong>
+          <span class="status-pill status-pill-added">追加</span>
+        </div>
+        <p>エスケープの後にタグを足す</p>
+        <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/sanitize.ts"><code>src/core/render/sanitize.ts:L12-L23</code></button></div>
+      </div><div class="flow-detail-card" data-node-detail-card="board" hidden>
+        <div class="flow-detail-head">
+          <strong>ボードの HTML</strong>
+          <span class="status-pill status-pill-changed">変更</span>
+        </div>
+        
+        <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/render-html.ts"><code>src/core/render/render-html.ts:L849-L859</code></button></div>
+      </div>
+  </div>
+  <details class="flow-fallback-list">
+      <summary>全ノードの補足と根拠を開く (7)</summary>
+      <ul><li><strong>PR のファイル</strong> <span class="status-pill status-pill-unchanged">変更なし</span></li><li><strong>ノイズ判定</strong> <span class="status-pill status-pill-changed">変更</span> — Dart の lockfile・生成ファイル名・ヘッダを加えた<div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/analyze-pr.ts"><code>src/core/analyze/analyze-pr.ts:L54-L60</code></button></div></li><li><strong>Facts（英語の文言）</strong> <span class="status-pill status-pill-unchanged">変更なし</span></li><li><strong>AI の本文</strong> <span class="status-pill status-pill-unchanged">変更なし</span></li><li><strong>日本語への置き換え</strong> <span class="status-pill status-pill-added">追加</span> — 日本語ボードのときだけ<div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/signal-text-ja.ts"><code>src/core/render/signal-text-ja.ts:L85-L100</code></button></div></li><li><strong>エスケープとコード表示</strong> <span class="status-pill status-pill-added">追加</span> — エスケープの後にタグを足す<div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/sanitize.ts"><code>src/core/render/sanitize.ts:L12-L23</code></button></div></li><li><strong>ボードの HTML</strong> <span class="status-pill status-pill-changed">変更</span><div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/render-html.ts"><code>src/core/render/render-html.ts:L849-L859</code></button></div></li></ul>
+    </details>
+</section>
+      <section class="card" id="change-map" data-source="fact">
+  <div class="section-head">
+    <h2>変更マップ <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <div class="dep-graph-block" data-source="fact">
+      <h3>モジュール依存グラフ <span class="badge badge-fact" data-source="fact">事実</span></h3>
+      <div class="svg-viewport"><svg class="board-svg dep-graph-svg" viewBox="0 0 1000 436" role="img" aria-label="モジュール依存グラフ">
+    <defs><marker id="dep-arrow-unchanged" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-unchanged"/></marker><marker id="dep-arrow-added" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-added"/></marker><marker id="dep-arrow-changed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-changed"/></marker><marker id="dep-arrow-removed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-removed"/></marker></defs>
+    <path d="M 214 110 C 469.6 110, 526.4 78, 782 78" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 110 C 469.6 110, 526.4 206, 782 206" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 174 C 355.3 174, 386.7 206, 528 206" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 238 C 355.3 238, 386.7 206, 528 206" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 174 C 609.3 174, 640.7 78, 782 78" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 174 C 495 174, 501 206, 528 206" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 881 100 C 881 426, 119 426, 119 136" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 881 100 C 881 426, 881 426, 881 232" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 302 C 469.6 302, 526.4 78, 782 78" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 302 C 355.3 302, 386.7 206, 528 206" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 206 C 749 206, 755 78, 782 78" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 206 C 749 206, 755 142, 782 142" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 206 C 749 206, 755 206, 782 206" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 206 C 749 206, 755 270, 782 270" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 206 C 749 206, 755 334, 782 334" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 241 366, 247 174, 274 174" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 469.6 366, 526.4 206, 782 206" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 241 366, 247 238, 274 238" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 469.6 366, 526.4 270, 782 270" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 469.6 366, 526.4 334, 782 334" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/>
+    <g class="dep-node dep-node-changed" data-filter-dir="oracles" tabindex="0" role="button" aria-label="oracles">
+        <rect x="24" y="24" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="50" text-anchor="middle" class="dep-node-label">oracles</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="oracles/analyze" tabindex="0" role="button" aria-label="oracles/analyze">
+        <rect x="24" y="88" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="114" text-anchor="middle" class="dep-node-label">oracles/analyze</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="oracles/render" tabindex="0" role="button" aria-label="oracles/render">
+        <rect x="24" y="152" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="178" text-anchor="middle" class="dep-node-label">oracles/render</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="oracles/validate" tabindex="0" role="button" aria-label="oracles/validate">
+        <rect x="24" y="216" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="242" text-anchor="middle" class="dep-node-label">oracles/validate</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core" tabindex="0" role="button" aria-label="src/core">
+        <rect x="278" y="152" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="373" y="178" text-anchor="middle" class="dep-node-label">src/core</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/core/analyze" tabindex="0" role="button" aria-label="src/core/analyze">
+        <rect x="786" y="56" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="881" y="82" text-anchor="middle" class="dep-node-label">src/core/analyze</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/ports" tabindex="0" role="button" aria-label="src/core/ports">
+        <rect x="786" y="120" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="881" y="146" text-anchor="middle" class="dep-node-label">src/core/ports</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/publish" tabindex="0" role="button" aria-label="src/core/publish">
+        <rect x="24" y="280" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="306" text-anchor="middle" class="dep-node-label">src/core/publish</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/core/render" tabindex="0" role="button" aria-label="src/core/render">
+        <rect x="532" y="184" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="627" y="210" text-anchor="middle" class="dep-node-label">src/core/render</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/schemas" tabindex="0" role="button" aria-label="src/core/schemas">
+        <rect x="786" y="184" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="881" y="210" text-anchor="middle" class="dep-node-label">src/core/schemas</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/acceptance/render" tabindex="0" role="button" aria-label="tests/acceptance/render">
+        <rect x="24" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="370" text-anchor="middle" class="dep-node-label">tests/acceptance/ren…</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/support" tabindex="0" role="button" aria-label="tests/support">
+        <rect x="278" y="216" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="373" y="242" text-anchor="middle" class="dep-node-label">tests/support</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/support/builders" tabindex="0" role="button" aria-label="tests/support/builders">
+        <rect x="786" y="248" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="881" y="274" text-anchor="middle" class="dep-node-label">tests/support/builders</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/support/fakes" tabindex="0" role="button" aria-label="tests/support/fakes">
+        <rect x="786" y="312" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="881" y="338" text-anchor="middle" class="dep-node-label">tests/support/fakes</text>
+      </g>
+  </svg></div>
+    </div>
+  <h3>変更モジュール（ディレクトリ別）</h3>
+  <p class="muted hint-text">タイルをクリックすると「変更ファイル」をそのディレクトリで絞り込みます。</p>
+      <div class="module-grid">
+        <button type="button" class="module-tile module-tile-risk" data-filter-dir="src/core/render">
+          <div class="module-tile-top">
+            <code>src/core/render</code>
+            <span class="mini-pill mini-pill-risk">リスクあり</span>
+          </div>
+          <div class="module-tile-meta">
+            <span>6 ファイル</span>
+            <span>+470 / -27</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:100%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="oracles/analyze">
+          <div class="module-tile-top">
+            <code>oracles/analyze</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+187 / -7</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:39%"></div></div>
+        </button><button type="button" class="module-tile module-tile-risk" data-filter-dir="src/core/analyze">
+          <div class="module-tile-top">
+            <code>src/core/analyze</code>
+            <span class="mini-pill mini-pill-risk">リスクあり</span>
+          </div>
+          <div class="module-tile-meta">
+            <span>2 ファイル</span>
+            <span>+7 / -1</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="oracles">
+          <div class="module-tile-top">
+            <code>oracles</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+2 / -2</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile module-tile-risk" data-filter-dir="tests/acceptance/render">
+          <div class="module-tile-top">
+            <code>tests/acceptance/render</code>
+            <span class="mini-pill mini-pill-risk">リスクあり</span>
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+2 / -2</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button>
+      </div>
+</section>
+    </div>
+    <div class="view-panel" id="panel-checks" data-view-panel="checks" role="tabpanel" aria-labelledby="tab-checks">
+      <section class="card" id="verification" data-source="ai">
+  <div class="section-head-hinted">
+    <h2>振る舞いごとに対応する検証 <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+    <details class="heading-hint">
+      <summary aria-label="振る舞いの変化と検証の対応付けについて"><span class="hint-icon" aria-hidden="true">i</span></summary>
+      <p class="muted hint-text">振る舞いの変化と検証の対応付けは AI の判断です。機械で確かめたのは、挙げられたファイルが head に実在する検証ファイルであることと、行の指定があれば PR の変更範囲と重なることだけです。その検証が振る舞いを確かめているかは見ていません。</p>
+    </details>
+  </div>
+  <ul class="verification-list"><li class="verification-item">
+      <strong class="comparison-topic">Dart の lockfile と生成ファイル名</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="oracles/analyze/analyze-pr.oracle.test.ts" data-test-origin="changed"><code>oracles/analyze/analyze-pr.oracle.test.ts:L687-L825</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">Dart の生成コードヘッダ</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="oracles/analyze/analyze-pr.oracle.test.ts" data-test-origin="changed"><code>oracles/analyze/analyze-pr.oracle.test.ts:L687-L825</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">日本語ボードの決定的シグナル</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/signal-text-ja.test.ts" data-test-origin="changed"><code>src/core/render/signal-text-ja.test.ts:L1-L185</code> <span class="origin-tag">PR で変更</span></button> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/render/render-board.test.ts" data-test-origin="changed"><code>tests/acceptance/render/render-board.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">AI の本文のインラインコード</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/sanitize.test.ts" data-test-origin="changed"><code>src/core/render/sanitize.test.ts:L35-L71</code> <span class="origin-tag">PR で変更</span></button> <button type="button" class="evidence-chip" data-jump-file="src/core/render/render-html.test.ts" data-test-origin="changed"><code>src/core/render/render-html.test.ts:L260-L375</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li></ul>
+</section>
+      <section class="card" id="verification-changes" data-source="fact">
+  <div class="section-head">
+    <h2>検証の変化 (1) <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <ul class="risk-list"><li class="risk risk-low" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">事実</span>
+            <span class="sev-pill sev-low">LOW</span>
+            
+            <span class="kind-pill">expectation-changed</span>
+            <strong>Expectations changed in tests/acceptance/render/render-board.test.ts</strong>
+          </div>
+          <p class="risk-detail">Assertions: +1 -1</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/render/render-board.test.ts"><code>tests/acceptance/render/render-board.test.ts</code></button></div>
+        </li></ul>
+</section>
+      <section class="card" id="constraint-changes" data-source="fact">
+  <div class="section-head">
+    <h2>仕様・制約の変化 (0) <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <p class="muted">仕様・制約の変化は検出されませんでした。</p>
+</section>
+    </div>
+    <div class="view-panel" id="panel-reading" data-view-panel="reading" role="tabpanel" aria-labelledby="tab-reading">
+      <section class="card" id="reading-guide">
+  <div class="section-head">
+    <h2>変更ファイル <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <div class="subsection" id="starting-point" data-source="ai">
+  <h3>最初にたどる根拠ファイル <span class="badge badge-ai" data-source="ai">AI 推定</span></h3>
+  <p class="muted hint-text">振る舞いの根拠として最初に開くファイルです。読む順番の指示ではありません。</p>
+  <ul class="starting-point-cards"><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="src/core/analyze/languages.ts"><code>src/core/analyze/languages.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+4</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">除外される Dart のファイル名が一覧で分かる。</p>
+              <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/languages.ts"><code>src/core/analyze/languages.ts:L269-L276</code></button></div>
+            </li><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="src/core/analyze/analyze-pr.ts"><code>src/core/analyze/analyze-pr.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+3</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:75%"></span><span class="diff-bar-del" style="width:25%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">名前とヘッダが判定に効く箇所。</p>
+              <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/analyze-pr.ts"><code>src/core/analyze/analyze-pr.ts:L80-L87</code></button></div>
+            </li><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="src/core/render/sanitize.ts"><code>src/core/render/sanitize.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+6</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">信頼できない AI の本文に HTML タグを足す唯一の箇所で、エスケープとの順序を確かめられる。</p>
+              <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/sanitize.ts"><code>src/core/render/sanitize.ts:L12-L23</code></button></div>
+            </li><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="src/core/render/signal-text-ja.ts"><code>src/core/render/signal-text-ja.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+100</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">シグナルの種類ごとの日本語の文言と、未知の文言の扱いが分かる。</p>
+              
+            </li><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="src/core/render/render-html.ts"><code>src/core/render/render-html.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+34</span><span class="diff-del">-26</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:57%"></span><span class="diff-bar-del" style="width:43%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">どの文言が変換され、Fact と AI でどう扱いが分かれるかを追える。</p>
+              <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/render-html.ts"><code>src/core/render/render-html.ts:L849-L890</code></button></div>
+            </li></ul>
+</div>
+  <div class="subsection" id="included-files">
+    <h3>対象ファイル一覧 (11)</h3>
+    <div class="toolbar">
+      <input type="search" class="search-input" data-file-search placeholder="ファイルパスや要約で絞り込み…" aria-label="ファイルパスや要約で絞り込み…">
+      <div class="filter-group" role="group">
+        <button type="button" class="filter-btn is-active" data-file-filter="all">すべて</button>
+        <button type="button" class="filter-btn" data-file-filter="starting-point">起点のみ</button>
+        <button type="button" class="filter-btn" data-file-filter="risk">リスク関連</button>
+      </div>
+      <div class="active-dir-chip" data-active-dir-banner hidden>
+        <span>ディレクトリ: <code data-active-dir-label></code></span>
+        <button type="button" class="chip-clear" data-clear-dir>解除 ×</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="file-table">
+        <thead>
+          <tr>
+            <th>ファイル</th>
+            <th>種別</th>
+            <th>差分</th>
+            <th>振る舞い・役割の要約</th>
+          </tr>
+        </thead>
+        <tbody><tr data-file-row data-file-path="oracles/analyze/analyze-pr.oracle.test.ts" data-file-dir="oracles/analyze" data-file-summary="ノイズ判定の Law に Dart の 9 種の場合と、誤って対象に含める実装を退ける calibration を追加。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>oracles/analyze/analyze-pr.oracle.test.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+187</span><span class="diff-del">-7</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:96%"></span><span class="diff-bar-del" style="width:4%"></span></span></span></td>
+        <td><span data-source="ai">ノイズ判定の Law に Dart の 9 種の場合と、誤って対象に含める実装を退ける calibration を追加。</span></td>
+      </tr><tr data-file-row data-file-path="oracles/laws.lock.json" data-file-dir="oracles" data-file-summary="変更したノイズ判定の Law の文面と根拠を記録。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>oracles/laws.lock.json</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+2</span><span class="diff-del">-2</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">変更したノイズ判定の Law の文面と根拠を記録。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/analyze/analyze-pr.ts" data-file-dir="src/core/analyze" data-file-summary="言語ごとの生成ファイル名と Dart のヘッダをノイズ判定に反映。" data-starting-point="true" data-has-risk="false">
+        <td>
+          <code>src/core/analyze/analyze-pr.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+3</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:75%"></span><span class="diff-bar-del" style="width:25%"></span></span></span></td>
+        <td><span data-source="ai">言語ごとの生成ファイル名と Dart のヘッダをノイズ判定に反映。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/analyze/languages.ts" data-file-dir="src/core/analyze" data-file-summary="言語定義に `generatedPaths` を追加し、Dart の生成ファイル名と `pubspec.lock` を登録。" data-starting-point="true" data-has-risk="true">
+        <td>
+          <code>src/core/analyze/languages.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          <span class="mini-pill mini-pill-risk">リスクあり</span><ul class="export-changes" data-source="fact"><li data-export-change="changed"><span>変わった export</span> <code>LanguageDefinition</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+4</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">言語定義に `generatedPaths` を追加し、Dart の生成ファイル名と `pubspec.lock` を登録。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/render/render-html.test.ts" data-file-dir="src/core/render" data-file-summary="インラインコードの表示箇所、属性や Fact での扱い、言語ごとのシグナル文言を確認。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/core/render/render-html.test.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+113</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">インラインコードの表示箇所、属性や Fact での扱い、言語ごとのシグナル文言を確認。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/render/render-html.ts" data-file-dir="src/core/render" data-file-summary="日本語ボードでシグナルを置き換え、AI の本文だけをコード表示の対象にする。" data-starting-point="true" data-has-risk="false">
+        <td>
+          <code>src/core/render/render-html.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+34</span><span class="diff-del">-26</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:57%"></span><span class="diff-bar-del" style="width:43%"></span></span></span></td>
+        <td><span data-source="ai">日本語ボードでシグナルを置き換え、AI の本文だけをコード表示の対象にする。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/render/sanitize.test.ts" data-file-dir="src/core/render" data-file-summary="コード表示の境界例と、エスケープ済みの文にコードタグ以外が加わらないことを確認。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/core/render/sanitize.test.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+32</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:97%"></span><span class="diff-bar-del" style="width:3%"></span></span></span></td>
+        <td><span data-source="ai">コード表示の境界例と、エスケープ済みの文にコードタグ以外が加わらないことを確認。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/render/sanitize.ts" data-file-dir="src/core/render" data-file-summary="エスケープしてから `&lt;code&gt;` を足す `renderInlineCode` を追加。" data-starting-point="true" data-has-risk="false">
+        <td>
+          <code>src/core/render/sanitize.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          <ul class="export-changes" data-source="fact"><li data-export-change="added"><span>増えた export</span> <code>renderInlineCode</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+6</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">エスケープしてから `&lt;code&gt;` を足す `renderInlineCode` を追加。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/render/signal-text-ja.test.ts" data-file-dir="src/core/render" data-file-summary="分析が出す全種類のシグナルを発生させ、日本語の文言を照合。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/core/render/signal-text-ja.test.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-added">added</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+185</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">分析が出す全種類のシグナルを発生させ、日本語の文言を照合。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/render/signal-text-ja.ts" data-file-dir="src/core/render" data-file-summary="決定的シグナルの英語の定型文を日本語へ置き換える対応表。" data-starting-point="true" data-has-risk="true">
+        <td>
+          <code>src/core/render/signal-text-ja.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          <span class="mini-pill mini-pill-risk">リスクあり</span><ul class="export-changes" data-source="fact"><li data-export-change="added"><span>増えた export</span> <code>toJapaneseSignal</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-added">added</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+100</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">決定的シグナルの英語の定型文を日本語へ置き換える対応表。</span></td>
+      </tr><tr data-file-row data-file-path="tests/acceptance/render/render-board.test.ts" data-file-dir="tests/acceptance/render" data-file-summary="日本語ボードのシグナルの期待値を英語から日本語に変更。" data-starting-point="false" data-has-risk="true">
+        <td>
+          <code>tests/acceptance/render/render-board.test.ts</code>
+          
+          <span class="mini-pill mini-pill-risk">リスクあり</span>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+2</span><span class="diff-del">-2</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">日本語ボードのシグナルの期待値を英語から日本語に変更。</span></td>
+      </tr></tbody>
+      </table>
+      <p class="muted empty-notice" data-file-empty hidden>条件に一致する項目はありません。</p>
+    </div>
+  </div>
+  <details class="excluded-drawer" id="excluded-files" data-source="fact">
+    <summary>除外ファイル（ノイズ） (1) <span class="badge badge-fact" data-source="fact">事実</span></summary>
+    <ul class="excluded-list"><li><code>tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap</code> <span class="reason-pill">snapshot</span> <span class="muted">(+9/-9)</span></li></ul>
+  </details>
+</section>
+    </div>
+    <div class="view-panel" id="panel-risks" data-view-panel="risks" role="tabpanel" aria-labelledby="tab-risks">
+      <section class="card" id="risks">
+  <div class="section-head">
+    <h2>リスク・副作用シグナル (2)</h2>
+  </div>
+  <div class="toolbar">
+    <div class="filter-group" role="group" aria-label="深刻度">
+      <span class="filter-label">深刻度:</span>
+      <button type="button" class="filter-btn is-active" data-risk-severity-filter="all">すべて</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="high">High (0)</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="medium">Medium (0)</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="low">Low (2)</button>
+    </div>
+    <div class="filter-group" role="group" aria-label="出所">
+      <span class="filter-label">出所:</span>
+      <button type="button" class="filter-btn is-active" data-risk-source-filter="all">すべて</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="fact">事実 (0)</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="ai">AI 推定 (2)</button>
+    </div>
+  </div>
+  <ul class="risk-list"><li class="risk risk-low" data-risk-item data-severity="low" data-source="ai">
+          <div class="risk-head">
+            <span class="badge badge-ai" data-source="ai">AI 推定</span>
+            <span class="sev-pill sev-low">LOW</span>
+            <span class="kind-pill">other</span>
+            <strong>英語の文言を変えると日本語化が外れる</strong>
+          </div>
+          <p class="risk-detail">置き換えは英語の定型文との一致に頼る。分析側の文言が変わると、その部分は英語で表示される。テストは現在の全種類の文言を照合している。</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/render/signal-text-ja.ts"><code>src/core/render/signal-text-ja.ts:L85-L100</code></button></div>
+        </li><li class="risk risk-low" data-risk-item data-severity="low" data-source="ai">
+          <div class="risk-head">
+            <span class="badge badge-ai" data-source="ai">AI 推定</span>
+            <span class="sev-pill sev-low">LOW</span>
+            <span class="kind-pill">other</span>
+            <strong>手書きのファイルも名前だけで除外される</strong>
+          </div>
+          <p class="risk-detail">`*.gen.dart` などの名前を手書きのファイルに使っているリポジトリでは、そのファイルが中身にかかわらずレビュー対象から外れる。</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/languages.ts"><code>src/core/analyze/languages.ts:L269-L276</code></button></div>
+        </li></ul>
+  <p class="muted empty-notice" data-risk-empty hidden>条件に一致する項目はありません。</p>
+</section>
+      <section class="card" id="discrepancies" data-source="ai">
+  <div class="section-head">
+    <h2>PR 説明との乖離 <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  </div>
+  <div class="two-col">
+    <div class="discrepancy-col">
+      <h3>説明のつかない変更 (0)</h3>
+      <p class="muted">該当なし</p>
+    </div>
+    <div class="discrepancy-col">
+      <h3>本文にあるが未実装の主張 (0)</h3>
+      <p class="muted">該当なし</p>
+    </div>
+  </div>
+</section>
+    </div>
+  </main>
+  <script>(function () {
+  var root = document.documentElement;
+  root.classList.add("js-ready");
+
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"][data-view-tab]'));
+  var allBtn = document.querySelector("[data-view-all]");
+  var panels = Array.prototype.slice.call(document.querySelectorAll("[data-view-panel]"));
+  var currentView = "overview";
+  var lastTabView = "overview";
+
+  function activateView(viewId) {
+    var isAll = viewId === "all";
+    currentView = viewId;
+    if (!isAll) lastTabView = viewId;
+    tabs.forEach(function (tab, idx) {
+      var active = !isAll && tab.getAttribute("data-view-tab") === viewId;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.setAttribute("tabindex", active || (isAll && idx === 0) ? "0" : "-1");
+      tab.classList.toggle("is-active", active);
+    });
+    if (allBtn) {
+      allBtn.setAttribute("aria-pressed", isAll ? "true" : "false");
+      allBtn.classList.toggle("is-active", isAll);
+    }
+    panels.forEach(function (panel) {
+      var panelId = panel.getAttribute("data-view-panel");
+      var show = isAll || panelId === viewId;
+      panel.hidden = !show;
+    });
+  }
+
+  tabs.forEach(function (tab, idx) {
+    tab.addEventListener("click", function () {
+      var target = tab.getAttribute("data-view-tab");
+      if (target) activateView(target);
+    });
+    tab.addEventListener("keydown", function (ev) {
+      if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+      ev.preventDefault();
+      var nextIdx = (idx + (ev.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      var nextTab = tabs[nextIdx];
+      if (nextTab) {
+        nextTab.focus();
+        var target = nextTab.getAttribute("data-view-tab");
+        if (target) activateView(target);
+      }
+    });
+  });
+
+  if (allBtn) {
+    allBtn.addEventListener("click", function () {
+      activateView(currentView === "all" ? lastTabView : "all");
+    });
+  }
+
+  // Theme toggle
+  var themeBtn = document.querySelector("[data-theme-toggle]");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var current = root.getAttribute("data-theme");
+      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var next = current === "dark" ? "light" : current === "light" ? "dark" : prefersDark ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+    });
+  }
+
+  // File search & filters
+  var fileRows = Array.prototype.slice.call(document.querySelectorAll("[data-file-row]"));
+  var fileSearch = document.querySelector("[data-file-search]");
+  var fileFilterBtns = Array.prototype.slice.call(document.querySelectorAll("[data-file-filter]"));
+  var fileEmptyNotice = document.querySelector("[data-file-empty]");
+  var activeDirBanner = document.querySelector("[data-active-dir-banner]");
+  var activeDirLabel = document.querySelector("[data-active-dir-label]");
+  var clearDirBtn = document.querySelector("[data-clear-dir]");
+  var fileFilterState = { mode: "all", query: "", dir: "" };
+
+  function applyFileFilters() {
+    var visible = 0;
+    var q = fileFilterState.query.trim().toLowerCase();
+    fileRows.forEach(function (row) {
+      var path = (row.getAttribute("data-file-path") || "").toLowerCase();
+      var dir = row.getAttribute("data-file-dir") || "";
+      var summary = (row.getAttribute("data-file-summary") || "").toLowerCase();
+      var isStartingPoint = row.getAttribute("data-starting-point") === "true";
+      var hasRisk = row.getAttribute("data-has-risk") === "true";
+      var ok = true;
+      if (fileFilterState.mode === "starting-point" && !isStartingPoint) ok = false;
+      if (fileFilterState.mode === "risk" && !hasRisk) ok = false;
+      if (fileFilterState.dir && dir !== fileFilterState.dir) ok = false;
+      if (q && path.indexOf(q) === -1 && summary.indexOf(q) === -1) ok = false;
+      row.hidden = !ok;
+      if (ok) visible += 1;
+    });
+    if (fileEmptyNotice) fileEmptyNotice.hidden = visible > 0 || fileRows.length === 0;
+    if (activeDirBanner && activeDirLabel) {
+      activeDirBanner.hidden = !fileFilterState.dir;
+      activeDirLabel.textContent = fileFilterState.dir;
+    }
+    fileFilterBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-file-filter") === fileFilterState.mode);
+    });
+  }
+
+  fileFilterBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      fileFilterState.mode = btn.getAttribute("data-file-filter") || "all";
+      applyFileFilters();
+    });
+  });
+
+  if (fileSearch) {
+    fileSearch.addEventListener("input", function () {
+      fileFilterState.query = fileSearch.value || "";
+      applyFileFilters();
+    });
+  }
+
+  if (clearDirBtn) {
+    clearDirBtn.addEventListener("click", function () {
+      fileFilterState.dir = "";
+      applyFileFilters();
+    });
+  }
+
+  // Risk filters
+  var riskItems = Array.prototype.slice.call(document.querySelectorAll("[data-risk-item]"));
+  var sevBtns = Array.prototype.slice.call(document.querySelectorAll("[data-risk-severity-filter]"));
+  var srcBtns = Array.prototype.slice.call(document.querySelectorAll("[data-risk-source-filter]"));
+  var riskEmptyNotice = document.querySelector("[data-risk-empty]");
+  var riskState = { severity: "all", source: "all" };
+
+  function applyRiskFilters() {
+    var visible = 0;
+    riskItems.forEach(function (item) {
+      var sev = item.getAttribute("data-severity");
+      var src = item.getAttribute("data-source");
+      var ok = (riskState.severity === "all" || sev === riskState.severity) &&
+               (riskState.source === "all" || src === riskState.source);
+      item.hidden = !ok;
+      if (ok) visible += 1;
+    });
+    if (riskEmptyNotice) riskEmptyNotice.hidden = visible > 0 || riskItems.length === 0;
+    sevBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-risk-severity-filter") === riskState.severity);
+    });
+    srcBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-risk-source-filter") === riskState.source);
+    });
+  }
+
+  sevBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      riskState.severity = btn.getAttribute("data-risk-severity-filter") || "all";
+      applyRiskFilters();
+    });
+  });
+
+  srcBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      riskState.source = btn.getAttribute("data-risk-source-filter") || "all";
+      applyRiskFilters();
+    });
+  });
+
+  // Jump helpers (view jump, file jump with pulse highlight, directory filter jump)
+  function jumpToFile(targetPath) {
+    activateView("reading");
+    fileFilterState.mode = "all";
+    fileFilterState.dir = "";
+    fileFilterState.query = "";
+    if (fileSearch) fileSearch.value = "";
+    applyFileFilters();
+    var matched = fileRows.find(function (row) {
+      return row.getAttribute("data-file-path") === targetPath;
+    });
+    if (matched) {
+      matched.classList.remove("is-highlighted");
+      void matched.offsetWidth;
+      matched.classList.add("is-highlighted");
+      matched.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  document.addEventListener("click", function (ev) {
+    var el = ev.target;
+    if (!(el instanceof Element)) return;
+    var jumpFileBtn = el.closest("[data-jump-file]");
+    if (jumpFileBtn) {
+      var targetPath = jumpFileBtn.getAttribute("data-jump-file");
+      if (targetPath) jumpToFile(targetPath);
+      return;
+    }
+    var dirBtn = el.closest("[data-filter-dir]");
+    if (dirBtn) {
+      var dir = dirBtn.getAttribute("data-filter-dir");
+      if (dir) {
+        activateView("reading");
+        fileFilterState.mode = "all";
+        fileFilterState.dir = dir;
+        applyFileFilters();
+      }
+      return;
+    }
+    var jumpViewBtn = el.closest("[data-jump-view]");
+    if (jumpViewBtn) {
+      var targetView = jumpViewBtn.getAttribute("data-jump-view");
+      if (targetView) activateView(targetView);
+    }
+  });
+
+  // SVG behaviorFlow node hover/focus/click inspector
+  var flowNodes = Array.prototype.slice.call(document.querySelectorAll(".behavior-flow-svg .flow-node"));
+  var flowEdges = Array.prototype.slice.call(document.querySelectorAll(".behavior-flow-svg .flow-edge"));
+  var nodeCards = Array.prototype.slice.call(document.querySelectorAll("[data-node-detail-card]"));
+  var flowHint = document.querySelector("[data-flow-inspector-hint]");
+
+  function focusFlowNode(nodeId) {
+    flowNodes.forEach(function (node) {
+      var id = node.getAttribute("data-node-id");
+      node.classList.toggle("is-active", id === nodeId);
+      node.classList.toggle("is-dimmed", Boolean(nodeId) && id !== nodeId);
+    });
+    flowEdges.forEach(function (edge) {
+      var linked = Boolean(nodeId) && (edge.getAttribute("data-from") === nodeId || edge.getAttribute("data-to") === nodeId);
+      edge.classList.toggle("is-active", linked);
+      edge.classList.toggle("is-dimmed", Boolean(nodeId) && !linked);
+    });
+    nodeCards.forEach(function (card) {
+      card.hidden = card.getAttribute("data-node-detail-card") !== nodeId;
+    });
+    if (flowHint) flowHint.hidden = Boolean(nodeId);
+  }
+
+  flowNodes.forEach(function (node) {
+    var id = node.getAttribute("data-node-id");
+    if (!id) return;
+    node.addEventListener("mouseenter", function () { focusFlowNode(id); });
+    node.addEventListener("focus", function () { focusFlowNode(id); });
+    node.addEventListener("click", function () { focusFlowNode(id); });
+    node.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        focusFlowNode(id);
+      }
+    });
+  });
+
+  // Initialize default view
+  activateView("overview");
+  applyFileFilters();
+  applyRiskFilters();
+})();</script>
+</body>
+</html>

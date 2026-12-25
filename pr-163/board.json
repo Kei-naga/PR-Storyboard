@@ -1,0 +1,972 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T09:47:00.011Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 163,
+      "title": "Leave Dart generated files out of the review and make the Japanese board readable",
+      "body": "## Summary\n\nTwo items of the v0.1 milestone.\n\n- **Dart noise (#33):** `pubspec.lock` counts as a lockfile, `*.g.dart` / `*.freezed.dart` / `*.gr.dart` / `*.gen.dart` as generated paths, and the header `GENERATED CODE - DO NOT MODIFY BY HAND` as a generated marker. Before this, all of them were listed for review, and deleting a generated `*_test.dart` raised a high `test-deletion` signal.\n- **Board text (the v0.1 part of #35):** inline code in the AI's text is shown as `<code>`, and a Japanese board shows the titles and details of deterministic signals in Japanese. The rest of #35 stays open for after v0.1.\n\nCloses #33\nRefs #35\n\n## Behavior & Laws\n\n- Oracles / Laws: `analyze-noise-classification-rules` now covers the Dart lockfile, generated names and header (statement and authority changed, limits unchanged). The new cases failed on the unchanged code first.\n- Acceptance tests: `tests/acceptance/render/` (the Japanese board's expectations and snapshot)\n- `oracle-gaps` result (source, seed, remaining gaps): `src/core/analyze/analyze-pr.ts`, seed 42, 495 mutants, 0 gaps\n\n- [x] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none needed)\n\n## Notes for reviewers\n\n- The Japanese wording is applied only when the board is drawn (`src/core/render/signal-text-ja.ts`). Facts, their schema and their laws stay in English, and wording without a match is shown as it is. A test raises every kind of signal through the real analysis and compares the Japanese text, so an untranslated kind fails.\n- Text is escaped before code tags are added. Attributes, SVG labels and text from facts keep their backticks.\n- The sticky PR comment still lists high signals in English; #35 is about the board.\n- `npm run review:agy`: 2 rounds. Round 1: 1 medium, fixed (inline code in two flex headings was split into separate items). Round 2: no findings. None dismissed.\n- An AI agent wrote this change. The maintainer approved the law's wording and the choice to translate at display time.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/163",
+      "author": "Kei-naga",
+      "baseSha": "1f71a0ca5e0ef749a01529d822bfa5148507c7fa",
+      "headSha": "1e4cfc0945cf520da622edaa313c05303ffe3dd8"
+    },
+    "files": [
+      {
+        "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+        "status": "modified",
+        "additions": 187,
+        "deletions": 7,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 46,
+            "end": 61
+          },
+          {
+            "start": 100,
+            "end": 106
+          },
+          {
+            "start": 136,
+            "end": 150
+          },
+          {
+            "start": 263,
+            "end": 277
+          },
+          {
+            "start": 687,
+            "end": 825
+          },
+          {
+            "start": 2093,
+            "end": 2099
+          },
+          {
+            "start": 2121,
+            "end": 2135
+          },
+          {
+            "start": 2162,
+            "end": 2176
+          },
+          {
+            "start": 2232,
+            "end": 2245
+          }
+        ]
+      },
+      {
+        "path": "oracles/laws.lock.json",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 19,
+            "end": 26
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 54,
+            "end": 60
+          },
+          {
+            "start": 80,
+            "end": 87
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/languages.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 47,
+            "end": 54
+          },
+          {
+            "start": 269,
+            "end": 276
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "LanguageDefinition"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/render/render-html.test.ts",
+        "status": "modified",
+        "additions": 113,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 260,
+            "end": 375
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/render-html.ts",
+        "status": "modified",
+        "additions": 34,
+        "deletions": 26,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 20,
+            "end": 27
+          },
+          {
+            "start": 849,
+            "end": 859
+          },
+          {
+            "start": 882,
+            "end": 890
+          },
+          {
+            "start": 925,
+            "end": 931
+          },
+          {
+            "start": 1038,
+            "end": 1044
+          },
+          {
+            "start": 1047,
+            "end": 1057
+          },
+          {
+            "start": 1111,
+            "end": 1129
+          },
+          {
+            "start": 1142,
+            "end": 1159
+          },
+          {
+            "start": 1185,
+            "end": 1191
+          },
+          {
+            "start": 1213,
+            "end": 1222
+          },
+          {
+            "start": 1226,
+            "end": 1232
+          },
+          {
+            "start": 1235,
+            "end": 1241
+          },
+          {
+            "start": 1311,
+            "end": 1317
+          },
+          {
+            "start": 1327,
+            "end": 1333
+          },
+          {
+            "start": 1405,
+            "end": 1413
+          },
+          {
+            "start": 1456,
+            "end": 1462
+          },
+          {
+            "start": 1469,
+            "end": 1475
+          },
+          {
+            "start": 1493,
+            "end": 1499
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/sanitize.test.ts",
+        "status": "modified",
+        "additions": 32,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 6
+          },
+          {
+            "start": 35,
+            "end": 71
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/sanitize.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 12,
+            "end": 23
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "renderInlineCode"
+          ]
+        }
+      },
+      {
+        "path": "src/core/render/signal-text-ja.test.ts",
+        "status": "added",
+        "additions": 185,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 185
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/signal-text-ja.ts",
+        "status": "added",
+        "additions": 100,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 100
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "toJapaneseSignal"
+          ]
+        }
+      },
+      {
+        "path": "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 9,
+        "classification": "noise",
+        "exclusionReason": "snapshot",
+        "changedLineRanges": [
+          {
+            "start": 1299,
+            "end": 1305
+          },
+          {
+            "start": 1340,
+            "end": 1346
+          },
+          {
+            "start": 1363,
+            "end": 1369
+          },
+          {
+            "start": 1381,
+            "end": 1387
+          },
+          {
+            "start": 1410,
+            "end": 1416
+          },
+          {
+            "start": 1497,
+            "end": 1503
+          },
+          {
+            "start": 1511,
+            "end": 1519
+          },
+          {
+            "start": 1527,
+            "end": 1533
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/render/render-board.test.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 303,
+            "end": 316
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text-ja.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/acceptance/render/render-board.test.ts",
+        "detail": "Assertions: +1 -1",
+        "evidence": [
+          {
+            "path": "tests/acceptance/render/render-board.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 156,
+        "sourcesTotal": 156
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "oracles",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "oracles/render",
+          "changed": false
+        },
+        {
+          "id": "oracles/validate",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/render",
+          "changed": true
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/fakes"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 12,
+      "includedFiles": 11,
+      "excludedFiles": 1,
+      "totalAdditions": 677,
+      "totalDeletions": 48,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "Dart の lockfile と生成ファイルがレビュー対象から外れ、日本語ボードでは決定的シグナルが日本語に、AI の本文のインラインコードがコード表示になる。",
+      "why": "Flutter の PR では、読む順番の案内が `pubspec.lock` や `build_runner` の出力に使われ、テストに似た名前の生成ファイルを消すと high の「テスト削除」シグナルが出ていた（#33）。日本語ボードでは最も急ぐカードが英語のままで、AI の本文にはバッククォートがそのまま見えていた（#35 の v0.1 分）。どちらも、確認すべき振る舞いへ早くたどり着けるようにするのが目的。",
+      "approach": "ノイズ判定は、言語定義に生成ファイル名（`generatedPaths`）と lockfile を足し、標準ヘッダをマーカーに加えた。表示は、Facts を英語のまま保ち、ボードを描くときにだけ文言を日本語へ置き換える。インラインコードは、先にエスケープしてから `<code>` を足す。",
+      "what": "`pubspec.lock`、`*.g.dart`・`*.freezed.dart`・`*.gr.dart`・`*.gen.dart`、先頭 5 行のコメントに `GENERATED CODE - DO NOT MODIFY BY HAND` があるファイルがノイズになる。日本語ボードのシグナルの見出しと詳細は日本語になり、AI の本文の単独バッククォートの対はコード表示になる。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "Dart の PR では、レビュー対象のファイル数とシグナルが変わる。日本語ボードの読者には文言の変化が見え、英語ボードではインラインコードの表示だけが変わる。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/analyze/languages.ts",
+          "startLine": 269,
+          "endLine": 276
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "startLine": 80,
+          "endLine": 87
+        },
+        {
+          "path": "src/core/render/render-html.ts",
+          "startLine": 849,
+          "endLine": 859
+        },
+        {
+          "path": "src/core/render/sanitize.ts",
+          "startLine": 12,
+          "endLine": 23
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "Dart の lockfile と生成ファイル名",
+        "actor": "Dart の PR のレビュアー",
+        "asIs": "`pubspec.lock` や `user.g.dart` は、手で書いたファイルと同じくレビュー対象に数えられていた。",
+        "toBe": "`lockfile` または `generated-path` の理由つきで除外される。`lib/gen.dart` や `lib/debug.dart` のような似た名前は対象に残る。読む範囲を手書きのコードに絞る目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/languages.ts",
+            "startLine": 269,
+            "endLine": 276
+          },
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 54,
+            "endLine": 60
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+              "startLine": 687,
+              "endLine": 825
+            }
+          ]
+        }
+      },
+      {
+        "topic": "Dart の生成コードヘッダ",
+        "actor": "Dart の PR のレビュアー",
+        "asIs": "ヘッダ `GENERATED CODE - DO NOT MODIFY BY HAND` は認識されず、生成された `*_test.dart` を消すと high の「テスト削除」シグナルが出ていた。",
+        "toBe": "先頭 5 行のコメントにこのヘッダがあれば、削除されたファイルも含めて `generated-marker` として除外される。コード行の文字列にあるだけなら対象に残る。対応しようのないシグナルを減らす目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts",
+            "startLine": 80,
+            "endLine": 87
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+              "startLine": 687,
+              "endLine": 825
+            }
+          ]
+        }
+      },
+      {
+        "topic": "日本語ボードの決定的シグナル",
+        "actor": "日本語ボードの読者",
+        "asIs": "見出しと詳細は `Test disabled in …` のような英語だった。",
+        "toBe": "「テストを無効化: …」のように日本語で表示される。対応表にない文言は英語のまま残り、英語ボードと Facts は変わらない。急ぐカードを読みやすくする目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/render/signal-text-ja.ts",
+            "startLine": 1,
+            "endLine": 100
+          },
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 849,
+            "endLine": 859
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/render/signal-text-ja.test.ts",
+              "startLine": 1,
+              "endLine": 185
+            },
+            {
+              "path": "tests/acceptance/render/render-board.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "AI の本文のインラインコード",
+        "actor": "ボードの読者",
+        "asIs": "識別子を囲むバッククォートが文字のまま見えていた。",
+        "toBe": "単独バッククォートの対が `<code>` で表示される。Fact の文言・属性・SVG の図の中ではバッククォートのまま残る。本文を読みやすくする目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/render/sanitize.ts",
+            "startLine": 12,
+            "endLine": 23
+          },
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 882,
+            "endLine": 890
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/render/sanitize.test.ts",
+              "startLine": 35,
+              "endLine": 71
+            },
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 260,
+              "endLine": 375
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/analyze/languages.ts",
+          "reason": "除外される Dart のファイル名が一覧で分かる。",
+          "evidence": [
+            {
+              "path": "src/core/analyze/languages.ts",
+              "startLine": 269,
+              "endLine": 276
+            }
+          ]
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "reason": "名前とヘッダが判定に効く箇所。",
+          "evidence": [
+            {
+              "path": "src/core/analyze/analyze-pr.ts",
+              "startLine": 80,
+              "endLine": 87
+            }
+          ]
+        },
+        {
+          "path": "src/core/render/sanitize.ts",
+          "reason": "信頼できない AI の本文に HTML タグを足す唯一の箇所で、エスケープとの順序を確かめられる。",
+          "evidence": [
+            {
+              "path": "src/core/render/sanitize.ts",
+              "startLine": 12,
+              "endLine": 23
+            }
+          ]
+        },
+        {
+          "path": "src/core/render/signal-text-ja.ts",
+          "reason": "シグナルの種類ごとの日本語の文言と、未知の文言の扱いが分かる。"
+        },
+        {
+          "path": "src/core/render/render-html.ts",
+          "reason": "どの文言が変換され、Fact と AI でどう扱いが分かれるかを追える。",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.ts",
+              "startLine": 849,
+              "endLine": 890
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+          "summary": "ノイズ判定の Law に Dart の 9 種の場合と、誤って対象に含める実装を退ける calibration を追加。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "summary": "変更したノイズ判定の Law の文面と根拠を記録。"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "summary": "言語ごとの生成ファイル名と Dart のヘッダをノイズ判定に反映。"
+        },
+        {
+          "path": "src/core/analyze/languages.ts",
+          "summary": "言語定義に `generatedPaths` を追加し、Dart の生成ファイル名と `pubspec.lock` を登録。"
+        },
+        {
+          "path": "src/core/render/render-html.test.ts",
+          "summary": "インラインコードの表示箇所、属性や Fact での扱い、言語ごとのシグナル文言を確認。"
+        },
+        {
+          "path": "src/core/render/render-html.ts",
+          "summary": "日本語ボードでシグナルを置き換え、AI の本文だけをコード表示の対象にする。"
+        },
+        {
+          "path": "src/core/render/sanitize.test.ts",
+          "summary": "コード表示の境界例と、エスケープ済みの文にコードタグ以外が加わらないことを確認。"
+        },
+        {
+          "path": "src/core/render/sanitize.ts",
+          "summary": "エスケープしてから `<code>` を足す `renderInlineCode` を追加。"
+        },
+        {
+          "path": "src/core/render/signal-text-ja.test.ts",
+          "summary": "分析が出す全種類のシグナルを発生させ、日本語の文言を照合。"
+        },
+        {
+          "path": "src/core/render/signal-text-ja.ts",
+          "summary": "決定的シグナルの英語の定型文を日本語へ置き換える対応表。"
+        },
+        {
+          "path": "tests/acceptance/render/render-board.test.ts",
+          "summary": "日本語ボードのシグナルの期待値を英語から日本語に変更。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "英語の文言を変えると日本語化が外れる",
+        "detail": "置き換えは英語の定型文との一致に頼る。分析側の文言が変わると、その部分は英語で表示される。テストは現在の全種類の文言を照合している。",
+        "evidence": [
+          {
+            "path": "src/core/render/signal-text-ja.ts",
+            "startLine": 85,
+            "endLine": 100
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "手書きのファイルも名前だけで除外される",
+        "detail": "`*.gen.dart` などの名前を手書きのファイルに使っているリポジトリでは、そのファイルが中身にかかわらずレビュー対象から外れる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/languages.ts",
+            "startLine": 269,
+            "endLine": 276
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "PR のファイルがボードに表示されるまで",
+      "nodes": [
+        {
+          "id": "files",
+          "label": "PR のファイル",
+          "status": "unchanged"
+        },
+        {
+          "id": "classify",
+          "label": "ノイズ判定",
+          "detail": "Dart の lockfile・生成ファイル名・ヘッダを加えた",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/analyze/analyze-pr.ts",
+              "startLine": 54,
+              "endLine": 60
+            }
+          ]
+        },
+        {
+          "id": "facts",
+          "label": "Facts（英語の文言）",
+          "status": "unchanged"
+        },
+        {
+          "id": "narrative",
+          "label": "AI の本文",
+          "status": "unchanged"
+        },
+        {
+          "id": "ja",
+          "label": "日本語への置き換え",
+          "detail": "日本語ボードのときだけ",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/render/signal-text-ja.ts",
+              "startLine": 85,
+              "endLine": 100
+            }
+          ]
+        },
+        {
+          "id": "code",
+          "label": "エスケープとコード表示",
+          "detail": "エスケープの後にタグを足す",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/render/sanitize.ts",
+              "startLine": 12,
+              "endLine": 23
+            }
+          ]
+        },
+        {
+          "id": "board",
+          "label": "ボードの HTML",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.ts",
+              "startLine": 849,
+              "endLine": 859
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "files",
+          "to": "classify"
+        },
+        {
+          "from": "classify",
+          "to": "facts"
+        },
+        {
+          "from": "facts",
+          "to": "ja",
+          "label": "ja",
+          "status": "added"
+        },
+        {
+          "from": "facts",
+          "to": "board",
+          "label": "en"
+        },
+        {
+          "from": "ja",
+          "to": "board",
+          "status": "added"
+        },
+        {
+          "from": "narrative",
+          "to": "code",
+          "status": "added"
+        },
+        {
+          "from": "code",
+          "to": "board",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}
