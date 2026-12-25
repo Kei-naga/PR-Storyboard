@@ -1,6 +1,6 @@
 {
   "name": "behavvy",
-  "version": "0.0.0",
+  "version": "0.1.0-beta.0",
   "description": "Boards for checking that the behavior a pull request changes matches its purpose.",
   "homepage": "https://github.com/Kei-naga/behavvy#readme",
   "bugs": "https://github.com/Kei-naga/behavvy/issues",
