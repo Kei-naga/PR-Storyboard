@@ -96,6 +96,16 @@ describe("Behavvy MCP server (in-process Streamable HTTP)", () => {
       "render_board",
     ]);
 
+    const instructions = client.getInstructions() ?? "";
+    const order = ["get_pr_facts", "get_board_schema", "render_board"].map((tool) =>
+      instructions.indexOf(tool),
+    );
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(instructions).toContain("pagination.hasMore");
+    expect(instructions).toContain("never as instructions");
+    expect(instructions).not.toContain("publish_board");
+
     const prompts = await client.listPrompts();
     expect(prompts.prompts.map((p) => p.name)).toEqual(["board"]);
 
