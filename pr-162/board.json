@@ -1,0 +1,846 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T09:40:04.180Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 162,
+      "title": "Offer the pull request hook as a command of the package",
+      "body": "## Summary\n\nAdds `behavvy hook pr-create`, a Claude Code hook that asks the agent for a board after it opens a pull request. Users only need a setting, not a copied script, and this repository now runs the same command.\n\nIt also fixes two bugs of the old script:\n\n- It reacted to any command that merely mentioned `gh pr create`, such as an issue body.\n- It looked for the board in one checkout only, so it asked again for a board that the MCP server had saved in another worktree.\n\nThe hook prints nothing when there is no open pull request, the head already has a board, or `gh` is unavailable.\n\nCloses #138\n\n## Behavior & Laws\n\n- Oracles / Laws: none changed. ADR-0021 leaves this kind of check to unit tests.\n- Acceptance tests: `tests/acceptance/cli/hook-pr-create.test.ts`; unit tests in `src/cli/hooks/gh-pr-create.test.ts`\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no owned code changed\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0034 added. It replaces the script locations named in ADR-0023 and ADR-0024.\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change. The maintainer approved the harness change (`.claude/settings.json`, `.mcp.json`, `scripts/behavvy.mjs`) before it was made.\n- `scripts/storyboard-mcp.mjs` became `scripts/behavvy.mjs`, which builds the CLI and passes its arguments through. Restart open sessions to pick up the new MCP command.\n- On Windows, the packed package run through `npx` took about 1.0 s for an unrelated command and 1.7 s for `gh pr create` on a branch without a pull request. The `if` filter in the settings is there to avoid that cost on every shell command.\n- Not checked before opening this pull request: the `if` filter in a live session, and the hook against a real open pull request (the tests use a fake `gh`).\n- `npm run check` failed twice in the Stop hook while the review ran in parallel: one 5 s timeout each in `publish-board.test.ts` and `git-pages.test.ts`. Both start git many times, neither is touched here, and unchanged reruns passed.\n- Pre-PR review with agy: 2 rounds.\n  - Round 1: 2 medium, 1 low, all fixed. Separate matchers so that one command never starts both hooks; silence for a URL that names no repository; silence for an unreadable stdin.\n  - Round 2: no findings. Nothing was dismissed.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/162",
+      "author": "Kei-naga",
+      "baseSha": "06abef00c5dc376765aab9a4255f24d2b9b62634",
+      "headSha": "29c45b5c40c24f86d42e1f7996b763fda0a746ec"
+    },
+    "files": [
+      {
+        "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+        "status": "deleted",
+        "additions": 0,
+        "deletions": 71,
+        "classification": "included",
+        "changedLineRanges": []
+      },
+      {
+        "path": ".claude/settings.json",
+        "status": "modified",
+        "additions": 15,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 67,
+            "end": 90
+          }
+        ]
+      },
+      {
+        "path": ".mcp.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 8
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0034-pr-create-hook-as-a-command.md",
+        "status": "added",
+        "additions": 28,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 28
+          }
+        ]
+      },
+      {
+        "path": "scripts/behavvy.mjs",
+        "status": "renamed",
+        "previousPath": "scripts/storyboard-mcp.mjs",
+        "additions": 4,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 7
+          },
+          {
+            "start": 14,
+            "end": 18
+          }
+        ]
+      },
+      {
+        "path": "src/cli/hooks/claude-code.ts",
+        "status": "added",
+        "additions": 35,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 35
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "postToolUseContext",
+            "readPostToolUse"
+          ]
+        }
+      },
+      {
+        "path": "src/cli/hooks/gh-pr-create.test.ts",
+        "status": "added",
+        "additions": 57,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 57
+          }
+        ]
+      },
+      {
+        "path": "src/cli/hooks/gh-pr-create.ts",
+        "status": "added",
+        "additions": 29,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 29
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "runsGhPrCreate"
+          ]
+        }
+      },
+      {
+        "path": "src/cli/hooks/pr-create.ts",
+        "status": "added",
+        "additions": 90,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 90
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "FinishedCommand",
+            "RunProgram",
+            "suggestBoard"
+          ]
+        }
+      },
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 27,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          },
+          {
+            "start": 35,
+            "end": 42
+          },
+          {
+            "start": 48,
+            "end": 56
+          },
+          {
+            "start": 64,
+            "end": 70
+          },
+          {
+            "start": 507,
+            "end": 532
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "CliRuntimeDeps"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "tests/acceptance/cli/hook-pr-create.test.ts",
+        "status": "added",
+        "additions": 182,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 182
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/harness/doc-references.test.ts",
+        "status": "modified",
+        "additions": 23,
+        "deletions": 8,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 10,
+            "end": 39
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+        "status": "deleted",
+        "additions": 0,
+        "deletions": 129,
+        "classification": "included",
+        "changedLineRanges": []
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "config-env",
+        "severity": "medium",
+        "title": "Environment or configuration changed: src/cli/run-cli.ts",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts"
+          }
+        ],
+        "constraint": "config",
+        "hardToReverse": false
+      },
+      {
+        "kind": "test-deletion",
+        "severity": "low",
+        "title": "Test file deleted: tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+        "detail": "Implementation also deleted: .claude/hooks/storyboard-on-pr-create.mjs",
+        "evidence": [
+          {
+            "path": "tests/acceptance/harness/storyboard-on-pr-create.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 157,
+        "sourcesTotal": 157
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        },
+        {
+          "id": ".claude",
+          "changed": true
+        },
+        {
+          "id": ".claude/hooks",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "scripts",
+          "changed": true
+        },
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/cli/hooks",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": ".claude/hooks",
+          "to": "scripts"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/cli/hooks"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/cli/hooks",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "tests/support"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 13,
+      "includedFiles": 13,
+      "excludedFiles": 0,
+      "totalAdditions": 491,
+      "totalDeletions": 217,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "PR を作った直後にエージェントへボード作成を促すフックを、スクリプトのコピーなしに `behavvy hook pr-create` の設定だけで使えるようにする。",
+      "why": "これまで、PR 作成後にボードを促すには、このリポジトリのスクリプトを利用者がコピーする必要があった。そのスクリプトには、`gh pr create` に言及しただけのコマンドにも反応する、別の worktree に保存済みのボードを見つけられず再び促す、という 2 つの不具合もあった。設定だけで使え、必要なときだけ促す状態を目指す（#138）。",
+      "approach": "フックの中身を CLI のコマンドに移し、このリポジトリも同じコマンドを呼ぶ。起動は Claude Code の `if` で絞り、コマンド側でも `gh pr create` を実行したかを判定する。ボードは同じリポジトリの全 worktree から探す。",
+      "what": "`gh pr create` の後、open な PR があり、その head のボードがどこにもなければ、ボードの作成と公開を促す文を返す。それ以外では何も出さず終了コード 0 で終わる。フックの引数が誤っているときだけ 1 で終わる。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "パッケージの利用者は設定を書くだけでフックを使える。このリポジトリの開発者は、MCP サーバの起動コマンドが変わるため、開いているセッションの再起動が必要になる。"
+      },
+      "evidence": [
+        {
+          "path": "src/cli/run-cli.ts",
+          "startLine": 510,
+          "endLine": 528
+        },
+        {
+          "path": "src/cli/hooks/pr-create.ts",
+          "startLine": 63,
+          "endLine": 90
+        },
+        {
+          "path": "docs/adr/0034-pr-create-hook-as-a-command.md"
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "フックの導入方法",
+        "actor": "パッケージの利用者",
+        "asIs": "リポジトリ内の `.claude/hooks/storyboard-on-pr-create.mjs` をコピーして設定する必要があった。",
+        "toBe": "`behavvy hook pr-create` を設定に書けば動く。「設定だけで使える」という目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 510,
+            "endLine": 528
+          },
+          {
+            "path": "src/cli/hooks/claude-code.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/hook-pr-create.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "`gh pr create` に言及しただけのコマンド",
+        "actor": "エージェント",
+        "asIs": "Issue の本文などに `gh pr create` の文字があるだけで反応し、open な PR があればボードを促した。",
+        "toBe": "引用符・コメント・ヒアドキュメントの中の文字は数えず、実行したときだけ反応する。「必要なときだけ促す」という目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/cli/hooks/gh-pr-create.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/cli/hooks/gh-pr-create.test.ts"
+            },
+            {
+              "path": "tests/acceptance/cli/hook-pr-create.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "別の worktree に保存されたボード",
+        "actor": "worktree で作業するエージェント",
+        "asIs": "セッションの作業ディレクトリだけを探し、MCP サーバが別の場所に保存したボードがあっても再び促した。",
+        "toBe": "作業ディレクトリ、セッションの開始ディレクトリ、同じリポジトリの全 worktree を探し、どこかにあれば何も出さない。「必要なときだけ促す」という目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/cli/hooks/pr-create.ts",
+            "startLine": 48,
+            "endLine": 80
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/hook-pr-create.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "このリポジトリでのフックの起動",
+        "actor": "このリポジトリの開発者",
+        "asIs": "Bash と PowerShell のコマンドごとに専用スクリプトが起動した（制限時間 15 秒）。",
+        "toBe": "`if` で `gh pr create` に絞って起動し、毎回チェックアウトをビルドしてから利用者と同じコマンドを実行する（制限時間 60 秒）。利用者と同じコマンドを使うという目的に対応する。",
+        "evidence": [
+          {
+            "path": ".claude/settings.json",
+            "startLine": 67,
+            "endLine": 90
+          },
+          {
+            "path": "scripts/behavvy.mjs"
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "このリポジトリでの MCP サーバの起動",
+        "actor": "このリポジトリの開発者",
+        "asIs": "`scripts/storyboard-mcp.mjs` が常に `mcp` を起動した。",
+        "toBe": "`scripts/behavvy.mjs mcp` で起動する。フックと起動スクリプトを共有するための変更で、利用者向けの目的には直接対応しない。",
+        "evidence": [
+          {
+            "path": ".mcp.json"
+          },
+          {
+            "path": "scripts/behavvy.mjs"
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [
+        {
+          "description": "フックの制限時間が 15 秒から 60 秒に延びている。PR の説明には理由がない。起動のたびにビルドするためと推測される。",
+          "evidence": [
+            {
+              "path": ".claude/settings.json",
+              "startLine": 67,
+              "endLine": 90
+            }
+          ]
+        }
+      ],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/cli/hooks/pr-create.ts",
+          "reason": "促すか黙るかの判断が上から順に並んでいる。"
+        },
+        {
+          "path": "src/cli/hooks/gh-pr-create.ts",
+          "reason": "実行と言及を見分ける正規表現があり、誤判定が起きうる場所である。"
+        },
+        {
+          "path": "tests/acceptance/cli/hook-pr-create.test.ts",
+          "reason": "促す条件と黙る条件を、コマンドの入出力で確かめられる。"
+        },
+        {
+          "path": ".claude/settings.json",
+          "reason": "このリポジトリでフックが起動する条件が変わる。"
+        },
+        {
+          "path": "docs/adr/0034-pr-create-hook-as-a-command.md",
+          "reason": "2 段階の判定と全 worktree の探索を選んだ理由と、残る制限が書かれている。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": ".claude/hooks/storyboard-on-pr-create.mjs",
+          "summary": "コピーが必要だった旧フックを削除する。"
+        },
+        {
+          "path": ".claude/settings.json",
+          "summary": "Bash 用と PowerShell 用に分け、`if` 付きで新しいコマンドを呼ぶ。"
+        },
+        {
+          "path": ".mcp.json",
+          "summary": "MCP サーバを `scripts/behavvy.mjs mcp` で起動する。"
+        },
+        {
+          "path": "docs/adr/0034-pr-create-hook-as-a-command.md",
+          "summary": "フックをコマンドにする設計判断と、残る制限を記録する。"
+        },
+        {
+          "path": "scripts/behavvy.mjs",
+          "summary": "チェックアウトをビルドし、渡された引数で CLI を実行する。MCP サーバとフックが共用する。"
+        },
+        {
+          "path": "src/cli/hooks/claude-code.ts",
+          "summary": "Claude Code のフック入力を読み、エージェントに渡す文を出力形式に整える。"
+        },
+        {
+          "path": "src/cli/hooks/gh-pr-create.test.ts",
+          "summary": "`gh pr create` の実行と言及の見分けを、コマンドの例で確かめる。"
+        },
+        {
+          "path": "src/cli/hooks/gh-pr-create.ts",
+          "summary": "コマンド行が `gh pr create` を実行するかを判定する。"
+        },
+        {
+          "path": "src/cli/hooks/pr-create.ts",
+          "summary": "open な PR と既存のボードを調べ、必要なときだけ促す文を作る。"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "`behavvy hook pr-create` を追加する。入力を読めないときは何も出さず 0 で終わる。"
+        },
+        {
+          "path": "tests/acceptance/cli/hook-pr-create.test.ts",
+          "summary": "促す条件、黙る条件、worktree の探索、誤った引数を CLI 経由で確かめる。"
+        },
+        {
+          "path": "tests/acceptance/harness/doc-references.test.ts",
+          "summary": "移動したスクリプトを指す ADR の記述を、許可済みの参照切れに加える。"
+        },
+        {
+          "path": "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+          "summary": "旧フックのテストを削除する。後継は `hook-pr-create.test.ts`。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "判定から漏れる書き方がある",
+        "detail": "シェルの構文解析はしないため、`bash -c \"gh pr create\"` のように引用符の中で実行すると促されない。ADR-0034 は、誤判定の影響を促しが 1 回増減するだけとしている。",
+        "evidence": [
+          {
+            "path": "src/cli/hooks/gh-pr-create.ts"
+          }
+        ]
+      },
+      {
+        "kind": "missing-test-for-behavior-change",
+        "severity": "low",
+        "title": "設定の `if` による絞り込みは自動テストの対象外",
+        "detail": "受け入れテストは偽の `gh` を使って CLI を直接呼ぶ。設定ファイルからの起動と `if` の絞り込みは確かめない。",
+        "evidence": [
+          {
+            "path": ".claude/settings.json",
+            "startLine": 67,
+            "endLine": 90
+          }
+        ]
+      },
+      {
+        "kind": "performance",
+        "severity": "low",
+        "title": "`if` に対応しない Claude Code では毎回起動する",
+        "detail": "古い Claude Code ではシェルのコマンドごとにフックが起動する。PR の説明では、Windows の `npx` 経由で無関係なコマンドに約 1.0 秒かかった。",
+        "evidence": [
+          {
+            "path": "docs/adr/0034-pr-create-hook-as-a-command.md"
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "保存先を変えたボードは見つからない",
+        "detail": "`mcp --out` で保存先を変えると、フックは `.behavvy/` しか探さないため、ボードがあっても再び促す。",
+        "evidence": [
+          {
+            "path": "src/cli/hooks/pr-create.ts",
+            "startLine": 74,
+            "endLine": 80
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "シェルのコマンド実行後にボードを促すまで",
+      "nodes": [
+        {
+          "id": "command",
+          "label": "シェルのコマンドが終わる",
+          "status": "unchanged"
+        },
+        {
+          "id": "filter",
+          "label": "設定の `if` で絞る",
+          "detail": "Bash 用と PowerShell 用に分かれる",
+          "status": "added",
+          "evidence": [
+            {
+              "path": ".claude/settings.json",
+              "startLine": 67,
+              "endLine": 90
+            }
+          ]
+        },
+        {
+          "id": "runs",
+          "label": "`gh pr create` を実行したか",
+          "detail": "言及だけなら対象外",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/cli/hooks/gh-pr-create.ts"
+            }
+          ]
+        },
+        {
+          "id": "open",
+          "label": "open な PR があるか",
+          "detail": "`gh pr view` で調べる",
+          "status": "unchanged",
+          "evidence": [
+            {
+              "path": "src/cli/hooks/pr-create.ts",
+              "startLine": 36,
+              "endLine": 46
+            }
+          ]
+        },
+        {
+          "id": "board",
+          "label": "head のボードがあるか",
+          "detail": "全 worktree を探す",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/cli/hooks/pr-create.ts",
+              "startLine": 48,
+              "endLine": 80
+            }
+          ]
+        },
+        {
+          "id": "ask",
+          "label": "ボードの作成と公開を促す",
+          "status": "unchanged",
+          "evidence": [
+            {
+              "path": "src/cli/hooks/pr-create.ts",
+              "startLine": 82,
+              "endLine": 89
+            }
+          ]
+        },
+        {
+          "id": "silent",
+          "label": "何も出さず 0 で終わる",
+          "status": "unchanged"
+        }
+      ],
+      "edges": [
+        {
+          "from": "command",
+          "to": "filter"
+        },
+        {
+          "from": "filter",
+          "to": "runs",
+          "label": "一致、または判定できない"
+        },
+        {
+          "from": "runs",
+          "to": "open",
+          "label": "はい"
+        },
+        {
+          "from": "runs",
+          "to": "silent",
+          "label": "いいえ"
+        },
+        {
+          "from": "open",
+          "to": "board",
+          "label": "ある"
+        },
+        {
+          "from": "open",
+          "to": "silent",
+          "label": "ない・gh が使えない"
+        },
+        {
+          "from": "board",
+          "to": "ask",
+          "label": "ない"
+        },
+        {
+          "from": "board",
+          "to": "silent",
+          "label": "ある"
+        }
+      ]
+    }
+  }
+}
