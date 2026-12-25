@@ -1,0 +1,27 @@
+name: github-release
+
+# Started by hand on a version tag, because nothing tells GitHub when a maintainer approves the
+# staged package on npm (ADR-0036).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  github-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the version is public on npm
+        # Compares the result, because npm also accepts a range or a dist-tag as the version.
+        run: test "v$(npm view "behavvy@${GITHUB_REF_NAME#v}" version)" = "$GITHUB_REF_NAME"
+      - name: Create the GitHub release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+            *-*) prerelease=true ;;
+            *) prerelease=false ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --prerelease="$prerelease"
