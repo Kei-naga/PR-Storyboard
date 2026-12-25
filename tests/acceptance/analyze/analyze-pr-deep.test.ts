@@ -278,9 +278,9 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
           edges: Array<{ from: string; to: string }>;
         };
         risks: Array<{ kind: string; severity: string }>;
-        coverage: unknown;
+        untrustedPrData: { coverage: unknown };
       };
-      expect(payload.coverage).toEqual({
+      expect(payload.untrustedPrData.coverage).toEqual({
         unjudged: [],
         repository: { depth: "head-only", sourcesRead: 2, sourcesTotal: 2 },
       });

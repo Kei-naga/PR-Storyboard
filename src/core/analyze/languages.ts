@@ -297,7 +297,7 @@ export const NON_PROGRAM_EXTENSIONS: ReadonlySet<string> = new Set([
   ...["jsonc", "json5", "jsonl", "ndjson", "csv", "tsv", "xml", "plist", "properties", "conf"],
   ...["config", "props", "targets", "sln", "resx", "tf", "tfvars", "hcl", "dockerfile", "lock"],
   // Interface and schema definitions
-  ...["proto", "graphql", "gql", "prisma"],
+  ...["proto", "graphql", "gql", "avsc", "prisma"],
   // Text, markup and styles
   ...["txt", "log", "pdf", "po", "pot", "xlf", "strings", "html", "htm", "css", "scss", "sass"],
   ...["less", "map", "patch", "diff"],

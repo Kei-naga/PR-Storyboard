@@ -140,7 +140,7 @@ const SETTLED: ReadonlyArray<string> = [
   "package.json pyproject.toml requirements-dev.txt go.mod Cargo.toml",
   "Makefile .gitignore .env.local README.md notes.rst config.yml data.json tsconfig.jsonc a.ini",
   "page.html site.css site.scss logo.svg logo.png font.woff2 clip.mp4 app.zip table.csv notes.txt",
-  "api.proto schema.graphql schema.prisma main.tf layout.xml App.sln Strings.resx app.properties",
+  "api.proto schema.graphql event.avsc schema.prisma main.tf layout.xml App.sln Strings.resx app.properties",
 ].flatMap((line) => line.split(" "));
 
 const PLACES = ["src", "tests", "tests/testdata", "docs", "vendor"] as const;
