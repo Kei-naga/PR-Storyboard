@@ -2,7 +2,9 @@
 
 **English** | [日本語](README.ja.md)
 
-Behavvy shows you at a glance how a pull request changes the way your software behaves. What changes, what it is for, and whether tests back it up all fit on a one-page board.
+AI now writes code faster than people can read it. Tests and other checks can catch mistakes in the code, but only a person can judge whether a change does what it was meant to do. What you need for that judgment is scattered across the pull request.
+
+Behavvy brings it together on a one-page board. You see at a glance what the change is for, how the behavior changes, and whether tests back it up.
 
 ![A board for a pull request: a headline, counts of what needs attention, a summary of why and what changed, and a before/after comparison with the evidence for it](docs/images/sample-board.png)
 
