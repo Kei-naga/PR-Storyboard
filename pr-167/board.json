@@ -1,0 +1,585 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T11:35:02.649Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 167,
+      "title": "Add a README for users in English and Japanese",
+      "body": "## Summary\n\nAdds `README.md` and a Japanese version, `README.ja.md`. Until now nothing told a visitor what Behavvy is or how to install it, and the npm page would have been empty.\n\n- Setup comes in three steps: make a board on your machine through MCP, publish it to the pull request, and optionally add the Claude Code hook.\n- It includes a sample board, every `.behavvy.yml` setting, and what Behavvy does not do yet.\n- The sample image is the board of #144 translated into English. The link goes to the published board, which is in Japanese, and the README says so.\n\nCloses #82\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: `tests/acceptance/harness/readme.test.ts` checks that the configuration example is valid and names every setting in the schema, that pinned versions match `package.json`, and that both languages show the same settings to copy. The existing reference check now covers both READMEs.\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0037 adds the READMEs to the documents ADR-0001 allows, and requires tests for what they copy\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- **The install steps have not been run end to end.** They pin `behavvy@0.1.0-beta.0`, which is not on npm yet, so they fail until it is published.\n- **Releases need one more edit.** A pull request that changes the version must now update both READMEs, or the test fails. `CONTRIBUTING.md` now says so.\n- The only change under `src/` exports the configuration schema so that the test can read it.\n- I broke the README on purpose (a missing setting, a wrong version, a dead link), and the tests rejected it.\n- agy review: 2 rounds. Round 1 had 0 findings; round 2, after merging main, had 2 low ones. Both said the `noise.extra` example repeated a built-in rule, and both are fixed.\n- An AI agent wrote this pull request.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/167",
+      "author": "Kei-naga",
+      "baseSha": "e6e2bbc8162a995f46bae7ecd05bca0dc7dfe0ac",
+      "headSha": "d5b2e5955ea8360df609c0c01c15fef784bfb776"
+    },
+    "files": [
+      {
+        "path": "CONTRIBUTING.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 72,
+            "end": 78
+          }
+        ]
+      },
+      {
+        "path": "README.ja.md",
+        "status": "added",
+        "additions": 161,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 161
+          }
+        ]
+      },
+      {
+        "path": "README.md",
+        "status": "added",
+        "additions": 161,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 161
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0037-readme-for-users.md",
+        "status": "added",
+        "additions": 28,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 28
+          }
+        ]
+      },
+      {
+        "path": "docs/images/sample-board.png",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": []
+      },
+      {
+        "path": "src/core/analyze/config.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 11
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "RawStoryboardConfigSchema"
+          ]
+        }
+      },
+      {
+        "path": "tests/acceptance/harness/readme.test.ts",
+        "status": "added",
+        "additions": 64,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 64
+          }
+        ]
+      },
+      {
+        "path": "tests/support/doc-references.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 16,
+            "end": 24
+          },
+          {
+            "start": 38,
+            "end": 46
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text-ja.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 161,
+        "sourcesTotal": 161
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "docs/images",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/render",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/collect",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": false
+        },
+        {
+          "id": "tests/support",
+          "changed": true
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/collect",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/support",
+          "to": "tests/support/fakes"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 8,
+      "includedFiles": 8,
+      "excludedFiles": 0,
+      "totalAdditions": 423,
+      "totalDeletions": 5,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "リポジトリを訪れた人が、英語か日本語の README だけで、Behavvy が何かを知り、導入して設定できるようになる。",
+      "why": "これまで README がなく、訪れた人には Behavvy が何か、どう導入するかが分からなかった。npm で配布すると、パッケージのページも空になる。#82 はこれを解消するための Issue で、利用者がコードを読まずに使い始められることを目指す。",
+      "approach": "MCP でボードを作る手順を先に置き、公開とフックは後の段階に分けた。設定例とバージョンはコードの写しになるため、テストで正本と突き合わせる。この方針は ADR-0037 に残した。",
+      "what": "README.md と README.ja.md を追加した。3 段階の導入手順、サンプルボードの画像、.behavvy.yml の全設定項目、まだできないことを載せている。リンク切れの検査は両 README にも広げた。src/ の変更は、設定スキーマ（RawStoryboardConfigSchema）の export とコメントだけ。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "利用者は README を読んで導入できる。ただし手順は behavvy@0.1.0-beta.0 に固定してあり、この版は npm に未公開なので、公開されるまで手順どおりには動かない。メンテナーは、バージョンを上げるたびに両 README も更新する。"
+      },
+      "evidence": [
+        {
+          "path": "README.md",
+          "startLine": 1,
+          "endLine": 161
+        },
+        {
+          "path": "docs/adr/0037-readme-for-users.md",
+          "startLine": 7,
+          "endLine": 28
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "導入の手順",
+        "actor": "初めての利用者",
+        "asIs": "README がなく、導入の手順はどこにもまとまっていなかった。",
+        "toBe": "手元での作成、PR への公開、任意のフックの 3 段階で導入できる。各段階は次の段階がなくても使える。「導入の方法が分からない」という問題に対応する。",
+        "evidence": [
+          {
+            "path": "README.md",
+            "startLine": 22,
+            "endLine": 109
+          },
+          {
+            "path": "README.ja.md",
+            "startLine": 39,
+            "endLine": 86
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "設定項目の説明",
+        "actor": "設定を変えたい利用者",
+        "asIs": "設定できる項目を知るには、スキーマのコードを読む必要があった。",
+        "toBe": "注釈付きの例で全項目が分かる。例が設定として読めないか、項目が欠けているとテストが落ちる。「コードを読まずに使える」という目的に対応する。",
+        "evidence": [
+          {
+            "path": "README.md",
+            "startLine": 111,
+            "endLine": 141
+          },
+          {
+            "path": "src/core/analyze/config.ts",
+            "startLine": 7,
+            "endLine": 8
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/readme.test.ts",
+              "startLine": 38,
+              "endLine": 46
+            }
+          ]
+        }
+      },
+      {
+        "topic": "公開範囲と制約の説明",
+        "actor": "導入を検討する利用者",
+        "asIs": "Private リポジトリの扱い、既存の Pages への影響、未対応の機能は、利用者向けに説明されていなかった。",
+        "toBe": "公開前の注意と、まだできないことを README に明記する。導入前に合うかどうかを判断でき、Behavvy が何かを伝える目的に対応する。",
+        "evidence": [
+          {
+            "path": "README.md",
+            "startLine": 69,
+            "endLine": 72
+          },
+          {
+            "path": "README.md",
+            "startLine": 143,
+            "endLine": 150
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "バージョンを上げる手順",
+        "actor": "メンテナー",
+        "asIs": "npm version でバージョンを変えれば足りた。",
+        "toBe": "両 README に固定したバージョンも更新する。忘れるとテストが落ちる。導入手順が古い版を指したまま残るのを防ぐ。",
+        "evidence": [
+          {
+            "path": "CONTRIBUTING.md",
+            "startLine": 75,
+            "endLine": 75
+          },
+          {
+            "path": "docs/adr/0037-readme-for-users.md",
+            "startLine": 25,
+            "endLine": 28
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/readme.test.ts",
+              "startLine": 48,
+              "endLine": 51
+            }
+          ]
+        }
+      },
+      {
+        "topic": "英語版と日本語版、リンクのずれ",
+        "actor": "README を編集する人",
+        "asIs": "README がなく、リンク切れの検査の対象にもなかった。",
+        "toBe": "コピーして使う JSON と YAML が両言語で違うか、リポジトリ内へのリンクが切れるとテストが落ちる。説明文のずれは検出しない。README を正しく保つための変更。",
+        "evidence": [
+          {
+            "path": "tests/support/doc-references.ts",
+            "startLine": 38,
+            "endLine": 46
+          },
+          {
+            "path": "tests/acceptance/harness/readme.test.ts",
+            "startLine": 54,
+            "endLine": 64
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/readme.test.ts",
+              "startLine": 54,
+              "endLine": 64
+            },
+            {
+              "path": "tests/acceptance/harness/doc-references.test.ts"
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "README.md",
+          "reason": "正とする英語版。手順と注意書きが実際の振る舞いと合っているかを確かめる中心になる。"
+        },
+        {
+          "path": "README.ja.md",
+          "reason": "説明文が英語版と同じ意味かどうかは、テストでは分からない。"
+        },
+        {
+          "path": "docs/adr/0037-readme-for-users.md",
+          "reason": "README に何を書き、何をテストで確かめるかの判断と理由がある。"
+        },
+        {
+          "path": "tests/acceptance/harness/readme.test.ts",
+          "reason": "README のどこまでが自動で守られるかが分かる。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "README.md",
+          "summary": "英語の README。概要、サンプル、3 段階の導入手順、設定、まだできないことを説明する。"
+        },
+        {
+          "path": "README.ja.md",
+          "summary": "README の日本語版。構成と設定例は英語版と同じ。"
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "summary": "リリース手順に、両 README のバージョン更新を加えた。"
+        },
+        {
+          "path": "docs/adr/0037-readme-for-users.md",
+          "summary": "README を置くことと、写しになる部分をテストで確かめることを決めた ADR。"
+        },
+        {
+          "path": "docs/images/sample-board.png",
+          "summary": "#144 のボードを英訳したスクリーンショット。README の先頭で見せる。"
+        },
+        {
+          "path": "src/core/analyze/config.ts",
+          "summary": "テストから読めるように設定スキーマを export した。設定の読み方は変わらない。"
+        },
+        {
+          "path": "tests/acceptance/harness/readme.test.ts",
+          "summary": "設定例、固定したバージョン、両言語の JSON と YAML の一致を確かめる。"
+        },
+        {
+          "path": "tests/support/doc-references.ts",
+          "summary": "リンク切れの検査の対象に両 README を加えた。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "medium",
+        "title": "導入手順を通しで試していない",
+        "detail": "手順が使う behavvy@0.1.0-beta.0 は npm に未公開。公開前にマージすると、README のとおりに進めた利用者は npx の段階で失敗する。公開後に、手順を一度通して確かめる必要がある。",
+        "evidence": [
+          {
+            "path": "README.md",
+            "startLine": 32,
+            "endLine": 57
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "説明文の正しさと翻訳のずれは、人が確かめるしかない",
+        "detail": "テストが見るのは、設定例、バージョン、リンクだけ。注意書きや設定の注釈が実装とずれたり、片方の言語だけ直したりしても、チェックは通る。",
+        "evidence": [
+          {
+            "path": "docs/adr/0037-readme-for-users.md",
+            "startLine": 25,
+            "endLine": 28
+          }
+        ]
+      }
+    ]
+  }
+}
