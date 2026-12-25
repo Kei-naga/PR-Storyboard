@@ -1,0 +1,1220 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T16:51:58.014Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "claude-opus-5-6"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 181,
+      "title": "Keep a board on one change from start to publish",
+      "body": "## Summary\n\nEvery MCP tool took a pull request number and read the pull request anew. A push between reading the diff and rendering therefore saved a narrative about the old diff as the board of the new one. Paging also repeated the overview and the risks on every page, and cut long patches with no way to read the rest.\n\n- `start_board` replaces `get_pr_facts` and `get_board_schema`. One call returns everything a narrative is written from, and the change it read: `owner/name#42@<base>..<head>`.\n- `render_board` and `publish_board` take that change instead of a number. They refuse it once the head has moved, and save or publish nothing.\n- `read_changes` returns the diffs and files that did not fit in the first response, and only those.\n- Everything that comes from the pull request, including file names in errors, is inside `<untrusted_pr_data>`. Our instructions and the schema are outside it.\n\nCloses #170\nCloses #173\nCloses #117\nCloses #157\n\n## Behavior & Laws\n\n- Oracles / Laws: no law changes. No law speaks about the MCP server.\n- Acceptance tests: `tests/acceptance/mcp/pinned-change.test.ts` is new. It covers a head that moves, a base that moves, a restarted server, retries that do not read the pull request again, and reading a change too large for one response back in full. The other MCP tests moved to the new tools.\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no owned module changed.\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0041\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- Stacked on #180.\n- **`get_pr_facts` and `get_board_schema` are gone, with no alias.** Clients list the tools on every connection. Instructions a user wrote with the old names need an update.\n- When only the base moves, the change can still be rendered while the server remembers it. After a restart it is refused, because the old diff cannot be read again.\n- One response holds up to about 40,000 characters of pull request data. That number is an estimate meant to stay under Claude Code's default limit of 25,000 tokens; it was not measured against a real client.\n- Related to #118: the schema is not offered as an MCP resource, because `start_board` always returns it.\n- Cross-model review (`npm run review:agy`): 2 rounds. Round 1 had 1 medium and 1 low finding, round 2 had 1 low. All three are fixed.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/181",
+      "author": "Kei-naga",
+      "baseSha": "a1967662621ca4f9cce345fe1f8cc14ba8392349",
+      "headSha": "2183a9b0b15bab2ea02f5caaf807ab6a10793233"
+    },
+    "files": [
+      {
+        "path": "docs/adr/0041-one-change-from-start-to-publish.md",
+        "status": "added",
+        "additions": 39,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 39
+          }
+        ]
+      },
+      {
+        "path": "src/cli/hooks/pr-create.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 83,
+            "end": 90
+          }
+        ]
+      },
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 96,
+            "end": 102
+          }
+        ]
+      },
+      {
+        "path": "src/core/ports/scm.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 12,
+            "end": 19
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "ScmClient"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/scm/github.ts",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 9,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 91,
+            "end": 105
+          },
+          {
+            "start": 176,
+            "end": 205
+          }
+        ]
+      },
+      {
+        "path": "src/mcp/handler.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 11
+          },
+          {
+            "start": 95,
+            "end": 102
+          },
+          {
+            "start": 114,
+            "end": 120
+          }
+        ]
+      },
+      {
+        "path": "src/mcp/pinned-changes.ts",
+        "status": "added",
+        "additions": 129,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 129
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "ChangeError",
+            "ChangeId",
+            "PinnedChange",
+            "PinnedChanges",
+            "parseChangeId"
+          ]
+        }
+      },
+      {
+        "path": "src/mcp/server.ts",
+        "status": "modified",
+        "additions": 177,
+        "deletions": 212,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 10
+          },
+          {
+            "start": 26,
+            "end": 46
+          },
+          {
+            "start": 51,
+            "end": 56
+          },
+          {
+            "start": 73,
+            "end": 125
+          },
+          {
+            "start": 128,
+            "end": 179
+          },
+          {
+            "start": 185,
+            "end": 277
+          },
+          {
+            "start": 282,
+            "end": 293
+          },
+          {
+            "start": 305,
+            "end": 330
+          },
+          {
+            "start": 367,
+            "end": 373
+          },
+          {
+            "start": 379,
+            "end": 387
+          },
+          {
+            "start": 391,
+            "end": 421
+          },
+          {
+            "start": 474,
+            "end": 480
+          },
+          {
+            "start": 484,
+            "end": 490
+          },
+          {
+            "start": 500,
+            "end": 509
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "McpServerDependencies",
+            "createStoryboardMcpServer"
+          ],
+          "added": [
+            "createPinnedChanges"
+          ]
+        }
+      },
+      {
+        "path": "src/mcp/untrusted-data.ts",
+        "status": "added",
+        "additions": 173,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 173
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "FilePatch",
+            "MAX_DATA_CHARS",
+            "ReadData",
+            "StartData",
+            "listFiles",
+            "readPatches",
+            "startData",
+            "untrustedBlock"
+          ]
+        }
+      },
+      {
+        "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 19,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 9,
+            "end": 23
+          },
+          {
+            "start": 218,
+            "end": 224
+          },
+          {
+            "start": 269,
+            "end": 288
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/hook-pr-create.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 87,
+            "end": 93
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/mcp-server.test.ts",
+        "status": "modified",
+        "additions": 61,
+        "deletions": 148,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 10
+          },
+          {
+            "start": 44,
+            "end": 51
+          },
+          {
+            "start": 83,
+            "end": 104
+          },
+          {
+            "start": 112,
+            "end": 138
+          },
+          {
+            "start": 175,
+            "end": 203
+          },
+          {
+            "start": 226,
+            "end": 232
+          },
+          {
+            "start": 273,
+            "end": 288
+          },
+          {
+            "start": 309,
+            "end": 320
+          },
+          {
+            "start": 337,
+            "end": 343
+          },
+          {
+            "start": 424,
+            "end": 429
+          },
+          {
+            "start": 477,
+            "end": 485
+          },
+          {
+            "start": 525,
+            "end": 541
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 15,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 10
+          },
+          {
+            "start": 64,
+            "end": 70
+          },
+          {
+            "start": 85,
+            "end": 98
+          },
+          {
+            "start": 119,
+            "end": 124
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/pinned-change.test.ts",
+        "status": "added",
+        "additions": 299,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 299
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/publish-board.test.ts",
+        "status": "modified",
+        "additions": 58,
+        "deletions": 17,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 100,
+            "end": 106
+          },
+          {
+            "start": 121,
+            "end": 131
+          },
+          {
+            "start": 146,
+            "end": 152
+          },
+          {
+            "start": 164,
+            "end": 182
+          },
+          {
+            "start": 186,
+            "end": 236
+          },
+          {
+            "start": 241,
+            "end": 249
+          },
+          {
+            "start": 268,
+            "end": 282
+          },
+          {
+            "start": 299,
+            "end": 307
+          },
+          {
+            "start": 311,
+            "end": 317
+          },
+          {
+            "start": 320,
+            "end": 326
+          }
+        ]
+      },
+      {
+        "path": "tests/contract/github-scm-client.contract.test.ts",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 150,
+            "end": 167
+          }
+        ]
+      },
+      {
+        "path": "tests/support/fakes/in-memory-scm-client.ts",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 19,
+            "end": 37
+          }
+        ]
+      },
+      {
+        "path": "tests/support/mcp-results.ts",
+        "status": "added",
+        "additions": 23,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 23
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text-ja.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/pinned-change.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "assertion-removed",
+        "severity": "medium",
+        "title": "Assertions removed in tests/acceptance/mcp/mcp-server.test.ts",
+        "detail": "Assertions: +25 -40",
+        "evidence": [
+          {
+            "path": "tests/acceptance/mcp/mcp-server.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "assertion-removed",
+        "severity": "medium",
+        "title": "Assertions removed in tests/acceptance/mcp/mcp-stdio.test.ts",
+        "detail": "Assertions: +0 -2",
+        "evidence": [
+          {
+            "path": "tests/acceptance/mcp/mcp-stdio.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/acceptance/analyze/analyze-pr-deep.test.ts",
+        "detail": "Assertions: +3 -3",
+        "evidence": [
+          {
+            "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/acceptance/cli/hook-pr-create.test.ts",
+        "detail": "Assertions: +1 -1",
+        "evidence": [
+          {
+            "path": "tests/acceptance/cli/hook-pr-create.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/acceptance/mcp/publish-board.test.ts",
+        "detail": "Assertions: +9 -1",
+        "evidence": [
+          {
+            "path": "tests/acceptance/mcp/publish-board.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 166,
+        "sourcesTotal": 166
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/cli/hooks",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/collect",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/render",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "src/core/scm",
+          "changed": true
+        },
+        {
+          "id": "src/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/collect",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": false
+        },
+        {
+          "id": "tests/contract",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": true
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "src/cli",
+          "to": "src/cli/hooks"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/cli/hooks",
+          "to": "src/core"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/scm"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/collect",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 18,
+      "includedFiles": 18,
+      "excludedFiles": 0,
+      "totalAdditions": 1025,
+      "totalDeletions": 426,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "start_board が読んだ変更を、描画と公開まで同じ変更として扱い、途中で head が動いたら保存も公開もしない",
+      "why": "MCP の各ツールは PR 番号だけを受け取り、毎回 PR を取り直していた。このため、差分を読んでから描画するまでに push があると、古い差分から書いた説明が新しい変更のボードとして保存された。また、ページごとに同じ概要とリスクを返す一方、長い差分は途中で切れ、残りを読む手段がなかった。読んだ変更とボードの対象を一致させ、差分を最後まで読めるようにすることが目的である。",
+      "approach": "start_board が「owner/name#番号@base..head」という識別子を返し、以後のツールは PR 番号の代わりにそれを受け取る。サーバは読んだ内容と解析結果を最新 4 件だけ持ち、呼び出しごとに head が同じかを確かめる。",
+      "what": "get_pr_facts と get_board_schema を start_board に置き換え、残りの差分を読む read_changes を足した。render_board と publish_board は識別子を受け取り、head が違えば断る。PR から来た値は、エラー中のファイル名も含めて untrusted_pr_data の中だけに入れる。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "ツール名と引数が変わる。別名は残していないので、旧ツール名を書いた利用者の指示は書き直しが要る。上限に収まる PR では、2 回の呼び出しでボードができる。"
+      },
+      "evidence": [
+        {
+          "path": "src/mcp/server.ts"
+        },
+        {
+          "path": "src/mcp/pinned-changes.ts"
+        },
+        {
+          "path": "docs/adr/0041-one-change-from-start-to-publish.md"
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "読んだ後に head が動いたとき",
+        "actor": "ボードを書く AI",
+        "asIs": "render_board が PR を取り直し、古い差分についての説明を新しい head のボードとして保存することがあった。",
+        "toBe": "CHANGE_MOVED を返し、保存も公開もせず、start_board からやり直すよう伝える。読んだ変更とボードの対象を一致させる目的に応える。",
+        "evidence": [
+          {
+            "path": "src/mcp/pinned-changes.ts"
+          },
+          {
+            "path": "src/mcp/server.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/pinned-change.test.ts"
+            },
+            {
+              "path": "tests/acceptance/mcp/publish-board.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "base だけが動いたとき",
+        "actor": "ボードを書く AI",
+        "asIs": "読んだ時点の base と描画時の base が違っても区別しなかった。",
+        "toBe": "サーバが読んだ内容を持っている間は、読んだ base のまま描画を続ける。再起動などで失っていれば断る。対象を一致させる目的に応える。",
+        "evidence": [
+          {
+            "path": "src/mcp/pinned-changes.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/pinned-change.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "長い差分の続き",
+        "actor": "ボードを書く AI",
+        "asIs": "差分はファイルごとに途中で切れ、切れた先を読む手段がなかった。",
+        "toBe": "start_board は入らない差分を丸ごと省いて件数を伝え、read_changes が next に従って最後まで返す。差分を最後まで読めるようにする目的に応える。",
+        "evidence": [
+          {
+            "path": "src/mcp/untrusted-data.ts"
+          },
+          {
+            "path": "src/mcp/server.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/pinned-change.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "書き始めるまでの呼び出し",
+        "actor": "ボードを書く AI",
+        "asIs": "get_pr_facts を全ページ分と get_board_schema を呼ぶ必要があり、各ページに同じ概要とリスクが入った。",
+        "toBe": "start_board の 1 回で、概要・リスク・差分・書き方の指示・スキーマがそろう。読み直しの重複をなくす目的に応える。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts"
+          },
+          {
+            "path": "src/cli/hooks/pr-create.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/mcp-server.test.ts"
+            },
+            {
+              "path": "tests/acceptance/cli/hook-pr-create.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "PR から来た値の置き場所",
+        "actor": "ボードを書く AI",
+        "asIs": "説明の検証エラーなどに含まれるファイル名は、信頼できない範囲の外に出ていた。",
+        "toBe": "存在しないパスや検証エラーの内容も untrusted_pr_data の中だけに入る。関連する Issue のうち、データを指示から分ける部分に応える。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts"
+          },
+          {
+            "path": "src/mcp/untrusted-data.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/pinned-change.test.ts"
+            },
+            {
+              "path": "tests/acceptance/mcp/mcp-server.test.ts"
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/mcp/pinned-changes.ts",
+          "reason": "いつ続け、いつ断るかの判定がここにまとまっている"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "reason": "4 つのツールの引数・応答・エラー"
+        },
+        {
+          "path": "src/mcp/untrusted-data.ts",
+          "reason": "応答の大きさの上限と、差分の省き方・続きの読み方"
+        },
+        {
+          "path": "tests/acceptance/mcp/pinned-change.test.ts",
+          "reason": "head や base が動く場合と、大きな変更を読み切る場合の期待値"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "docs/adr/0041-one-change-from-start-to-publish.md",
+          "summary": "ツールの分け方、変更の識別子、断る条件を決めた記録"
+        },
+        {
+          "path": "src/cli/hooks/pr-create.ts",
+          "summary": "PR 作成後に示す手順を start_board から始まる形に変更"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "遅延生成する SCM クライアントに getHeadSha を追加"
+        },
+        {
+          "path": "src/core/ports/scm.ts",
+          "summary": "今の head を返す getHeadSha をポートに追加"
+        },
+        {
+          "path": "src/core/scm/github.ts",
+          "summary": "GitHub から今の head を取る getHeadSha を実装"
+        },
+        {
+          "path": "src/mcp/handler.ts",
+          "summary": "HTTP のリクエストをまたいで、読んだ変更を 1 か所に共有"
+        },
+        {
+          "path": "src/mcp/pinned-changes.ts",
+          "summary": "識別子の解釈、最新 4 件の保持、head と base の確認"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "summary": "旧 2 ツールを start_board と read_changes に置き換え、描画と公開は識別子を受け取る"
+        },
+        {
+          "path": "src/mcp/untrusted-data.ts",
+          "summary": "PR のデータを上限内に収めて信頼できない範囲に入れ、残りを分割して返す"
+        },
+        {
+          "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+          "summary": "MCP 経由の確認を start_board に移行"
+        },
+        {
+          "path": "tests/acceptance/cli/hook-pr-create.test.ts",
+          "summary": "フックが示す手順の期待値を更新"
+        },
+        {
+          "path": "tests/acceptance/mcp/mcp-server.test.ts",
+          "summary": "新しいツール一覧・応答・検証エラーの置き場所を確認"
+        },
+        {
+          "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+          "summary": "stdio 経由の呼び出しを新しいツールに移行"
+        },
+        {
+          "path": "tests/acceptance/mcp/pinned-change.test.ts",
+          "summary": "変更が動く場合、再起動、再試行、大きな変更の読み切りを確認"
+        },
+        {
+          "path": "tests/acceptance/mcp/publish-board.test.ts",
+          "summary": "識別子での公開と、head が動いたときに書き込まないことを確認"
+        },
+        {
+          "path": "tests/contract/github-scm-client.contract.test.ts",
+          "summary": "getHeadSha が GitHub の応答から head を返すことを確認"
+        },
+        {
+          "path": "tests/support/fakes/in-memory-scm-client.ts",
+          "summary": "フェイクに getHeadSha を追加"
+        },
+        {
+          "path": "tests/support/mcp-results.ts",
+          "summary": "応答を信頼できる文と PR のデータに分けて読むテスト用の関数"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "旧ツール名に別名がない",
+        "detail": "get_pr_facts と get_board_schema を呼ぶ指示や設定は動かなくなる。ツール一覧は接続のたびに取り直されるが、利用者が書いた指示は手で直す必要がある。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts"
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "応答の上限は実際のクライアントで測っていない",
+        "detail": "約 40,000 字という上限は、Claude Code の既定 25,000 トークンに収まる見積もりで決めた値である。",
+        "evidence": [
+          {
+            "path": "src/mcp/untrusted-data.ts"
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "start_board から公開まで",
+      "nodes": [
+        {
+          "id": "start",
+          "label": "start_board",
+          "detail": "PR を読んで解析し、変更の識別子を返す",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/mcp/server.ts"
+            }
+          ]
+        },
+        {
+          "id": "read",
+          "label": "read_changes",
+          "detail": "入らなかった差分だけを返す",
+          "status": "added"
+        },
+        {
+          "id": "head",
+          "label": "head は識別子と同じか",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/mcp/pinned-changes.ts"
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "label": "CHANGE_MOVED で断る",
+          "detail": "何も書き込まない",
+          "status": "added"
+        },
+        {
+          "id": "render",
+          "label": "render_board が検証して保存",
+          "status": "changed"
+        },
+        {
+          "id": "publish",
+          "label": "publish_board が公開",
+          "status": "changed"
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "read",
+          "label": "省いた差分がある",
+          "status": "added"
+        },
+        {
+          "from": "start",
+          "to": "head",
+          "label": "識別子を渡す",
+          "status": "added"
+        },
+        {
+          "from": "read",
+          "to": "head",
+          "status": "added"
+        },
+        {
+          "from": "head",
+          "to": "refuse",
+          "label": "違う",
+          "status": "added"
+        },
+        {
+          "from": "head",
+          "to": "render",
+          "label": "同じ",
+          "status": "changed"
+        },
+        {
+          "from": "render",
+          "to": "publish",
+          "label": "head をもう一度確かめる",
+          "status": "changed"
+        },
+        {
+          "from": "refuse",
+          "to": "start",
+          "label": "やり直す",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}

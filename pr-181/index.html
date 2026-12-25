@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Behavvy: Kei-naga/behavvy#181 — Keep a board on one change from start to publish</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --fg: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --fact-bg: #dbeafe;
+      --fact-fg: #1e40af;
+      --ai-bg: #ede9fe;
+      --ai-fg: #5b21b6;
+      --high: #dc2626;
+      --high-bg: #fef2f2;
+      --med: #d97706;
+      --med-bg: #fffbeb;
+      --low: #0284c7;
+      --low-bg: #f0f9ff;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --as-is-bg: #fff5f5;
+      --as-is-border: #fecaca;
+      --as-is-fg: #991b1b;
+      --to-be-bg: #f0fdf4;
+      --to-be-border: #bbf7d0;
+      --to-be-fg: #166534;
+      --flow-unchanged-fill: #f8fafc;
+      --flow-unchanged-stroke: #94a3b8;
+      --flow-added-fill: #ecfdf5;
+      --flow-added-stroke: #10b981;
+      --flow-changed-fill: #fffbeb;
+      --flow-changed-stroke: #f59e0b;
+      --flow-removed-fill: #fef2f2;
+      --flow-removed-stroke: #ef4444;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120;
+        --card: #111827;
+        --surface: #1e293b;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #263247;
+        --border-strong: #3b4b66;
+        --accent: #60a5fa;
+        --accent-soft: #172554;
+        --fact-bg: #1e3a8a;
+        --fact-fg: #bfdbfe;
+        --ai-bg: #3b0764;
+        --ai-fg: #e9d5ff;
+        --high: #f87171;
+        --high-bg: #450a0a;
+        --med: #fbbf24;
+        --med-bg: #451a03;
+        --low: #38bdf8;
+        --low-bg: #082f49;
+        --ok: #34d399;
+        --ok-bg: #022c22;
+        --as-is-bg: #2a1215;
+        --as-is-border: #7f1d1d;
+        --as-is-fg: #fca5a5;
+        --to-be-bg: #0c261c;
+        --to-be-border: #14532d;
+        --to-be-fg: #86efac;
+        --flow-unchanged-fill: #1e293b;
+        --flow-unchanged-stroke: #64748b;
+        --flow-added-fill: #052e16;
+        --flow-added-stroke: #34d399;
+        --flow-changed-fill: #422006;
+        --flow-changed-stroke: #fbbf24;
+        --flow-removed-fill: #450a0a;
+        --flow-removed-stroke: #f87171;
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --surface: #1e293b;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263247;
+      --border-strong: #3b4b66;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+      --fact-bg: #1e3a8a;
+      --fact-fg: #bfdbfe;
+      --ai-bg: #3b0764;
+      --ai-fg: #e9d5ff;
+      --high: #f87171;
+      --high-bg: #450a0a;
+      --med: #fbbf24;
+      --med-bg: #451a03;
+      --low: #38bdf8;
+      --low-bg: #082f49;
+      --ok: #34d399;
+      --ok-bg: #022c22;
+      --as-is-bg: #2a1215;
+      --as-is-border: #7f1d1d;
+      --as-is-fg: #fca5a5;
+      --to-be-bg: #0c261c;
+      --to-be-border: #14532d;
+      --to-be-fg: #86efac;
+      --flow-unchanged-fill: #1e293b;
+      --flow-unchanged-stroke: #64748b;
+      --flow-added-fill: #052e16;
+      --flow-added-stroke: #34d399;
+      --flow-changed-fill: #422006;
+      --flow-changed-stroke: #fbbf24;
+      --flow-removed-fill: #450a0a;
+      --flow-removed-stroke: #f87171;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif; background: var(--bg); color: var(--fg); line-height: 1.55; }
+    main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 56px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.87em; }
+    button { font: inherit; color: inherit; }
+
+    /* Header & Triage */
+    header.board-header { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 14px; box-shadow: var(--shadow); }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .repo-ref { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .theme-btn { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; }
+    .theme-btn:hover { border-color: var(--border-strong); }
+    header.board-header h1 { margin: 8px 0 6px; font-size: 1.45rem; letter-spacing: -0.01em; line-height: 1.3; }
+    .board-headline { margin: 6px 0 12px; font-size: 1rem; color: var(--fg); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; background: var(--surface); border-left: 3px solid var(--ai-fg); padding: 8px 12px; border-radius: 6px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.83rem; color: var(--muted); }
+    .triage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .kpi-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .kpi-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.15rem; font-weight: 700; }
+    .kpi-sub { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+    .kpi-ok { color: var(--ok); }
+    .kpi-warn { color: var(--med); }
+    .kpi-muted { color: var(--muted); }
+    .kpi-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Navigation Tabs */
+    .view-nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 16px; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+    .view-tablist { display: flex; gap: 6px; flex-wrap: wrap; }
+    .view-tab { border: 1px solid transparent; background: transparent; padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s ease, color 0.15s ease; }
+    .view-tab:hover { color: var(--fg); background: var(--surface); }
+    .view-tab.is-active { background: var(--accent); color: #ffffff; }
+    .view-tab.is-active .tab-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+    .view-tab-all { margin-left: auto; }
+    .tab-count { font-size: 0.75rem; padding: 1px 6px; border-radius: 999px; background: var(--surface); color: var(--muted); }
+    .view-panel { display: grid; gap: 14px; animation: fadeIn 0.16s ease; }
+    html.js-ready .view-panel[hidden] { display: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .view-panel { animation: none; } .kpi-card { transition: none; } }
+
+    /* Cards & Badges */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); }
+    .card-attention { border-color: var(--med); background: linear-gradient(180deg, var(--med-bg), var(--card) 90px); }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .section-head h2, .section-head-hinted h2 { margin: 0; font-size: 1.08rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    /* Floated, not flex: the opened text takes the full width below without moving the icon. */
+    .section-head-hinted { display: flow-root; margin-bottom: 12px; }
+    .section-head-hinted h2 { float: left; max-width: calc(100% - 36px); min-height: 28px; margin-right: 8px; }
+    .heading-hint summary { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; list-style: none; cursor: pointer; }
+    .heading-hint summary::-webkit-details-marker { display: none; }
+    .heading-hint .hint-text { clear: both; margin: 0; padding-top: 8px; }
+    .hint-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 0.72rem; font-weight: 700; line-height: 1; color: var(--muted); }
+    .heading-hint summary:hover .hint-icon, .heading-hint[open] .hint-icon { color: var(--accent); }
+    .card h3 { margin: 14px 0 8px; font-size: 0.96rem; display: flex; align-items: center; gap: 6px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; }
+    .badge-fact { background: var(--fact-bg); color: var(--fact-fg); }
+    .badge-ai { background: var(--ai-bg); color: var(--ai-fg); }
+    .sev-pill { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.73rem; font-weight: 700; }
+    .sev-high { background: var(--high-bg); color: var(--high); border: 1px solid var(--high); }
+    .sev-medium { background: var(--med-bg); color: var(--med); border: 1px solid var(--med); }
+    .sev-low { background: var(--low-bg); color: var(--low); border: 1px solid var(--low); }
+    .kind-pill, .actor-pill, .status-pill, .reason-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+    .actor-pill { background: var(--accent-soft); border-color: var(--border-strong); color: var(--accent); }
+    .mini-pill { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.69rem; font-weight: 700; }
+    .mini-pill-priority { background: var(--accent-soft); color: var(--accent); }
+    .mini-pill-risk { background: var(--high-bg); color: var(--high); }
+    .banner-degraded { background: var(--med-bg); border: 1px solid var(--med); color: var(--fg); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
+    .calm-strip { background: var(--ok-bg); border: 1px solid var(--ok); color: var(--ok); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; font-weight: 600; }
+    .open-strip { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; }
+    .open-strip p { margin: 0; }
+    .open-strip ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; padding: 0; }
+    #coverage p { margin: 0 0 4px; font-size: 0.9rem; }
+    .unjudged-list { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.88rem; overflow-wrap: anywhere; }
+    .unjudged-list ul { margin: 4px 0 0; padding-left: 28px; }
+    .link-btn { border: none; background: transparent; color: var(--accent); font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 2px 4px; }
+    .link-btn:hover { text-decoration: underline; }
+    .file-link-btn { border: none; background: transparent; color: var(--accent); cursor: pointer; padding: 0; text-align: left; }
+    .file-link-btn:hover { text-decoration: underline; }
+
+    /* Attention List */
+    .attention-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .attention-item { padding: 8px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); font-size: 0.9rem; }
+    .attention-high { border-left: 4px solid var(--high); }
+    .attention-discrepancy { border-left: 4px solid var(--med); }
+
+    /* Summary Grid */
+    .summary-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .summary-block { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .summary-block-emphasis { border-color: var(--accent); background: var(--accent-soft); }
+    .summary-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .summary-block p { margin: 0; font-size: 0.93rem; }
+    .impact-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; margin-right: 6px; }
+    .impact-yes { background: var(--med-bg); color: var(--med); }
+    .impact-no { background: var(--ok-bg); color: var(--ok); }
+
+    /* As-Is -> To-Be */
+    .comparison-list { display: grid; gap: 12px; }
+    .comparison-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+    .comparison-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .comparison-topic { margin: 0; font-size: 0.98rem; color: var(--fg); }
+    .comparison-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+    .comparison-pane { border-radius: 8px; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 4px; }
+    .comparison-pane p { margin: 4px 0 0; font-size: 0.92rem; }
+    .comparison-pane-label { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.02em; }
+    .comparison-as-is { background: var(--as-is-bg); border-color: var(--as-is-border); }
+    .comparison-as-is .comparison-pane-label { color: var(--as-is-fg); }
+    .comparison-to-be { background: var(--to-be-bg); border-color: var(--to-be-border); }
+    .comparison-to-be .comparison-pane-label { color: var(--to-be-fg); }
+    .comparison-arrow { display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 700; color: var(--muted); padding: 0 2px; }
+
+    /* Evidence Chips */
+    .evidence { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+    .evidence-label { font-weight: 600; }
+    .evidence-chip { border: 1px solid var(--border); background: var(--card); border-radius: 6px; padding: 2px 7px; cursor: pointer; font-size: 0.78rem; color: var(--accent); transition: border-color 0.12s ease, background 0.12s ease; }
+    .evidence-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Must-Read */
+    .starting-point-preview-list, .starting-point-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .starting-point-preview-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .starting-point-body { flex: 1; min-width: 0; }
+    .starting-point-top, .starting-point-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .starting-point-reason { margin: 4px 0 0; font-size: 0.91rem; }
+    .starting-point-card { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+
+    /* Verification & Constraints */
+    .verification { display: grid; gap: 6px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; background: var(--card); }
+    .verification-uncovered { border-left-color: var(--med); }
+    .verification-weakened { border-left-color: var(--high); }
+    .verification .evidence { margin-top: 0; }
+    .verification-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 700; }
+    .verification-pill-uncovered { color: var(--med); }
+    .verification-pill-weakened { color: var(--high); }
+    .verification-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+    .verification-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .weakened-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+    .weakened-signal { display: inline-flex; align-items: center; gap: 4px; color: var(--high); }
+    .evidence-chip-static { cursor: default; color: var(--muted); border-style: dashed; }
+    .origin-tag { font-size: 0.7rem; font-weight: 600; color: var(--muted); }
+    .area-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border-strong); }
+    .hard-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; background: var(--high); color: #ffffff; }
+    .risk.risk-hard { border-color: var(--high); background: var(--high-bg); }
+
+    /* SVG Flow & Dependency Graph */
+    .flow-title { margin: 0 0 8px; font-size: 0.98rem; }
+    .flow-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 3px; border: 2px solid; display: inline-block; }
+    .swatch-unchanged { background: var(--flow-unchanged-fill); border-color: var(--flow-unchanged-stroke); }
+    .swatch-added { background: var(--flow-added-fill); border-color: var(--flow-added-stroke); }
+    .swatch-changed { background: var(--flow-changed-fill); border-color: var(--flow-changed-stroke); }
+    .swatch-removed { background: var(--flow-removed-fill); border-color: var(--flow-removed-stroke); }
+    .svg-viewport { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 8px; }
+    .board-svg { display: block; width: 100%; height: auto; max-height: 460px; }
+    .flow-node { cursor: pointer; transition: opacity 0.15s ease; }
+    .flow-node.is-dimmed, .flow-edge.is-dimmed { opacity: 0.28; }
+    .flow-node.is-active .flow-node-rect { stroke-width: 3px; }
+    .flow-node-rect { stroke-width: 1.8px; }
+    .flow-status-unchanged { fill: var(--flow-unchanged-fill); stroke: var(--flow-unchanged-stroke); }
+    .flow-status-added { fill: var(--flow-added-fill); stroke: var(--flow-added-stroke); }
+    .flow-status-changed { fill: var(--flow-changed-fill); stroke: var(--flow-changed-stroke); }
+    .flow-status-removed { fill: var(--flow-removed-fill); stroke: var(--flow-removed-stroke); }
+    .flow-node-status { font-size: 10px; font-weight: 700; stroke: none; fill: var(--muted); }
+    .flow-node-status.flow-status-added { fill: var(--ok); }
+    .flow-node-status.flow-status-changed { fill: var(--med); }
+    .flow-node-status.flow-status-removed { fill: var(--high); }
+    .flow-node-evidence-count { font-size: 10px; fill: var(--accent); font-weight: 600; }
+    .flow-node-label { font-size: 12.5px; font-weight: 600; fill: var(--fg); }
+    .flow-edge-path { fill: none; stroke-width: 2px; transition: opacity 0.15s ease, stroke-width 0.15s ease; }
+    .flow-edge.is-active .flow-edge-path { stroke-width: 3px; }
+    .flow-edge-unchanged { stroke: var(--flow-unchanged-stroke); }
+    .flow-edge-added { stroke: var(--flow-added-stroke); }
+    .flow-edge-changed { stroke: var(--flow-changed-stroke); }
+    .flow-edge-removed { stroke: var(--flow-removed-stroke); stroke-dasharray: 5 3; }
+    .flow-arrow-unchanged { fill: var(--flow-unchanged-stroke); }
+    .flow-arrow-added { fill: var(--flow-added-stroke); }
+    .flow-arrow-changed { fill: var(--flow-changed-stroke); }
+    .flow-arrow-removed { fill: var(--flow-removed-stroke); }
+    .flow-edge-pill { fill: var(--card); stroke: var(--border); stroke-width: 1px; }
+    .flow-edge-label { font-size: 11px; fill: var(--muted); font-weight: 600; }
+    .seq-lifeline { stroke: var(--border-strong); stroke-width: 1.5px; stroke-dasharray: 5 4; }
+    .flow-inspector { margin-top: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .flow-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .flow-detail-card p { margin: 6px 0 0; font-size: 0.9rem; }
+    .status-pill-added { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+    .status-pill-changed { color: var(--med); border-color: var(--med); background: var(--med-bg); }
+    .status-pill-removed { color: var(--high); border-color: var(--high); background: var(--high-bg); }
+    .flow-fallback-list { margin-top: 10px; font-size: 0.86rem; }
+    .dep-node { cursor: pointer; }
+    .dep-node-rect { stroke-width: 1.6px; }
+    .dep-node-changed .dep-node-rect { fill: var(--accent-soft); stroke: var(--accent); }
+    .dep-node-unchanged .dep-node-rect { fill: var(--surface); stroke: var(--border-strong); }
+    .dep-node-label { font-size: 12px; fill: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .dep-edge-path { fill: none; stroke: var(--border-strong); stroke-width: 1.6px; }
+
+    /* Module Impact Grid */
+    .hint-text { font-size: 0.83rem; margin: 0 0 10px; }
+    .module-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .module-tile { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; text-align: left; transition: border-color 0.15s ease; }
+    .module-tile:hover { border-color: var(--accent); }
+    .module-tile-risk { border-left: 4px solid var(--high); }
+    .module-tile-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; }
+    .module-tile-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); width: 100%; }
+    .module-churn-track { width: 100%; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .module-churn-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+    /* Filters, Tables & Diff Bars */
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .search-input { flex: 1 1 220px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--fg); font-size: 0.88rem; }
+    .filter-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .filter-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-right: 2px; }
+    .filter-btn { border: 1px solid var(--border); background: var(--surface); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; cursor: pointer; color: var(--muted); }
+    .filter-btn.is-active { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 600; }
+    .active-dir-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent); font-size: 0.8rem; }
+    .chip-clear { border: none; background: transparent; color: var(--accent); cursor: pointer; font-weight: 700; padding: 0; }
+    .table-wrap { overflow-x: auto; }
+    .file-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .file-table th { text-align: left; font-size: 0.76rem; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--border-strong); }
+    .file-table td { border-top: 1px solid var(--border); padding: 8px; vertical-align: top; }
+    .file-table tr.is-highlighted { animation: rowPulse 1.8s ease; }
+    @keyframes rowPulse { 0% { background: var(--accent-soft); } 70% { background: var(--accent-soft); } 100% { background: transparent; } }
+    .export-changes { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+    .file-status { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); }
+    .file-status-added { color: var(--ok); border-color: var(--ok); }
+    .file-status-deleted { color: var(--high); border-color: var(--high); }
+    .diff-stat { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; white-space: nowrap; }
+    .diff-add { color: var(--ok); font-weight: 600; }
+    .diff-del { color: var(--high); font-weight: 600; }
+    .diff-zero { color: var(--muted); }
+    .diff-bar { display: inline-flex; width: 42px; height: 6px; border-radius: 999px; overflow: hidden; background: var(--border); }
+    .diff-bar-add { background: var(--ok); height: 100%; }
+    .diff-bar-del { background: var(--high); height: 100%; }
+    .excluded-drawer { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .excluded-drawer summary { cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+    .excluded-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.85rem; }
+
+    /* Risks & Discrepancies */
+    .risk-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .risk { padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--border); background: var(--surface); border-radius: 8px; }
+    .risk-high { border-left-color: var(--high); }
+    .risk-medium { border-left-color: var(--med); }
+    .risk-low { border-left-color: var(--low); }
+    .risk-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .risk-detail { margin: 6px 0 0; font-size: 0.9rem; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .discrepancy-col { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .discrepancy-col h3 { margin-top: 0; }
+    .discrepancy-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 0.9rem; }
+    .muted { color: var(--muted); }
+    .empty-notice { padding: 12px; text-align: center; }
+
+    @media (max-width: 760px) {
+      .triage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary-cards { grid-template-columns: 1fr; }
+      .comparison-grid { grid-template-columns: 1fr; }
+      .comparison-arrow { transform: rotate(90deg); padding: 2px 0; }
+      .view-tab-all { margin-left: 0; }
+    }
+    @media print {
+      .view-nav, .toolbar, .theme-btn { display: none !important; }
+      html.js-ready .view-panel[hidden] { display: grid !important; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="board-header" data-source="fact">
+      <div class="header-top">
+        <div class="repo-ref"><span class="badge badge-fact" data-source="fact">事実</span> <code>Kei-naga/behavvy#181</code></div>
+        <button type="button" class="theme-btn" data-theme-toggle>テーマ切替</button>
+      </div>
+      <h1><a href="https://github.com/Kei-naga/behavvy/pull/181" rel="noopener noreferrer">Keep a board on one change from start to publish</a></h1>
+      <p class="board-headline" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <span>start_board が読んだ変更を、描画と公開まで同じ変更として扱い、途中で head が動いたら保存も公開もしない</span></p>
+      <div class="meta">
+        <span>対象範囲: <code>a1967662621ca4f9cce345fe1f8cc14ba8392349…2183a9b0b15bab2ea02f5caaf807ab6a10793233</code></span>
+        <span>生成日時: <code>2026-12-25T16:51:58.014Z</code></span>
+        <span>生成手段: <code>manual / claude-code (claude-opus-5-6)</code></span>
+        <span>+1025 / -426 (18/18)</span>
+      </div>
+      <div class="triage-grid" aria-label="トリアージ要約">
+    <button type="button" class="kpi-card" data-jump-view="overview">
+      <span class="kpi-label">利用者・呼び出し元影響</span>
+      <span class="kpi-value kpi-warn">あり</span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="risks">
+      <span class="kpi-label">PR 説明との乖離</span>
+      <span class="kpi-value kpi-ok">0</span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">対応する検証のない振る舞い変化</span>
+      <span class="kpi-value kpi-warn">0 <span class="kpi-sub">/ 5</span> <span class="kpi-sub">· 弱まった 2</span></span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">仕様・制約の変化</span>
+      <span class="kpi-value kpi-ok">0</span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="risks">
+      <span class="kpi-label">リスクシグナル</span>
+      <span class="kpi-pills">
+          
+          <span class="sev-pill sev-medium">M 1</span>
+          <span class="sev-pill sev-low">L 1</span>
+        </span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="reading">
+      <span class="kpi-label">最初にたどる根拠</span>
+      <span class="kpi-value">4 <span class="kpi-sub">/ 18</span></span>
+    </button>
+  </div>
+    </header>
+    
+    <nav class="view-nav" aria-label="ボードビュー切替">
+    <div class="view-tablist" role="tablist" aria-label="ボードビュー切替">
+      <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">概要</button>
+      <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">流れと影響 <span class="tab-count">2</span></button>
+      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約 <span class="tab-count">7</span></button>
+      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">18</span></button>
+      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">2</span></button>
+    </div>
+    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all>すべて表示</button>
+  </nav>
+    <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
+      <section class="open-strip" id="open-items">
+      <p>高リスクのシグナルと PR 説明との乖離は検出されませんでしたが、次の項目が残っています。</p>
+      <ul><li><button type="button" class="link-btn" data-jump-view="checks" data-open-count="2">対応する検証が弱まった振る舞い変化: 2 →</button></li><li><button type="button" class="link-btn" data-jump-view="checks" data-open-count="2">中リスクのシグナル (検証と制約): 2 →</button></li><li><button type="button" class="link-btn" data-jump-view="risks" data-open-count="1">中リスクのシグナル (リスクと乖離): 1 →</button></li></ul>
+    </section>
+      <section class="card" id="coverage" data-source="fact">
+  <div class="section-head">
+    <h2>判定の範囲 <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <p data-depth="head-and-base">変更前と変更後のリポジトリを解析しました。</p>
+  <p data-sources>読んだソースファイル: 166 / 166</p>
+  
+</section>
+      <section class="card" id="summary" data-source="ai">
+  <div class="section-head">
+    <h2>サマリ <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  </div>
+  <div class="summary-cards">
+    <div class="summary-block">
+      <div class="summary-label">Why（背景・課題）</div>
+      <p>MCP の各ツールは PR 番号だけを受け取り、毎回 PR を取り直していた。このため、差分を読んでから描画するまでに push があると、古い差分から書いた説明が新しい変更のボードとして保存された。また、ページごとに同じ概要とリスクを返す一方、長い差分は途中で切れ、残りを読む手段がなかった。読んだ変更とボードの対象を一致させ、差分を最後まで読めるようにすることが目的である。</p>
+    </div>
+    <div class="summary-block">
+      <div class="summary-label">Approach（方針）</div>
+      <p>start_board が「owner/name#番号@base..head」という識別子を返し、以後のツールは PR 番号の代わりにそれを受け取る。サーバは読んだ内容と解析結果を最新 4 件だけ持ち、呼び出しごとに head が同じかを確かめる。</p>
+    </div>
+    <div class="summary-block summary-block-emphasis">
+      <div class="summary-label">What（振る舞いの変化）</div>
+      <p>get_pr_facts と get_board_schema を start_board に置き換え、残りの差分を読む read_changes を足した。render_board と publish_board は識別子を受け取り、head が違えば断る。PR から来た値は、エラー中のファイル名も含めて untrusted_pr_data の中だけに入れる。</p>
+    </div>
+    <div class="summary-block">
+      <div class="summary-label">利用者・呼び出し元への影響</div>
+      <p><strong class="impact-tag impact-yes">あり</strong> ツール名と引数が変わる。別名は残していないので、旧ツール名を書いた利用者の指示は書き直しが要る。上限に収まる PR では、2 回の呼び出しでボードができる。</p>
+    </div>
+  </div>
+  <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/server.ts"><code>src/mcp/server.ts</code></button> <button type="button" class="evidence-chip" data-jump-file="src/mcp/pinned-changes.ts"><code>src/mcp/pinned-changes.ts</code></button> <button type="button" class="evidence-chip" data-jump-file="docs/adr/0041-one-change-from-start-to-publish.md"><code>docs/adr/0041-one-change-from-start-to-publish.md</code></button></div>
+</section>
+      <section class="card" id="as-is-to-be" data-source="ai">
+  <div class="section-head">
+    <h2>変更前後（As-Is → To-Be） <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  </div>
+  <div class="comparison-list">
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>読んだ後に head が動いたとき</span></h3>
+        <span class="actor-pill">対象: ボードを書く AI</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>render_board が PR を取り直し、古い差分についての説明を新しい head のボードとして保存することがあった。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>CHANGE_MOVED を返し、保存も公開もせず、start_board からやり直すよう伝える。読んだ変更とボードの対象を一致させる目的に応える。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/pinned-changes.ts"><code>src/mcp/pinned-changes.ts</code></button> <button type="button" class="evidence-chip" data-jump-file="src/mcp/server.ts"><code>src/mcp/server.ts</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/pinned-change.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/pinned-change.test.ts</code> <span class="origin-tag">PR で変更</span></button> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/publish-board.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/publish-board.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>base だけが動いたとき</span></h3>
+        <span class="actor-pill">対象: ボードを書く AI</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>読んだ時点の base と描画時の base が違っても区別しなかった。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>サーバが読んだ内容を持っている間は、読んだ base のまま描画を続ける。再起動などで失っていれば断る。対象を一致させる目的に応える。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/pinned-changes.ts"><code>src/mcp/pinned-changes.ts</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/pinned-change.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/pinned-change.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>長い差分の続き</span></h3>
+        <span class="actor-pill">対象: ボードを書く AI</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>差分はファイルごとに途中で切れ、切れた先を読む手段がなかった。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>start_board は入らない差分を丸ごと省いて件数を伝え、read_changes が next に従って最後まで返す。差分を最後まで読めるようにする目的に応える。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/untrusted-data.ts"><code>src/mcp/untrusted-data.ts</code></button> <button type="button" class="evidence-chip" data-jump-file="src/mcp/server.ts"><code>src/mcp/server.ts</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/pinned-change.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/pinned-change.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>書き始めるまでの呼び出し</span></h3>
+        <span class="actor-pill">対象: ボードを書く AI</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>get_pr_facts を全ページ分と get_board_schema を呼ぶ必要があり、各ページに同じ概要とリスクが入った。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>start_board の 1 回で、概要・リスク・差分・書き方の指示・スキーマがそろう。読み直しの重複をなくす目的に応える。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/server.ts"><code>src/mcp/server.ts</code></button> <button type="button" class="evidence-chip" data-jump-file="src/cli/hooks/pr-create.ts"><code>src/cli/hooks/pr-create.ts</code></button></div>
+      <div class="verification verification-weakened" data-verification-status="weakened">
+        <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 対応する検証が弱まった</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/mcp-server.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/mcp-server.test.ts</code> <span class="origin-tag">PR で変更</span></button> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/cli/hook-pr-create.test.ts" data-test-origin="changed"><code>tests/acceptance/cli/hook-pr-create.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">assertion-removed</span> アサーションを削除: tests/acceptance/mcp/mcp-server.test.ts</span></div>
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>PR から来た値の置き場所</span></h3>
+        <span class="actor-pill">対象: ボードを書く AI</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>説明の検証エラーなどに含まれるファイル名は、信頼できない範囲の外に出ていた。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>存在しないパスや検証エラーの内容も untrusted_pr_data の中だけに入る。関連する Issue のうち、データを指示から分ける部分に応える。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/server.ts"><code>src/mcp/server.ts</code></button> <button type="button" class="evidence-chip" data-jump-file="src/mcp/untrusted-data.ts"><code>src/mcp/untrusted-data.ts</code></button></div>
+      <div class="verification verification-weakened" data-verification-status="weakened">
+        <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 対応する検証が弱まった</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/pinned-change.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/pinned-change.test.ts</code> <span class="origin-tag">PR で変更</span></button> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/mcp-server.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/mcp-server.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">assertion-removed</span> アサーションを削除: tests/acceptance/mcp/mcp-server.test.ts</span></div>
+      </div>
+    </article>
+  </div>
+</section>
+      <section class="card" id="starting-points-preview" data-source="ai">
+  <div class="section-head">
+    <h2>最初にたどる根拠ファイル <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+    <button type="button" class="link-btn" data-jump-view="reading">全ファイルを見る →</button>
+  </div>
+  <p class="muted hint-text">振る舞いの根拠として最初に開くファイルです。読む順番の指示ではありません。</p>
+  <ul class="starting-point-preview-list">
+    <li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="src/mcp/pinned-changes.ts"><code>src/mcp/pinned-changes.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+129</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">いつ続け、いつ断るかの判定がここにまとまっている</p>
+      </div>
+    </li><li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="src/mcp/server.ts"><code>src/mcp/server.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+177</span><span class="diff-del">-212</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:46%"></span><span class="diff-bar-del" style="width:54%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">4 つのツールの引数・応答・エラー</p>
+      </div>
+    </li><li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="src/mcp/untrusted-data.ts"><code>src/mcp/untrusted-data.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+173</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">応答の大きさの上限と、差分の省き方・続きの読み方</p>
+      </div>
+    </li><li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="tests/acceptance/mcp/pinned-change.test.ts"><code>tests/acceptance/mcp/pinned-change.test.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+299</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">head や base が動く場合と、大きな変更を読み切る場合の期待値</p>
+      </div>
+    </li>
+  </ul>
+</section>
+    </div>
+    <div class="view-panel" id="panel-flow" data-view-panel="flow" role="tabpanel" aria-labelledby="tab-flow">
+      <section class="card" id="behavior-flow" data-source="ai">
+  <div class="section-head">
+    <h2>振る舞い・状態遷移フロー <span class="badge badge-ai" data-source="ai">AI 推定</span> <span class="kind-pill">処理フロー</span></h2>
+  </div>
+  <h3 class="flow-title"><span>start_board から公開まで</span></h3>
+  <div class="flow-legend"><span class="legend-item"><span class="legend-swatch swatch-unchanged"></span>変更なし</span><span class="legend-item"><span class="legend-swatch swatch-added"></span>追加</span><span class="legend-item"><span class="legend-swatch swatch-changed"></span>変更</span><span class="legend-item"><span class="legend-swatch swatch-removed"></span>削除</span></div>
+  <div class="svg-viewport"><svg class="board-svg behavior-flow-svg" viewBox="0 0 1372 264" role="img" aria-label="振る舞い・状態遷移フロー: start_board から公開まで">
+    <defs><marker id="bf-arrow-unchanged" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-unchanged"/></marker><marker id="bf-arrow-added" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-added"/></marker><marker id="bf-arrow-changed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-changed"/></marker><marker id="bf-arrow-removed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-removed"/></marker></defs>
+    <g class="flow-edge" data-from="start" data-to="read" data-status="added">
+        <path d="M 252 122 C 320 122, 320 69, 388 69" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        <rect x="259.5" y="70.5" width="121" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="320" y="83.5" text-anchor="middle" class="flow-edge-label">省いた差分がある</text>
+      </g><g class="flow-edge" data-from="start" data-to="head" data-status="added">
+        <path d="M 252 122 C 320 122, 320 175, 388 175" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        <rect x="273" y="123.5" width="94" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="320" y="136.5" text-anchor="middle" class="flow-edge-label">識別子を渡す</text>
+      </g><g class="flow-edge" data-from="read" data-to="head" data-status="added">
+        <path d="M 616 69 C 652 69, 652 175, 620 175" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        
+      </g><g class="flow-edge" data-from="head" data-to="refuse" data-status="added">
+        <path d="M 616 175 C 684 175, 684 69, 752 69" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        <rect x="662" y="97" width="44" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="684" y="110" text-anchor="middle" class="flow-edge-label">違う</text>
+      </g><g class="flow-edge" data-from="head" data-to="render" data-status="changed">
+        <path d="M 616 175 C 684 175, 684 175, 752 175" class="flow-edge-path flow-edge-changed" marker-end="url(#bf-arrow-changed)"/>
+        <rect x="662" y="150" width="44" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="684" y="163" text-anchor="middle" class="flow-edge-label">同じ</text>
+      </g><g class="flow-edge" data-from="render" data-to="publish" data-status="changed">
+        <path d="M 980 175 C 1048 175, 1048 122, 1116 122" class="flow-edge-path flow-edge-changed" marker-end="url(#bf-arrow-changed)"/>
+        <rect x="986" y="123.5" width="124" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="1048" y="136.5" text-anchor="middle" class="flow-edge-label">head をもう一度…</text>
+      </g><g class="flow-edge" data-from="refuse" data-to="start" data-status="added">
+        <path d="M 868 108 C 868 248, 140 248, 140 165" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        <rect x="470.5" y="231" width="67" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="504" y="244" text-anchor="middle" class="flow-edge-label">やり直す</text>
+      </g>
+    <g class="flow-node" data-node-id="start" data-status="added" tabindex="0" role="button" aria-label="start_board (追加)">
+        <rect x="28" y="83" width="224" height="78" rx="10" class="flow-node-rect flow-status-added"/>
+        <text x="40" y="101" class="flow-node-status flow-status-added">追加</text>
+        <text x="240" y="101" text-anchor="end" class="flow-node-evidence-count">1 ref</text>
+        <text x="140" y="129" text-anchor="middle" class="flow-node-label"><tspan x="140" dy="0">start_board</tspan></text>
+      </g><g class="flow-node" data-node-id="read" data-status="added" tabindex="0" role="button" aria-label="read_changes (追加)">
+        <rect x="392" y="30" width="224" height="78" rx="10" class="flow-node-rect flow-status-added"/>
+        <text x="404" y="48" class="flow-node-status flow-status-added">追加</text>
+        
+        <text x="504" y="76" text-anchor="middle" class="flow-node-label"><tspan x="504" dy="0">read_changes</tspan></text>
+      </g><g class="flow-node" data-node-id="head" data-status="added" tabindex="0" role="button" aria-label="head は識別子と同じか (追加)">
+        <rect x="392" y="136" width="224" height="78" rx="10" class="flow-node-rect flow-status-added"/>
+        <text x="404" y="154" class="flow-node-status flow-status-added">追加</text>
+        <text x="604" y="154" text-anchor="end" class="flow-node-evidence-count">1 ref</text>
+        <text x="504" y="182" text-anchor="middle" class="flow-node-label"><tspan x="504" dy="0">head は識別子と同じか</tspan></text>
+      </g><g class="flow-node" data-node-id="refuse" data-status="added" tabindex="0" role="button" aria-label="CHANGE_MOVED で断る (追加)">
+        <rect x="756" y="30" width="224" height="78" rx="10" class="flow-node-rect flow-status-added"/>
+        <text x="768" y="48" class="flow-node-status flow-status-added">追加</text>
+        
+        <text x="868" y="76" text-anchor="middle" class="flow-node-label"><tspan x="868" dy="0">CHANGE_MOVED で断る</tspan></text>
+      </g><g class="flow-node" data-node-id="render" data-status="changed" tabindex="0" role="button" aria-label="render_board が検証して保存 (変更)">
+        <rect x="756" y="136" width="224" height="78" rx="10" class="flow-node-rect flow-status-changed"/>
+        <text x="768" y="154" class="flow-node-status flow-status-changed">変更</text>
+        
+        <text x="868" y="174" text-anchor="middle" class="flow-node-label"><tspan x="868" dy="0">render_board</tspan><tspan x="868" dy="16">が検証して保存</tspan></text>
+      </g><g class="flow-node" data-node-id="publish" data-status="changed" tabindex="0" role="button" aria-label="publish_board が公開 (変更)">
+        <rect x="1120" y="83" width="224" height="78" rx="10" class="flow-node-rect flow-status-changed"/>
+        <text x="1132" y="101" class="flow-node-status flow-status-changed">変更</text>
+        
+        <text x="1232" y="129" text-anchor="middle" class="flow-node-label"><tspan x="1232" dy="0">publish_board が公開</tspan></text>
+      </g>
+  </svg></div>
+  <div class="flow-inspector">
+    <p class="muted" data-flow-inspector-hint>ノードにホバーまたはクリックすると詳細と根拠を表示します。</p>
+    <div class="flow-detail-card" data-node-detail-card="start" hidden>
+        <div class="flow-detail-head">
+          <strong>start_board</strong>
+          <span class="status-pill status-pill-added">追加</span>
+        </div>
+        <p>PR を読んで解析し、変更の識別子を返す</p>
+        <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/server.ts"><code>src/mcp/server.ts</code></button></div>
+      </div><div class="flow-detail-card" data-node-detail-card="read" hidden>
+        <div class="flow-detail-head">
+          <strong>read_changes</strong>
+          <span class="status-pill status-pill-added">追加</span>
+        </div>
+        <p>入らなかった差分だけを返す</p>
+        
+      </div><div class="flow-detail-card" data-node-detail-card="head" hidden>
+        <div class="flow-detail-head">
+          <strong>head は識別子と同じか</strong>
+          <span class="status-pill status-pill-added">追加</span>
+        </div>
+        
+        <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/pinned-changes.ts"><code>src/mcp/pinned-changes.ts</code></button></div>
+      </div><div class="flow-detail-card" data-node-detail-card="refuse" hidden>
+        <div class="flow-detail-head">
+          <strong>CHANGE_MOVED で断る</strong>
+          <span class="status-pill status-pill-added">追加</span>
+        </div>
+        <p>何も書き込まない</p>
+        
+      </div><div class="flow-detail-card" data-node-detail-card="render" hidden>
+        <div class="flow-detail-head">
+          <strong>render_board が検証して保存</strong>
+          <span class="status-pill status-pill-changed">変更</span>
+        </div>
+        
+        
+      </div><div class="flow-detail-card" data-node-detail-card="publish" hidden>
+        <div class="flow-detail-head">
+          <strong>publish_board が公開</strong>
+          <span class="status-pill status-pill-changed">変更</span>
+        </div>
+        
+        
+      </div>
+  </div>
+  <details class="flow-fallback-list">
+      <summary>全ノードの補足と根拠を開く (6)</summary>
+      <ul><li><strong>start_board</strong> <span class="status-pill status-pill-added">追加</span> — PR を読んで解析し、変更の識別子を返す<div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/server.ts"><code>src/mcp/server.ts</code></button></div></li><li><strong>read_changes</strong> <span class="status-pill status-pill-added">追加</span> — 入らなかった差分だけを返す</li><li><strong>head は識別子と同じか</strong> <span class="status-pill status-pill-added">追加</span><div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/pinned-changes.ts"><code>src/mcp/pinned-changes.ts</code></button></div></li><li><strong>CHANGE_MOVED で断る</strong> <span class="status-pill status-pill-added">追加</span> — 何も書き込まない</li><li><strong>render_board が検証して保存</strong> <span class="status-pill status-pill-changed">変更</span></li><li><strong>publish_board が公開</strong> <span class="status-pill status-pill-changed">変更</span></li></ul>
+    </details>
+</section>
+      <section class="card" id="change-map" data-source="fact">
+  <div class="section-head">
+    <h2>変更マップ <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <div class="dep-graph-block" data-source="fact">
+      <h3>モジュール依存グラフ <span class="badge badge-fact" data-source="fact">事実</span></h3>
+      <div class="svg-viewport"><svg class="board-svg dep-graph-svg" viewBox="0 0 1762 756" role="img" aria-label="モジュール依存グラフ">
+    <defs><marker id="dep-arrow-unchanged" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-unchanged"/></marker><marker id="dep-arrow-added" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-added"/></marker><marker id="dep-arrow-changed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-changed"/></marker><marker id="dep-arrow-removed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-removed"/></marker></defs>
+    <path d="M 468 302 C 495 302, 501 302, 528 302" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 302 C 609.3 302, 640.7 366, 782 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 302 C 495 302, 501 366, 528 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 302 C 749 302, 755 366, 782 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 976 366 C 1117.3 366, 1148.7 366, 1290 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 976 366 C 1003 366, 1009 366, 1036 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 110 C 698.2 110, 805.8 366, 1290 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 1484 366 C 1511 366, 1517 366, 1544 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 174 C 698.2 174, 805.8 366, 1290 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 174 C 355.3 174, 386.7 430, 528 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 238 C 698.2 238, 805.8 366, 1290 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 238 C 355.3 238, 386.7 430, 528 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 1230 366 C 1257 366, 1263 366, 1290 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 1230 366 C 1371.3 366, 1402.7 366, 1544 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 366 C 749 366, 755 366, 782 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 302 C 469.6 302, 526.4 366, 782 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 302 C 355.3 302, 386.7 366, 528 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 302 C 241 302, 247 366, 274 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 302 C 241 302, 247 430, 274 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 302 C 355.3 302, 386.7 430, 528 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 241 366, 247 302, 274 302" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 469.6 366, 526.4 366, 782 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 241 366, 247 366, 274 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 241 366, 247 430, 274 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 355.3 366, 386.7 430, 528 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 430 C 241 430, 247 366, 274 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 494 C 241 494, 247 366, 274 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 558 C 469.6 558, 526.4 366, 782 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 558 C 355.3 558, 386.7 366, 528 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 558 C 241 558, 247 366, 274 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 558 C 241 558, 247 430, 274 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 558 C 355.3 558, 386.7 430, 528 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 622 C 241 622, 247 366, 274 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 622 C 355.3 622, 386.7 430, 528 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 686 C 469.6 686, 526.4 366, 782 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 686 C 812.5 686, 945.5 366, 1544 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 366 C 495 366, 501 430, 528 430" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 430 C 749 430, 755 366, 782 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 430 C 977.6 430, 1034.4 366, 1290 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 430 C 1091.9 430, 1174.1 366, 1544 366" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/>
+    <g class="dep-node dep-node-changed" data-filter-dir="docs/adr" tabindex="0" role="button" aria-label="docs/adr">
+        <rect x="24" y="24" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="50" text-anchor="middle" class="dep-node-label">docs/adr</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/cli" tabindex="0" role="button" aria-label="src/cli">
+        <rect x="278" y="280" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="373" y="306" text-anchor="middle" class="dep-node-label">src/cli</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/cli/hooks" tabindex="0" role="button" aria-label="src/cli/hooks">
+        <rect x="532" y="280" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="627" y="306" text-anchor="middle" class="dep-node-label">src/cli/hooks</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core" tabindex="0" role="button" aria-label="src/core">
+        <rect x="786" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="881" y="370" text-anchor="middle" class="dep-node-label">src/core</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/collect" tabindex="0" role="button" aria-label="src/core/collect">
+        <rect x="24" y="88" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="114" text-anchor="middle" class="dep-node-label">src/core/collect</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/core/ports" tabindex="0" role="button" aria-label="src/core/ports">
+        <rect x="1294" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="1389" y="370" text-anchor="middle" class="dep-node-label">src/core/ports</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/publish" tabindex="0" role="button" aria-label="src/core/publish">
+        <rect x="24" y="152" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="178" text-anchor="middle" class="dep-node-label">src/core/publish</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/render" tabindex="0" role="button" aria-label="src/core/render">
+        <rect x="24" y="216" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="242" text-anchor="middle" class="dep-node-label">src/core/render</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/schemas" tabindex="0" role="button" aria-label="src/core/schemas">
+        <rect x="1548" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="1643" y="370" text-anchor="middle" class="dep-node-label">src/core/schemas</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/core/scm" tabindex="0" role="button" aria-label="src/core/scm">
+        <rect x="1040" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="1135" y="370" text-anchor="middle" class="dep-node-label">src/core/scm</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/mcp" tabindex="0" role="button" aria-label="src/mcp">
+        <rect x="532" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="627" y="370" text-anchor="middle" class="dep-node-label">src/mcp</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/acceptance/analyze" tabindex="0" role="button" aria-label="tests/acceptance/analyze">
+        <rect x="24" y="280" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="306" text-anchor="middle" class="dep-node-label">tests/acceptance/ana…</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/acceptance/cli" tabindex="0" role="button" aria-label="tests/acceptance/cli">
+        <rect x="24" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="370" text-anchor="middle" class="dep-node-label">tests/acceptance/cli</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/collect" tabindex="0" role="button" aria-label="tests/acceptance/collect">
+        <rect x="24" y="408" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="434" text-anchor="middle" class="dep-node-label">tests/acceptance/col…</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/harness" tabindex="0" role="button" aria-label="tests/acceptance/harness">
+        <rect x="24" y="472" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="498" text-anchor="middle" class="dep-node-label">tests/acceptance/har…</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/acceptance/mcp" tabindex="0" role="button" aria-label="tests/acceptance/mcp">
+        <rect x="24" y="536" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="562" text-anchor="middle" class="dep-node-label">tests/acceptance/mcp</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/render" tabindex="0" role="button" aria-label="tests/acceptance/render">
+        <rect x="24" y="600" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="626" text-anchor="middle" class="dep-node-label">tests/acceptance/ren…</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/contract" tabindex="0" role="button" aria-label="tests/contract">
+        <rect x="24" y="664" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="690" text-anchor="middle" class="dep-node-label">tests/contract</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/support" tabindex="0" role="button" aria-label="tests/support">
+        <rect x="278" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="373" y="370" text-anchor="middle" class="dep-node-label">tests/support</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/support/builders" tabindex="0" role="button" aria-label="tests/support/builders">
+        <rect x="278" y="408" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="373" y="434" text-anchor="middle" class="dep-node-label">tests/support/builders</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/support/fakes" tabindex="0" role="button" aria-label="tests/support/fakes">
+        <rect x="532" y="408" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="627" y="434" text-anchor="middle" class="dep-node-label">tests/support/fakes</text>
+      </g>
+  </svg></div>
+    </div>
+  <h3>変更モジュール（ディレクトリ別）</h3>
+  <p class="muted hint-text">タイルをクリックすると「変更ファイル」をそのディレクトリで絞り込みます。</p>
+      <div class="module-grid">
+        <button type="button" class="module-tile module-tile-risk" data-filter-dir="src/mcp">
+          <div class="module-tile-top">
+            <code>src/mcp</code>
+            <span class="mini-pill mini-pill-risk">リスクあり</span>
+          </div>
+          <div class="module-tile-meta">
+            <span>4 ファイル</span>
+            <span>+487 / -214</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:100%"></div></div>
+        </button><button type="button" class="module-tile module-tile-risk" data-filter-dir="tests/acceptance/mcp">
+          <div class="module-tile-top">
+            <code>tests/acceptance/mcp</code>
+            <span class="mini-pill mini-pill-risk">リスクあり</span>
+          </div>
+          <div class="module-tile-meta">
+            <span>4 ファイル</span>
+            <span>+423 / -180</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:86%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="docs/adr">
+          <div class="module-tile-top">
+            <code>docs/adr</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+39 / -0</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="src/core/scm">
+          <div class="module-tile-top">
+            <code>src/core/scm</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+18 / -9</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile module-tile-risk" data-filter-dir="tests/acceptance/analyze">
+          <div class="module-tile-top">
+            <code>tests/acceptance/analyze</code>
+            <span class="mini-pill mini-pill-risk">リスクあり</span>
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+8 / -19</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="tests/support">
+          <div class="module-tile-top">
+            <code>tests/support</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+23 / -0</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="tests/contract">
+          <div class="module-tile-top">
+            <code>tests/contract</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+12 / -0</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="tests/support/fakes">
+          <div class="module-tile-top">
+            <code>tests/support/fakes</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+9 / -1</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="src/cli/hooks">
+          <div class="module-tile-top">
+            <code>src/cli/hooks</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+2 / -2</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="src/core/ports">
+          <div class="module-tile-top">
+            <code>src/core/ports</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+2 / -0</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile module-tile-risk" data-filter-dir="tests/acceptance/cli">
+          <div class="module-tile-top">
+            <code>tests/acceptance/cli</code>
+            <span class="mini-pill mini-pill-risk">リスクあり</span>
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+1 / -1</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="src/cli">
+          <div class="module-tile-top">
+            <code>src/cli</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+1 / -0</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button>
+      </div>
+</section>
+    </div>
+    <div class="view-panel" id="panel-checks" data-view-panel="checks" role="tabpanel" aria-labelledby="tab-checks">
+      <section class="card" id="verification" data-source="ai">
+  <div class="section-head-hinted">
+    <h2>振る舞いごとに対応する検証 <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+    <details class="heading-hint">
+      <summary aria-label="振る舞いの変化と検証の対応付けについて"><span class="hint-icon" aria-hidden="true">i</span></summary>
+      <p class="muted hint-text">振る舞いの変化と検証の対応付けは AI の判断です。機械で確かめたのは、挙げられたファイルが head に実在する検証ファイルであることと、行の指定があれば PR の変更範囲と重なることだけです。その検証が振る舞いを確かめているかは見ていません。</p>
+    </details>
+  </div>
+  <ul class="verification-list"><li class="verification-item">
+      <strong class="comparison-topic">読んだ後に head が動いたとき</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/pinned-change.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/pinned-change.test.ts</code> <span class="origin-tag">PR で変更</span></button> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/publish-board.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/publish-board.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">base だけが動いたとき</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/pinned-change.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/pinned-change.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">長い差分の続き</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/pinned-change.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/pinned-change.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">書き始めるまでの呼び出し</strong>
+      <div class="verification verification-weakened" data-verification-status="weakened">
+        <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 対応する検証が弱まった</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/mcp-server.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/mcp-server.test.ts</code> <span class="origin-tag">PR で変更</span></button> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/cli/hook-pr-create.test.ts" data-test-origin="changed"><code>tests/acceptance/cli/hook-pr-create.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">assertion-removed</span> アサーションを削除: tests/acceptance/mcp/mcp-server.test.ts</span></div>
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">PR から来た値の置き場所</strong>
+      <div class="verification verification-weakened" data-verification-status="weakened">
+        <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 対応する検証が弱まった</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/pinned-change.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/pinned-change.test.ts</code> <span class="origin-tag">PR で変更</span></button> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/mcp-server.test.ts" data-test-origin="changed"><code>tests/acceptance/mcp/mcp-server.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
+        <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">assertion-removed</span> アサーションを削除: tests/acceptance/mcp/mcp-server.test.ts</span></div>
+      </div>
+    </li></ul>
+</section>
+      <section class="card" id="verification-changes" data-source="fact">
+  <div class="section-head">
+    <h2>検証の変化 (5) <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <ul class="risk-list"><li class="risk risk-medium" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">事実</span>
+            <span class="sev-pill sev-medium">MEDIUM</span>
+            
+            <span class="kind-pill">assertion-removed</span>
+            <strong>アサーションを削除: tests/acceptance/mcp/mcp-server.test.ts</strong>
+          </div>
+          <p class="risk-detail">アサーション: +25 -40</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/mcp-server.test.ts"><code>tests/acceptance/mcp/mcp-server.test.ts</code></button></div>
+        </li><li class="risk risk-medium" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">事実</span>
+            <span class="sev-pill sev-medium">MEDIUM</span>
+            
+            <span class="kind-pill">assertion-removed</span>
+            <strong>アサーションを削除: tests/acceptance/mcp/mcp-stdio.test.ts</strong>
+          </div>
+          <p class="risk-detail">アサーション: +0 -2</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/mcp-stdio.test.ts"><code>tests/acceptance/mcp/mcp-stdio.test.ts</code></button></div>
+        </li><li class="risk risk-low" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">事実</span>
+            <span class="sev-pill sev-low">LOW</span>
+            
+            <span class="kind-pill">expectation-changed</span>
+            <strong>期待値を変更: tests/acceptance/analyze/analyze-pr-deep.test.ts</strong>
+          </div>
+          <p class="risk-detail">アサーション: +3 -3</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/analyze/analyze-pr-deep.test.ts"><code>tests/acceptance/analyze/analyze-pr-deep.test.ts</code></button></div>
+        </li><li class="risk risk-low" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">事実</span>
+            <span class="sev-pill sev-low">LOW</span>
+            
+            <span class="kind-pill">expectation-changed</span>
+            <strong>期待値を変更: tests/acceptance/cli/hook-pr-create.test.ts</strong>
+          </div>
+          <p class="risk-detail">アサーション: +1 -1</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/cli/hook-pr-create.test.ts"><code>tests/acceptance/cli/hook-pr-create.test.ts</code></button></div>
+        </li><li class="risk risk-low" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">事実</span>
+            <span class="sev-pill sev-low">LOW</span>
+            
+            <span class="kind-pill">expectation-changed</span>
+            <strong>期待値を変更: tests/acceptance/mcp/publish-board.test.ts</strong>
+          </div>
+          <p class="risk-detail">アサーション: +9 -1</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/mcp/publish-board.test.ts"><code>tests/acceptance/mcp/publish-board.test.ts</code></button></div>
+        </li></ul>
+</section>
+      <section class="card" id="constraint-changes" data-source="fact">
+  <div class="section-head">
+    <h2>仕様・制約の変化 (0) <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <p class="muted">仕様・制約の変化は検出されませんでした。</p>
+</section>
+    </div>
+    <div class="view-panel" id="panel-reading" data-view-panel="reading" role="tabpanel" aria-labelledby="tab-reading">
+      <section class="card" id="reading-guide">
+  <div class="section-head">
+    <h2>変更ファイル <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <div class="subsection" id="starting-point" data-source="ai">
+  <h3>最初にたどる根拠ファイル <span class="badge badge-ai" data-source="ai">AI 推定</span></h3>
+  <p class="muted hint-text">振る舞いの根拠として最初に開くファイルです。読む順番の指示ではありません。</p>
+  <ul class="starting-point-cards"><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="src/mcp/pinned-changes.ts"><code>src/mcp/pinned-changes.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+129</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">いつ続け、いつ断るかの判定がここにまとまっている</p>
+              
+            </li><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="src/mcp/server.ts"><code>src/mcp/server.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+177</span><span class="diff-del">-212</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:46%"></span><span class="diff-bar-del" style="width:54%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">4 つのツールの引数・応答・エラー</p>
+              
+            </li><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="src/mcp/untrusted-data.ts"><code>src/mcp/untrusted-data.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+173</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">応答の大きさの上限と、差分の省き方・続きの読み方</p>
+              
+            </li><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="tests/acceptance/mcp/pinned-change.test.ts"><code>tests/acceptance/mcp/pinned-change.test.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+299</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">head や base が動く場合と、大きな変更を読み切る場合の期待値</p>
+              
+            </li></ul>
+</div>
+  <div class="subsection" id="included-files">
+    <h3>対象ファイル一覧 (18)</h3>
+    <div class="toolbar">
+      <input type="search" class="search-input" data-file-search placeholder="ファイルパスや要約で絞り込み…" aria-label="ファイルパスや要約で絞り込み…">
+      <div class="filter-group" role="group">
+        <button type="button" class="filter-btn is-active" data-file-filter="all">すべて</button>
+        <button type="button" class="filter-btn" data-file-filter="starting-point">起点のみ</button>
+        <button type="button" class="filter-btn" data-file-filter="risk">リスク関連</button>
+      </div>
+      <div class="active-dir-chip" data-active-dir-banner hidden>
+        <span>ディレクトリ: <code data-active-dir-label></code></span>
+        <button type="button" class="chip-clear" data-clear-dir>解除 ×</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="file-table">
+        <thead>
+          <tr>
+            <th>ファイル</th>
+            <th>種別</th>
+            <th>差分</th>
+            <th>振る舞い・役割の要約</th>
+          </tr>
+        </thead>
+        <tbody><tr data-file-row data-file-path="docs/adr/0041-one-change-from-start-to-publish.md" data-file-dir="docs/adr" data-file-summary="ツールの分け方、変更の識別子、断る条件を決めた記録" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>docs/adr/0041-one-change-from-start-to-publish.md</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-added">added</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+39</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">ツールの分け方、変更の識別子、断る条件を決めた記録</span></td>
+      </tr><tr data-file-row data-file-path="src/cli/hooks/pr-create.ts" data-file-dir="src/cli/hooks" data-file-summary="PR 作成後に示す手順を start_board から始まる形に変更" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/cli/hooks/pr-create.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+2</span><span class="diff-del">-2</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">PR 作成後に示す手順を start_board から始まる形に変更</span></td>
+      </tr><tr data-file-row data-file-path="src/cli/run-cli.ts" data-file-dir="src/cli" data-file-summary="遅延生成する SCM クライアントに getHeadSha を追加" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/cli/run-cli.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">遅延生成する SCM クライアントに getHeadSha を追加</span></td>
+      </tr><tr data-file-row data-file-path="src/core/ports/scm.ts" data-file-dir="src/core/ports" data-file-summary="今の head を返す getHeadSha をポートに追加" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/core/ports/scm.ts</code>
+          
+          <ul class="export-changes" data-source="fact"><li data-export-change="changed"><span>変わった export</span> <code>ScmClient</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+2</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">今の head を返す getHeadSha をポートに追加</span></td>
+      </tr><tr data-file-row data-file-path="src/core/scm/github.ts" data-file-dir="src/core/scm" data-file-summary="GitHub から今の head を取る getHeadSha を実装" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/core/scm/github.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+18</span><span class="diff-del">-9</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:67%"></span><span class="diff-bar-del" style="width:33%"></span></span></span></td>
+        <td><span data-source="ai">GitHub から今の head を取る getHeadSha を実装</span></td>
+      </tr><tr data-file-row data-file-path="src/mcp/handler.ts" data-file-dir="src/mcp" data-file-summary="HTTP のリクエストをまたいで、読んだ変更を 1 か所に共有" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/mcp/handler.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+8</span><span class="diff-del">-2</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:80%"></span><span class="diff-bar-del" style="width:20%"></span></span></span></td>
+        <td><span data-source="ai">HTTP のリクエストをまたいで、読んだ変更を 1 か所に共有</span></td>
+      </tr><tr data-file-row data-file-path="src/mcp/pinned-changes.ts" data-file-dir="src/mcp" data-file-summary="識別子の解釈、最新 4 件の保持、head と base の確認" data-starting-point="true" data-has-risk="false">
+        <td>
+          <code>src/mcp/pinned-changes.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          <ul class="export-changes" data-source="fact"><li data-export-change="added"><span>増えた export</span> <code>ChangeError</code> <code>ChangeId</code> <code>PinnedChange</code> <code>PinnedChanges</code> <code>parseChangeId</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-added">added</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+129</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">識別子の解釈、最新 4 件の保持、head と base の確認</span></td>
+      </tr><tr data-file-row data-file-path="src/mcp/server.ts" data-file-dir="src/mcp" data-file-summary="旧 2 ツールを start_board と read_changes に置き換え、描画と公開は識別子を受け取る" data-starting-point="true" data-has-risk="true">
+        <td>
+          <code>src/mcp/server.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          <span class="mini-pill mini-pill-risk">リスクあり</span><ul class="export-changes" data-source="fact"><li data-export-change="changed"><span>変わった export</span> <code>McpServerDependencies</code> <code>createStoryboardMcpServer</code></li><li data-export-change="added"><span>増えた export</span> <code>createPinnedChanges</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+177</span><span class="diff-del">-212</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:46%"></span><span class="diff-bar-del" style="width:54%"></span></span></span></td>
+        <td><span data-source="ai">旧 2 ツールを start_board と read_changes に置き換え、描画と公開は識別子を受け取る</span></td>
+      </tr><tr data-file-row data-file-path="src/mcp/untrusted-data.ts" data-file-dir="src/mcp" data-file-summary="PR のデータを上限内に収めて信頼できない範囲に入れ、残りを分割して返す" data-starting-point="true" data-has-risk="true">
+        <td>
+          <code>src/mcp/untrusted-data.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          <span class="mini-pill mini-pill-risk">リスクあり</span><ul class="export-changes" data-source="fact"><li data-export-change="added"><span>増えた export</span> <code>FilePatch</code> <code>MAX_DATA_CHARS</code> <code>ReadData</code> <code>StartData</code> <code>listFiles</code> <code>readPatches</code> <code>startData</code> <code>untrustedBlock</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-added">added</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+173</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">PR のデータを上限内に収めて信頼できない範囲に入れ、残りを分割して返す</span></td>
+      </tr><tr data-file-row data-file-path="tests/acceptance/analyze/analyze-pr-deep.test.ts" data-file-dir="tests/acceptance/analyze" data-file-summary="MCP 経由の確認を start_board に移行" data-starting-point="false" data-has-risk="true">
+        <td>
+          <code>tests/acceptance/analyze/analyze-pr-deep.test.ts</code>
+          
+          <span class="mini-pill mini-pill-risk">リスクあり</span>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+8</span><span class="diff-del">-19</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:30%"></span><span class="diff-bar-del" style="width:70%"></span></span></span></td>
+        <td><span data-source="ai">MCP 経由の確認を start_board に移行</span></td>
+      </tr><tr data-file-row data-file-path="tests/acceptance/cli/hook-pr-create.test.ts" data-file-dir="tests/acceptance/cli" data-file-summary="フックが示す手順の期待値を更新" data-starting-point="false" data-has-risk="true">
+        <td>
+          <code>tests/acceptance/cli/hook-pr-create.test.ts</code>
+          
+          <span class="mini-pill mini-pill-risk">リスクあり</span>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">フックが示す手順の期待値を更新</span></td>
+      </tr><tr data-file-row data-file-path="tests/acceptance/mcp/mcp-server.test.ts" data-file-dir="tests/acceptance/mcp" data-file-summary="新しいツール一覧・応答・検証エラーの置き場所を確認" data-starting-point="false" data-has-risk="true">
+        <td>
+          <code>tests/acceptance/mcp/mcp-server.test.ts</code>
+          
+          <span class="mini-pill mini-pill-risk">リスクあり</span>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+61</span><span class="diff-del">-148</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:29%"></span><span class="diff-bar-del" style="width:71%"></span></span></span></td>
+        <td><span data-source="ai">新しいツール一覧・応答・検証エラーの置き場所を確認</span></td>
+      </tr><tr data-file-row data-file-path="tests/acceptance/mcp/mcp-stdio.test.ts" data-file-dir="tests/acceptance/mcp" data-file-summary="stdio 経由の呼び出しを新しいツールに移行" data-starting-point="false" data-has-risk="true">
+        <td>
+          <code>tests/acceptance/mcp/mcp-stdio.test.ts</code>
+          
+          <span class="mini-pill mini-pill-risk">リスクあり</span>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+5</span><span class="diff-del">-15</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:25%"></span><span class="diff-bar-del" style="width:75%"></span></span></span></td>
+        <td><span data-source="ai">stdio 経由の呼び出しを新しいツールに移行</span></td>
+      </tr><tr data-file-row data-file-path="tests/acceptance/mcp/pinned-change.test.ts" data-file-dir="tests/acceptance/mcp" data-file-summary="変更が動く場合、再起動、再試行、大きな変更の読み切りを確認" data-starting-point="true" data-has-risk="false">
+        <td>
+          <code>tests/acceptance/mcp/pinned-change.test.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          
+        </td>
+        <td><span class="file-status file-status-added">added</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+299</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">変更が動く場合、再起動、再試行、大きな変更の読み切りを確認</span></td>
+      </tr><tr data-file-row data-file-path="tests/acceptance/mcp/publish-board.test.ts" data-file-dir="tests/acceptance/mcp" data-file-summary="識別子での公開と、head が動いたときに書き込まないことを確認" data-starting-point="false" data-has-risk="true">
+        <td>
+          <code>tests/acceptance/mcp/publish-board.test.ts</code>
+          
+          <span class="mini-pill mini-pill-risk">リスクあり</span>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+58</span><span class="diff-del">-17</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:77%"></span><span class="diff-bar-del" style="width:23%"></span></span></span></td>
+        <td><span data-source="ai">識別子での公開と、head が動いたときに書き込まないことを確認</span></td>
+      </tr><tr data-file-row data-file-path="tests/contract/github-scm-client.contract.test.ts" data-file-dir="tests/contract" data-file-summary="getHeadSha が GitHub の応答から head を返すことを確認" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>tests/contract/github-scm-client.contract.test.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+12</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">getHeadSha が GitHub の応答から head を返すことを確認</span></td>
+      </tr><tr data-file-row data-file-path="tests/support/fakes/in-memory-scm-client.ts" data-file-dir="tests/support/fakes" data-file-summary="フェイクに getHeadSha を追加" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>tests/support/fakes/in-memory-scm-client.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+9</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:90%"></span><span class="diff-bar-del" style="width:10%"></span></span></span></td>
+        <td><span data-source="ai">フェイクに getHeadSha を追加</span></td>
+      </tr><tr data-file-row data-file-path="tests/support/mcp-results.ts" data-file-dir="tests/support" data-file-summary="応答を信頼できる文と PR のデータに分けて読むテスト用の関数" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>tests/support/mcp-results.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-added">added</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+23</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">応答を信頼できる文と PR のデータに分けて読むテスト用の関数</span></td>
+      </tr></tbody>
+      </table>
+      <p class="muted empty-notice" data-file-empty hidden>条件に一致する項目はありません。</p>
+    </div>
+  </div>
+  <p class="muted">除外ファイル（ノイズ）: 0</p>
+</section>
+    </div>
+    <div class="view-panel" id="panel-risks" data-view-panel="risks" role="tabpanel" aria-labelledby="tab-risks">
+      <section class="card" id="risks">
+  <div class="section-head">
+    <h2>リスク・副作用シグナル (2)</h2>
+  </div>
+  <div class="toolbar">
+    <div class="filter-group" role="group" aria-label="深刻度">
+      <span class="filter-label">深刻度:</span>
+      <button type="button" class="filter-btn is-active" data-risk-severity-filter="all">すべて</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="high">High (0)</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="medium">Medium (1)</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="low">Low (1)</button>
+    </div>
+    <div class="filter-group" role="group" aria-label="出所">
+      <span class="filter-label">出所:</span>
+      <button type="button" class="filter-btn is-active" data-risk-source-filter="all">すべて</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="fact">事実 (0)</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="ai">AI 推定 (2)</button>
+    </div>
+  </div>
+  <ul class="risk-list"><li class="risk risk-medium" data-risk-item data-severity="medium" data-source="ai">
+          <div class="risk-head">
+            <span class="badge badge-ai" data-source="ai">AI 推定</span>
+            <span class="sev-pill sev-medium">MEDIUM</span>
+            <span class="kind-pill">breaking-change</span>
+            <strong>旧ツール名に別名がない</strong>
+          </div>
+          <p class="risk-detail">get_pr_facts と get_board_schema を呼ぶ指示や設定は動かなくなる。ツール一覧は接続のたびに取り直されるが、利用者が書いた指示は手で直す必要がある。</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/server.ts"><code>src/mcp/server.ts</code></button></div>
+        </li><li class="risk risk-low" data-risk-item data-severity="low" data-source="ai">
+          <div class="risk-head">
+            <span class="badge badge-ai" data-source="ai">AI 推定</span>
+            <span class="sev-pill sev-low">LOW</span>
+            <span class="kind-pill">other</span>
+            <strong>応答の上限は実際のクライアントで測っていない</strong>
+          </div>
+          <p class="risk-detail">約 40,000 字という上限は、Claude Code の既定 25,000 トークンに収まる見積もりで決めた値である。</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/mcp/untrusted-data.ts"><code>src/mcp/untrusted-data.ts</code></button></div>
+        </li></ul>
+  <p class="muted empty-notice" data-risk-empty hidden>条件に一致する項目はありません。</p>
+</section>
+      <section class="card" id="discrepancies" data-source="ai">
+  <div class="section-head">
+    <h2>PR 説明との乖離 <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  </div>
+  <div class="two-col">
+    <div class="discrepancy-col">
+      <h3>説明のつかない変更 (0)</h3>
+      <p class="muted">該当なし</p>
+    </div>
+    <div class="discrepancy-col">
+      <h3>本文にあるが未実装の主張 (0)</h3>
+      <p class="muted">該当なし</p>
+    </div>
+  </div>
+</section>
+    </div>
+  </main>
+  <script>(function () {
+  var root = document.documentElement;
+  root.classList.add("js-ready");
+
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"][data-view-tab]'));
+  var allBtn = document.querySelector("[data-view-all]");
+  var panels = Array.prototype.slice.call(document.querySelectorAll("[data-view-panel]"));
+  var currentView = "overview";
+  var lastTabView = "overview";
+
+  function activateView(viewId) {
+    var isAll = viewId === "all";
+    currentView = viewId;
+    if (!isAll) lastTabView = viewId;
+    tabs.forEach(function (tab, idx) {
+      var active = !isAll && tab.getAttribute("data-view-tab") === viewId;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.setAttribute("tabindex", active || (isAll && idx === 0) ? "0" : "-1");
+      tab.classList.toggle("is-active", active);
+    });
+    if (allBtn) {
+      allBtn.setAttribute("aria-pressed", isAll ? "true" : "false");
+      allBtn.classList.toggle("is-active", isAll);
+    }
+    panels.forEach(function (panel) {
+      var panelId = panel.getAttribute("data-view-panel");
+      var show = isAll || panelId === viewId;
+      panel.hidden = !show;
+    });
+  }
+
+  tabs.forEach(function (tab, idx) {
+    tab.addEventListener("click", function () {
+      var target = tab.getAttribute("data-view-tab");
+      if (target) activateView(target);
+    });
+    tab.addEventListener("keydown", function (ev) {
+      if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+      ev.preventDefault();
+      var nextIdx = (idx + (ev.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      var nextTab = tabs[nextIdx];
+      if (nextTab) {
+        nextTab.focus();
+        var target = nextTab.getAttribute("data-view-tab");
+        if (target) activateView(target);
+      }
+    });
+  });
+
+  if (allBtn) {
+    allBtn.addEventListener("click", function () {
+      activateView(currentView === "all" ? lastTabView : "all");
+    });
+  }
+
+  // Theme toggle
+  var themeBtn = document.querySelector("[data-theme-toggle]");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var current = root.getAttribute("data-theme");
+      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var next = current === "dark" ? "light" : current === "light" ? "dark" : prefersDark ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+    });
+  }
+
+  // File search & filters
+  var fileRows = Array.prototype.slice.call(document.querySelectorAll("[data-file-row]"));
+  var fileSearch = document.querySelector("[data-file-search]");
+  var fileFilterBtns = Array.prototype.slice.call(document.querySelectorAll("[data-file-filter]"));
+  var fileEmptyNotice = document.querySelector("[data-file-empty]");
+  var activeDirBanner = document.querySelector("[data-active-dir-banner]");
+  var activeDirLabel = document.querySelector("[data-active-dir-label]");
+  var clearDirBtn = document.querySelector("[data-clear-dir]");
+  var fileFilterState = { mode: "all", query: "", dir: "" };
+
+  function applyFileFilters() {
+    var visible = 0;
+    var q = fileFilterState.query.trim().toLowerCase();
+    fileRows.forEach(function (row) {
+      var path = (row.getAttribute("data-file-path") || "").toLowerCase();
+      var dir = row.getAttribute("data-file-dir") || "";
+      var summary = (row.getAttribute("data-file-summary") || "").toLowerCase();
+      var isStartingPoint = row.getAttribute("data-starting-point") === "true";
+      var hasRisk = row.getAttribute("data-has-risk") === "true";
+      var ok = true;
+      if (fileFilterState.mode === "starting-point" && !isStartingPoint) ok = false;
+      if (fileFilterState.mode === "risk" && !hasRisk) ok = false;
+      if (fileFilterState.dir && dir !== fileFilterState.dir) ok = false;
+      if (q && path.indexOf(q) === -1 && summary.indexOf(q) === -1) ok = false;
+      row.hidden = !ok;
+      if (ok) visible += 1;
+    });
+    if (fileEmptyNotice) fileEmptyNotice.hidden = visible > 0 || fileRows.length === 0;
+    if (activeDirBanner && activeDirLabel) {
+      activeDirBanner.hidden = !fileFilterState.dir;
+      activeDirLabel.textContent = fileFilterState.dir;
+    }
+    fileFilterBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-file-filter") === fileFilterState.mode);
+    });
+  }
+
+  fileFilterBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      fileFilterState.mode = btn.getAttribute("data-file-filter") || "all";
+      applyFileFilters();
+    });
+  });
+
+  if (fileSearch) {
+    fileSearch.addEventListener("input", function () {
+      fileFilterState.query = fileSearch.value || "";
+      applyFileFilters();
+    });
+  }
+
+  if (clearDirBtn) {
+    clearDirBtn.addEventListener("click", function () {
+      fileFilterState.dir = "";
+      applyFileFilters();
+    });
+  }
+
+  // Risk filters
+  var riskItems = Array.prototype.slice.call(document.querySelectorAll("[data-risk-item]"));
+  var sevBtns = Array.prototype.slice.call(document.querySelectorAll("[data-risk-severity-filter]"));
+  var srcBtns = Array.prototype.slice.call(document.querySelectorAll("[data-risk-source-filter]"));
+  var riskEmptyNotice = document.querySelector("[data-risk-empty]");
+  var riskState = { severity: "all", source: "all" };
+
+  function applyRiskFilters() {
+    var visible = 0;
+    riskItems.forEach(function (item) {
+      var sev = item.getAttribute("data-severity");
+      var src = item.getAttribute("data-source");
+      var ok = (riskState.severity === "all" || sev === riskState.severity) &&
+               (riskState.source === "all" || src === riskState.source);
+      item.hidden = !ok;
+      if (ok) visible += 1;
+    });
+    if (riskEmptyNotice) riskEmptyNotice.hidden = visible > 0 || riskItems.length === 0;
+    sevBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-risk-severity-filter") === riskState.severity);
+    });
+    srcBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-risk-source-filter") === riskState.source);
+    });
+  }
+
+  sevBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      riskState.severity = btn.getAttribute("data-risk-severity-filter") || "all";
+      applyRiskFilters();
+    });
+  });
+
+  srcBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      riskState.source = btn.getAttribute("data-risk-source-filter") || "all";
+      applyRiskFilters();
+    });
+  });
+
+  // Jump helpers (view jump, file jump with pulse highlight, directory filter jump)
+  function jumpToFile(targetPath) {
+    activateView("reading");
+    fileFilterState.mode = "all";
+    fileFilterState.dir = "";
+    fileFilterState.query = "";
+    if (fileSearch) fileSearch.value = "";
+    applyFileFilters();
+    var matched = fileRows.find(function (row) {
+      return row.getAttribute("data-file-path") === targetPath;
+    });
+    if (matched) {
+      matched.classList.remove("is-highlighted");
+      void matched.offsetWidth;
+      matched.classList.add("is-highlighted");
+      matched.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  document.addEventListener("click", function (ev) {
+    var el = ev.target;
+    if (!(el instanceof Element)) return;
+    var jumpFileBtn = el.closest("[data-jump-file]");
+    if (jumpFileBtn) {
+      var targetPath = jumpFileBtn.getAttribute("data-jump-file");
+      if (targetPath) jumpToFile(targetPath);
+      return;
+    }
+    var dirBtn = el.closest("[data-filter-dir]");
+    if (dirBtn) {
+      var dir = dirBtn.getAttribute("data-filter-dir");
+      if (dir) {
+        activateView("reading");
+        fileFilterState.mode = "all";
+        fileFilterState.dir = dir;
+        applyFileFilters();
+      }
+      return;
+    }
+    var jumpViewBtn = el.closest("[data-jump-view]");
+    if (jumpViewBtn) {
+      var targetView = jumpViewBtn.getAttribute("data-jump-view");
+      if (targetView) activateView(targetView);
+    }
+  });
+
+  // SVG behaviorFlow node hover/focus/click inspector
+  var flowNodes = Array.prototype.slice.call(document.querySelectorAll(".behavior-flow-svg .flow-node"));
+  var flowEdges = Array.prototype.slice.call(document.querySelectorAll(".behavior-flow-svg .flow-edge"));
+  var nodeCards = Array.prototype.slice.call(document.querySelectorAll("[data-node-detail-card]"));
+  var flowHint = document.querySelector("[data-flow-inspector-hint]");
+
+  function focusFlowNode(nodeId) {
+    flowNodes.forEach(function (node) {
+      var id = node.getAttribute("data-node-id");
+      node.classList.toggle("is-active", id === nodeId);
+      node.classList.toggle("is-dimmed", Boolean(nodeId) && id !== nodeId);
+    });
+    flowEdges.forEach(function (edge) {
+      var linked = Boolean(nodeId) && (edge.getAttribute("data-from") === nodeId || edge.getAttribute("data-to") === nodeId);
+      edge.classList.toggle("is-active", linked);
+      edge.classList.toggle("is-dimmed", Boolean(nodeId) && !linked);
+    });
+    nodeCards.forEach(function (card) {
+      card.hidden = card.getAttribute("data-node-detail-card") !== nodeId;
+    });
+    if (flowHint) flowHint.hidden = Boolean(nodeId);
+  }
+
+  flowNodes.forEach(function (node) {
+    var id = node.getAttribute("data-node-id");
+    if (!id) return;
+    node.addEventListener("mouseenter", function () { focusFlowNode(id); });
+    node.addEventListener("focus", function () { focusFlowNode(id); });
+    node.addEventListener("click", function () { focusFlowNode(id); });
+    node.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        focusFlowNode(id);
+      }
+    });
+  });
+
+  // Initialize default view
+  activateView("overview");
+  applyFileFilters();
+  applyRiskFilters();
+})();</script>
+</body>
+</html>
