@@ -4,7 +4,8 @@ import { NonEmptyStringSchema } from "../schemas/index.js";
 
 export const DEFAULT_MAX_CHANGED_LINES = 20_000 as const;
 
-const RawStoryboardConfigSchema = z
+/** What `.behavvy.yml` may hold; the READMEs list every setting (ADR-0037). */
+export const RawStoryboardConfigSchema = z
   .object({
     language: z.enum(["ja", "en"]).optional(),
     noise: z

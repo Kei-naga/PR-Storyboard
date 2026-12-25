@@ -16,8 +16,9 @@ const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 /**
  * Lists every broken pointer in the repository's prose: paths, links, `@` imports, ADR numbers,
- * and `§N` headings cited by the agent guides, `docs/**`, and the oracles, plus every ADR whose
- * file name, title, status, or date breaks the format of docs/adr/0001-where-information-lives.md.
+ * and `§N` headings cited by the root guides and READMEs, `docs/**`, and the oracles, plus every
+ * ADR whose file name, title, status, or date breaks the format of
+ * docs/adr/0001-where-information-lives.md.
  */
 export function findBrokenDocReferences(
   root: string,
@@ -37,7 +38,9 @@ export function findBrokenDocReferences(
   const adrNumbers = checkAdrFormat(root, problems);
   const rootEntries = new Set(readdirSync(root));
   const markdown = [
-    ...["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md"].filter((f) => rootEntries.has(f)),
+    ...["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "README.md", "README.ja.md"].filter((f) =>
+      rootEntries.has(f),
+    ),
     ...listFiles(root, "docs").filter((f) => f.endsWith(".md")),
   ];
   const oracles = listFiles(root, "oracles").filter((f) => f.endsWith(".ts"));
