@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T00:30:18.854Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 154,
+      "title": "Let MCP clients tell which tools only read",
+      "body": "## Summary\n\nOnly `publish_board` declared MCP `annotations`. The protocol's defaults treat the other tools as destructive writes, so clients could not classify the read-only ones and users had to allow each by hand. The other three tools now declare theirs. Tool behavior is unchanged.\n\n| Tool | readOnly | destructive | idempotent | openWorld |\n|---|---|---|---|---|\n| `get_pr_facts` | true | – | – | true |\n| `get_board_schema` | true | – | – | false |\n| `render_board` | false | false | true | true |\n\nCloses #115\n\n## Behavior & Laws\n\n- Oracles / Laws: none; no oracle covers `src/mcp/server.ts`\n- Acceptance tests: `tests/acceptance/mcp/mcp-stdio.test.ts` checks the exact annotations of all four tools in the `tools/list` response of the compiled server. It failed before the change.\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\nThe values are the ones proposed in #115, checked against the hint definitions in the MCP SDK.\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none needed)\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- `get_pr_facts` is marked read-only although deep analysis adds a temporary git worktree: it is removed before the call returns.\n- `render_board` is marked idempotent and non-destructive although it overwrites `board.json` / `board.html` with a new `generatedAt`: it replaces only its own output for the same head. A different narrative replaces the earlier board too.\n- agy review: 1 round, 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/154",
+      "author": "Kei-naga",
+      "baseSha": "6c76754d92e4a50526b3661fca38e6753a9e0e02",
+      "headSha": "7b530a1a62851b22c5808569cba59e36308aeac8"
+    },
+    "files": [
+      {
+        "path": "src/mcp/server.ts",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 168,
+            "end": 175
+          },
+          {
+            "start": 264,
+            "end": 270
+          },
+          {
+            "start": 307,
+            "end": 320
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+        "status": "modified",
+        "additions": 16,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 53,
+            "end": 74
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "src/cli",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/fakes"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 2,
+      "includedFiles": 2,
+      "excludedFiles": 0,
+      "totalAdditions": 27,
+      "totalDeletions": 0,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "MCP クライアントが、Behavvy の全ツールについて、読み取り専用か・書き込むかを一覧の応答から判別できるようになる",
+      "why": "性質を宣言していたのは `publish_board` だけだった。MCP の既定では、宣言のないツールは「破壊的な書き込みをしうる」とみなされる。そのためクライアントは読み取り専用のツールを区別できず、利用者が 1 つずつ許可する手間があった（Issue #115）。この変更は、残り 3 ツールの性質を伝え、クライアントが許可の扱いを分けられるようにすることを目的とする。",
+      "approach": "処理には触れず、ツール登録時の `annotations` だけを足す。値は Issue #115 の案を、MCP SDK にあるヒントの定義と照らして採用した。",
+      "what": "`get_pr_facts` と `get_board_schema` は読み取り専用、`render_board` は破壊的でない冪等な書き込みとして `tools/list` に載る。`publish_board` の宣言は変わらない。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "ヒントを見るクライアントでは、読み取り専用ツールの許可の扱いが変わりうる。実際にどう扱うかはクライアント次第で、このPRでは特定のクライアントでの表示や許可の動きは確かめていない。ツールの入出力は変わらない。"
+      },
+      "evidence": [
+        {
+          "path": "src/mcp/server.ts",
+          "startLine": 171,
+          "endLine": 172
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "startLine": 267,
+          "endLine": 267
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "startLine": 310,
+          "endLine": 317
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "読み取りツールの宣言",
+        "actor": "MCP クライアント",
+        "asIs": "`get_pr_facts` と `get_board_schema` に宣言がなく、既定により書き込みうるツールとして扱われる。",
+        "toBe": "どちらも読み取り専用と宣言される。外部とやり取りするのは `get_pr_facts` だけと分かる。読み取り専用ツールを区別できるようにする、という目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 171,
+            "endLine": 172
+          },
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 267,
+            "endLine": 267
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+              "startLine": 56,
+              "endLine": 71
+            }
+          ]
+        }
+      },
+      {
+        "topic": "render_board の宣言",
+        "actor": "MCP クライアント",
+        "asIs": "宣言がなく、既定により破壊的で冪等でない書き込みとして扱われる。",
+        "toBe": "書き込みはするが、破壊的でなく、同じ引数で繰り返しても追加の影響がないと宣言される。残りのツールの性質も伝える、という目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 310,
+            "endLine": 317
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+              "startLine": 56,
+              "endLine": 71
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/mcp/server.ts",
+          "reason": "3 ツールの宣言と、その値を選んだ理由のコメントがある。",
+          "evidence": [
+            {
+              "path": "src/mcp/server.ts",
+              "startLine": 310,
+              "endLine": 317
+            }
+          ]
+        },
+        {
+          "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+          "reason": "クライアントから見える 4 ツールの宣言が一覧になっている。",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+              "startLine": 56,
+              "endLine": 71
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "src/mcp/server.ts",
+          "summary": "残り 3 ツールの性質を `annotations` でクライアントに伝える。各ツールの処理は変わらない。"
+        },
+        {
+          "path": "tests/acceptance/mcp/mcp-stdio.test.ts",
+          "summary": "ビルドしたサーバーの `tools/list` で、全 4 ツールの宣言が期待値と完全に一致することを確かめる。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "上書きする render_board を「破壊的でない」と宣言している",
+        "detail": "`render_board` は同じ head の `board.json` と `board.html` を上書きする。別の narrative で呼ぶと、前のボードは残らない。自分の出力を置き換えるだけという理由で破壊的でないとしており、この解釈でよいかは判断の余地がある。`generatedAt` も呼ぶたびに変わる。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 310,
+            "endLine": 317
+          }
+        ]
+      }
+    ]
+  }
+}
