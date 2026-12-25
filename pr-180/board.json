@@ -1,0 +1,2089 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T16:52:02.931Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "claude-opus-5-6"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 180,
+      "title": "Describe a board by its change, not by its pull request",
+      "body": "## Summary\n\nCollected data, facts, and boards all required a pull request's number, title, and body, so a change that has no pull request yet could not be expressed. The more boards are saved in that shape, the harder it is to change.\n\nA board is now about a change: a repository and two commits. The pull request is something a change may have (`facts.change.pullRequest`). Boards of pull requests look the same and are saved in the same place. A change without a pull request is saved under `<base>..<head>`, and is refused by everything that publishes or comments.\n\nThis changes the shape only. Collecting a change that has no pull request comes later.\n\nCloses #171\n\n## Behavior & Laws\n\n- Oracles / Laws: no law changes. The `analyzePr` oracle now also generates changes without a pull request, and pull requests with only the required fields.\n- Acceptance tests: `tests/acceptance/render/render-board.test.ts` (a board without a pull request is rendered, saved, and loaded). Unit and contract tests cover the storage keys, the refusal to publish, and the schema versions. The HTML snapshots did not change.\n- `oracle-gaps` result (source, seed, remaining gaps): `src/core/analyze/analyze-pr.ts`, default seed, 0 gaps.\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0040\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- **Boards and collected data saved before this change cannot be read.** `schemaVersion` goes from 2 to 3 for the data, facts, and board, and an older file gets an error that says to collect and analyze again. The narrative stays at version 2, because what an AI writes did not change.\n- The type is still called `PrData`, because approved laws say \"For every PrData\".\n- Cross-model review (`npm run review:agy`): 2 rounds. Round 1 had 1 low finding (the pull request was passed into the facts by reference), which is fixed. Round 2 ran on the whole branch after a rebase onto `main` and had 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/180",
+      "author": "Kei-naga",
+      "baseSha": "414f87a9a7f55d44a01f271e995ec15c53ee2e8f",
+      "headSha": "a1967662621ca4f9cce345fe1f8cc14ba8392349"
+    },
+    "files": [
+      {
+        "path": "docs/adr/0040-a-board-is-about-a-change.md",
+        "status": "added",
+        "additions": 29,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 29
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+        "status": "modified",
+        "additions": 84,
+        "deletions": 54,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 95,
+            "end": 107
+          },
+          {
+            "start": 175,
+            "end": 187
+          },
+          {
+            "start": 310,
+            "end": 316
+          },
+          {
+            "start": 383,
+            "end": 399
+          },
+          {
+            "start": 1855,
+            "end": 1861
+          },
+          {
+            "start": 1864,
+            "end": 1870
+          },
+          {
+            "start": 1873,
+            "end": 1879
+          },
+          {
+            "start": 1882,
+            "end": 1888
+          },
+          {
+            "start": 1894,
+            "end": 1900
+          },
+          {
+            "start": 1903,
+            "end": 1927
+          },
+          {
+            "start": 1944,
+            "end": 1966
+          },
+          {
+            "start": 1990,
+            "end": 1997
+          },
+          {
+            "start": 2003,
+            "end": 2039
+          },
+          {
+            "start": 2059,
+            "end": 2065
+          },
+          {
+            "start": 2078,
+            "end": 2090
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 131,
+            "end": 143
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/code-risks.oracle.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 817,
+            "end": 829
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/coverage.oracle.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 66,
+            "end": 78
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/export-changes.oracle.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 191,
+            "end": 203
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/module-dependency.oracle.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 310,
+            "end": 322
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 192,
+            "end": 204
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/schema-definition.oracle.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 172,
+            "end": 184
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/verification-changes.oracle.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 369,
+            "end": 381
+          }
+        ]
+      },
+      {
+        "path": "oracles/render/coverage.oracle.test.ts",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 184,
+            "end": 197
+          }
+        ]
+      },
+      {
+        "path": "oracles/render/export-changes.oracle.test.ts",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 135,
+            "end": 148
+          }
+        ]
+      },
+      {
+        "path": "oracles/validate/board-checks.oracle.test.ts",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 195,
+            "end": 211
+          }
+        ]
+      },
+      {
+        "path": "oracles/validate/validate-narrative.oracle.test.ts",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 573,
+            "end": 586
+          }
+        ]
+      },
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 10
+          },
+          {
+            "start": 19,
+            "end": 25
+          },
+          {
+            "start": 171,
+            "end": 177
+          },
+          {
+            "start": 381,
+            "end": 387
+          },
+          {
+            "start": 390,
+            "end": 399
+          },
+          {
+            "start": 459,
+            "end": 468
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr.ts",
+        "status": "modified",
+        "additions": 13,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 10
+          },
+          {
+            "start": 548,
+            "end": 563
+          },
+          {
+            "start": 662,
+            "end": 672
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/constraint-signals.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 123,
+            "end": 135
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/file-roles.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 152,
+            "end": 164
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/worktree.test.ts",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 12,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 136,
+            "end": 148
+          },
+          {
+            "start": 172,
+            "end": 184
+          },
+          {
+            "start": 283,
+            "end": 295
+          }
+        ]
+      },
+      {
+        "path": "src/core/collect/collect-pr.ts",
+        "status": "modified",
+        "additions": 14,
+        "deletions": 11,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 7
+          },
+          {
+            "start": 11,
+            "end": 17
+          },
+          {
+            "start": 26,
+            "end": 48
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "CollectPrResult"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/index.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 3,
+            "end": 9
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "boardKeyOf"
+          ]
+        }
+      },
+      {
+        "path": "src/core/ports/board-store.test.ts",
+        "status": "modified",
+        "additions": 20,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 6
+          },
+          {
+            "start": 25,
+            "end": 36
+          },
+          {
+            "start": 47,
+            "end": 65
+          }
+        ]
+      },
+      {
+        "path": "src/core/ports/board-store.ts",
+        "status": "modified",
+        "additions": 17,
+        "deletions": 9,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 17
+          },
+          {
+            "start": 27,
+            "end": 39
+          },
+          {
+            "start": 42,
+            "end": 48
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "BoardKey"
+          ],
+          "added": [
+            "boardKeyOf"
+          ]
+        }
+      },
+      {
+        "path": "src/core/ports/index.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 7
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "boardKeyOf"
+          ]
+        }
+      },
+      {
+        "path": "src/core/ports/scm.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 4
+          },
+          {
+            "start": 11,
+            "end": 17
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "ScmClient"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/publish/git-pages.test.ts",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 41,
+            "end": 63
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/git-pages.ts",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 6,
+            "end": 17
+          },
+          {
+            "start": 88,
+            "end": 95
+          },
+          {
+            "start": 121,
+            "end": 127
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/index.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 24,
+            "end": 30
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "PublishableBoard"
+          ]
+        }
+      },
+      {
+        "path": "src/core/publish/sticky-comment.test.ts",
+        "status": "modified",
+        "additions": 15,
+        "deletions": 9,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 14
+          },
+          {
+            "start": 63,
+            "end": 90
+          },
+          {
+            "start": 317,
+            "end": 323
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/sticky-comment.ts",
+        "status": "modified",
+        "additions": 13,
+        "deletions": 9,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 17
+          },
+          {
+            "start": 116,
+            "end": 127
+          },
+          {
+            "start": 173,
+            "end": 179
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "buildStickyComment"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/publish/targets.test.ts",
+        "status": "modified",
+        "additions": 15,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 17,
+            "end": 44
+          },
+          {
+            "start": 202,
+            "end": 208
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/targets.ts",
+        "status": "modified",
+        "additions": 27,
+        "deletions": 10,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 14
+          },
+          {
+            "start": 36,
+            "end": 63
+          },
+          {
+            "start": 94,
+            "end": 100
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "verifyPublishableBoard"
+          ],
+          "added": [
+            "PublishableBoard"
+          ]
+        }
+      },
+      {
+        "path": "src/core/render/build-board.test.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 6,
+            "end": 19
+          },
+          {
+            "start": 100,
+            "end": 106
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/render-html.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 77,
+            "end": 83
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/render-html.ts",
+        "status": "modified",
+        "additions": 19,
+        "deletions": 17,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          },
+          {
+            "start": 139,
+            "end": 146
+          },
+          {
+            "start": 921,
+            "end": 937
+          },
+          {
+            "start": 1538,
+            "end": 1544
+          },
+          {
+            "start": 1933,
+            "end": 1945
+          },
+          {
+            "start": 1985,
+            "end": 1990
+          }
+        ]
+      },
+      {
+        "path": "src/core/schemas/board.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          },
+          {
+            "start": 15,
+            "end": 21
+          }
+        ]
+      },
+      {
+        "path": "src/core/schemas/common.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 11
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "SchemaVersionSchema"
+          ]
+        }
+      },
+      {
+        "path": "src/core/schemas/facts.ts",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 11,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 12
+          },
+          {
+            "start": 140,
+            "end": 158
+          },
+          {
+            "start": 180,
+            "end": 184
+          }
+        ],
+        "exportChanges": {
+          "removed": [
+            "FactsPrMeta",
+            "FactsPrMetaSchema"
+          ],
+          "changed": [],
+          "added": [
+            "FactsChange",
+            "FactsChangeSchema"
+          ]
+        }
+      },
+      {
+        "path": "src/core/schemas/index.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 34,
+            "end": 41
+          },
+          {
+            "start": 78,
+            "end": 84
+          },
+          {
+            "start": 107,
+            "end": 113
+          }
+        ],
+        "exportChanges": {
+          "removed": [
+            "FactsPrMeta",
+            "FactsPrMetaSchema"
+          ],
+          "changed": [],
+          "added": [
+            "FactsChange",
+            "FactsChangeSchema",
+            "NARRATIVE_SCHEMA_VERSION",
+            "PullRequestData",
+            "PullRequestMeta",
+            "PullRequestMetaSchema"
+          ]
+        }
+      },
+      {
+        "path": "src/core/schemas/narrative.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 7,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 8
+          },
+          {
+            "start": 149,
+            "end": 155
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "NARRATIVE_SCHEMA_VERSION"
+          ]
+        }
+      },
+      {
+        "path": "src/core/schemas/pr.ts",
+        "status": "modified",
+        "additions": 15,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          },
+          {
+            "start": 24,
+            "end": 48
+          },
+          {
+            "start": 53,
+            "end": 59
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "PullRequestData",
+            "PullRequestMeta",
+            "PullRequestMetaSchema"
+          ]
+        }
+      },
+      {
+        "path": "src/core/scm/github.ts",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 3,
+            "end": 13
+          },
+          {
+            "start": 90,
+            "end": 96
+          },
+          {
+            "start": 164,
+            "end": 187
+          }
+        ]
+      },
+      {
+        "path": "src/core/validate/validate-narrative.test.ts",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 17
+          }
+        ]
+      },
+      {
+        "path": "src/mcp/server.ts",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 21,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 11
+          },
+          {
+            "start": 224,
+            "end": 230
+          },
+          {
+            "start": 374,
+            "end": 382
+          },
+          {
+            "start": 429,
+            "end": 462
+          },
+          {
+            "start": 478,
+            "end": 484
+          },
+          {
+            "start": 490,
+            "end": 498
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/run-cli.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 99,
+            "end": 105
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/collect/collect-pr.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 176,
+            "end": 186
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/mcp-server.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 136,
+            "end": 142
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/publish-board.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 274,
+            "end": 283
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/render/render-board.test.ts",
+        "status": "modified",
+        "additions": 30,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 11
+          },
+          {
+            "start": 373,
+            "end": 403
+          },
+          {
+            "start": 416,
+            "end": 425
+          }
+        ]
+      },
+      {
+        "path": "tests/contract/github-scm-client.contract.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 118,
+            "end": 129
+          },
+          {
+            "start": 158,
+            "end": 164
+          }
+        ]
+      },
+      {
+        "path": "tests/contract/schemas.contract.test.ts",
+        "status": "modified",
+        "additions": 41,
+        "deletions": 28,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 10,
+            "end": 36
+          },
+          {
+            "start": 58,
+            "end": 70
+          },
+          {
+            "start": 77,
+            "end": 89
+          },
+          {
+            "start": 141,
+            "end": 147
+          },
+          {
+            "start": 152,
+            "end": 165
+          },
+          {
+            "start": 171,
+            "end": 184
+          },
+          {
+            "start": 242,
+            "end": 255
+          }
+        ]
+      },
+      {
+        "path": "tests/fixtures/narratives/sample-facts.json",
+        "status": "modified",
+        "additions": 40,
+        "deletions": 13,
+        "classification": "noise",
+        "exclusionReason": "fixture",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 16
+          },
+          {
+            "start": 19,
+            "end": 43
+          },
+          {
+            "start": 46,
+            "end": 57
+          },
+          {
+            "start": 61,
+            "end": 84
+          }
+        ]
+      },
+      {
+        "path": "tests/support/builders/pr-builder.test.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 10
+          },
+          {
+            "start": 19,
+            "end": 26
+          }
+        ]
+      },
+      {
+        "path": "tests/support/builders/pr-builder.ts",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 9
+          },
+          {
+            "start": 82,
+            "end": 105
+          }
+        ]
+      },
+      {
+        "path": "tests/support/fakes/in-memory-board-store.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 11,
+            "end": 28
+          }
+        ]
+      },
+      {
+        "path": "tests/support/fakes/in-memory-scm-client.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 23
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text-ja.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in src/core/render/build-board.test.ts",
+        "detail": "Assertions: +1 -1",
+        "evidence": [
+          {
+            "path": "src/core/render/build-board.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/acceptance/cli/run-cli.test.ts",
+        "detail": "Assertions: +1 -1",
+        "evidence": [
+          {
+            "path": "tests/acceptance/cli/run-cli.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/acceptance/collect/collect-pr.test.ts",
+        "detail": "Assertions: +2 -2",
+        "evidence": [
+          {
+            "path": "tests/acceptance/collect/collect-pr.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/acceptance/mcp/mcp-server.test.ts",
+        "detail": "Assertions: +1 -1",
+        "evidence": [
+          {
+            "path": "tests/acceptance/mcp/mcp-server.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/contract/github-scm-client.contract.test.ts",
+        "detail": "Assertions: +6 -6",
+        "evidence": [
+          {
+            "path": "tests/contract/github-scm-client.contract.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/contract/schemas.contract.test.ts",
+        "detail": "Assertions: +3 -2",
+        "evidence": [
+          {
+            "path": "tests/contract/schemas.contract.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "title": "Expectations changed in tests/support/builders/pr-builder.test.ts",
+        "detail": "Assertions: +3 -3",
+        "evidence": [
+          {
+            "path": "tests/support/builders/pr-builder.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 162,
+        "sourcesTotal": 162
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "oracles/render",
+          "changed": true
+        },
+        {
+          "id": "oracles/validate",
+          "changed": true
+        },
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/cli/hooks",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": true
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/collect",
+          "changed": true
+        },
+        {
+          "id": "src/core/ports",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": true
+        },
+        {
+          "id": "src/core/render",
+          "changed": true
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": true
+        },
+        {
+          "id": "src/core/scm",
+          "changed": true
+        },
+        {
+          "id": "src/core/validate",
+          "changed": true
+        },
+        {
+          "id": "src/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/collect",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": true
+        },
+        {
+          "id": "tests/contract",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": true
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/cli/hooks"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/cli/hooks",
+          "to": "src/core"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/collect"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/publish"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/scm"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/collect",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/collect",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/collect",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/support/builders",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 56,
+      "includedFiles": 55,
+      "excludedFiles": 1,
+      "totalAdditions": 648,
+      "totalDeletions": 358,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "ボードの対象が PR から「2 つのコミットの間の変更」に変わり、PR のない変更もボードとして表せる",
+      "why": "収集データ・Facts・ボードは PR の番号・タイトル・本文を必須としていたので、PR を作る前の変更を表せなかった。保存済みのボードが増えるほど形を変えにくくなるため、入力元を増やす前に形だけを先に変えることが目的である。",
+      "approach": "変更をリポジトリと 2 つの SHA で決め、PR は変更に付くことのある情報 pullRequest として持つ。保存するデータの schemaVersion は 3 にし、AI が書く説明の版は 2 のまま分ける。",
+      "what": "facts.pr を facts.change に変え、PR の情報を省略できるようにした。PR のない変更は base..head という名前で保存し、公開とコメントは断る。古い版のデータには、作り直すよう伝えるエラーを返す。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "PR のボードの見た目と保存先は変わらない。以前の版で保存した収集データとボードは読めなくなり、作り直しが要る。PR のない変更を集める手段はまだない。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/schemas/facts.ts"
+        },
+        {
+          "path": "src/core/schemas/pr.ts"
+        },
+        {
+          "path": "src/core/ports/board-store.ts"
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "PR のない変更のボード",
+        "asIs": "PR の番号・タイトル・本文がないデータは、スキーマの検証で拒否された。",
+        "toBe": "PR がなくても描画・保存・読み込みができ、見出しには 2 つの短い SHA が出る。PR を作る前の変更を表す目的に応える。",
+        "evidence": [
+          {
+            "path": "src/core/schemas/facts.ts"
+          },
+          {
+            "path": "src/core/render/render-html.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/render/render-board.test.ts"
+            },
+            {
+              "path": "oracles/analyze/analyze-pr.oracle.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "保存先の決まり方",
+        "asIs": "どのボードも PR 番号と head の SHA で保存先が決まった。",
+        "toBe": "PR があれば以前と同じ場所、なければ base..head に保存し、2 つの形は重ならない。PR のない変更を扱う目的に応える。",
+        "evidence": [
+          {
+            "path": "src/core/ports/board-store.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/ports/board-store.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "PR のないボードの公開",
+        "actor": "公開やコメントをする人",
+        "asIs": "PR のないボードは存在しなかったので、公開の可否を決める必要がなかった。",
+        "toBe": "公開先もコメント先も PR 番号で決まるため、公開できるのは PR のボードだけだというエラーで断る。形を広げても誤って公開しないための変更である。",
+        "evidence": [
+          {
+            "path": "src/core/publish/targets.ts"
+          },
+          {
+            "path": "src/core/publish/git-pages.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/targets.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "以前の版で保存したデータ",
+        "actor": "CLI で保存済みのファイルを使う人",
+        "asIs": "schemaVersion 2 のファイルを読めた。",
+        "toBe": "schemaVersion 3 だけを読み、古いファイルには、収集と解析をやり直すよう伝えるエラーを返す。形を早いうちに変える目的に伴う非互換である。",
+        "evidence": [
+          {
+            "path": "src/core/schemas/common.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/contract/schemas.contract.test.ts"
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/schemas/facts.ts",
+          "reason": "変更と PR の新しい関係を定義している"
+        },
+        {
+          "path": "src/core/ports/board-store.ts",
+          "reason": "PR のある変更とない変更の保存先の分け方"
+        },
+        {
+          "path": "src/core/publish/targets.ts",
+          "reason": "PR のないボードを公開の前に断る場所"
+        },
+        {
+          "path": "src/core/render/render-html.ts",
+          "reason": "PR がないときの見出しの出し方"
+        },
+        {
+          "path": "docs/adr/0040-a-board-is-about-a-change.md",
+          "reason": "採った形と採らなかった案の理由"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "docs/adr/0040-a-board-is-about-a-change.md",
+          "summary": "ボードの対象を変更とし、版を分ける決定の記録"
+        },
+        {
+          "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+          "summary": "PR のない変更と必須項目だけの PR も生成し、facts.change を比較。Law は変えていない"
+        },
+        {
+          "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+          "summary": "入力の形を pullRequest に合わせて更新"
+        },
+        {
+          "path": "oracles/analyze/code-risks.oracle.test.ts",
+          "summary": "入力の形を pullRequest に合わせて更新"
+        },
+        {
+          "path": "oracles/analyze/coverage.oracle.test.ts",
+          "summary": "入力の形を pullRequest に合わせて更新"
+        },
+        {
+          "path": "oracles/analyze/export-changes.oracle.test.ts",
+          "summary": "入力の形を pullRequest に合わせて更新"
+        },
+        {
+          "path": "oracles/analyze/module-dependency.oracle.test.ts",
+          "summary": "入力の形を pullRequest に合わせて更新"
+        },
+        {
+          "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+          "summary": "入力の形を pullRequest に合わせて更新"
+        },
+        {
+          "path": "oracles/analyze/schema-definition.oracle.test.ts",
+          "summary": "入力の形を pullRequest に合わせて更新"
+        },
+        {
+          "path": "oracles/analyze/verification-changes.oracle.test.ts",
+          "summary": "入力の形を pullRequest に合わせて更新"
+        },
+        {
+          "path": "oracles/render/coverage.oracle.test.ts",
+          "summary": "ボードの入力を facts.change の形に更新"
+        },
+        {
+          "path": "oracles/render/export-changes.oracle.test.ts",
+          "summary": "ボードの入力を facts.change の形に更新"
+        },
+        {
+          "path": "oracles/validate/board-checks.oracle.test.ts",
+          "summary": "入力を facts.change の形に更新"
+        },
+        {
+          "path": "oracles/validate/validate-narrative.oracle.test.ts",
+          "summary": "入力を facts.change の形に更新"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "公開とコメントの宛先を facts.change から取る"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "summary": "Facts に変更を入れ、PR の情報はあるときだけ写す"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.test.ts",
+          "summary": "テストデータを版 3 の形に更新"
+        },
+        {
+          "path": "src/core/analyze/file-roles.test.ts",
+          "summary": "テストデータを版 3 の形に更新"
+        },
+        {
+          "path": "src/core/analyze/worktree.test.ts",
+          "summary": "テストデータを版 3 の形に更新"
+        },
+        {
+          "path": "src/core/collect/collect-pr.ts",
+          "summary": "SCM の応答に PR がなければエラーにし、保存先を共通の関数で決める"
+        },
+        {
+          "path": "src/core/index.ts",
+          "summary": "boardKeyOf を公開"
+        },
+        {
+          "path": "src/core/ports/board-store.test.ts",
+          "summary": "PR と範囲の保存先が重ならないこと、不正な SHA を拒むことを確認"
+        },
+        {
+          "path": "src/core/ports/board-store.ts",
+          "summary": "変更から保存先を決め、PR がなければ base..head を使う"
+        },
+        {
+          "path": "src/core/ports/index.ts",
+          "summary": "boardKeyOf を公開"
+        },
+        {
+          "path": "src/core/ports/scm.ts",
+          "summary": "PR の取得結果を、PR の情報が必ずある型に変更"
+        },
+        {
+          "path": "src/core/publish/git-pages.test.ts",
+          "summary": "テストデータを版 3 の形に更新"
+        },
+        {
+          "path": "src/core/publish/git-pages.ts",
+          "summary": "push の前に、公開できるボードかを確かめる"
+        },
+        {
+          "path": "src/core/publish/index.ts",
+          "summary": "PublishableBoard 型を公開"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.test.ts",
+          "summary": "テストデータを版 3 の形に更新"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "summary": "PR のあるボードだけを受け取り、facts.change から SHA を取る"
+        },
+        {
+          "path": "src/core/publish/targets.test.ts",
+          "summary": "PR のないボードの公開を断ることを確認"
+        },
+        {
+          "path": "src/core/publish/targets.ts",
+          "summary": "PR のあるボードだけを公開できると判定する"
+        },
+        {
+          "path": "src/core/render/build-board.test.ts",
+          "summary": "版 3 のボードになることを確認"
+        },
+        {
+          "path": "src/core/render/render-html.test.ts",
+          "summary": "テストデータの版を更新"
+        },
+        {
+          "path": "src/core/render/render-html.ts",
+          "summary": "PR がなければ 2 つの短い SHA を見出しにする"
+        },
+        {
+          "path": "src/core/schemas/board.ts",
+          "summary": "共通の schemaVersion の検証を使う"
+        },
+        {
+          "path": "src/core/schemas/common.ts",
+          "summary": "版を 3 にし、古い版への案内の文を定義"
+        },
+        {
+          "path": "src/core/schemas/facts.ts",
+          "summary": "pr を change に変え、pullRequest を省略可能にする"
+        },
+        {
+          "path": "src/core/schemas/index.ts",
+          "summary": "新しいスキーマと型を公開"
+        },
+        {
+          "path": "src/core/schemas/narrative.ts",
+          "summary": "説明の版を分けて 2 のまま保つ"
+        },
+        {
+          "path": "src/core/schemas/pr.ts",
+          "summary": "PR の情報を pullRequest にまとめる"
+        },
+        {
+          "path": "src/core/scm/github.ts",
+          "summary": "GitHub の応答を新しい形に入れる"
+        },
+        {
+          "path": "src/core/validate/validate-narrative.test.ts",
+          "summary": "テストデータを版 3 の形に更新"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "summary": "公開先と保存先を facts.change から取る"
+        },
+        {
+          "path": "tests/acceptance/cli/run-cli.test.ts",
+          "summary": "出力の版の期待値を更新"
+        },
+        {
+          "path": "tests/acceptance/collect/collect-pr.test.ts",
+          "summary": "収集データの形の期待値を更新"
+        },
+        {
+          "path": "tests/acceptance/mcp/mcp-server.test.ts",
+          "summary": "PR の情報の位置の期待値を更新"
+        },
+        {
+          "path": "tests/acceptance/mcp/publish-board.test.ts",
+          "summary": "保存済みボードの形を更新"
+        },
+        {
+          "path": "tests/acceptance/render/render-board.test.ts",
+          "summary": "PR のないボードの描画・保存・読み込みを確認"
+        },
+        {
+          "path": "tests/contract/github-scm-client.contract.test.ts",
+          "summary": "GitHub から得るデータの形の期待値を更新"
+        },
+        {
+          "path": "tests/contract/schemas.contract.test.ts",
+          "summary": "種類ごとの版と、古い版への案内の文を確認"
+        },
+        {
+          "path": "tests/support/builders/pr-builder.test.ts",
+          "summary": "ビルダーの期待値を新しい形に更新"
+        },
+        {
+          "path": "tests/support/builders/pr-builder.ts",
+          "summary": "PR の情報を pullRequest に入れて作る"
+        },
+        {
+          "path": "tests/support/fakes/in-memory-board-store.ts",
+          "summary": "PR のない変更の保存先に対応"
+        },
+        {
+          "path": "tests/support/fakes/in-memory-scm-client.ts",
+          "summary": "PR の情報が必ずある型を扱う"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "以前の版で保存したデータを読めない",
+        "detail": "schemaVersion 2 の収集データ・Facts・ボードは変換されない。公開もコメントもできないので、作り直しが要る。",
+        "evidence": [
+          {
+            "path": "src/core/schemas/common.ts"
+          }
+        ]
+      }
+    ]
+  }
+}
