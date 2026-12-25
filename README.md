@@ -2,36 +2,32 @@
 
 **English** | [日本語](README.ja.md)
 
-Behavvy makes a one-page board that shows whether the behavior a pull request changes serves its purpose, so you can judge the change before you read the diff.
-
-Your own AI coding agent writes the board through an MCP server. Behavvy collects the facts, checks what the agent wrote against a schema, and renders one HTML file. There is no Behavvy server and no extra AI API key.
+Behavvy turns a pull request into a one-page board: why the change was made, what behaves differently, and which of those differences are backed by tests. You can judge the change before you read the diff.
 
 ![A board for a pull request: a headline, counts of what needs attention, a summary of why and what changed, and a before/after comparison with the evidence for it](docs/images/sample-board.png)
 
-This is the top of the board for [#144](https://github.com/Kei-naga/behavvy/pull/144) in this repository, translated into English. You can [open the published board](https://kei-naga.github.io/behavvy/pr-144/) and click through it; the text there is in Japanese.
+Claude Code writes the board, so you need no other AI subscription or API key.
 
 ## What a board tells you
 
-- **Purpose and behavior, side by side.** Why the change was made, and what each behavior was before and is after.
-- **What is backed by a test, and what is not.** Each behavior change names the tests the agent found for it, or says that it cites none.
-- **Where a person should look.** Risk signals, and differences between the description and the code.
-- **Facts apart from inference.** What was computed from the pull request is labeled `Fact`; what the AI wrote is labeled `AI Inference`, with the files and lines it relies on.
+- **Does the behavior serve the purpose?** Why the change was made, next to what each behavior was before and is after.
+- **What is tested, and what is not?** Each behavior change shows the tests that cover it, or that there are none.
+- **Where should you look closely?** Risky changes, and places where the description and the code disagree.
+- **What is fact, and what is the AI's reading?** The two are labeled apart, and the AI's text points to the code it is based on.
 
-A board does not approve a pull request or give it a score. The thinking behind it is in [docs/CONCEPT.md](docs/CONCEPT.md) (Japanese).
+The decision to approve stays with you. A board gives no verdict and no score.
 
 ## Getting started
 
 You need:
 
-- Node.js 22.13 or later in the 22 line, 24, or 26 and later
-- A repository on GitHub
-- A GitHub token in `GITHUB_TOKEN` or `GH_TOKEN`, or the [GitHub CLI](https://cli.github.com/) signed in with `gh auth login`
+- Claude Code
+- Node.js 22 (22.13 or later), 24, or 26 and later
+- A repository on GitHub, and the [GitHub CLI](https://cli.github.com/) signed in with `gh auth login`
 
-Only Claude Code has been tested. The board tools are plain MCP, so other MCP clients should work too, but nobody has confirmed it yet ([#39](https://github.com/Kei-naga/behavvy/issues/39)).
+### 1. Make a board
 
-### 1. Make a board on your machine
-
-Add the server to `.mcp.json` at the root of your repository:
+Add Behavvy to `.mcp.json` at the root of your repository:
 
 ```json
 {
@@ -44,36 +40,32 @@ Add the server to `.mcp.json` at the root of your repository:
 }
 ```
 
-Boards are saved in `.behavvy/`, so ignore it:
+Boards are saved in `.behavvy/`, so add it to `.gitignore`:
 
 ```gitignore
 .behavvy/
 ```
 
-Restart Claude Code, approve the server, and ask for a board:
+Restart Claude Code, approve the server, and ask:
 
 > Make a Behavvy board for PR 123.
 
-The agent replies with the path of an HTML file. Open it in a browser. Nothing has been written to GitHub at this point.
+You get an HTML file to open in your browser. Nothing is posted to GitHub.
 
 ### 2. Share it on the pull request
 
-Ask the agent to publish the board:
-
 > Publish the board for PR 123.
 
-This pushes the board to the `gh-pages` branch of `origin` and adds a comment with a link to the pull request. Publishing again updates the same page and the same comment.
+The board goes to GitHub Pages, and the pull request gets a comment with a link to it. After you push more commits, ask for the board again to update it.
 
-The first publish creates the `gh-pages` branch. After it, turn on GitHub Pages once: in **Settings → Pages**, choose **Deploy from a branch**, then `gh-pages` and `/ (root)`.
+After the first time you publish, turn on GitHub Pages: in **Settings → Pages**, choose **Deploy from a branch**, then `gh-pages` and `/ (root)`.
 
-Before you publish, know that:
+- **Private repositories:** the published page may be visible to anyone, so Behavvy does not publish unless you [allow it](#configuration).
+- **Repositories that already use GitHub Pages:** boards appear only if the site is served from `gh-pages`. Publishing turns off Jekyll for the whole site.
 
-- **Pages can be public even when the repository is private.** Behavvy therefore refuses to publish unless GitHub says the repository is public. To publish anyway, set `publish.allow_private_pages` ([Configuration](#configuration)).
-- **Already using GitHub Pages?** Boards appear only if your site is served from `gh-pages`. Behavvy adds `pr-<number>/` directories and a `.nojekyll` file there, and `.nojekyll` turns off Jekyll for the whole site.
+### 3. Make boards automatically (optional)
 
-### 3. Optional: make a board whenever Claude Code opens a pull request
-
-Add a hook to `.claude/settings.json`. After Claude Code runs `gh pr create`, the hook asks it to make **and publish** the board, so finish step 2 first. The hook needs the GitHub CLI.
+With this hook in `.claude/settings.json`, Claude Code makes and publishes a board each time it opens a pull request:
 
 ```json
 {
@@ -106,11 +98,21 @@ Add a hook to `.claude/settings.json`. After Claude Code runs `gh pr create`, th
 }
 ```
 
-This works only in Claude Code.
+## Supported languages
+
+Behavvy explains changes in any language. The language decides how much it can also detect on its own, without relying on the AI:
+
+| Support | Languages | What is detected |
+| --- | --- | --- |
+| Full | TypeScript / JavaScript, Python, Go | Changes to exports, disabled tests, removed assertions, new dependencies |
+| Partial | Rust, Java, Kotlin, C#, Ruby, PHP, Swift, Scala, Groovy, Elixir, Dart, C / C++, Haskell | Changed tests, and some of the above |
+| Basic | Any other | What file names show, such as changes to CI or database migrations |
+
+The board lists what it could not check as "Not judged", so you never mistake it for "no problems".
 
 ## Configuration
 
-Behavvy works without configuration. To change something, put a `.behavvy.yml` at the root of your repository, with only the settings you need, and restart the MCP server. Paths are glob patterns.
+Behavvy works without configuration. To change a default, add a `.behavvy.yml` with only the settings you need to the root of your repository, and restart Claude Code.
 
 ```yaml
 # Language of the board's labels: en (default) or ja.
@@ -140,21 +142,12 @@ publish:
   allow_private_pages: false
 ```
 
-## What it does not do yet
+## Roadmap
 
-- **Boards for pull requests opened by people.** The hook covers only pull requests that Claude Code opens. For the others, ask your agent for a board.
-- **Updates on every push.** A board describes one commit. After you push more, ask for a new one.
-- **Publishing from private repositories by default.** See [step 2](#2-share-it-on-the-pull-request).
-- **Hosts other than GitHub.**
-
-Plans and known problems are in [Issues](https://github.com/Kei-naga/behavvy/issues).
-
-## Learn more
-
-- Command line: `npx behavvy@0.1.0-beta.0 --help`
-- Design decisions: [docs/adr/](docs/adr/) (Japanese)
-- Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Reporting a vulnerability: [SECURITY.md](SECURITY.md)
+- Boards for every pull request, whoever opens it, updated on each push
+- AI agents other than Claude Code
+- Full support for Rust, C#, and Dart
+- Sharing boards within a team from private repositories
 
 ## License
 

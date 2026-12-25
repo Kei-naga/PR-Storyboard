@@ -6,6 +6,7 @@ import {
   parseStoryboardConfig,
   RawStoryboardConfigSchema,
 } from "../../../src/core/analyze/config.js";
+import { LANGUAGES, type LanguageDefinition } from "../../../src/core/analyze/languages.js";
 
 const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
 
@@ -32,6 +33,18 @@ function writtenPaths(value: unknown, prefix = ""): string[] {
   );
 }
 
+/** Tier A of ADR-0026: the analysis can judge every item for the language. */
+const isFullySupported = (language: LanguageDefinition): boolean =>
+  language.extensions.some((extension) => language.grammars?.[extension] !== undefined) &&
+  language.disablingMarkers !== undefined &&
+  language.assertions !== undefined &&
+  (language.manifests ?? []).every((manifest) => manifest.reader !== undefined);
+
+const languageNames = (fullySupported: boolean): string[] =>
+  LANGUAGES.filter((language) => isFullySupported(language) === fullySupported)
+    .map((language) => language.name)
+    .sort();
+
 describe.each(["README.md", "README.ja.md"])("%s", (file) => {
   const readme = readFileSync(file, "utf8");
 
@@ -43,6 +56,13 @@ describe.each(["README.md", "README.ja.md"])("%s", (file) => {
     expect(writtenPaths(parseYaml(example)).sort()).toEqual(
       settingPaths(RawStoryboardConfigSchema).sort(),
     );
+  });
+
+  it("lists every language under the support it has", () => {
+    const [, , full, partial] = readme.split(/\r?\n/).filter((line) => line.startsWith("|"));
+    const listed = (row: string | undefined) => row?.split("|")[2]?.trim().split(", ").sort();
+    expect(listed(full)).toEqual(languageNames(true));
+    expect(listed(partial)).toEqual(languageNames(false));
   });
 
   it("pins the version of this package everywhere", () => {
