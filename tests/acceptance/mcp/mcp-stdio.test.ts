@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { execFileSync, execSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -10,23 +10,39 @@ import { getNarrativeJsonSchema } from "../../../src/core/index.js";
 const REPO_ROOT = process.cwd();
 
 let outDir = "";
-let distDir = "";
+let stageDir = "";
+let packageDir = "";
 
+// Runs what npm would ship. The stage is inside the checkout so that the unpacked package finds
+// its dependencies in node_modules without a network install.
 beforeAll(() => {
   const distBase = path.join(REPO_ROOT, "dist");
   mkdirSync(distBase, { recursive: true });
-  distDir = mkdtempSync(path.join(distBase, ".stdio-test-"));
+  stageDir = mkdtempSync(path.join(distBase, ".stdio-test-"));
   outDir = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-stdio-out-"));
   const tscBin = path.join(REPO_ROOT, "node_modules", "typescript", "bin", "tsc");
-  execFileSync(process.execPath, [tscBin, "-p", "tsconfig.build.json", "--outDir", distDir], {
-    cwd: REPO_ROOT,
-    stdio: "pipe",
-  });
-}, 30_000);
+  execFileSync(
+    process.execPath,
+    [tscBin, "-p", "tsconfig.build.json", "--outDir", path.join(stageDir, "dist")],
+    { cwd: REPO_ROOT, stdio: "pipe" },
+  );
+  copyFileSync(path.join(REPO_ROOT, "package.json"), path.join(stageDir, "package.json"));
+  mkdirSync(path.join(stageDir, "src"));
+  copyFileSync(path.join(REPO_ROOT, "src", "cli", "bin.ts"), path.join(stageDir, "src", "bin.ts"));
+  // Through a shell, because npm is a .cmd file on Windows. Without the scripts, because prepack
+  // would build into the stage from sources that are not there.
+  execSync("npm pack --ignore-scripts --offline", { cwd: stageDir, stdio: "pipe" });
+  const tarball = readdirSync(stageDir).find((name) => name.endsWith(".tgz"));
+  if (tarball === undefined) {
+    throw new Error("npm pack wrote no tarball");
+  }
+  execFileSync("tar", ["-xzf", tarball], { cwd: stageDir, stdio: "pipe" });
+  packageDir = path.join(stageDir, "package");
+}, 60_000);
 
 afterAll(() => {
-  if (distDir !== "") {
-    rmSync(distDir, { recursive: true, force: true });
+  if (stageDir !== "") {
+    rmSync(stageDir, { recursive: true, force: true });
   }
   if (outDir !== "") {
     rmSync(outDir, { recursive: true, force: true });
@@ -34,8 +50,18 @@ afterAll(() => {
 });
 
 describe("Behavvy MCP server over stdio", () => {
-  it("starts via compiled CLI binary and responds to listTools, listPrompts, getPrompt, and get_board_schema without network calls", async () => {
-    const binPath = path.join(distDir, "cli", "bin.js");
+  it("ships only the compiled JavaScript and the manifest", () => {
+    const shipped = readdirSync(packageDir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) =>
+        path.relative(packageDir, path.join(entry.parentPath, entry.name)).replaceAll("\\", "/"),
+      );
+    expect(shipped).toContain("dist/cli/bin.js");
+    expect(shipped.filter((file) => !/^dist\/.+\.js$/.test(file))).toEqual(["package.json"]);
+  });
+
+  it("starts from the packed package and responds to listTools, listPrompts, getPrompt, and get_board_schema without network calls", async () => {
+    const binPath = path.join(packageDir, "dist", "cli", "bin.js");
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [binPath, "mcp", "--transport", "stdio", "--repo", "example/app", "--out", outDir],
@@ -45,6 +71,13 @@ describe("Behavvy MCP server over stdio", () => {
 
     try {
       await client.connect(transport);
+
+      const manifest = JSON.parse(readFileSync(path.join(packageDir, "package.json"), "utf8"));
+      expect(client.getServerVersion()).toMatchObject({
+        name: manifest.name,
+        version: manifest.version,
+      });
+      expect(client.getInstructions()).toContain("publish_board");
 
       const tools = await client.listTools();
       expect(tools.tools.map((t) => t.name).sort()).toEqual([
