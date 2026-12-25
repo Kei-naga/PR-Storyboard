@@ -145,7 +145,7 @@ publish:
 
 ## 今後の予定
 
-- GitHub Pages 以外の公開先を増やす（GitHub Actions の Artifact、Amazon S3 などのクラウドストレージ）
+- GitHub Pages 以外の公開先を増やす（Amazon S3 などのクラウドストレージ）
 - Private リポジトリのボードもチーム内で共有できる、チームサーバを用意する
 
 ## ライセンス

@@ -145,7 +145,7 @@ publish:
 
 ## Roadmap
 
-- More places to publish than GitHub Pages, such as GitHub Actions artifacts and cloud storage like Amazon S3
+- More places to publish than GitHub Pages, such as cloud storage like Amazon S3
 - A team server for sharing boards within your team, including those from private repositories
 
 ## License
