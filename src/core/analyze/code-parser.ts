@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 import path from "node:path";
+import { type Grammar, languageOfExtension } from "./languages.js";
 
 export interface ParsedImport {
   specifier: string;
@@ -44,8 +45,6 @@ export interface CodeParser {
   parse(filePath: string, content: string): ParsedFileFacts;
 }
 
-type SupportedTsLanguage = "typescript" | "tsx" | "javascript" | "python" | "go";
-
 interface SyntaxNode {
   type: string;
   text: string;
@@ -74,20 +73,7 @@ interface TreeSitterModule {
   };
 }
 
-const EXTENSION_LANGUAGE_MAP: ReadonlyMap<string, SupportedTsLanguage> = new Map([
-  [".ts", "typescript"],
-  [".mts", "typescript"],
-  [".cts", "typescript"],
-  [".tsx", "tsx"],
-  [".js", "javascript"],
-  [".mjs", "javascript"],
-  [".cjs", "javascript"],
-  [".jsx", "javascript"],
-  [".py", "python"],
-  [".go", "go"],
-]);
-
-const LANGUAGE_WASM_FILES: Record<SupportedTsLanguage, string> = {
+const LANGUAGE_WASM_FILES: Record<Grammar, string> = {
   typescript: "tree-sitter-typescript.wasm",
   tsx: "tree-sitter-tsx.wasm",
   javascript: "tree-sitter-javascript.wasm",
@@ -249,7 +235,7 @@ function extractJsTsDeclarationExport(
   }
 }
 
-function extractJsTsFacts(root: SyntaxNode, language: SupportedTsLanguage): ParsedFileFacts {
+function extractJsTsFacts(root: SyntaxNode, language: Grammar): ParsedFileFacts {
   const imports: Array<ParsedImport> = [];
   const exports: Array<ParsedExport> = [];
   const abstractions: Array<ParsedAbstraction> = [];
@@ -672,9 +658,9 @@ async function initializeTreeSitterParser(): Promise<CodeParser> {
     },
   });
 
-  const languages = new Map<SupportedTsLanguage, unknown>();
+  const languages = new Map<Grammar, unknown>();
   for (const [langKey, wasmFile] of Object.entries(LANGUAGE_WASM_FILES) as Array<
-    [SupportedTsLanguage, string]
+    [Grammar, string]
   >) {
     const loaded = await treeSitter.Language.load(path.join(wasmDir, wasmFile));
     languages.set(langKey, loaded);
@@ -685,7 +671,7 @@ async function initializeTreeSitterParser(): Promise<CodeParser> {
   return {
     parse(filePath: string, content: string): ParsedFileFacts {
       const ext = path.extname(filePath).toLowerCase();
-      const langKey = EXTENSION_LANGUAGE_MAP.get(ext);
+      const langKey = languageOfExtension(ext.slice(1))?.grammars?.[ext.slice(1)];
       if (langKey === undefined) {
         return parseWithRegexFallback(filePath, content);
       }

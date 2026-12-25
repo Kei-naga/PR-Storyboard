@@ -5,6 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import type { PrData } from "../schemas/index.js";
 import type { RepoFileSnapshot } from "./dependency-graph.js";
+import { collect } from "./languages.js";
 import type { FileContentPair } from "./public-api.js";
 
 const execFileAsync = promisify(execFile);
@@ -13,31 +14,11 @@ const GIT_SHA_PATTERN = /^[0-9a-f]{7,40}$/i;
 const MAX_SOURCE_FILE_BYTES = 512 * 1024;
 const MAX_REPO_FILES = 2_000;
 
-const SOURCE_FILE_EXTENSIONS = new Set([
-  ".ts",
-  ".mts",
-  ".cts",
-  ".tsx",
-  ".js",
-  ".mjs",
-  ".cjs",
-  ".jsx",
-  ".py",
-  ".go",
-  ".rs",
-  ".java",
-  ".rb",
-  ".php",
-  ".cs",
-  ".kt",
-  ".swift",
-  ".scala",
-  ".c",
-  ".cc",
-  ".cpp",
-  ".h",
-  ".hpp",
-]);
+const SOURCE_FILE_EXTENSIONS: ReadonlySet<string> = new Set(
+  collect((language) => language.repositoryExtensions ?? language.extensions).map(
+    (extension) => `.${extension}`,
+  ),
+);
 
 export interface ReadOnlyWorktreeHandle {
   readonly rootDir: string;

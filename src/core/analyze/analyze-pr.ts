@@ -26,6 +26,7 @@ import {
   SNAPSHOT_PATH_PATTERNS,
 } from "./file-roles.js";
 import { matchGlob } from "./glob.js";
+import { anyOf, collect } from "./languages.js";
 import { detectVerificationChanges } from "./verification-changes.js";
 
 export interface AnalyzePrOptions {
@@ -36,24 +37,12 @@ export interface AnalyzePrOptions {
 const TEST_INSUFFICIENT_LINE_THRESHOLD = 50;
 
 const BUILTIN_NOISE_RULES: ReadonlyArray<{ reason: string; patterns: ReadonlyArray<string> }> = [
-  {
-    reason: "lockfile",
-    patterns: [
-      "package-lock.json",
-      "yarn.lock",
-      "pnpm-lock.yaml",
-      "npm-shrinkwrap.json",
-      "Cargo.lock",
-      "Gemfile.lock",
-      "go.sum",
-      "poetry.lock",
-      "uv.lock",
-      "composer.lock",
-      "Pipfile.lock",
-    ],
-  },
+  { reason: "lockfile", patterns: collect((language) => language.lockfiles) },
   { reason: "snapshot", patterns: SNAPSHOT_PATH_PATTERNS },
-  { reason: "mock", patterns: ["**/__mocks__/**", "*.mock.*", "*.mocks.dart"] },
+  {
+    reason: "mock",
+    patterns: ["**/__mocks__/**", "*.mock.*", ...collect((language) => language.generatedMocks)],
+  },
   { reason: "fixture", patterns: ["**/fixtures/**", "**/__fixtures__/**"] },
   {
     reason: "generated-path",
@@ -90,7 +79,7 @@ const CI_DEPLOY_PATTERNS: ReadonlyArray<string> = [
 
 const AUTH_PATH_PATTERN =
   /(?:^|[/._-])(auth|oauth|oidc|session|token|jwt|rbac|acl|permission|security|login)(?:[/._-]|$)/i;
-const ENV_PATCH_PATTERN = /\b(?:process\.env|import\.meta\.env|os\.Getenv|os\.environ|ENV\[)/;
+const ENV_PATCH_PATTERN = new RegExp(`\\b${anyOf(collect((language) => language.envAccess))}`);
 const GENERATED_MARKER_PATTERN = /Code generated .*DO NOT EDIT|@generated\b/i;
 const GENERATED_MARKER_MAX_HEADER_LINES = 5;
 const HUNK_HEADER_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm;
@@ -119,14 +108,7 @@ const CARGO_HUNK_SECTION_PATTERN = /^@@ .* @@\s*\[([^\]]+)\]/;
 const CARGO_SECTION_PATTERN = /^[+ ]\[([^\]]+)\]/;
 const CARGO_DEP_SECTION_PATTERN = /(?:^|\.)(?:dev-|build-)?dependencies$/;
 const CARGO_DEP_LINE_PATTERN = /^([+-])\s*([A-Za-z0-9_-]+)\s*=\s*(?:"|\{)/;
-const NON_JS_DEP_PATTERNS: ReadonlyArray<{ pattern: string; lineRegex: RegExp }> = [
-  { pattern: "go.mod", lineRegex: /^([+-])\s*(?:require\s+)?([A-Za-z0-9._/-]+)\s+v\d+\./ },
-  { pattern: "pyproject.toml", lineRegex: /^([+-])\s*"([A-Za-z0-9_.-]+)\s*(?:==|>=|<=|~=|!=|>|<)/ },
-  {
-    pattern: "requirements*.txt",
-    lineRegex: /^([+-])\s*([A-Za-z0-9_.-]+)\s*(?:==|>=|<=|~=|!=|>|<)/,
-  },
-];
+const MANIFESTS = collect((language) => language.manifests);
 
 const SECRET_DETECTORS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
   { label: "Possible AWS access key detected", pattern: /\bAKIA[0-9A-Z]{16}\b/ },
@@ -367,11 +349,12 @@ function pushNewDependencyRisk(
 }
 
 function detectDependencyRisks(file: PrFile, risks: Array<RiskDraft>): void {
-  if (file.patch === undefined) {
+  const manifest = MANIFESTS.find(({ path }) => matchGlob(file.path, path));
+  if (file.patch === undefined || manifest === undefined) {
     return;
   }
 
-  if (matchGlob(file.path, "package.json")) {
+  if (manifest.reader === "package-json") {
     const removedMajors = new Map<string, number>();
     const addedMajors = new Map<string, number>();
     for (const hunk of splitPatchHunks(file.patch)) {
@@ -442,7 +425,7 @@ function detectDependencyRisks(file: PrFile, risks: Array<RiskDraft>): void {
     return;
   }
 
-  if (matchGlob(file.path, "Cargo.toml")) {
+  if (manifest.reader === "cargo") {
     pushNewDependencyRisk(
       file.path,
       extractCargoDependencyLines(splitPatchHunks(file.patch)),
@@ -452,14 +435,7 @@ function detectDependencyRisks(file: PrFile, risks: Array<RiskDraft>): void {
     return;
   }
 
-  const lines = file.patch.split(/\r?\n/);
-  for (const manifest of NON_JS_DEP_PATTERNS) {
-    if (!matchGlob(file.path, manifest.pattern)) {
-      continue;
-    }
-    pushNewDependencyRisk(file.path, lines, manifest.lineRegex, risks);
-    return;
-  }
+  pushNewDependencyRisk(file.path, file.patch.split(/\r?\n/), manifest.reader, risks);
 }
 
 const isPlainPath = (filePath: string): boolean => !isTestPath(filePath) && !isDocPath(filePath);
