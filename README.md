@@ -2,9 +2,9 @@
 
 **English** | [日本語](README.ja.md)
 
-AI now writes code faster than people can read it. Tests and other checks can catch mistakes in the code, but only a person can judge whether a change does what it was meant to do. What you need for that judgment is scattered across the pull request.
+Behavvy shows you at a glance how a pull request changes the way your software behaves.
 
-Behavvy brings it together on a one-page board. You see at a glance what the change is for, how the behavior changes, and whether tests back it up.
+AI now writes code faster than people can read it. Tests and other checks can catch mistakes in the code, but only a person can judge whether the behavior has drifted from what the change was meant to do. Behavvy puts the purpose, the behavior changes, and the tests behind them on a one-page board, so that you notice that drift right away.
 
 ![A board for a pull request: a headline, counts of what needs attention, a summary of why and what changed, and a before/after comparison with the evidence for it](docs/images/sample-board.png)
 
