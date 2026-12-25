@@ -1,0 +1,1582 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T07:05:04.610Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "Claude Code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 156,
+      "title": "Tell what was not judged apart from what was not found",
+      "body": "## Summary\n\nA board without signals reads as \"there is nothing to look at\", even where the analysis had no way to look. This pull request tells \"not judged\" apart from \"none detected\".\n\n- **Facts:** the new required `coverage` lists the items that were not judged (syntax, disabled tests, assertions, new dependencies) with their language and files. It also states the depth of the analysis (patch only, head only, or head and base) and how many of the source files were read. The items are derived from the language definitions of #155.\n- **Board:** a new section, \"What Was Judged\", shows this. While anything was left unjudged, the all-clear strip does not appear, the zeros for risks and constraint changes in the header are not green, and the \"none detected\" messages say that not everything was judged.\n- **MCP:** `get_pr_facts` returns `coverage` inside `untrustedPrData`, because it names files of the pull request.\n\nRefs #127 (the second and third of its v0.1 items; the rest of the issue is not in v0.1)\n\n**Stacked on #155**, which should be merged first.\n\n## Behavior & Laws\n\n- Oracles / Laws: three new laws, `facts-list-unjudged-items`, `facts-state-analysis-depth` and `board-shows-coverage`. No existing law changed. In the existing oracles, the drivers now pass the new required fields, and one work bound of `analyze-pr.oracle.test.ts` is tighter (1.02 → 1.01), because the added work hid a mutant\n- Acceptance tests: `analyze-pr-deep.test.ts` and `mcp-server.test.ts` (the `get_pr_facts` payload), and the board snapshots\n- `oracle-gaps` result: `src/core/analyze/coverage.ts`, `src/core/render/coverage.ts` and `src/core/analyze/analyze-pr.ts`, seed 42: 604 mutants, 604 killed, 0 gaps\n\n- [x] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision (it applies ADR-0026 and ADR-0033)\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change. The owner approved the three laws, hiding the all-clear for patch-only analysis too, and counting Rust syntax (read by regular expressions) as not judged.\n- `coverage` is required and `SCHEMA_VERSION` stays 2, so a `board.json` saved before this change no longer parses.\n- **Not reported as unjudged:** Rust inline tests and Django's `tests.py`, manifests of languages without a definition, extensionless scripts, files whose patch GitHub omits, and a parser that fails to load. A pull request with only noise files counts as patch-only.\n- **agy review:** 2 rounds. Round 1 had two medium findings, both fixed: `coverage` was outside `untrustedPrData`, and `.avsc` counted as a program. Round 2 had one low finding, fixed after it: `Dockerfile.prod` counted as a program.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/156",
+      "author": "Kei-naga",
+      "baseSha": "c05534b85d24701eaf87e21570f148a5ab99ca63",
+      "headSha": "92d540886542bbf585abe05b81c78c6e8295e118"
+    },
+    "files": [
+      {
+        "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1936,
+            "end": 1942
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/code-risks.oracle.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 845,
+            "end": 851
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/coverage.oracle.test.ts",
+        "status": "added",
+        "additions": 459,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 459
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/export-changes.oracle.test.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 211,
+            "end": 219
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/module-dependency.oracle.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 320,
+            "end": 331
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1308,
+            "end": 1314
+          }
+        ]
+      },
+      {
+        "path": "oracles/laws.lock.json",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 41,
+            "end": 52
+          },
+          {
+            "start": 131,
+            "end": 148
+          }
+        ]
+      },
+      {
+        "path": "oracles/render/coverage.oracle.test.ts",
+        "status": "added",
+        "additions": 483,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 483
+          }
+        ]
+      },
+      {
+        "path": "oracles/render/export-changes.oracle.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 167,
+            "end": 176
+          }
+        ]
+      },
+      {
+        "path": "oracles/validate/board-checks.oracle.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 200,
+            "end": 209
+          }
+        ]
+      },
+      {
+        "path": "oracles/validate/validate-narrative.oracle.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 588,
+            "end": 597
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr-deep.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 11
+          },
+          {
+            "start": 154,
+            "end": 160
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 12,
+            "end": 18
+          },
+          {
+            "start": 349,
+            "end": 355
+          },
+          {
+            "start": 662,
+            "end": 668
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/constraint-signals.test.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 243,
+            "end": 249
+          },
+          {
+            "start": 270,
+            "end": 276
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/coverage.ts",
+        "status": "added",
+        "additions": 89,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 89
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "findUnjudged",
+            "measureRepositoryCoverage"
+          ]
+        }
+      },
+      {
+        "path": "src/core/analyze/file-roles.ts",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 66,
+            "end": 76
+          },
+          {
+            "start": 113,
+            "end": 123
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "isDataPath",
+            "isTestInputPath",
+            "splitFileName"
+          ]
+        }
+      },
+      {
+        "path": "src/core/analyze/languages.test.ts",
+        "status": "modified",
+        "additions": 21,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 11
+          },
+          {
+            "start": 62,
+            "end": 81
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/languages.ts",
+        "status": "modified",
+        "additions": 46,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 20
+          },
+          {
+            "start": 44,
+            "end": 50
+          },
+          {
+            "start": 163,
+            "end": 169
+          },
+          {
+            "start": 188,
+            "end": 206
+          },
+          {
+            "start": 213,
+            "end": 219
+          },
+          {
+            "start": 222,
+            "end": 244
+          },
+          {
+            "start": 247,
+            "end": 253
+          },
+          {
+            "start": 256,
+            "end": 262
+          },
+          {
+            "start": 267,
+            "end": 273
+          },
+          {
+            "start": 276,
+            "end": 313
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "LanguageDefinition"
+          ],
+          "added": [
+            "Manifest",
+            "NON_PROGRAM_EXTENSIONS"
+          ]
+        }
+      },
+      {
+        "path": "src/core/analyze/worktree.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 203,
+            "end": 209
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/worktree.ts",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 20,
+            "end": 30
+          },
+          {
+            "start": 33,
+            "end": 40
+          },
+          {
+            "start": 228,
+            "end": 234
+          },
+          {
+            "start": 298,
+            "end": 304
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "RepoAnalysisSnapshot"
+          ],
+          "added": [
+            "isRepositorySource"
+          ]
+        }
+      },
+      {
+        "path": "src/core/publish/git-pages.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 52,
+            "end": 61
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/sticky-comment.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 94,
+            "end": 103
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/targets.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 37,
+            "end": 46
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/build-board.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 27,
+            "end": 36
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/coverage.ts",
+        "status": "added",
+        "additions": 42,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 42
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "CoverageLabels",
+            "isFullyJudged",
+            "renderCoverage"
+          ]
+        }
+      },
+      {
+        "path": "src/core/render/render-html.test.ts",
+        "status": "modified",
+        "additions": 55,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 7
+          },
+          {
+            "start": 64,
+            "end": 87
+          },
+          {
+            "start": 161,
+            "end": 212
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/render-html.ts",
+        "status": "modified",
+        "additions": 70,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 17,
+            "end": 23
+          },
+          {
+            "start": 68,
+            "end": 75
+          },
+          {
+            "start": 134,
+            "end": 140
+          },
+          {
+            "start": 172,
+            "end": 180
+          },
+          {
+            "start": 266,
+            "end": 288
+          },
+          {
+            "start": 318,
+            "end": 326
+          },
+          {
+            "start": 412,
+            "end": 434
+          },
+          {
+            "start": 936,
+            "end": 947
+          },
+          {
+            "start": 955,
+            "end": 961
+          },
+          {
+            "start": 1011,
+            "end": 1024
+          },
+          {
+            "start": 1066,
+            "end": 1081
+          },
+          {
+            "start": 1408,
+            "end": 1414
+          },
+          {
+            "start": 1497,
+            "end": 1503
+          },
+          {
+            "start": 1704,
+            "end": 1712
+          },
+          {
+            "start": 1918,
+            "end": 1924
+          }
+        ]
+      },
+      {
+        "path": "src/core/schemas/facts.ts",
+        "status": "modified",
+        "additions": 37,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 98,
+            "end": 134
+          },
+          {
+            "start": 165,
+            "end": 172
+          },
+          {
+            "start": 178,
+            "end": 187
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "Coverage",
+            "CoverageSchema",
+            "JudgedItem",
+            "JudgedItemSchema",
+            "RepositoryCoverage",
+            "RepositoryCoverageSchema",
+            "Unjudged",
+            "UnjudgedSchema"
+          ]
+        }
+      },
+      {
+        "path": "src/core/schemas/index.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 19,
+            "end": 26
+          },
+          {
+            "start": 41,
+            "end": 52
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "Coverage",
+            "CoverageSchema",
+            "JudgedItem",
+            "JudgedItemSchema",
+            "RepositoryCoverage",
+            "RepositoryCoverageSchema",
+            "Unjudged",
+            "UnjudgedSchema"
+          ]
+        }
+      },
+      {
+        "path": "src/core/validate/validate-narrative.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 34,
+            "end": 43
+          }
+        ]
+      },
+      {
+        "path": "src/mcp/server.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 227,
+            "end": 233
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 240,
+            "end": 246
+          },
+          {
+            "start": 278,
+            "end": 289
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/mcp-server.test.ts",
+        "status": "modified",
+        "additions": 40,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 340,
+            "end": 385
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+        "status": "modified",
+        "additions": 24,
+        "deletions": 2,
+        "classification": "noise",
+        "exclusionReason": "snapshot",
+        "changedLineRanges": [
+          {
+            "start": 189,
+            "end": 197
+          },
+          {
+            "start": 416,
+            "end": 422
+          },
+          {
+            "start": 442,
+            "end": 455
+          },
+          {
+            "start": 577,
+            "end": 583
+          },
+          {
+            "start": 1028,
+            "end": 1036
+          },
+          {
+            "start": 1285,
+            "end": 1298
+          }
+        ]
+      },
+      {
+        "path": "tests/contract/schemas.contract.test.ts",
+        "status": "modified",
+        "additions": 26,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 3,
+            "end": 9
+          },
+          {
+            "start": 98,
+            "end": 107
+          },
+          {
+            "start": 183,
+            "end": 192
+          },
+          {
+            "start": 261,
+            "end": 270
+          },
+          {
+            "start": 279,
+            "end": 295
+          }
+        ]
+      },
+      {
+        "path": "tests/fixtures/narratives/sample-facts.json",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "noise",
+        "exclusionReason": "fixture",
+        "changedLineRanges": [
+          {
+            "start": 49,
+            "end": 58
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "oracles",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "oracles/render",
+          "changed": true
+        },
+        {
+          "id": "oracles/validate",
+          "changed": true
+        },
+        {
+          "id": "src/cli",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/collect",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": true
+        },
+        {
+          "id": "src/core/render",
+          "changed": true
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": true
+        },
+        {
+          "id": "src/core/scm",
+          "changed": false
+        },
+        {
+          "id": "src/core/validate",
+          "changed": true
+        },
+        {
+          "id": "src/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": false
+        },
+        {
+          "id": "tests/contract",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/publish"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/builders",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 36,
+      "includedFiles": 34,
+      "excludedFiles": 2,
+      "totalAdditions": 1497,
+      "totalDeletions": 25,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "ボードと Facts が「検出なし」と「判定していない」を区別し、解析がどこまで見たかを示すようになる",
+      "why": "これまでは、解析が判定できない言語のファイルでも、シグナルがなければ「検出なし」と表示され、問題がないように読めた。Issue #127 の v0.1 の範囲のうち、未判定の項目の表示と、解析の深さ・読んだファイル数の表示を実現し、読み手が「何もない」と「見ていない」を取り違えないようにする。",
+      "approach": "未判定の項目は、#155 で 1 か所にまとめた言語の定義から導く。定義にない項目を、変更ファイルの言語ごとに集める。解析の深さと読んだソースファイル数は、リポジトリのスナップショットから数える。",
+      "what": "Facts に必須の coverage が加わり、ボードに「判定の範囲」が出る。見ていないものが残る間は、問題がないことを示す帯を出さず、リスクと制約の 0 件を緑にしない。MCP の get_pr_facts も coverage を返す。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "ボードの読み手は、何が未判定か、どのファイルか、リポジトリをどこまで読んだかを確かめられる。coverage は必須なので、この変更より前に保存した board.json は読み込めなくなる。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/analyze/coverage.ts",
+          "startLine": 1,
+          "endLine": 89
+        },
+        {
+          "path": "src/core/render/coverage.ts",
+          "startLine": 1,
+          "endLine": 42
+        },
+        {
+          "path": "src/core/schemas/facts.ts",
+          "startLine": 98,
+          "endLine": 134
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "判定できない言語のファイル",
+        "actor": "ボードの読み手",
+        "asIs": "定義のない言語や、一部の項目を判定できない言語のファイルを変えても、シグナルがないとしか分からなかった。",
+        "toBe": "構文・テストの無効化・アサーションの減少・新しい依存のうち、判定していない項目が、言語とファイルの一覧つきで出る。ノイズのファイル、文書、データ、テストの入力は構文などの未判定に数えない。「見ていない」ことを伝える目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/coverage.ts",
+            "startLine": 1,
+            "endLine": 89
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/coverage.oracle.test.ts",
+              "startLine": 1,
+              "endLine": 459
+            }
+          ]
+        }
+      },
+      {
+        "topic": "解析の深さと読んだファイル数",
+        "actor": "ボードの読み手",
+        "asIs": "差分だけの解析か、リポジトリ全体の解析か、ファイル数の上限で読まなかったファイルがあるかは、ボードから分からなかった。",
+        "toBe": "差分のみ・変更後のみ・変更前と変更後のどれかと、ソースファイルを何件中何件読んだかが出る。解析の届いた範囲を示す目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/coverage.ts",
+            "startLine": 1,
+            "endLine": 89
+          },
+          {
+            "path": "src/core/analyze/analyze-pr-deep.ts",
+            "startLine": 154,
+            "endLine": 160
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/coverage.oracle.test.ts",
+              "startLine": 1,
+              "endLine": 459
+            },
+            {
+              "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+              "startLine": 278,
+              "endLine": 289
+            }
+          ]
+        }
+      },
+      {
+        "topic": "問題が見つからないときの表示",
+        "actor": "ボードの読み手",
+        "asIs": "確認事項がなければ、判定していない項目があっても、問題がないことを示す帯と緑の 0 件が出た。",
+        "toBe": "変更前と変更後のリポジトリをすべて読み、未判定が 1 つもないときだけ帯が出る。それ以外は「判定した範囲では」と断り、「検出なし」の文に「判定していないものがあります」を添える。「何もない」と「見ていない」の取り違えを防ぐ目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/render/coverage.ts",
+            "startLine": 1,
+            "endLine": 42
+          },
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 936,
+            "endLine": 947
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/render/coverage.oracle.test.ts",
+              "startLine": 1,
+              "endLine": 483
+            },
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 161,
+              "endLine": 212
+            }
+          ]
+        }
+      },
+      {
+        "topic": "get_pr_facts の応答",
+        "actor": "MCP クライアントの AI",
+        "asIs": "応答に、判定の範囲の情報はなかった。",
+        "toBe": "coverage が untrustedPrData の中に入る。PR のファイル名を含むため、信頼しないデータとして渡す。ナラティブを書く側にも同じ区別を伝える目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 227,
+            "endLine": 233
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/mcp-server.test.ts",
+              "startLine": 340,
+              "endLine": 385
+            }
+          ]
+        }
+      },
+      {
+        "topic": "保存済みの Facts とボードの読み込み",
+        "actor": "以前の board.json を使う人",
+        "asIs": "coverage のない Facts がスキーマを通った。",
+        "toBe": "coverage がないと検証に失敗する。読んだ数が全体の数を超えるなど、矛盾した coverage も拒む。schemaVersion は 2 のまま。範囲の表示が欠けたボードを作らないためのもの。",
+        "evidence": [
+          {
+            "path": "src/core/schemas/facts.ts",
+            "startLine": 98,
+            "endLine": 172
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/contract/schemas.contract.test.ts",
+              "startLine": 261,
+              "endLine": 295
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/analyze/coverage.ts",
+          "reason": "何を未判定とし、何を数えないかの規則と、解析の深さの決め方がここにある。"
+        },
+        {
+          "path": "oracles/analyze/coverage.oracle.test.ts",
+          "reason": "承認された 2 つの Law と、言語ごとの期待値を確かめられる。"
+        },
+        {
+          "path": "src/core/render/coverage.ts",
+          "reason": "「すべて判定した」とみなす条件と、「判定の範囲」の表示がここにある。"
+        },
+        {
+          "path": "src/core/render/render-html.ts",
+          "reason": "帯、0 件の色、「検出なし」の文が条件でどう変わるかを追える。"
+        },
+        {
+          "path": "src/core/schemas/facts.ts",
+          "reason": "coverage の形と、必須になったことを確かめられる。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+          "summary": "ノイズに関する Law の作業量の上限を 1.02 から 1.01 に厳しくした。"
+        },
+        {
+          "path": "oracles/analyze/code-risks.oracle.test.ts",
+          "summary": "スナップショットの新しい必須項目を渡す。"
+        },
+        {
+          "path": "oracles/analyze/coverage.oracle.test.ts",
+          "summary": "未判定の一覧と解析の深さの Law を、独立したモデルと比べて確かめる。"
+        },
+        {
+          "path": "oracles/analyze/export-changes.oracle.test.ts",
+          "summary": "スナップショットの新しい必須項目を渡す。"
+        },
+        {
+          "path": "oracles/analyze/module-dependency.oracle.test.ts",
+          "summary": "スナップショットの新しい必須項目を渡す。"
+        },
+        {
+          "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+          "summary": "スナップショットの新しい必須項目を渡す。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "summary": "新しい 3 つの Law を登録する。"
+        },
+        {
+          "path": "oracles/render/coverage.oracle.test.ts",
+          "summary": "判定の範囲の表示と、問題がないことを示す帯の条件を確かめる。"
+        },
+        {
+          "path": "oracles/render/export-changes.oracle.test.ts",
+          "summary": "入力の Facts に必須の coverage を足す。"
+        },
+        {
+          "path": "oracles/validate/board-checks.oracle.test.ts",
+          "summary": "入力の Facts に必須の coverage を足す。"
+        },
+        {
+          "path": "oracles/validate/validate-narrative.oracle.test.ts",
+          "summary": "入力の Facts に必須の coverage を足す。"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr-deep.ts",
+          "summary": "リポジトリを読めた解析で、深さと読んだ数を Facts に入れる。"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "summary": "未判定の一覧を Facts に入れ、深さの初期値を差分のみとする。読み取り方のないマニフェストは依存の検出から外す。"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.test.ts",
+          "summary": "スナップショットの新しい必須項目を渡す。"
+        },
+        {
+          "path": "src/core/analyze/coverage.ts",
+          "summary": "未判定の項目を集め、解析の深さと読んだソースファイル数を測る。"
+        },
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "summary": "データ、テストの入力、ファイル名の判定を、範囲の計算からも使えるようにする。"
+        },
+        {
+          "path": "src/core/analyze/languages.test.ts",
+          "summary": "プログラムとみなさない拡張子の一覧を確かめるテストを足す。"
+        },
+        {
+          "path": "src/core/analyze/languages.ts",
+          "summary": "未判定を導くための情報として、読み取り方のないマニフェストと、プログラムとみなさない拡張子を定義に足す。"
+        },
+        {
+          "path": "src/core/analyze/worktree.test.ts",
+          "summary": "追跡しているファイルの一覧がスナップショットに入ることを確かめる。"
+        },
+        {
+          "path": "src/core/analyze/worktree.ts",
+          "summary": "読んだかどうかによらず、追跡している全ファイルをスナップショットに残す。"
+        },
+        {
+          "path": "src/core/publish/git-pages.test.ts",
+          "summary": "入力の Facts に必須の coverage を足す。"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.test.ts",
+          "summary": "入力の Facts に必須の coverage を足す。"
+        },
+        {
+          "path": "src/core/publish/targets.test.ts",
+          "summary": "入力の Facts に必須の coverage を足す。"
+        },
+        {
+          "path": "src/core/render/build-board.test.ts",
+          "summary": "入力の Facts に必須の coverage を足す。"
+        },
+        {
+          "path": "src/core/render/coverage.ts",
+          "summary": "「判定の範囲」を描き、すべて判定したかどうかを決める。"
+        },
+        {
+          "path": "src/core/render/render-html.test.ts",
+          "summary": "範囲に応じた 0 件の色や文の違いを確かめる。"
+        },
+        {
+          "path": "src/core/render/render-html.ts",
+          "summary": "未判定があるときに帯・0 件の色・「検出なし」の文を変え、日英のラベルを足す。"
+        },
+        {
+          "path": "src/core/schemas/facts.ts",
+          "summary": "必須の coverage と、その矛盾を拒む検証を足す。"
+        },
+        {
+          "path": "src/core/schemas/index.ts",
+          "summary": "coverage のスキーマと型を公開する。"
+        },
+        {
+          "path": "src/core/validate/validate-narrative.test.ts",
+          "summary": "入力の Facts に必須の coverage を足す。"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "summary": "get_pr_facts の untrustedPrData に coverage を入れる。"
+        },
+        {
+          "path": "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+          "summary": "get_pr_facts が解析の深さと読んだ数を返すことを確かめる。"
+        },
+        {
+          "path": "tests/acceptance/mcp/mcp-server.test.ts",
+          "summary": "coverage が信頼しないデータの中に入ることを確かめる。"
+        },
+        {
+          "path": "tests/contract/schemas.contract.test.ts",
+          "summary": "coverage の必須化と、矛盾した値を拒むことを確かめる。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "以前の board.json が読み込めなくなる",
+        "detail": "coverage は必須だが schemaVersion は 2 のままなので、この変更より前に保存した Facts やボードは、版の違いではなく項目の不足として検証に失敗する。",
+        "evidence": [
+          {
+            "path": "src/core/schemas/facts.ts",
+            "startLine": 165,
+            "endLine": 172
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "未判定として出ないものが残る",
+        "detail": "Rust のファイル内テスト、Django の tests.py、定義のない言語のマニフェスト、拡張子のないスクリプト、GitHub が差分を省いたファイル、パーサーの読み込み失敗は、未判定に数えない。これらだけが残るときは、すべて判定したように見える場合がある。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/coverage.ts",
+            "startLine": 1,
+            "endLine": 89
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "判定の範囲がボードに届くまで",
+      "nodes": [
+        {
+          "id": "files",
+          "label": "変更ファイル",
+          "status": "unchanged"
+        },
+        {
+          "id": "unjudged",
+          "label": "未判定の項目を集める",
+          "detail": "言語の定義にない項目を、言語ごとにまとめる",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/analyze/coverage.ts"
+            }
+          ]
+        },
+        {
+          "id": "depth",
+          "label": "深さと読んだ数を測る",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/analyze/coverage.ts"
+            }
+          ]
+        },
+        {
+          "id": "facts",
+          "label": "Facts.coverage",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/schemas/facts.ts"
+            }
+          ]
+        },
+        {
+          "id": "section",
+          "label": "「判定の範囲」を表示",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/render/coverage.ts"
+            }
+          ]
+        },
+        {
+          "id": "clear",
+          "label": "問題がないことを示す帯",
+          "detail": "すべて判定したときだけ",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.ts"
+            }
+          ]
+        },
+        {
+          "id": "partial",
+          "label": "「判定した範囲では」と断る",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.ts"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "files",
+          "to": "unjudged",
+          "status": "added"
+        },
+        {
+          "from": "files",
+          "to": "depth",
+          "status": "added"
+        },
+        {
+          "from": "unjudged",
+          "to": "facts",
+          "status": "added"
+        },
+        {
+          "from": "depth",
+          "to": "facts",
+          "status": "added"
+        },
+        {
+          "from": "facts",
+          "to": "section",
+          "status": "added"
+        },
+        {
+          "from": "facts",
+          "to": "clear",
+          "label": "すべて判定・確認事項なし",
+          "status": "changed"
+        },
+        {
+          "from": "facts",
+          "to": "partial",
+          "label": "未判定あり・確認事項なし",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}
