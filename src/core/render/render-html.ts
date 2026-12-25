@@ -118,6 +118,7 @@ interface Labels {
   startingPointBadge: string;
   riskBadgeLabel: string;
   verificationHeading: string;
+  verificationHintName: string;
   verificationHint: string;
   verificationStatusLabels: Record<VerificationStatus, string>;
   citedTests: string;
@@ -229,6 +230,7 @@ const LABELS: Record<BoardLanguage, Labels> = {
     startingPointBadge: "起点",
     riskBadgeLabel: "リスクあり",
     verificationHeading: "振る舞いごとに対応する検証",
+    verificationHintName: "振る舞いの変化と検証の対応付けについて",
     verificationHint:
       "振る舞いの変化と検証の対応付けは AI の判断です。機械で確かめたのは、挙げられたファイルが head に実在する検証ファイルであることと、行の指定があれば PR の変更範囲と重なることだけです。その検証が振る舞いを確かめているかは見ていません。",
     verificationStatusLabels: {
@@ -355,6 +357,7 @@ const LABELS: Record<BoardLanguage, Labels> = {
     startingPointBadge: "Starting point",
     riskBadgeLabel: "Has risk",
     verificationHeading: "Tests Cited per Behavior Change",
+    verificationHintName: "About how tests are matched to behavior changes",
     verificationHint:
       "The match between a behavior change and a test is the AI's judgment. What was checked mechanically is only that each cited file is a test file present at head, and that cited lines, if any, overlap the PR's changes; not that the test checks the behavior.",
     verificationStatusLabels: {
@@ -1411,10 +1414,13 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     narrative === null || verification === null
       ? ""
       : `<section class="card" id="verification" data-source="ai">
-  <div class="section-head">
+  <div class="section-head-hinted">
     <h2>${escapeHtml(labels.verificationHeading)} ${badge("ai", labels)}</h2>
+    <details class="heading-hint">
+      <summary aria-label="${escapeHtml(labels.verificationHintName)}"><span class="hint-icon" aria-hidden="true">i</span></summary>
+      <p class="muted hint-text">${escapeHtml(labels.verificationHint)}</p>
+    </details>
   </div>
-  <p class="muted hint-text">${escapeHtml(labels.verificationHint)}</p>
   <ul class="verification-list">${narrative.asIsToBe
     .map((item, idx) => {
       const behavior = verification.behaviors[idx];
@@ -1625,7 +1631,15 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); }
     .card-attention { border-color: var(--med); background: linear-gradient(180deg, var(--med-bg), var(--card) 90px); }
     .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-    .section-head h2 { margin: 0; font-size: 1.08rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .section-head h2, .section-head-hinted h2 { margin: 0; font-size: 1.08rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    /* Floated, not flex: the opened text takes the full width below without moving the icon. */
+    .section-head-hinted { display: flow-root; margin-bottom: 12px; }
+    .section-head-hinted h2 { float: left; max-width: calc(100% - 36px); min-height: 28px; margin-right: 8px; }
+    .heading-hint summary { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; list-style: none; cursor: pointer; }
+    .heading-hint summary::-webkit-details-marker { display: none; }
+    .heading-hint .hint-text { clear: both; margin: 0; padding-top: 8px; }
+    .hint-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 0.72rem; font-weight: 700; line-height: 1; color: var(--muted); }
+    .heading-hint summary:hover .hint-icon, .heading-hint[open] .hint-icon { color: var(--accent); }
     .card h3 { margin: 14px 0 8px; font-size: 0.96rem; display: flex; align-items: center; gap: 6px; }
     .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; }
     .badge-fact { background: var(--fact-bg); color: var(--fact-fg); }

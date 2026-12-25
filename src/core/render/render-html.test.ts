@@ -179,6 +179,29 @@ describe("what the board claims about a cited test", () => {
     }
   });
 
+  it("keeps that explanation closed behind a named control, and the AI label in view", () => {
+    const names = {
+      en: "About how tests are matched to behavior changes",
+      ja: "振る舞いの変化と検証の対応付けについて",
+    };
+    const matchLabels = { en: "Related test cited by AI", ja: "AI が対応付けた検証あり" };
+    for (const language of ["en", "ja"] as const) {
+      const section =
+        render(buildNarrative(), [], language)
+          .split('id="verification"')[1]
+          ?.split("</section>")[0]
+          ?.replaceAll("&#39;", "'") ?? "";
+      // Without the `open` attribute, the browser shows only the summary at first.
+      const [disclosure = ""] =
+        section.match(/<details class="heading-hint">.*?<\/details>/s) ?? [];
+      expect(disclosure).toContain(`<summary aria-label="${names[language]}">`);
+      expect(disclosure).toContain(checked[language]);
+      const alwaysShown = section.replace(disclosure, "");
+      expect(alwaysShown).not.toContain(checked[language]);
+      expect(alwaysShown).toContain(`${matchLabels[language]}</span>`);
+    }
+  });
+
   it("does not color a cited test as a pass", () => {
     const html = render(buildNarrative());
     expect(html).not.toMatch(/\.verification(-pill)?-covered \{[^}]*--ok/);
