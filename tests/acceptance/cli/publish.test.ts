@@ -19,8 +19,11 @@ function git(cwd: string, ...args: Array<string>): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
-/** Turns `workDir` into a clone with one commit and returns its bare `origin`. */
-function addOrigin(workDir: string): string {
+/**
+ * Turns `workDir` into a clone with one commit and returns its bare `origin`. The clone names
+ * `originUrl` as its origin and reaches the bare repository through an insteadOf rewrite.
+ */
+function addOrigin(workDir: string, originUrl = "https://github.com/example/app.git"): string {
   const origin = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-publish-origin-"));
   tempDirs.push(origin);
   git(origin, "init", "--quiet", "--bare");
@@ -29,7 +32,8 @@ function addOrigin(workDir: string): string {
   git(workDir, "config", "user.email", "test@example.com");
   git(workDir, "config", "commit.gpgsign", "false");
   git(workDir, "commit", "--quiet", "--allow-empty", "-m", "Start");
-  git(workDir, "remote", "add", "origin", origin);
+  git(workDir, "remote", "add", "origin", originUrl);
+  git(workDir, "config", `url.${origin}.insteadOf`, originUrl);
   return origin;
 }
 
@@ -241,6 +245,65 @@ describe("behavvy publish and comment", () => {
 
     expect(pushed.code).toBe(0);
     expect(JSON.parse(pushed.stdout).url).toBe("https://example.github.io/App/pr-83/");
+    expect(git(origin, "for-each-ref")).toContain("refs/heads/gh-pages");
+  });
+
+  const fork = "git@github.com:someone/fork.git";
+
+  it.each([
+    ["origin is a fork", fork, [], [], "someone/fork"],
+    ["origin is outside GitHub", "https://git.example/example/app.git", [], [], "outside GitHub"],
+    ["origin pushes to a fork", undefined, [["origin", fork]], [], "someone/fork"],
+    [
+      "origin also pushes to a fork",
+      undefined,
+      [
+        ["origin", "https://github.com/example/app.git"],
+        ["origin", fork],
+      ],
+      [],
+      "someone/fork",
+    ],
+    ["--remote names a fork", undefined, [["other", fork]], ["--remote", "other"], "someone/fork"],
+    ["--remote names no remote", undefined, [], ["--remote", "missing"], "nowhere"],
+  ])("pushes nothing when %s", async (_name, originUrl, pushUrls, args, named) => {
+    const { workDir, run, boardPath } = await setup();
+    const origin = addOrigin(workDir, originUrl);
+    git(workDir, "remote", "add", "other", "https://github.com/example/app.git");
+    // Every URL reaches the bare repository, so only the check can keep the board out of it.
+    git(workDir, "config", "--add", `url.${origin}.insteadOf`, fork);
+    git(
+      workDir,
+      "config",
+      "--add",
+      `url.${origin}.insteadOf`,
+      "https://github.com/example/app.git",
+    );
+    for (const [remote, url] of pushUrls) {
+      git(workDir, "config", "--add", `remote.${remote}.pushurl`, url ?? "");
+    }
+    // The permission for private Pages does not cover another repository.
+    writeFileSync(path.join(workDir, ".behavvy.yml"), allow);
+
+    const refused = await run(["publish", "--board", boardPath, ...push, ...args]);
+
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain(named);
+    expect(refused.stderr).toContain("Example/App");
+    expect(git(origin, "for-each-ref").trim()).toBe("");
+  });
+
+  it("checks the remote --remote names, not origin", async () => {
+    const { workDir, run, boardPath } = await setup();
+    const origin = addOrigin(workDir, fork);
+    const upstream = "git@github.com:example/app.git";
+    git(workDir, "remote", "add", "upstream", upstream);
+    git(workDir, "config", "--add", `url.${origin}.insteadOf`, upstream);
+
+    const pushed = await run(["publish", "--board", boardPath, ...push, "--remote", "upstream"]);
+
+    expect(pushed.stderr).toBe("");
+    expect(pushed.code).toBe(0);
     expect(git(origin, "for-each-ref")).toContain("refs/heads/gh-pages");
   });
 

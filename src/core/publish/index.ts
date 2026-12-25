@@ -7,6 +7,11 @@ export {
   runGit,
 } from "./git-pages.js";
 export {
+  type PushRepositoryInput,
+  type PushRepositoryRefusal,
+  refuseOtherRepository,
+} from "./push-repository.js";
+export {
   buildStickyComment,
   escapeMarkdownText,
   STICKY_COMMENT_MARKER,
