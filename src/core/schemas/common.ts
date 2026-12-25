@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-export const SCHEMA_VERSION = 2 as const;
+/** The version of collected data, facts, and boards. A narrative has a version of its own. */
+export const SCHEMA_VERSION = 3 as const;
+
+export const SchemaVersionSchema = z.literal(SCHEMA_VERSION, {
+  error: `Unsupported schemaVersion: expected ${SCHEMA_VERSION}. Data saved by another version of Behavvy is not converted; collect and analyze the change again.`,
+});
 
 export const NonEmptyStringSchema = z
   .string()

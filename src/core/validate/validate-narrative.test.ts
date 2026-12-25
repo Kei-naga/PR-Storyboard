@@ -4,12 +4,14 @@ import { validateNarrative } from "./validate-narrative.js";
 
 function makeFacts(): Facts {
   return {
-    schemaVersion: 2,
-    pr: {
+    schemaVersion: 3,
+    change: {
       repo: "example/repo",
-      number: 7,
-      title: "Add validator",
-      body: "Adds narrative validation",
+      pullRequest: {
+        number: 7,
+        title: "Add validator",
+        body: "Adds narrative validation",
+      },
       baseSha: "abc1234",
       headSha: "def5678",
     },

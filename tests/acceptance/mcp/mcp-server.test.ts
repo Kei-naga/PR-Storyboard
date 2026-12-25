@@ -136,7 +136,7 @@ describe("Behavvy MCP server (in-process Streamable HTTP)", () => {
     const page1Json = JSON.parse(
       page1Text.replace(/^<untrusted_pr_data>\n/, "").replace(/\n<\/untrusted_pr_data>$/, ""),
     );
-    expect(page1Json.untrustedPrData.pr.body).toContain("</untrusted_pr_data>");
+    expect(page1Json.untrustedPrData.change.pullRequest.body).toContain("</untrusted_pr_data>");
     expect(page1Json.pagination).toEqual({
       page: 1,
       pageSize: 2,

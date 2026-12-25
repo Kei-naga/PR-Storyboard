@@ -5,6 +5,7 @@ import {
   analyzePrDeep,
   type BoardLanguage,
   type BoardStore,
+  boardKeyOf,
   buildStickyComment,
   type Clock,
   DEFAULT_STORYBOARD_CONFIG,
@@ -223,7 +224,7 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
             ? { dependencyGraph: facts.dependencyGraph }
             : {}),
           untrustedPrData: {
-            pr: facts.pr,
+            change: facts.change,
             commits: prData.commits,
             files: pagedFiles,
             verificationFiles: facts.verificationFiles,
@@ -373,9 +374,9 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
               type: "text",
               text: JSON.stringify(
                 {
-                  repo: facts.pr.repo,
-                  pr: facts.pr.number,
-                  headSha: facts.pr.headSha,
+                  repo: prData.repo,
+                  pr: prData.pullRequest.number,
+                  headSha: prData.headSha,
                   generatedAt: saved.board.generatedAt,
                   degraded: saved.board.degraded,
                   boardPath: saved.boardPath,
@@ -428,27 +429,23 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
         try {
           const resolvedRepo = resolveRepoArg(repo, deps.defaultRepo);
           const prData = await deps.scm.getPullRequest({ repo: resolvedRepo, prNumber: pr });
-          const saved = await deps.boardStore.loadBoard({
-            repo: prData.repo,
-            prNumber: prData.number,
-            sha: prData.headSha,
-          });
+          const saved = await deps.boardStore.loadBoard(boardKeyOf(prData));
           if (saved === null) {
             return toolError(
               "BOARD_NOT_FOUND",
-              `No saved board for ${prData.repo}#${prData.number} at ${prData.headSha}. Call render_board first.`,
+              `No saved board for ${prData.repo}#${prData.pullRequest.number} at ${prData.headSha}. Call render_board first.`,
             );
           }
           const board = verifyPublishableBoard(saved);
-          const { pr: boardPr } = board.facts;
+          const { change } = board.facts;
           if (
-            boardPr.repo.toLowerCase() !== prData.repo.toLowerCase() ||
-            boardPr.number !== prData.number ||
-            boardPr.headSha !== prData.headSha
+            change.repo.toLowerCase() !== prData.repo.toLowerCase() ||
+            change.pullRequest.number !== prData.pullRequest.number ||
+            change.headSha !== prData.headSha
           ) {
             return toolError(
               "BOARD_MISMATCH",
-              `The board saved for ${prData.repo}#${prData.number} at ${prData.headSha} describes ${boardPr.repo}#${boardPr.number} at ${boardPr.headSha}. Call render_board again.`,
+              `The board saved for ${prData.repo}#${prData.pullRequest.number} at ${prData.headSha} describes ${change.repo}#${change.pullRequest.number} at ${change.headSha}. Call render_board again.`,
             );
           }
           const git = publish.git ?? runGit;
@@ -456,10 +453,10 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
             git,
             repoDir: publish.repoDir,
             remote: "origin",
-            repo: boardPr.repo,
+            repo: change.repo,
           });
           if (mismatch !== undefined) return toolError(mismatch.code, mismatch.message);
-          const refusal = await refusePrivatePages(deps.scm, boardPr.repo, deps.config);
+          const refusal = await refusePrivatePages(deps.scm, change.repo, deps.config);
           if (refusal !== undefined) {
             return toolError(
               refusal.code,
@@ -481,7 +478,7 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
           });
           const comment = await upsertStickyComment(
             publish.comments,
-            { repo: board.facts.pr.repo, prNumber: board.facts.pr.number },
+            { repo: change.repo, prNumber: change.pullRequest.number },
             buildStickyComment(board, {
               ...(pushed.url !== undefined ? { boardUrl: pushed.url } : {}),
               language: effectiveLang,
@@ -493,9 +490,9 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
                 type: "text",
                 text: JSON.stringify(
                   {
-                    repo: board.facts.pr.repo,
-                    pr: board.facts.pr.number,
-                    headSha: board.facts.pr.headSha,
+                    repo: change.repo,
+                    pr: change.pullRequest.number,
+                    headSha: change.headSha,
                     url: pushed.url,
                     ...(pushed.commit !== undefined ? { pagesCommit: pushed.commit } : {}),
                     comment,

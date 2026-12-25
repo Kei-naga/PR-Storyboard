@@ -3,10 +3,11 @@ import { Octokit } from "@octokit/rest";
 import { type PullRequestRef, parseRepoSlug, type ScmClient } from "../ports/index.js";
 import {
   type PrCommit,
-  type PrData,
   PrDataSchema,
   type PrFile,
   type PrFileStatus,
+  type PullRequestData,
+  type PullRequestMeta,
   SCHEMA_VERSION,
 } from "../schemas/index.js";
 
@@ -89,7 +90,7 @@ export class GitHubScmClient implements ScmClient {
     this.onWarning = options.onWarning ?? ((message) => console.warn(message));
   }
 
-  async getPullRequest(ref: PullRequestRef): Promise<PrData> {
+  async getPullRequest(ref: PullRequestRef): Promise<PullRequestData> {
     if (!Number.isInteger(ref.prNumber) || ref.prNumber < 1) {
       throw new RangeError(`Invalid pull request number: ${String(ref.prNumber)}`);
     }
@@ -163,20 +164,24 @@ export class GitHubScmClient implements ScmClient {
       ...(item.patch !== undefined ? { patch: item.patch } : {}),
     }));
 
-    return PrDataSchema.parse({
-      schemaVersion: SCHEMA_VERSION,
-      repo: `${owner}/${name}`,
+    const pullRequest: PullRequestMeta = {
       number: pr.number,
       title: pr.title,
       body: pr.body ?? "",
       ...(pr.html_url !== undefined ? { url: pr.html_url } : {}),
       ...(pr.user?.login !== undefined ? { author: pr.user.login } : {}),
+    };
+    const change = PrDataSchema.parse({
+      schemaVersion: SCHEMA_VERSION,
+      repo: `${owner}/${name}`,
       baseSha: pr.base.sha,
       headSha: pr.head.sha,
+      pullRequest,
       commits,
       files,
       ...(headFiles !== undefined ? { headFiles } : {}),
     });
+    return { ...change, pullRequest };
   }
 
   async isPublicRepository(repo: string): Promise<boolean> {

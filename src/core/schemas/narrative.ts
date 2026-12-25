@@ -1,10 +1,8 @@
 import { z } from "zod";
-import {
-  EvidenceRefSchema,
-  NonEmptyStringSchema,
-  RiskSeveritySchema,
-  SCHEMA_VERSION,
-} from "./common.js";
+import { EvidenceRefSchema, NonEmptyStringSchema, RiskSeveritySchema } from "./common.js";
+
+/** Moves only when the shape an AI has to write changes, not with every change to saved data. */
+export const NARRATIVE_SCHEMA_VERSION = 2 as const;
 
 export const MAX_STARTING_POINTS = 5 as const;
 export const MAX_BEHAVIOR_FLOW_NODES = 12 as const;
@@ -151,7 +149,7 @@ export const BehaviorFlowSchema = z
 
 export const NarrativeSchema = z
   .object({
-    schemaVersion: z.literal(SCHEMA_VERSION),
+    schemaVersion: z.literal(NARRATIVE_SCHEMA_VERSION),
     summary: NarrativeSummarySchema,
     asIsToBe: z.array(AsIsToBeItemSchema).min(1),
     discrepancies: DiscrepanciesSchema,

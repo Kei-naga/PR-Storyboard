@@ -192,11 +192,13 @@ function getRisks(
 
 function toPr(plan: RolePlan): PrData {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     repo: "example/pr-storyboard",
-    number: 32,
-    title: "Touch files with different roles",
-    body: "",
+    pullRequest: {
+      number: 32,
+      title: "Touch files with different roles",
+      body: "",
+    },
     baseSha: "1111111",
     headSha: "2222222",
     commits: [{ sha: "2222222", message: "Touch files" }],

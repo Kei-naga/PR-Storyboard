@@ -66,11 +66,13 @@ const describeError = (error: unknown): string =>
 
 function toPr(files: ReadonlyArray<{ path: string; status: Status }>): PrData {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     repo: "example/app",
-    number: 127,
-    title: "Change files",
-    body: "",
+    pullRequest: {
+      number: 127,
+      title: "Change files",
+      body: "",
+    },
     baseSha: "1111111",
     headSha: "2222222",
     commits: [],

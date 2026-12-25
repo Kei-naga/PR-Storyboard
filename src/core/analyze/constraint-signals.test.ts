@@ -123,11 +123,13 @@ interface Change {
 
 function prOf(changes: ReadonlyArray<Change>): PrData {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     repo: "example/app",
-    number: 47,
-    title: "Change constraints",
-    body: "",
+    pullRequest: {
+      number: 47,
+      title: "Change constraints",
+      body: "",
+    },
     baseSha: "1111111",
     headSha: "2222222",
     commits: [{ sha: "2222222", message: "Change constraints" }],

@@ -1,12 +1,17 @@
 import { DEFAULT_STORYBOARD_CONFIG } from "../analyze/index.js";
-import { type IssueCommentsPort, type PullRequestRef, validateBoardKey } from "../ports/index.js";
+import {
+  boardKeyOf,
+  type IssueCommentsPort,
+  type PullRequestRef,
+  validateBoardKey,
+} from "../ports/index.js";
 import {
   assessVerification,
   type BoardLanguage,
   groupSignals,
   isSafeHttpUrl,
 } from "../render/index.js";
-import type { Board } from "../schemas/index.js";
+import type { PublishableBoard } from "./targets.js";
 
 /** Identifies the one comment Behavvy keeps on a pull request (ADR-0002). */
 export const STICKY_COMMENT_MARKER = "<!-- behavvy:sticky -->";
@@ -101,13 +106,12 @@ function safeLink(label: string, url: string | undefined): string | undefined {
 }
 
 /** The comment body: the gist, the signals to check, and where the board is (ADR-0002). */
-export function buildStickyComment(board: Board, options: StickyCommentOptions = {}): string {
+export function buildStickyComment(
+  board: PublishableBoard,
+  options: StickyCommentOptions = {},
+): string {
   // The SHA goes into a code span unescaped, so it must be one that cannot leave it.
-  validateBoardKey({
-    repo: board.facts.pr.repo,
-    prNumber: board.facts.pr.number,
-    sha: board.facts.pr.headSha,
-  });
+  validateBoardKey(boardKeyOf(board.facts.change));
   const labels = LABELS[options.language ?? DEFAULT_STORYBOARD_CONFIG.language];
   const { facts, narrative } = board;
   const groups = groupSignals(facts.risks);
@@ -159,7 +163,7 @@ export function buildStickyComment(board: Board, options: StickyCommentOptions =
     lines.push(links.join(" · "), "");
   }
 
-  const sha = facts.pr.headSha.slice(0, SHORT_SHA_LENGTH);
+  const sha = facts.change.headSha.slice(0, SHORT_SHA_LENGTH);
   const { mode, generator, model } = board.generation;
   const generation = [mode, generator, ...(model !== undefined ? [model] : [])]
     .map((part) => escapeMarkdownText(part, MAX_SIGNAL_TITLE_CHARS))

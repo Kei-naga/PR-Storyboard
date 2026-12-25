@@ -369,11 +369,13 @@ function renderPatch(file: FilePlan, path: string): string | undefined {
 
 function toPr(files: ReadonlyArray<{ file: FilePlan; index: number }>): PrData {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     repo: "example/pr-storyboard",
-    number: 46,
-    title: "Change tests",
-    body: "",
+    pullRequest: {
+      number: 46,
+      title: "Change tests",
+      body: "",
+    },
     baseSha: "1111111",
     headSha: "2222222",
     commits: [{ sha: "2222222", message: "Change tests" }],

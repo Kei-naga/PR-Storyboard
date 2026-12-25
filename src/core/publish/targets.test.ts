@@ -17,20 +17,28 @@ afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
+function boardWithoutPullRequest(): Board {
+  const { facts, ...board } = boardFor(1, "abc");
+  const { pullRequest: _, ...change } = facts.change;
+  return { ...board, facts: { ...facts, change } };
+}
+
 function boardFor(prNumber: number, headSha: string): Board {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     generatedAt: "2026-12-20T00:00:00.000Z",
     generation: { mode: "facts-only", generator: "behavvy-cli" },
     degraded: true,
     degradedReason: "No narrative was supplied.",
     facts: {
-      schemaVersion: 2,
-      pr: {
+      schemaVersion: 3,
+      change: {
         repo: "Example/App",
-        number: prNumber,
-        title: "Publish boards",
-        body: "",
+        pullRequest: {
+          number: prNumber,
+          title: "Publish boards",
+          body: "",
+        },
         baseSha: "aaaa1111",
         headSha,
       },
@@ -194,6 +202,7 @@ describe("verifyPublishableBoard", () => {
     ["a narrative on a degraded board", withNarrative({ degraded: true }), /must not carry/],
     ["no narrative on a full board", { ...boardFor(1, "abc"), degraded: false }, /degraded/],
     ["an unsafe commit SHA", boardFor(1, "a`b"), /Unsafe commit SHA/],
+    ["a change without a pull request", boardWithoutPullRequest(), /without one/],
   ])("refuses %s", (_name, board, message) => {
     expect(() => verifyPublishableBoard(board)).toThrow(message);
   });

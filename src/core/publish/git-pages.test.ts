@@ -41,14 +41,23 @@ function repos(): { origin: string; clone: string } {
 
 function boardFor(prNumber: number, headSha: string): Board {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     generatedAt: "2026-12-20T00:00:00.000Z",
     generation: { mode: "manual", generator: "claude-code" },
     degraded: true,
     degradedReason: "No narrative was supplied.",
     facts: {
-      schemaVersion: 2,
-      pr: { repo: "Example/App", number: prNumber, title: "T", body: "", baseSha: "a1", headSha },
+      schemaVersion: 3,
+      change: {
+        repo: "Example/App",
+        pullRequest: {
+          number: prNumber,
+          title: "T",
+          body: "",
+        },
+        baseSha: "a1",
+        headSha,
+      },
       files: [],
       verificationFiles: [],
       risks: [],

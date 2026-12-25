@@ -6,12 +6,14 @@ import { buildBoard } from "./build-board.js";
 
 function factsOf(truncated: boolean): Facts {
   return {
-    schemaVersion: 2,
-    pr: {
+    schemaVersion: 3,
+    change: {
       repo: "example/app",
-      number: 10,
-      title: "Render board HTML",
-      body: "Adds board renderer",
+      pullRequest: {
+        number: 10,
+        title: "Render board HTML",
+        body: "Adds board renderer",
+      },
       baseSha: "aaaa111",
       headSha: "bbbb222",
     },
@@ -98,7 +100,7 @@ describe("buildBoard", () => {
           ...(plan.degradedReason !== undefined ? { degradedReason: plan.degradedReason } : {}),
         });
 
-        expect(board.schemaVersion).toBe(2);
+        expect(board.schemaVersion).toBe(3);
         expect(board.generatedAt).toBe(new Date(plan.epochMs).toISOString());
         expect(board.facts).toEqual(facts);
         if (plan.truncated || !plan.hasNarrative) {

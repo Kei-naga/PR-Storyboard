@@ -11,14 +11,18 @@ export class InMemoryBoardStore implements BoardStore {
 
   private toKey(key: BoardKey): string {
     validateBoardKey(key);
-    return `${key.repo.toLowerCase()}#${key.prNumber}@${key.sha}`;
+    return `${key.repo.toLowerCase()}/${this.changeOf(key)}`;
+  }
+
+  private changeOf(key: BoardKey): string {
+    return "prNumber" in key ? `${key.prNumber}-${key.sha}` : `${key.baseSha}..${key.sha}`;
   }
 
   async saveBoard(key: BoardKey, board: Board, html: string): Promise<SavedBoardPaths> {
     const mapKey = this.toKey(key);
     const validated = BoardSchema.parse(board);
     this.boards.set(mapKey, { board: structuredClone(validated), html });
-    const dir = `memory://${key.repo}/${key.prNumber}-${key.sha}`;
+    const dir = `memory://${key.repo}/${this.changeOf(key)}`;
     return {
       boardPath: `${dir}/board.json`,
       htmlPath: `${dir}/board.html`,

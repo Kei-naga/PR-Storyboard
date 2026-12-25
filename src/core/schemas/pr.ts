@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NonEmptyStringSchema, SCHEMA_VERSION } from "./common.js";
+import { NonEmptyStringSchema, SchemaVersionSchema } from "./common.js";
 
 export const PrFileStatusSchema = z.enum(["added", "modified", "deleted", "renamed"]);
 
@@ -24,17 +24,25 @@ export const PrFileSchema = z
   })
   .strict();
 
-export const PrDataSchema = z
+export const PullRequestMetaSchema = z
   .object({
-    schemaVersion: z.literal(SCHEMA_VERSION),
-    repo: NonEmptyStringSchema,
     number: z.number().int().min(1),
     title: NonEmptyStringSchema,
     body: z.string(),
     url: z.string().optional(),
     author: z.string().optional(),
+  })
+  .strict();
+
+/** A change between two commits: what a board is about, whether or not a pull request holds it. */
+export const PrDataSchema = z
+  .object({
+    schemaVersion: SchemaVersionSchema,
+    repo: NonEmptyStringSchema,
     baseSha: NonEmptyStringSchema,
     headSha: NonEmptyStringSchema,
+    /** Absent when the change is not a pull request. */
+    pullRequest: PullRequestMetaSchema.optional(),
     commits: z.array(PrCommitSchema),
     files: z.array(PrFileSchema),
     /** Every file path at `headSha`, when the SCM could list them; possibly truncated. */
@@ -45,4 +53,7 @@ export const PrDataSchema = z
 export type PrFileStatus = z.infer<typeof PrFileStatusSchema>;
 export type PrCommit = z.infer<typeof PrCommitSchema>;
 export type PrFile = z.infer<typeof PrFileSchema>;
+export type PullRequestMeta = z.infer<typeof PullRequestMetaSchema>;
 export type PrData = z.infer<typeof PrDataSchema>;
+/** A change read from a pull request. */
+export type PullRequestData = PrData & { pullRequest: PullRequestMeta };

@@ -4,6 +4,7 @@ import {
   type LineRange,
   type PrData,
   type PrFile,
+  type PullRequestMeta,
   SCHEMA_VERSION,
 } from "../schemas/index.js";
 import { DEFAULT_STORYBOARD_CONFIG, type StoryboardConfig } from "./config.js";
@@ -547,6 +548,16 @@ function collectDeletedImplementations(
   return bySubject;
 }
 
+function copyMeta({ number, title, body, url, author }: PullRequestMeta): PullRequestMeta {
+  return {
+    number,
+    title,
+    body,
+    ...(url !== undefined ? { url } : {}),
+    ...(author !== undefined ? { author } : {}),
+  };
+}
+
 export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
   const config = options.config ?? DEFAULT_STORYBOARD_CONFIG;
   const gitattributesRules = parseGitattributes(options.gitattributes);
@@ -651,15 +662,11 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
 
   return {
     schemaVersion: SCHEMA_VERSION,
-    pr: {
+    change: {
       repo: pr.repo,
-      number: pr.number,
-      title: pr.title,
-      body: pr.body,
-      ...(pr.url !== undefined ? { url: pr.url } : {}),
-      ...(pr.author !== undefined ? { author: pr.author } : {}),
       baseSha: pr.baseSha,
       headSha: pr.headSha,
+      ...(pr.pullRequest !== undefined ? { pullRequest: copyMeta(pr.pullRequest) } : {}),
     },
     files,
     verificationFiles,

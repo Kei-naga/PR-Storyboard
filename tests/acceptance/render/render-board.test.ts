@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   analyzePr,
   BoardSchema,
+  boardKeyOf,
   LocalFileBoardStore,
   renderAndSaveBoard,
   validateNarrative,
@@ -372,6 +373,31 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(saved.html).toContain("Fact");
   });
 
+  it("renders and saves the board of a change without a pull request under its two commits", async () => {
+    const world = createTestWorld({ initialTime: "2026-06-15T09:30:00.000Z" });
+    const store = new LocalFileBoardStore(createTempDir());
+    const { pullRequest: _, ...change } = buildPr()
+      .withRepo("example/app")
+      .withShas("aaaa111122223333", "bbbb444455556666")
+      .build();
+    const facts = analyzePr(change);
+
+    const saved = await renderAndSaveBoard({
+      facts,
+      narrative: null,
+      clock: world.clock,
+      generation: { mode: "manual", generator: "test" },
+      store,
+      language: "en",
+    });
+
+    expect(saved.html).toContain("<h1>aaaa111…bbbb444</h1>");
+    expect(saved.html).toContain("<title>Behavvy: example/app — aaaa111…bbbb444");
+    expect(saved.html).not.toMatch(/undefined|example\/app#/);
+    expect(path.basename(path.dirname(saved.boardPath))).toBe("aaaa111122223333..bbbb444455556666");
+    expect(await store.loadBoard(boardKeyOf(facts.change))).toEqual(saved.board);
+  });
+
   it("omits unsafe javascript: PR URLs and renders plain escaped PR title instead", async () => {
     const world = createTestWorld({ initialTime: "2026-06-15T09:30:00.000Z" });
     const pr = buildPr()
@@ -390,7 +416,10 @@ describe("renderAndSaveBoard acceptance flow", () => {
       ])
       .build();
 
-    const facts = analyzePr({ ...pr, url: "javascript:alert(1)" });
+    const facts = analyzePr({
+      ...pr,
+      pullRequest: { ...pr.pullRequest, url: "javascript:alert(1)" },
+    });
     const narrative: Narrative = {
       schemaVersion: 2,
       summary: {

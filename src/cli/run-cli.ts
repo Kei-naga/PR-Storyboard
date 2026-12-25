@@ -5,7 +5,6 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import {
   analyzePrDeep,
-  type Board,
   type BoardLanguage,
   type BoardStore,
   buildStickyComment,
@@ -20,6 +19,7 @@ import {
   LocalFileBoardStore,
   type Narrative,
   PrDataSchema,
+  type PublishableBoard,
   parseStoryboardConfig,
   publishToGitHubPages,
   pushToGitHubPages,
@@ -171,7 +171,7 @@ function parseGenerationMode(raw: string | undefined): GenerationMode {
   throw new RangeError(`Unsupported --mode "${raw}": expected "auto", "manual", or "facts-only".`);
 }
 
-async function readBoard(cwd: string, boardPath: string | undefined): Promise<Board> {
+async function readBoard(cwd: string, boardPath: string | undefined): Promise<PublishableBoard> {
   if (boardPath === undefined) {
     throw new RangeError("Option --board <board.json> is required.");
   }
@@ -381,7 +381,7 @@ export async function runCli(
         // files the generating job (where the AI ran) could have left behind.
         const html = renderBoardHtml(board, language !== undefined ? { language } : {});
         if (values.target === "github-pages") {
-          const baseUrl = values["base-url"] ?? defaultGitHubPagesUrl(board.facts.pr.repo);
+          const baseUrl = values["base-url"] ?? defaultGitHubPagesUrl(board.facts.change.repo);
           if (values.push === true) {
             if (values["site-dir"] !== undefined) {
               throw new RangeError("Option --push cannot be combined with --site-dir.");
@@ -390,10 +390,10 @@ export async function runCli(
               git: runGit,
               repoDir: cwd,
               remote: values.remote ?? "origin",
-              repo: board.facts.pr.repo,
+              repo: board.facts.change.repo,
             });
             if (mismatch !== undefined) throw new Error(mismatch.message);
-            const refusal = await refusePrivatePages(resolveScm(), board.facts.pr.repo, config);
+            const refusal = await refusePrivatePages(resolveScm(), board.facts.change.repo, config);
             if (refusal !== undefined) throw new Error(refusal.message);
             const pushed = await pushToGitHubPages({
               board,
@@ -459,9 +459,10 @@ export async function runCli(
           ...(language !== undefined ? { language } : {}),
         });
         const comments = resolveIssueComments();
+        const { change } = board.facts;
         const result = await upsertStickyComment(
           comments,
-          { repo: board.facts.pr.repo, prNumber: board.facts.pr.number },
+          { repo: change.repo, prNumber: change.pullRequest.number },
           body,
           values.author !== undefined ? { author: values.author } : {},
         );

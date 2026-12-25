@@ -176,11 +176,11 @@ describe("collectPr acceptance flow", () => {
 
     expect(resA.outputDir).toBe(path.join(outputBaseDir, "org-a", "service", "10-sharedsha"));
     expect(resB.outputDir).toBe(path.join(outputBaseDir, "org-b", "service", "10-sharedsha"));
-    expect(PrDataSchema.parse(JSON.parse(readFileSync(resA.outputPath, "utf8"))).title).toBe(
-      "Service A change",
-    );
-    expect(PrDataSchema.parse(JSON.parse(readFileSync(resB.outputPath, "utf8"))).title).toBe(
-      "Service B change",
-    );
+    expect(
+      PrDataSchema.parse(JSON.parse(readFileSync(resA.outputPath, "utf8"))).pullRequest?.title,
+    ).toBe("Service A change");
+    expect(
+      PrDataSchema.parse(JSON.parse(readFileSync(resB.outputPath, "utf8"))).pullRequest?.title,
+    ).toBe("Service B change");
   });
 });

@@ -77,7 +77,7 @@ function render(
   coverage: Facts["coverage"] = everythingJudged,
 ): string {
   const board: Board = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     generatedAt: "2026-06-15T09:30:00.000Z",
     generation: { mode: narrative === null ? "facts-only" : "manual", generator: "test" },
     degraded: narrative === null,

@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { parseRepoSlug, resolveArtifactDir, type ScmClient } from "../ports/index.js";
-import { type PrData, PrDataSchema } from "../schemas/index.js";
+import { boardKeyOf, parseRepoSlug, resolveArtifactDir, type ScmClient } from "../ports/index.js";
+import { PrDataSchema, type PullRequestData } from "../schemas/index.js";
 
 export interface CollectPrOptions {
   scm: Pick<ScmClient, "getPullRequest">;
@@ -11,7 +11,7 @@ export interface CollectPrOptions {
 }
 
 export interface CollectPrResult {
-  pr: PrData;
+  pr: PullRequestData;
   outputDir: string;
   outputPath: string;
 }
@@ -26,20 +26,23 @@ export async function collectPr(options: CollectPrOptions): Promise<CollectPrRes
     repo: options.repo,
     prNumber: options.prNumber,
   });
-  const pr = PrDataSchema.parse(rawPr);
+  const { pullRequest, ...change } = PrDataSchema.parse(rawPr);
+  if (pullRequest === undefined) {
+    throw new Error(`SCM response for ${options.repo}#${options.prNumber} has no pull request.`);
+  }
+  const pr: PullRequestData = { ...change, pullRequest };
 
-  if (pr.repo.toLowerCase() !== options.repo.toLowerCase() || pr.number !== options.prNumber) {
+  if (
+    pr.repo.toLowerCase() !== options.repo.toLowerCase() ||
+    pullRequest.number !== options.prNumber
+  ) {
     throw new Error(
-      `SCM response mismatch: requested ${options.repo}#${options.prNumber}, received ${pr.repo}#${pr.number}.`,
+      `SCM response mismatch: requested ${options.repo}#${options.prNumber}, received ${pr.repo}#${pullRequest.number}.`,
     );
   }
 
   const baseDir = options.outputBaseDir ?? path.resolve(".behavvy");
-  const outputDir = resolveArtifactDir(baseDir, {
-    repo: pr.repo,
-    prNumber: pr.number,
-    sha: pr.headSha,
-  });
+  const outputDir = resolveArtifactDir(baseDir, boardKeyOf(pr));
   const outputPath = path.join(outputDir, "pr.json");
 
   await mkdir(outputDir, { recursive: true });

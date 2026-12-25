@@ -1,5 +1,5 @@
 import { DEFAULT_STORYBOARD_CONFIG } from "../analyze/index.js";
-import type { BoardStore, SavedBoardPaths } from "../ports/index.js";
+import { type BoardStore, boardKeyOf, type SavedBoardPaths } from "../ports/index.js";
 import type {
   BehaviorFlowChangeStatus,
   BehaviorFlowKind,
@@ -138,6 +138,8 @@ interface Labels {
   exportChangeLabels: ExportChangeLabels;
   coverageLabels: CoverageLabels;
 }
+
+const SHORT_SHA_LENGTH = 7;
 
 const LABELS: Record<BoardLanguage, Labels> = {
   ja: {
@@ -919,9 +921,17 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
       ? `${board.generation.mode} / ${board.generation.generator} (${board.generation.model})`
       : `${board.generation.mode} / ${board.generation.generator}`;
 
-  const prTitleHtml = isSafeHttpUrl(facts.pr.url)
-    ? `<a href="${escapeHtml(facts.pr.url)}" rel="noopener noreferrer">${escapeHtml(facts.pr.title)}</a>`
-    : escapeHtml(facts.pr.title);
+  const { change } = facts;
+  const { pullRequest } = change;
+  const changeRef =
+    pullRequest === undefined ? change.repo : `${change.repo}#${pullRequest.number}`;
+  const changeTitle =
+    pullRequest?.title ??
+    `${change.baseSha.slice(0, SHORT_SHA_LENGTH)}…${change.headSha.slice(0, SHORT_SHA_LENGTH)}`;
+  const pullRequestUrl = pullRequest?.url;
+  const titleHtml = isSafeHttpUrl(pullRequestUrl)
+    ? `<a href="${escapeHtml(pullRequestUrl)}" rel="noopener noreferrer">${escapeHtml(changeTitle)}</a>`
+    : escapeHtml(changeTitle);
 
   const headlineHtml =
     narrative !== null
@@ -1528,7 +1538,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     groups.verification,
   );
 
-  const pageTitle = `Behavvy: ${facts.pr.repo}#${facts.pr.number} — ${facts.pr.title}`;
+  const pageTitle = `Behavvy: ${changeRef} — ${changeTitle}`;
 
   return `<!DOCTYPE html>
 <html lang="${lang}">
@@ -1923,13 +1933,13 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   <main>
     <header class="board-header" data-source="fact">
       <div class="header-top">
-        <div class="repo-ref">${badge("fact", labels)} <code>${escapeHtml(facts.pr.repo)}#${facts.pr.number}</code></div>
+        <div class="repo-ref">${badge("fact", labels)} <code>${escapeHtml(changeRef)}</code></div>
         <button type="button" class="theme-btn" data-theme-toggle>${escapeHtml(labels.themeToggle)}</button>
       </div>
-      <h1>${prTitleHtml}</h1>
+      <h1>${titleHtml}</h1>
       ${headlineHtml}
       <div class="meta">
-        <span>${escapeHtml(labels.commitsRange)}: <code>${escapeHtml(facts.pr.baseSha)}…${escapeHtml(facts.pr.headSha)}</code></span>
+        <span>${escapeHtml(labels.commitsRange)}: <code>${escapeHtml(change.baseSha)}…${escapeHtml(change.headSha)}</code></span>
         <span>${escapeHtml(labels.generatedAt)}: <code>${escapeHtml(board.generatedAt)}</code></span>
         <span>${escapeHtml(labels.generation)}: <code>${escapeHtml(generationText)}</code></span>
         <span>+${facts.stats.totalAdditions} / -${facts.stats.totalDeletions} (${facts.stats.includedFiles}/${facts.stats.totalFiles})</span>
@@ -1975,14 +1985,6 @@ export async function renderAndSaveBoard(
   const html = renderBoardHtml(board, {
     ...(options.language !== undefined ? { language: options.language } : {}),
   });
-  const paths = await options.store.saveBoard(
-    {
-      repo: board.facts.pr.repo,
-      prNumber: board.facts.pr.number,
-      sha: board.facts.pr.headSha,
-    },
-    board,
-    html,
-  );
+  const paths = await options.store.saveBoard(boardKeyOf(board.facts.change), board, html);
   return { board, html, ...paths };
 }

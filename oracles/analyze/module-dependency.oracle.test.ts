@@ -310,11 +310,13 @@ function toInputs(plan: Plan): { pr: PrData; repoSnapshot: RepoAnalysisSnapshot 
   });
   return {
     pr: {
-      schemaVersion: 2,
+      schemaVersion: 3,
       repo: "example/pr-storyboard",
-      number: 47,
-      title: "Move modules",
-      body: "",
+      pullRequest: {
+        number: 47,
+        title: "Move modules",
+        body: "",
+      },
       baseSha: "1111111",
       headSha: "2222222",
       commits: [{ sha: "2222222", message: "Move modules" }],

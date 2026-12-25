@@ -184,12 +184,14 @@ function model(plan: Plan): View {
 
 function toFacts({ unjudged, depth, read, left }: Plan): Facts {
   return {
-    schemaVersion: 2,
-    pr: {
+    schemaVersion: 3,
+    change: {
       repo: "example/app",
-      number: 127,
-      title: "Change files",
-      body: "",
+      pullRequest: {
+        number: 127,
+        title: "Change files",
+        body: "",
+      },
       baseSha: "1111111",
       headSha: "2222222",
     },

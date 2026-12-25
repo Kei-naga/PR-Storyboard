@@ -135,12 +135,14 @@ function model(plan: Plan): Array<Row> {
 
 function toFacts(plan: Plan): Facts {
   return {
-    schemaVersion: 2,
-    pr: {
+    schemaVersion: 3,
+    change: {
       repo: "example/pr-storyboard",
-      number: 84,
-      title: "Change exports",
-      body: "",
+      pullRequest: {
+        number: 84,
+        title: "Change exports",
+        body: "",
+      },
       baseSha: "1111111",
       headSha: "2222222",
     },

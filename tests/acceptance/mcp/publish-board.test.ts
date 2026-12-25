@@ -274,11 +274,10 @@ describe("publish_board", () => {
     const key = { repo: "Example/App", prNumber: 42, sha: "bbb2222" };
     const saved = await world.boardStore.loadBoard(key);
     if (saved === null) throw new Error("render_board saved no board");
-    await world.boardStore.saveBoard(
-      key,
-      { ...saved, facts: { ...saved.facts, pr: { ...saved.facts.pr, number: 7 } } },
-      "",
-    );
+    const { pullRequest } = saved.facts.change;
+    if (pullRequest === undefined) throw new Error("the saved board has no pull request");
+    pullRequest.number = 7;
+    await world.boardStore.saveBoard(key, saved, "");
 
     const result = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
 
