@@ -54,6 +54,7 @@ const BUILTIN_NOISE_RULES: ReadonlyArray<{ reason: string; patterns: ReadonlyArr
       "*.min.css",
     ],
   },
+  { reason: "generated-path", patterns: collect((language) => language.generatedPaths) },
 ];
 
 const DB_MIGRATION_PATTERNS: ReadonlyArray<string> = [
@@ -79,7 +80,8 @@ const CI_DEPLOY_PATTERNS: ReadonlyArray<string> = [
 const AUTH_PATH_PATTERN =
   /(?:^|[/._-])(auth|oauth|oidc|session|token|jwt|rbac|acl|permission|security|login)(?:[/._-]|$)/i;
 const ENV_PATCH_PATTERN = patternOf((language) => language.envAccess, String.raw`\b`);
-const GENERATED_MARKER_PATTERN = /Code generated .*DO NOT EDIT|@generated\b/i;
+const GENERATED_MARKER_PATTERN =
+  /Code generated .*DO NOT EDIT|GENERATED CODE - DO NOT MODIFY BY HAND|@generated\b/i;
 const GENERATED_MARKER_MAX_HEADER_LINES = 5;
 const HUNK_HEADER_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm;
 const HUNK_LINE_START_PATTERN = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;

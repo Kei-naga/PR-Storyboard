@@ -47,6 +47,8 @@ export interface LanguageDefinition {
   readonly manifests?: ReadonlyArray<Manifest>;
   readonly lockfiles?: ReadonlyArray<string>;
   readonly generatedMocks?: ReadonlyArray<string>;
+  /** Names that code generators give their output. */
+  readonly generatedPaths?: ReadonlyArray<string>;
   readonly envAccess?: ReadonlyArray<RegExp>;
 }
 
@@ -267,6 +269,8 @@ export const LANGUAGES: ReadonlyArray<LanguageDefinition> = [
     testPaths: ["**/integration_test/**", "**/test_driver/**"],
     assertions: [EXPECT],
     generatedMocks: ["*.mocks.dart"],
+    generatedPaths: ["*.g.dart", "*.freezed.dart", "*.gr.dart", "*.gen.dart"],
+    lockfiles: ["pubspec.lock"],
     manifests: [{ path: "pubspec.yaml" }],
   },
   {

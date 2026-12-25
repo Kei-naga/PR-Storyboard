@@ -46,13 +46,16 @@
  * For every file in `pr.files`, `analyzePr` classifies it as `"noise"` with a deterministic
  * `exclusionReason` iff it matches `.behavvy.yml` `noise.extra`, an active `.gitattributes`
  * `linguist-generated`/`linguist-vendored` rule (last match wins, honoring `-attr`/`=false`), a
- * built-in lockfile/snapshot/mock (including Dart's `*.mocks.dart`)/fixture/generated-path rule, or
- * a generated-code patch marker in a comment line (`//`, `#`, `/*`, `*`, `--`, `<!--`) within the
- * first 5 lines of the new file, or of the old file when the file is deleted; otherwise
- * `"included"`. A deleted generated file that counts as included raises risks nobody can act on,
+ * built-in lockfile (including Dart's `pubspec.lock`)/snapshot/mock (including Dart's
+ * `*.mocks.dart`)/fixture/generated-path (including Dart's `*.g.dart`, `*.freezed.dart`,
+ * `*.gr.dart`, and `*.gen.dart`) rule, or a generated-code patch marker (including Dart's
+ * `GENERATED CODE - DO NOT MODIFY BY HAND`) in a comment line (`//`, `#`, `/*`, `*`, `--`,
+ * `<!--`) within the first 5 lines of the new file, or of the old file when the file is deleted;
+ * otherwise `"included"`. A deleted generated file that counts as included raises risks nobody can act on,
  * such as a high `test-deletion` for a generated mock
  * (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga),
- * 2026-12-12; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22).
+ * 2026-12-12; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22; issue #33; Decision
+ * by Kei-naga (GitHub Kei-naga), 2026-12-25).
  *
  * For every file in `pr.files`, `changedLineRanges` contains one closed interval `{ start, end }`
  * (`1 <= start <= end`) per unified diff hunk in `file.patch` with `newCount > 0`, and is empty
@@ -97,7 +100,7 @@ import type { FactFile, Facts, PrData, PrFile } from "../../src/core/schemas/ind
 const AUTHORITY_STATS =
   "docs/CONCEPT.md §3.3 and §5.3; docs/adr/0003-untrusted-ai-output.md; docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: Facts preserves every file with consistent stats, noise exclusion reasons, and truncation based on included changed lines exceeding maxChangedLines";
 const AUTHORITY_NOISE =
-  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: *.mocks.dart is a mock, and a deleted file is judged by the marker within the first 5 lines of the old file (removed patch lines)";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: *.mocks.dart is a mock, and a deleted file is judged by the marker within the first 5 lines of the old file (removed patch lines); issue #33; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: pubspec.lock is a lockfile; *.g.dart, *.freezed.dart, *.gr.dart, and *.gen.dart are generated paths; and GENERATED CODE - DO NOT MODIFY BY HAND is a generated-code marker, in deleted files too";
 const AUTHORITY_RANGES =
   "docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: changedLineRanges extracts [newStart, newStart + newCount - 1] for each unified diff hunk with newCount > 0";
 const AUTHORITY_RISKS =
@@ -133,6 +136,15 @@ type NoiseCaseKind =
   | "generated-marker-late-line-ignored"
   | "generated-marker-removed-only"
   | "mock-dart"
+  | "lockfile-dart"
+  | "generated-path-dart-g"
+  | "generated-path-dart-freezed"
+  | "generated-path-dart-gr"
+  | "generated-path-dart-gen"
+  | "handwritten-dart-near-miss"
+  | "generated-marker-dart"
+  | "generated-marker-dart-deleted"
+  | "generated-marker-dart-code-line"
   | "generated-marker-deleted-file"
   | "generated-marker-deleted-late-line"
   | "generated-marker-deleted-code-line"
@@ -251,6 +263,15 @@ const noiseCaseKindArbitrary: fc.Arbitrary<NoiseCaseKind> = fc.constantFrom(
   "generated-marker-late-line-ignored" as const,
   "generated-marker-removed-only" as const,
   "mock-dart" as const,
+  "lockfile-dart" as const,
+  "generated-path-dart-g" as const,
+  "generated-path-dart-freezed" as const,
+  "generated-path-dart-gr" as const,
+  "generated-path-dart-gen" as const,
+  "handwritten-dart-near-miss" as const,
+  "generated-marker-dart" as const,
+  "generated-marker-dart-deleted" as const,
+  "generated-marker-dart-code-line" as const,
   "generated-marker-deleted-file" as const,
   "generated-marker-deleted-late-line" as const,
   "generated-marker-deleted-code-line" as const,
@@ -665,6 +686,139 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         options: {},
         expectedClassification: "noise",
         expectedReason: "mock",
+      };
+    case "lockfile-dart":
+      return {
+        pr: makeBasePr([
+          {
+            path: idx % 2 === 0 ? "pubspec.lock" : `packages/app_${idx}/pubspec.lock`,
+            status: "modified",
+            additions: 50,
+            deletions: 20,
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "lockfile",
+      };
+    case "generated-path-dart-g":
+      return {
+        pr: makeBasePr([
+          {
+            path: `lib/models/user_${idx}.g.dart`,
+            status: "modified",
+            additions: 100,
+            deletions: 10,
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "generated-path",
+      };
+    case "generated-path-dart-freezed":
+      return {
+        pr: makeBasePr([
+          {
+            path: `lib/models/user_${idx}.freezed.dart`,
+            status: "modified",
+            additions: 100,
+            deletions: 10,
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "generated-path",
+      };
+    case "generated-path-dart-gr":
+      return {
+        pr: makeBasePr([
+          {
+            path: `lib/models/user_${idx}.gr.dart`,
+            status: "modified",
+            additions: 100,
+            deletions: 10,
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "generated-path",
+      };
+    case "generated-path-dart-gen":
+      return {
+        pr: makeBasePr([
+          {
+            path: `lib/models/user_${idx}.gen.dart`,
+            status: "modified",
+            additions: 100,
+            deletions: 10,
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "generated-path",
+      };
+    case "handwritten-dart-near-miss":
+      // Names that end in the same letters without the dot that marks a generated file.
+      return {
+        pr: makeBasePr([
+          {
+            path: ["lib/debug.dart", "lib/gen.dart", "lib/freezed.dart", "lib/gr.dart"][
+              idx % 4
+            ] as string,
+            status: "modified",
+            additions: 5,
+            deletions: 1,
+          },
+        ]),
+        options: {},
+        expectedClassification: "included",
+        expectedReason: undefined,
+      };
+    case "generated-marker-dart":
+      return {
+        pr: makeBasePr([
+          {
+            path: `lib/src/schema_${idx}.dart`,
+            status: "added",
+            additions: 2,
+            deletions: 0,
+            patch:
+              "@@ -0,0 +1,2 @@\n+// GENERATED CODE - DO NOT MODIFY BY HAND\n+class Schema {}\n",
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "generated-marker",
+      };
+    case "generated-marker-dart-deleted":
+      return {
+        pr: makeBasePr([
+          {
+            path: `test/schema_${idx}_test.dart`,
+            status: "deleted",
+            additions: 0,
+            deletions: 2,
+            patch: "@@ -1,2 +0,0 @@\n-// GENERATED CODE - DO NOT MODIFY BY HAND\n-void main() {}\n",
+          },
+        ]),
+        options: {},
+        expectedClassification: "noise",
+        expectedReason: "generated-marker",
+      };
+    case "generated-marker-dart-code-line":
+      return {
+        pr: makeBasePr([
+          {
+            path: `lib/src/builder_${idx}.dart`,
+            status: "added",
+            additions: 1,
+            deletions: 0,
+            patch: "@@ -0,0 +1,1 @@\n+const header = 'GENERATED CODE - DO NOT MODIFY BY HAND';\n",
+          },
+        ]),
+        options: {},
+        expectedClassification: "included",
+        expectedReason: undefined,
       };
     case "generated-marker-deleted-file": {
       // The marker sits on old line 1 to 5, below the rest of the header comment.
@@ -1939,7 +2093,7 @@ oracleProperty({
   work: { ratio: 1.01 },
   law: {
     statement:
-      "For every file in pr.files, analyzePr classifies it as noise with a deterministic exclusionReason iff it matches config noise.extra, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile/snapshot/mock (including *.mocks.dart)/fixture/generated-path rule, or a generated-code marker in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines), or of the old file (removed patch lines) when the file is deleted; otherwise included.",
+      "For every file in pr.files, analyzePr classifies it as noise with a deterministic exclusionReason iff it matches config noise.extra, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile (including pubspec.lock)/snapshot/mock (including *.mocks.dart)/fixture/generated-path (including *.g.dart, *.freezed.dart, *.gr.dart, and *.gen.dart) rule, or a generated-code marker (including Dart's GENERATED CODE - DO NOT MODIFY BY HAND) in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines), or of the old file (removed patch lines) when the file is deleted; otherwise included.",
     authority: AUTHORITY_NOISE,
     limits:
       "Representative files covering every built-in noise category, .gitattributes override/negation, and config noise.extra.",
@@ -1967,6 +2121,15 @@ oracleProperty({
       "noise-generated-marker-late-line-ignored",
       "noise-generated-marker-removed-only",
       "noise-mock-dart",
+      "noise-lockfile-dart",
+      "noise-generated-path-dart-g",
+      "noise-generated-path-dart-freezed",
+      "noise-generated-path-dart-gr",
+      "noise-generated-path-dart-gen",
+      "noise-handwritten-dart-near-miss",
+      "noise-generated-marker-dart",
+      "noise-generated-marker-dart-deleted",
+      "noise-generated-marker-dart-code-line",
       "noise-generated-marker-deleted-file",
       "noise-generated-marker-deleted-late-line",
       "noise-generated-marker-deleted-code-line",
@@ -1999,6 +2162,15 @@ oracleProperty({
         "generated-marker-late-line-ignored",
         "generated-marker-removed-only",
         "mock-dart",
+        "lockfile-dart",
+        "generated-path-dart-g",
+        "generated-path-dart-freezed",
+        "generated-path-dart-gr",
+        "generated-path-dart-gen",
+        "handwritten-dart-near-miss",
+        "generated-marker-dart",
+        "generated-marker-dart-deleted",
+        "generated-marker-dart-code-line",
         "generated-marker-deleted-file",
         "generated-marker-deleted-late-line",
         "generated-marker-deleted-code-line",
@@ -2056,6 +2228,14 @@ oracleProperty({
       name: "rejects including a deleted generated file",
       law: "analyze-noise-classification-rules",
       history: { constructed: "classifies generated-marker-deleted-file" },
+      driver: (_plan, observe) => {
+        observe("classification", { classification: "included", exclusionReason: null });
+      },
+    },
+    {
+      name: "rejects including a generated Dart file",
+      law: "analyze-noise-classification-rules",
+      history: { constructed: "classifies generated-path-dart-g" },
       driver: (_plan, observe) => {
         observe("classification", { classification: "included", exclusionReason: null });
       },

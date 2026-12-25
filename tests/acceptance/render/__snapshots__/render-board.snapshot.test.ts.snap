@@ -1299,7 +1299,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       <div class="section-head">
         <h2>最初に確認したいシグナル</h2>
       </div>
-      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Authentication or permission path changed: src/auth/session.ts</strong> <button type="button" class="link-btn" data-jump-view="checks">詳細を見る →</button></li><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>Test disabled in src/auth/session.test.ts</strong> — Disabling markers: +1 -0 <button type="button" class="link-btn" data-jump-view="checks">詳細を見る →</button></li><li class="attention-item attention-discrepancy" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <strong>説明のつかない変更:</strong> Lockfile updated alongside auth code. <button type="button" class="link-btn" data-jump-view="risks">詳細を見る →</button></li></ul>
+      <ul class="attention-list"><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>認証または権限に関わるファイルを変更: src/auth/session.ts</strong> <button type="button" class="link-btn" data-jump-view="checks">詳細を見る →</button></li><li class="attention-item attention-high" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> <strong>テストを無効化: src/auth/session.test.ts</strong> — 無効化の指定: +1 -0 <button type="button" class="link-btn" data-jump-view="checks">詳細を見る →</button></li><li class="attention-item attention-discrepancy" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <strong>説明のつかない変更:</strong> Lockfile updated alongside auth code. <button type="button" class="link-btn" data-jump-view="risks">詳細を見る →</button></li></ul>
     </section>
       <section class="card" id="coverage" data-source="fact">
   <div class="section-head">
@@ -1340,7 +1340,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   <div class="comparison-list">
     <article class="comparison-card" data-source="ai">
       <div class="comparison-head">
-        <h3 class="comparison-topic">Session token persistence</h3>
+        <h3 class="comparison-topic"><span>Session token persistence</span></h3>
         <span class="actor-pill">対象: Signed-in browser users</span>
       </div>
       <div class="comparison-grid">
@@ -1363,7 +1363,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     </article>
     <article class="comparison-card" data-source="ai">
       <div class="comparison-head">
-        <h3 class="comparison-topic">Session expiry</h3>
+        <h3 class="comparison-topic"><span>Session expiry</span></h3>
         
       </div>
       <div class="comparison-grid">
@@ -1381,7 +1381,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       <div class="verification verification-weakened" data-verification-status="weakened">
         <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 対応する検証が弱まった</span>
         <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.test.ts" data-test-origin="changed"><code>src/auth/session.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
-        <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">test-disabled</span> Test disabled in src/auth/session.test.ts</span></div>
+        <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">test-disabled</span> テストを無効化: src/auth/session.test.ts</span></div>
       </div>
     </article>
   </div>
@@ -1410,7 +1410,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
   <div class="section-head">
     <h2>振る舞い・状態遷移フロー <span class="badge badge-ai" data-source="ai">AI 推定</span> <span class="kind-pill">処理フロー</span></h2>
   </div>
-  <h3 class="flow-title">Login session storage transition</h3>
+  <h3 class="flow-title"><span>Login session storage transition</span></h3>
   <div class="flow-legend"><span class="legend-item"><span class="legend-swatch swatch-unchanged"></span>変更なし</span><span class="legend-item"><span class="legend-swatch swatch-added"></span>追加</span><span class="legend-item"><span class="legend-swatch swatch-changed"></span>変更</span><span class="legend-item"><span class="legend-swatch swatch-removed"></span>削除</span></div>
   <div class="svg-viewport"><svg class="board-svg behavior-flow-svg" viewBox="0 0 644 138" role="img" aria-label="振る舞い・状態遷移フロー: Login session storage transition">
     <defs><marker id="bf-arrow-unchanged" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-unchanged"/></marker><marker id="bf-arrow-added" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-added"/></marker><marker id="bf-arrow-changed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-changed"/></marker><marker id="bf-arrow-removed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-removed"/></marker></defs>
@@ -1497,7 +1497,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
       <div class="verification verification-weakened" data-verification-status="weakened">
         <span class="verification-pill verification-pill-weakened" data-source="fact"><span class="badge badge-fact" data-source="fact">事実</span> 対応する検証が弱まった</span>
         <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.test.ts" data-test-origin="changed"><code>src/auth/session.test.ts</code> <span class="origin-tag">PR で変更</span></button></div>
-        <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">test-disabled</span> Test disabled in src/auth/session.test.ts</span></div>
+        <div class="weakened-by" data-source="fact"><span class="evidence-label">弱体化のシグナル:</span> <span class="weakened-signal"><span class="kind-pill">test-disabled</span> テストを無効化: src/auth/session.test.ts</span></div>
       </div>
     </li></ul>
 </section>
@@ -1511,9 +1511,9 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
             <span class="sev-pill sev-high">HIGH</span>
             
             <span class="kind-pill">test-disabled</span>
-            <strong>Test disabled in src/auth/session.test.ts</strong>
+            <strong>テストを無効化: src/auth/session.test.ts</strong>
           </div>
-          <p class="risk-detail">Disabling markers: +1 -0</p>
+          <p class="risk-detail">無効化の指定: +1 -0</p>
           <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.test.ts"><code>src/auth/session.test.ts</code></button></div>
         </li></ul>
 </section>
@@ -1527,7 +1527,7 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
             <span class="sev-pill sev-high">HIGH</span>
             <span class="area-pill">権限</span>
             <span class="kind-pill">auth-permission</span>
-            <strong>Authentication or permission path changed: src/auth/session.ts</strong>
+            <strong>認証または権限に関わるファイルを変更: src/auth/session.ts</strong>
           </div>
           
           <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/auth/session.ts"><code>src/auth/session.ts</code></button></div>
