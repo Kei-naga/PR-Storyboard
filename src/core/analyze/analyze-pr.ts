@@ -26,7 +26,7 @@ import {
   SNAPSHOT_PATH_PATTERNS,
 } from "./file-roles.js";
 import { matchGlob } from "./glob.js";
-import { anyOf, collect } from "./languages.js";
+import { collect, patternOf } from "./languages.js";
 import { detectVerificationChanges } from "./verification-changes.js";
 
 export interface AnalyzePrOptions {
@@ -39,10 +39,8 @@ const TEST_INSUFFICIENT_LINE_THRESHOLD = 50;
 const BUILTIN_NOISE_RULES: ReadonlyArray<{ reason: string; patterns: ReadonlyArray<string> }> = [
   { reason: "lockfile", patterns: collect((language) => language.lockfiles) },
   { reason: "snapshot", patterns: SNAPSHOT_PATH_PATTERNS },
-  {
-    reason: "mock",
-    patterns: ["**/__mocks__/**", "*.mock.*", ...collect((language) => language.generatedMocks)],
-  },
+  { reason: "mock", patterns: ["**/__mocks__/**", "*.mock.*"] },
+  { reason: "mock", patterns: collect((language) => language.generatedMocks) },
   { reason: "fixture", patterns: ["**/fixtures/**", "**/__fixtures__/**"] },
   {
     reason: "generated-path",
@@ -79,7 +77,7 @@ const CI_DEPLOY_PATTERNS: ReadonlyArray<string> = [
 
 const AUTH_PATH_PATTERN =
   /(?:^|[/._-])(auth|oauth|oidc|session|token|jwt|rbac|acl|permission|security|login)(?:[/._-]|$)/i;
-const ENV_PATCH_PATTERN = new RegExp(`\\b${anyOf(collect((language) => language.envAccess))}`);
+const ENV_PATCH_PATTERN = patternOf((language) => language.envAccess, String.raw`\b`);
 const GENERATED_MARKER_PATTERN = /Code generated .*DO NOT EDIT|@generated\b/i;
 const GENERATED_MARKER_MAX_HEADER_LINES = 5;
 const HUNK_HEADER_PATTERN = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm;

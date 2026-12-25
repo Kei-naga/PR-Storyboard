@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anyOf, collect, LANGUAGES, languageOfExtension } from "./languages.js";
+import { collect, LANGUAGES, languageOfExtension, patternOf } from "./languages.js";
 import { selectCandidateRepoFiles } from "./worktree.js";
 
 describe("LANGUAGES", () => {
@@ -56,11 +56,14 @@ describe("languageOfExtension", () => {
   });
 });
 
-describe("anyOf", () => {
-  it("binds the alternatives together under a prefix", () => {
-    const pattern = new RegExp(`^${anyOf([/a/, /b/])}$`);
-
-    expect(["a", "b", "ab", "xb"].filter((text) => pattern.test(text))).toEqual(["a", "b"]);
+describe("patternOf", () => {
+  it.each([
+    ["process.env.A", true],
+    ["os.Getenv", true],
+    ["x process.env.A", false],
+    ["x os.Getenv", false],
+  ])("binds every alternative to the prefix: %s", (text, matches) => {
+    expect(patternOf((language) => language.envAccess, "^").test(text)).toBe(matches);
   });
 });
 

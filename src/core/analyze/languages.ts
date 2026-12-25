@@ -281,7 +281,11 @@ export function collect<T>(
   return [...new Set(LANGUAGES.flatMap((language) => listOf(language) ?? []))];
 }
 
-/** The source of a pattern that matches where any of the given ones does. */
-export function anyOf(patterns: ReadonlyArray<RegExp>): string {
-  return `(?:${patterns.map((pattern) => pattern.source).join("|")})`;
+/** Matches where the prefix is followed by any of the patterns that the languages list under one key. */
+export function patternOf(
+  listOf: (language: LanguageDefinition) => ReadonlyArray<RegExp> | undefined,
+  prefix = "",
+): RegExp {
+  const alternatives = collect(listOf).map((pattern) => pattern.source);
+  return new RegExp(`${prefix}(?:${alternatives.join("|")})`);
 }

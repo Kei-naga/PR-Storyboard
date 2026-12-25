@@ -1,7 +1,7 @@
 import type { PrFile } from "../schemas/index.js";
 import type { RiskDraft } from "./constraint-signals.js";
 import { isDocPath, isSnapshotPath, isTestCodePath } from "./file-roles.js";
-import { anyOf, collect } from "./languages.js";
+import { patternOf } from "./languages.js";
 
 interface ClassifiedPrFile {
   file: PrFile;
@@ -10,15 +10,14 @@ interface ClassifiedPrFile {
 
 export const SNAPSHOT_BULK_UPDATE_LINES = 20;
 
-const DISABLING_MARKER = new RegExp(anyOf(collect((language) => language.disablingMarkers)));
-const ASSERTION = new RegExp(anyOf(collect((language) => language.assertions)));
+const DISABLING_MARKER = patternOf((language) => language.disablingMarkers);
+const ASSERTION = patternOf((language) => language.assertions);
 // A directive takes effect only at the start of a comment; anywhere later in one, it is prose.
-const SUPPRESSION_DIRECTIVE = new RegExp(
-  `^(?:\\/\\/|\\/\\*|#)\\s*${anyOf(collect((language) => language.suppressionDirectives))}`,
+const SUPPRESSION_DIRECTIVE = patternOf(
+  (language) => language.suppressionDirectives,
+  String.raw`^(?:\/\/|\/\*|#)\s*`,
 );
-const SUPPRESSION_ATTRIBUTE = new RegExp(
-  anyOf(collect((language) => language.suppressionAttributes)),
-);
+const SUPPRESSION_ATTRIBUTE = patternOf((language) => language.suppressionAttributes);
 // A `/` after one of these, or at the start, opens a regex literal; after a value it divides.
 const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;]|=>|\breturn)\s*$/;
 const BLOCK_COMMENT_CONTINUATION = /^\s*\*/;
