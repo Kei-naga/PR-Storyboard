@@ -397,8 +397,8 @@
       <h1><a href="https://github.com/Kei-naga/behavvy/pull/161" rel="noopener noreferrer">Publish to npm from a tag after an approval</a></h1>
       <p class="board-headline" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <span>バージョンのタグを push すると、確認済みのパッケージが、メンテナーの承認後に npm へ公開されるようになる</span></p>
       <div class="meta">
-        <span>対象範囲: <code>06abef00c5dc376765aab9a4255f24d2b9b62634…7bdb70622ee2142893e4bef2aa413719aedf2164</code></span>
-        <span>生成日時: <code>2026-12-25T09:37:47.845Z</code></span>
+        <span>対象範囲: <code>a656beb7af783981b7a59968a84a43a2713ea70d…4cadd214ead1a82d9f5571a2232f573bcedc00ba</code></span>
+        <span>生成日時: <code>2026-12-25T10:08:01.056Z</code></span>
         <span>生成手段: <code>manual / Claude Code</code></span>
         <span>+159 / -0 (4/4)</span>
       </div>
@@ -423,7 +423,7 @@
       <span class="kpi-label">リスクシグナル</span>
       <span class="kpi-pills">
           <span class="sev-pill sev-high">H 1</span>
-          <span class="sev-pill sev-medium">M 2</span>
+          <span class="sev-pill sev-medium">M 1</span>
           
         </span>
     </button>
@@ -440,7 +440,7 @@
       <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">流れと影響 <span class="tab-count">2</span></button>
       <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約 <span class="tab-count">5</span></button>
       <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">4</span></button>
-      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">3</span></button>
+      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">2</span></button>
     </div>
     <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all>すべて表示</button>
   </nav>
@@ -456,7 +456,7 @@
     <h2>判定の範囲 <span class="badge badge-fact" data-source="fact">事実</span></h2>
   </div>
   <p data-depth="head-and-base">変更前と変更後のリポジトリを解析しました。</p>
-  <p data-sources>読んだソースファイル: 155 / 155</p>
+  <p data-sources>読んだソースファイル: 158 / 158</p>
   
 </section>
       <section class="card" id="summary" data-source="ai">
@@ -474,14 +474,14 @@
     </div>
     <div class="summary-block summary-block-emphasis">
       <div class="summary-label">What（振る舞いの変化）</div>
-      <p>release ワークフロー、パッケージを空のプロジェクトに入れて `npx` で起動を確かめるスクリプト、公開手順（CONTRIBUTING）、ADR-0034 を追加した。</p>
+      <p>release ワークフロー、パッケージを空のプロジェクトに入れて `npx` で起動を確かめるスクリプト、公開手順（CONTRIBUTING）、ADR-0035 を追加した。</p>
     </div>
     <div class="summary-block">
       <div class="summary-label">利用者・呼び出し元への影響</div>
       <p><strong class="impact-tag impact-yes">あり</strong> メンテナーは、タグの push と承認で公開できるようになる。利用者には、実際に公開されるまで影響がない。</p>
     </div>
   </div>
-  <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file=".github/workflows/release.yml"><code>.github/workflows/release.yml:L1-L76</code></button> <button type="button" class="evidence-chip" data-jump-file="docs/adr/0034-publish-from-tags-with-approval.md"><code>docs/adr/0034-publish-from-tags-with-approval.md:L7-L22</code></button></div>
+  <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file=".github/workflows/release.yml"><code>.github/workflows/release.yml:L1-L76</code></button> <button type="button" class="evidence-chip" data-jump-file="docs/adr/0035-publish-from-tags-with-approval.md"><code>docs/adr/0035-publish-from-tags-with-approval.md:L7-L22</code></button></div>
 </section>
       <section class="card" id="as-is-to-be" data-source="ai">
   <div class="section-head">
@@ -608,7 +608,7 @@
     </li><li class="starting-point-preview-item">
       <div class="starting-point-body">
         <div class="starting-point-top">
-          <button type="button" class="file-link-btn" data-jump-file="docs/adr/0034-publish-from-tags-with-approval.md"><code>docs/adr/0034-publish-from-tags-with-approval.md</code></button>
+          <button type="button" class="file-link-btn" data-jump-file="docs/adr/0035-publish-from-tags-with-approval.md"><code>docs/adr/0035-publish-from-tags-with-approval.md</code></button>
           <span class="diff-stat"><span class="diff-add">+27</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
         </div>
         <p class="starting-point-reason">承認を挟む理由と、採らなかった案が書かれている。</p>
@@ -917,7 +917,7 @@
               
             </li><li class="starting-point-card" data-source="ai">
               <div class="starting-point-card-head">
-                <button type="button" class="file-link-btn" data-jump-file="docs/adr/0034-publish-from-tags-with-approval.md"><code>docs/adr/0034-publish-from-tags-with-approval.md</code></button>
+                <button type="button" class="file-link-btn" data-jump-file="docs/adr/0035-publish-from-tags-with-approval.md"><code>docs/adr/0035-publish-from-tags-with-approval.md</code></button>
                 <span class="diff-stat"><span class="diff-add">+27</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
               </div>
               <p class="starting-point-reason">承認を挟む理由と、採らなかった案が書かれている。</p>
@@ -966,9 +966,9 @@
         <td><span class="file-status file-status-modified">modified</span></td>
         <td><span class="diff-stat"><span class="diff-add">+8</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
         <td><span data-source="ai">メンテナー向けの公開手順を追加。</span></td>
-      </tr><tr data-file-row data-file-path="docs/adr/0034-publish-from-tags-with-approval.md" data-file-dir="docs/adr" data-file-summary="タグから始めて人の承認を挟む公開方法を決めた ADR。" data-starting-point="true" data-has-risk="true">
+      </tr><tr data-file-row data-file-path="docs/adr/0035-publish-from-tags-with-approval.md" data-file-dir="docs/adr" data-file-summary="タグから始めて人の承認を挟む公開方法を決めた ADR。" data-starting-point="true" data-has-risk="true">
         <td>
-          <code>docs/adr/0034-publish-from-tags-with-approval.md</code>
+          <code>docs/adr/0035-publish-from-tags-with-approval.md</code>
           <span class="mini-pill mini-pill-priority">起点</span>
           <span class="mini-pill mini-pill-risk">リスクあり</span>
         </td>
@@ -995,21 +995,21 @@
     <div class="view-panel" id="panel-risks" data-view-panel="risks" role="tabpanel" aria-labelledby="tab-risks">
       <section class="card" id="risks">
   <div class="section-head">
-    <h2>リスク・副作用シグナル (3)</h2>
+    <h2>リスク・副作用シグナル (2)</h2>
   </div>
   <div class="toolbar">
     <div class="filter-group" role="group" aria-label="深刻度">
       <span class="filter-label">深刻度:</span>
       <button type="button" class="filter-btn is-active" data-risk-severity-filter="all">すべて</button>
       <button type="button" class="filter-btn" data-risk-severity-filter="high">High (1)</button>
-      <button type="button" class="filter-btn" data-risk-severity-filter="medium">Medium (2)</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="medium">Medium (1)</button>
       <button type="button" class="filter-btn" data-risk-severity-filter="low">Low (0)</button>
     </div>
     <div class="filter-group" role="group" aria-label="出所">
       <span class="filter-label">出所:</span>
       <button type="button" class="filter-btn is-active" data-risk-source-filter="all">すべて</button>
       <button type="button" class="filter-btn" data-risk-source-filter="fact">事実 (0)</button>
-      <button type="button" class="filter-btn" data-risk-source-filter="ai">AI 推定 (3)</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="ai">AI 推定 (2)</button>
     </div>
   </div>
   <ul class="risk-list"><li class="risk risk-high" data-risk-item data-severity="high" data-source="ai">
@@ -1020,16 +1020,7 @@
             <strong>承認者を設定しないと、タグの push だけで公開される</strong>
           </div>
           <p class="risk-detail">承認は GitHub の environment `npm` の設定に頼っている。リポジトリのコードだけでは強制できず、最初のタグの前にメンテナーの設定が必要。</p>
-          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file=".github/workflows/release.yml"><code>.github/workflows/release.yml:L42</code></button> <button type="button" class="evidence-chip" data-jump-file="docs/adr/0034-publish-from-tags-with-approval.md"><code>docs/adr/0034-publish-from-tags-with-approval.md:L26</code></button></div>
-        </li><li class="risk risk-medium" data-risk-item data-severity="medium" data-source="ai">
-          <div class="risk-head">
-            <span class="badge badge-ai" data-source="ai">AI 推定</span>
-            <span class="sev-pill sev-medium">MEDIUM</span>
-            <span class="kind-pill">other</span>
-            <strong>#160 より先にマージすると、ワークフローが失敗する</strong>
-          </div>
-          <p class="risk-detail">パッケージに含めるファイル、公開前のビルド、`private` の削除は #160 にある。</p>
-          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file=".github/workflows/release.yml"><code>.github/workflows/release.yml:L29-L30</code></button></div>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file=".github/workflows/release.yml"><code>.github/workflows/release.yml:L42</code></button> <button type="button" class="evidence-chip" data-jump-file="docs/adr/0035-publish-from-tags-with-approval.md"><code>docs/adr/0035-publish-from-tags-with-approval.md:L26</code></button></div>
         </li><li class="risk risk-medium" data-risk-item data-severity="medium" data-source="ai">
           <div class="risk-head">
             <span class="badge badge-ai" data-source="ai">AI 推定</span>
@@ -1037,7 +1028,7 @@
             <span class="kind-pill">missing-test-for-behavior-change</span>
             <strong>ワークフローは GitHub Actions でまだ動かしていない</strong>
           </div>
-          <p class="risk-detail">npm の認証と公開は未確認。確認スクリプトは手元で、#160 の内容から作ったパッケージで成功し、依存を1つ抜いたパッケージで失敗した。マージ後に手動で実行すると、公開の手前まで確かめられる。</p>
+          <p class="risk-detail">npm の認証と公開は未確認。確認スクリプトは手元で、#160 のマージ後のこのブランチから作ったパッケージで成功し、依存を1つ抜いたパッケージで失敗した。マージ後に手動で実行すると、公開の手前まで確かめられる。</p>
           <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file=".github/workflows/release.yml"><code>.github/workflows/release.yml:L1-L76</code></button></div>
         </li></ul>
   <p class="muted empty-notice" data-risk-empty hidden>条件に一致する項目はありません。</p>

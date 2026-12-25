@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T09:37:47.845Z",
+  "generatedAt": "2026-12-25T10:08:01.056Z",
   "generation": {
     "mode": "manual",
     "generator": "Claude Code"
@@ -12,11 +12,11 @@
       "repo": "Kei-naga/behavvy",
       "number": 161,
       "title": "Publish to npm from a tag after an approval",
-      "body": "## Summary\n\nPublishes the npm package from GitHub Actions: push a `v*` tag, approve the run, and the package goes to npm with a GitHub release. A published version cannot be replaced, so nothing is published without a person's approval.\n\n- **`release` workflow:** checks that the tag matches `package.json`, runs `npm run check`, packs the package and verifies the tarball. After approval in the GitHub environment `npm`, it publishes that same tarball and creates the GitHub release. Versions with a prerelease part go to the `next` tag on npm.\n- **`scripts/verify-package.mjs`:** installs the tarball into an empty project and starts the MCP server through `npx`, as a user would. It downloads dependencies, so it is not part of `npm run check` (ADR-0010).\n- **No npm token:** publishing uses npm trusted publishing, in a job that installs no packages.\n\nPart of #139 (the trial publish remains)\n\n**Merge #160 first.** It adds `files` and `prepack` and removes `private`; without it, this workflow fails.\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: none; the workflow verifies the package itself before publishing\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0034 (publish from tags, with an approval)\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (`CONTRIBUTING.md`, \"Releasing\")\n\n## Notes for reviewers\n\n- An AI agent wrote this change. The owner chose publishing after an approval on GitHub.\n- **Before the first tag, a maintainer must:**\n  - create the GitHub environment `npm` with a required reviewer. Without a reviewer, a tag publishes with no approval.\n  - register the trusted publisher on npm: `Kei-naga/behavvy`, `release.yml`, environment `npm`.\n- **Not tested yet:** the workflow has never run on GitHub Actions, and the npm authentication has not been tried. After the merge, running it by hand on `main` rehearses everything up to publishing.\n- **Tested locally:** `verify-package.mjs` passed on a tarball packed from the contents of #160, and failed on one with the `yaml` dependency removed.\n- **agy review:** 2 rounds. Round 1 had 2 high and 1 medium findings, all dismissed; round 2 had none.\n  - High, `registry-url` makes npm skip OIDC: in npm 11.20.0, `publish` tries OIDC before it reads the credentials, and the exchanged token replaces the placeholder.\n  - High, `package.json` cannot be packed yet: true of this branch alone, and solved by merging #160 first.\n  - Medium, `npx --no-install` no longer works: `npx` rewrites it to `--yes=false`. Run on a package that was not installed, it failed without downloading.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "body": "## Summary\n\nPublishes the npm package from GitHub Actions: push a `v*` tag, approve the run, and the package goes to npm with a GitHub release. A published version cannot be replaced, so nothing is published without a person's approval.\n\n- **`release` workflow:** checks that the tag matches `package.json`, runs `npm run check`, packs the package and verifies the tarball. After approval in the GitHub environment `npm`, it publishes that same tarball and creates the GitHub release. Versions with a prerelease part go to the `next` tag on npm.\n- **`scripts/verify-package.mjs`:** installs the tarball into an empty project and starts the MCP server through `npx`, as a user would. It downloads dependencies, so it is not part of `npm run check` (ADR-0010).\n- **No npm token:** publishing uses npm trusted publishing, in a job that installs no packages.\n\nPart of #139 (the trial publish remains)\n\nThe package setup this needs (`files`, `prepack`, no `private`) is in `main` with #160.\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: none; the workflow verifies the package itself before publishing\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0035 (publish from tags, with an approval)\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (`CONTRIBUTING.md`, \"Releasing\")\n\n## Notes for reviewers\n\n- An AI agent wrote this change. The owner chose publishing after an approval on GitHub.\n- **Before the first tag, a maintainer must:**\n  - create the GitHub environment `npm` with a required reviewer. Without a reviewer, a tag publishes with no approval.\n  - register the trusted publisher on npm: `Kei-naga/behavvy`, `release.yml`, environment `npm`.\n- **Not tested yet:** the workflow has never run on GitHub Actions, and the npm authentication has not been tried. After the merge, running it by hand on `main` rehearses everything up to publishing.\n- **Tested locally:** `verify-package.mjs` passed on a tarball packed from this branch after #160 was merged, and failed on one with the `yaml` dependency removed.\n- **agy review:** 3 rounds. Round 1 had 2 high and 1 medium findings, all dismissed; round 2, and round 3 after merging `main` and renumbering the ADR, had none.\n  - High, `registry-url` makes npm skip OIDC: in npm 11.20.0, `publish` tries OIDC before it reads the credentials, and the exchanged token replaces the placeholder.\n  - High, `package.json` cannot be packed yet: true at the time, and solved since #160 was merged.\n  - Medium, `npx --no-install` no longer works: `npx` rewrites it to `--yes=false`. Run on a package that was not installed, it failed without downloading.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\n\n",
       "url": "https://github.com/Kei-naga/behavvy/pull/161",
       "author": "Kei-naga",
-      "baseSha": "06abef00c5dc376765aab9a4255f24d2b9b62634",
-      "headSha": "7bdb70622ee2142893e4bef2aa413719aedf2164"
+      "baseSha": "a656beb7af783981b7a59968a84a43a2713ea70d",
+      "headSha": "4cadd214ead1a82d9f5571a2232f573bcedc00ba"
     },
     "files": [
       {
@@ -46,7 +46,7 @@
         ]
       },
       {
-        "path": "docs/adr/0034-publish-from-tags-with-approval.md",
+        "path": "docs/adr/0035-publish-from-tags-with-approval.md",
         "status": "added",
         "additions": 27,
         "deletions": 0,
@@ -87,6 +87,7 @@
       "oracles/render/export-changes.oracle.test.ts",
       "oracles/validate/board-checks.oracle.test.ts",
       "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
       "src/cli/run-cli.test.ts",
       "src/core/analyze/code-parser.test.ts",
       "src/core/analyze/config.test.ts",
@@ -111,6 +112,7 @@
       "src/core/validate/validate-narrative.test.ts",
       "tests/acceptance/analyze/analyze-pr-deep.test.ts",
       "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
       "tests/acceptance/cli/publish.test.ts",
       "tests/acceptance/cli/run-cli.test.ts",
       "tests/acceptance/collect/collect-pr.test.ts",
@@ -125,7 +127,6 @@
       "tests/acceptance/harness/oracle-laws.test.ts",
       "tests/acceptance/harness/safety-gate.test.ts",
       "tests/acceptance/harness/session-start.test.ts",
-      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
       "tests/acceptance/mcp/mcp-server.test.ts",
       "tests/acceptance/mcp/mcp-stdio.test.ts",
       "tests/acceptance/mcp/publish-board.test.ts",
@@ -157,8 +158,8 @@
       "unjudged": [],
       "repository": {
         "depth": "head-and-base",
-        "sourcesRead": 155,
-        "sourcesTotal": 155
+        "sourcesRead": 158,
+        "sourcesTotal": 158
       }
     },
     "dependencyGraph": {
@@ -206,7 +207,7 @@
       "headline": "バージョンのタグを push すると、確認済みのパッケージが、メンテナーの承認後に npm へ公開されるようになる",
       "why": "npm に公開した版は同じ番号で出し直せず、利用者は版を固定して使う。エージェントも日常的に git を操作するので、タグを push できることと公開してよいことを分ける必要がある。#139 のうち、公開の仕組みを用意するのが目的。",
       "approach": "GitHub Actions を、パッケージの作成と確認、npm への公開、GitHub Release の作成の3つのジョブに分けた。公開の直前で environment `npm` の承認を待ち、認証には保存するトークンのいらない trusted publishing を使う。",
-      "what": "release ワークフロー、パッケージを空のプロジェクトに入れて `npx` で起動を確かめるスクリプト、公開手順（CONTRIBUTING）、ADR-0034 を追加した。",
+      "what": "release ワークフロー、パッケージを空のプロジェクトに入れて `npx` で起動を確かめるスクリプト、公開手順（CONTRIBUTING）、ADR-0035 を追加した。",
       "userImpact": {
         "hasImpact": true,
         "description": "メンテナーは、タグの push と承認で公開できるようになる。利用者には、実際に公開されるまで影響がない。"
@@ -218,7 +219,7 @@
           "endLine": 76
         },
         {
-          "path": "docs/adr/0034-publish-from-tags-with-approval.md",
+          "path": "docs/adr/0035-publish-from-tags-with-approval.md",
           "startLine": 7,
           "endLine": 22
         }
@@ -315,7 +316,7 @@
           "reason": "公開前に何を確かめ、何で失敗するかが分かる。"
         },
         {
-          "path": "docs/adr/0034-publish-from-tags-with-approval.md",
+          "path": "docs/adr/0035-publish-from-tags-with-approval.md",
           "reason": "承認を挟む理由と、採らなかった案が書かれている。"
         }
       ],
@@ -329,7 +330,7 @@
           "summary": "パッケージを空のプロジェクトに入れ、npx で MCP サーバの起動を確かめる。"
         },
         {
-          "path": "docs/adr/0034-publish-from-tags-with-approval.md",
+          "path": "docs/adr/0035-publish-from-tags-with-approval.md",
           "summary": "タグから始めて人の承認を挟む公開方法を決めた ADR。"
         },
         {
@@ -351,22 +352,9 @@
             "endLine": 42
           },
           {
-            "path": "docs/adr/0034-publish-from-tags-with-approval.md",
+            "path": "docs/adr/0035-publish-from-tags-with-approval.md",
             "startLine": 26,
             "endLine": 26
-          }
-        ]
-      },
-      {
-        "kind": "other",
-        "severity": "medium",
-        "title": "#160 より先にマージすると、ワークフローが失敗する",
-        "detail": "パッケージに含めるファイル、公開前のビルド、`private` の削除は #160 にある。",
-        "evidence": [
-          {
-            "path": ".github/workflows/release.yml",
-            "startLine": 29,
-            "endLine": 30
           }
         ]
       },
@@ -374,7 +362,7 @@
         "kind": "missing-test-for-behavior-change",
         "severity": "medium",
         "title": "ワークフローは GitHub Actions でまだ動かしていない",
-        "detail": "npm の認証と公開は未確認。確認スクリプトは手元で、#160 の内容から作ったパッケージで成功し、依存を1つ抜いたパッケージで失敗した。マージ後に手動で実行すると、公開の手前まで確かめられる。",
+        "detail": "npm の認証と公開は未確認。確認スクリプトは手元で、#160 のマージ後のこのブランチから作ったパッケージで成功し、依存を1つ抜いたパッケージで失敗した。マージ後に手動で実行すると、公開の手前まで確かめられる。",
         "evidence": [
           {
             "path": ".github/workflows/release.yml",
