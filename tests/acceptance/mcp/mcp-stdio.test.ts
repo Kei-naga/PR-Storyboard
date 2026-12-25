@@ -53,6 +53,22 @@ describe("Behavvy MCP server over stdio", () => {
         "publish_board",
         "render_board",
       ]);
+      expect(Object.fromEntries(tools.tools.map((t) => [t.name, t.annotations]))).toEqual({
+        get_pr_facts: { readOnlyHint: true, openWorldHint: true },
+        get_board_schema: { readOnlyHint: true, openWorldHint: false },
+        render_board: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: true,
+        },
+        publish_board: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: true,
+        },
+      });
 
       const prompts = await client.listPrompts();
       expect(prompts.prompts.map((p) => p.name)).toEqual(["board"]);

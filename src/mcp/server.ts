@@ -168,6 +168,8 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
           .optional()
           .describe("Number of files per page (default 50)"),
       },
+      // Deep analysis adds a temporary git worktree but always removes it, so nothing is left changed.
+      annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async ({ pr, repo, page, pageSize }) => {
       try {
@@ -262,6 +264,7 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
       description:
         "Return the Narrative JSON Schema generated from the Zod source of truth along with authoring guidelines.",
       inputSchema: {},
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => {
       return {
@@ -303,6 +306,14 @@ export function createStoryboardMcpServer(deps: McpServerDependencies): McpServe
           .describe("Client/generator identifier (default mcp-client)"),
         model: z.string().optional().describe("AI model name that authored the narrative"),
         language: z.enum(["ja", "en"]).optional().describe("Board UI label language"),
+      },
+      // Another call only replaces this tool's own output for the same head; the new `generatedAt`
+      // does not make it a further effect.
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
       },
     },
     async ({ pr, repo, narrative, generator, model, language }) => {
