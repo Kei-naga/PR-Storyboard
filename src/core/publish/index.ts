@@ -6,6 +6,7 @@ export {
   pushToGitHubPages,
   runGit,
 } from "./git-pages.js";
+export { type PushTargetRefusal, refuseOtherPushTarget } from "./push-target.js";
 export {
   buildStickyComment,
   escapeMarkdownText,

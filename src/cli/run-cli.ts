@@ -23,6 +23,7 @@ import {
   parseStoryboardConfig,
   publishToGitHubPages,
   pushToGitHubPages,
+  refuseOtherPushTarget,
   refusePrivatePages,
   renderAndSaveBoard,
   renderBoardHtml,
@@ -384,7 +385,12 @@ export async function runCli(
             if (values["site-dir"] !== undefined) {
               throw new RangeError("Option --push cannot be combined with --site-dir.");
             }
-            const refusal = await refusePrivatePages(resolveScm(), board.facts.pr.repo, config);
+            const refusal =
+              (await refuseOtherPushTarget({
+                repo: board.facts.pr.repo,
+                repoDir: cwd,
+                ...(values.remote !== undefined ? { remote: values.remote } : {}),
+              })) ?? (await refusePrivatePages(resolveScm(), board.facts.pr.repo, config));
             if (refusal !== undefined) throw new Error(refusal.message);
             const pushed = await pushToGitHubPages({
               board,
