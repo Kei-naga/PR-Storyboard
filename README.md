@@ -113,7 +113,9 @@ The board lists what it could not check as "Not judged", so you never mistake it
 
 ## Configuration
 
-Behavvy works without configuration. To change a default, add a `.behavvy.yml` with only the settings you need to the root of your repository, and restart your agent.
+Behavvy works without configuration. To change a default, add a `.behavvy.yml` with only the settings you need to the root of your repository.
+
+Settings under `noise`, `risk`, and `limits` come from the base branch of the pull request, so they take effect once merged, and a pull request cannot change how its own board is made. `language` and `publish` come from your local copy: restart your agent after changing them.
 
 ```yaml
 # Language of the board's labels: en (default) or ja.

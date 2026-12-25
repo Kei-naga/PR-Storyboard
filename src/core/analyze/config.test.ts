@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MAX_CHANGED_LINES, parseStoryboardConfig } from "./config.js";
+import { ConfigError, DEFAULT_MAX_CHANGED_LINES, parseStoryboardConfig } from "./config.js";
 
 describe("parseStoryboardConfig", () => {
   it("returns default configuration for empty YAML", () => {
@@ -69,6 +69,30 @@ limits:
   it("reads language, and falls back to English when the file does not name one", () => {
     expect(parseStoryboardConfig("language: ja\n").language).toBe("ja");
     expect(parseStoryboardConfig("noise:\n  extra: []\n").language).toBe("en");
+  });
+
+  it.each([
+    ["language: EN\n", 'language: expected "ja" or "en"'],
+    ["noise: 1\n", "noise: expected a mapping of settings"],
+    ["- a\n", "expected a mapping of settings"],
+    ["noise:\n  extra: gen/**\n", "noise.extra: expected a list"],
+    ["noise:\n  extra: [a, 1]\n", "noise.extra.1: expected text"],
+    ["risk:\n  module_dependencies: [src]\n", "risk.module_dependencies: expected true or false"],
+    ["limits:\n  max_changed_lines: many\n", "limits.max_changed_lines: expected a number"],
+    ["limits:\n  max_changed_lines: 1.5\n", "limits.max_changed_lines: expected a whole number"],
+    ["limits:\n  max_changed_lines: 0\n", "limits.max_changed_lines: expected 1 or more"],
+    ["risk:\n  auth: []\n", 'risk: unknown setting "auth"'],
+    ["a: 1\nlanguage: fr\n", 'language: expected "ja" or "en"; unknown setting "a"'],
+  ])("says where %j is wrong, in one line without schema terms", (yaml, problem) => {
+    expect(() => parseStoryboardConfig(yaml, "other.yml")).toThrow(
+      new ConfigError("other.yml", problem),
+    );
+  });
+
+  it("names the file and the line of a syntax error", () => {
+    expect(() => parseStoryboardConfig("noise: [\n")).toThrow(
+      /^Invalid config \.behavvy\.yml: [^\n]+ at line \d+, column \d+$/,
+    );
   });
 
   it("rejects invalid limit values, unsupported languages, and unknown keys", () => {

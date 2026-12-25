@@ -34,6 +34,14 @@ export const PullRequestMetaSchema = z
   })
   .strict();
 
+/** The files at `baseSha` that steer the analysis, as text; a file the repository lacks is absent. */
+export const BaseSettingsSchema = z
+  .object({
+    config: z.string().optional(),
+    gitattributes: z.string().optional(),
+  })
+  .strict();
+
 /** A change between two commits: what a board is about, whether or not a pull request holds it. */
 export const PrDataSchema = z
   .object({
@@ -47,6 +55,7 @@ export const PrDataSchema = z
     files: z.array(PrFileSchema),
     /** Every file path at `headSha`, when the SCM could list them; possibly truncated. */
     headFiles: z.array(NonEmptyStringSchema).optional(),
+    baseSettings: BaseSettingsSchema.optional(),
   })
   .strict();
 
@@ -54,6 +63,7 @@ export type PrFileStatus = z.infer<typeof PrFileStatusSchema>;
 export type PrCommit = z.infer<typeof PrCommitSchema>;
 export type PrFile = z.infer<typeof PrFileSchema>;
 export type PullRequestMeta = z.infer<typeof PullRequestMetaSchema>;
+export type BaseSettings = z.infer<typeof BaseSettingsSchema>;
 export type PrData = z.infer<typeof PrDataSchema>;
 /** A change read from a pull request. */
 export type PullRequestData = PrData & { pullRequest: PullRequestMeta };

@@ -17,7 +17,14 @@ const REWRITES: Readonly<Record<FactRiskSignal["kind"], ReadonlyArray<Rewrite>>>
   "db-migration": [
     [/^Database migration or schema changed: /, "DB マイグレーションまたはスキーマを変更: "],
   ],
-  "config-env": [[/^Environment or configuration changed: /, "環境変数または設定を変更: "]],
+  "config-env": [
+    [/^Environment or configuration changed: /, "環境変数または設定を変更: "],
+    [/^Behavvy settings changed: /, "Behavvy の設定を変更: "],
+    [
+      /^They decide which files boards leave out and which risks boards report\.$/,
+      "ボードから外すファイルと、ボードに出すリスクが、この設定で決まります。",
+    ],
+  ],
   "ci-deploy": [
     [
       /^CI or deployment configuration changed \((\d+) files?\)$/,

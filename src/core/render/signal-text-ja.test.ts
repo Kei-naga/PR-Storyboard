@@ -87,6 +87,7 @@ async function raiseEverySignal(): Promise<Array<FactRiskSignal>> {
         ),
         modified("db/migrations/001.sql", "+SELECT 1;"),
         modified(".env", "+MODE=1"),
+        modified(".behavvy.yml", "+language: ja"),
         modified(".github/workflows/ci.yml", "+name: ci"),
         modified("src/auth/login.ts", "+const a = 1;"),
         modified("proto/user.proto", "-  string name = 1;\n+  int32 name = 1;"),
@@ -132,6 +133,7 @@ describe("toJapaneseSignal", () => {
     ).toEqual(
       [
         "AWS アクセスキーの疑い: src/aws.ts | AWS アクセスキーの疑い",
+        "Behavvy の設定を変更: .behavvy.yml | ボードから外すファイルと、ボードに出すリスクが、この設定で決まります。",
         "CI またはデプロイの設定を変更（1 ファイル）",
         "CI またはデプロイの設定を変更（2 ファイル）",
         "DB マイグレーションまたはスキーマを変更: db/migrations/001.sql",

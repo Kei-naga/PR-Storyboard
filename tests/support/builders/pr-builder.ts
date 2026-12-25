@@ -1,4 +1,5 @@
 import {
+  type BaseSettings,
   type PrCommit,
   PrDataSchema,
   type PrFile,
@@ -16,6 +17,7 @@ export class PrBuilder {
   private author: string | undefined = "octocat";
   private baseSha = "aaaa1111";
   private headSha = "bbbb2222";
+  private baseSettings: BaseSettings | undefined;
   private commits: Array<PrCommit> = [
     {
       sha: "bbbb2222",
@@ -67,6 +69,11 @@ export class PrBuilder {
     return this;
   }
 
+  withBaseSettings(baseSettings: BaseSettings): this {
+    this.baseSettings = baseSettings;
+    return this;
+  }
+
   withCommits(commits: ReadonlyArray<PrCommit>): this {
     this.commits = commits.map((commit) => ({ ...commit }));
     return this;
@@ -98,6 +105,7 @@ export class PrBuilder {
       headSha: this.headSha,
       commits: this.commits.map((commit) => ({ ...commit })),
       files: this.files.map((file) => ({ ...file })),
+      ...(this.baseSettings !== undefined ? { baseSettings: this.baseSettings } : {}),
     });
     return { ...change, pullRequest };
   }

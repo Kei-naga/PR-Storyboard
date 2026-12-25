@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -22,6 +22,74 @@ afterEach(() => {
       rmSync(dir, { recursive: true, force: true });
     }
   }
+});
+
+describe("behavvy analyze settings", () => {
+  async function analyze(
+    args: ReadonlyArray<string>,
+    baseSettings: { config?: string } = {},
+    files: Record<string, string> = {},
+  ) {
+    const cwd = createTempDir();
+    const pr = buildPr()
+      .withFiles(
+        ["src/a.ts", "src/b.ts"].map((name) => ({
+          path: name,
+          status: "modified",
+          additions: 1,
+          deletions: 0,
+        })),
+      )
+      .withBaseSettings(baseSettings)
+      .build();
+    for (const [name, text] of Object.entries({ "pr.json": JSON.stringify(pr), ...files })) {
+      writeFileSync(path.join(cwd, name), text);
+    }
+    const stderr: Array<string> = [];
+    const out = path.join(cwd, "facts.json");
+    const code = await runCli(["analyze", "pr.json", "--out", out, ...args], {
+      cwd,
+      stdout: () => {},
+      stderr: (line) => stderr.push(line),
+    });
+    const excluded = existsSync(out)
+      ? FactsSchema.parse(JSON.parse(readFileSync(out, "utf8")))
+          .files.filter(({ classification }) => classification !== "included")
+          .map((file) => file.path)
+      : undefined;
+    return { code, stderr: stderr.join("\n").trim(), excluded };
+  }
+
+  const hide = (name: string) => `noise:\n  extra: ["${name}"]\n`;
+
+  it("takes no settings from the working directory, which may hold another repository", async () => {
+    const local = { ".behavvy.yml": hide("src/a.ts"), ".gitattributes": "* linguist-generated\n" };
+    expect((await analyze([], {}, local)).excluded).toEqual([]);
+    expect((await analyze([], { config: hide("src/b.ts") }, local)).excluded).toEqual(["src/b.ts"]);
+  });
+
+  it("uses the files --config and --gitattributes name instead", async () => {
+    const files = { "my.yml": hide("src/a.ts"), attributes: "src/b.ts linguist-generated\n" };
+    const args = ["--config", "my.yml", "--gitattributes", "attributes"];
+    expect((await analyze(args, { config: "language: EN\n" }, files)).excluded).toEqual([
+      "src/a.ts",
+      "src/b.ts",
+    ]);
+  });
+
+  it("writes no facts when a config is invalid, and names the file", async () => {
+    const problem = 'language: expected "ja" or "en"';
+    expect(await analyze([], { config: "language: EN\n" })).toEqual({
+      code: 1,
+      stderr: `Invalid config .behavvy.yml of example/app at aaaa1111: ${problem}`,
+      excluded: undefined,
+    });
+    expect(await analyze(["--config", "my.yml"], {}, { "my.yml": "language: EN\n" })).toEqual({
+      code: 1,
+      stderr: `Invalid config my.yml: ${problem}`,
+      excluded: undefined,
+    });
+  });
 });
 
 describe("behavvy CLI acceptance flow", () => {

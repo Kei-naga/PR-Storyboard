@@ -99,6 +99,8 @@ export {
   VerificationSchema,
 } from "./narrative.js";
 export {
+  type BaseSettings,
+  BaseSettingsSchema,
   type PrCommit,
   PrCommitSchema,
   type PrData,

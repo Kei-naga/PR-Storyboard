@@ -1,5 +1,6 @@
 import type { FactRiskSignal, Facts, PrData } from "../schemas/index.js";
 import { type AnalyzePrOptions, analyzePr } from "./analyze-pr.js";
+import { detectSettingsChanges, resolveAnalysisSettings } from "./base-settings.js";
 import {
   type CodeParser,
   createRegexCodeParser,
@@ -91,14 +92,16 @@ export async function analyzePrDeep(
   pr: PrData,
   options: AnalyzePrDeepOptions = {},
 ): Promise<Facts> {
-  const baseFacts = analyzePr(pr, options);
+  const settings = resolveAnalysisSettings(pr, options);
+  const baseFacts = analyzePr(pr, settings);
+  const settingsRisks = detectSettingsChanges(pr.files);
   const includedPathsList = baseFacts.files
     .filter((file) => file.classification === "included")
     .map((file) => file.path);
   const includedPathsSet = new Set(includedPathsList);
 
   if (includedPathsList.length === 0) {
-    return baseFacts;
+    return { ...baseFacts, risks: mergeRisks(baseFacts.risks, settingsRisks) };
   }
 
   const parser = await resolveCodeParser(options.parser);
@@ -134,14 +137,15 @@ export async function analyzePrDeep(
   const publicApiRisks = detectPublicApiChanges(
     changedFilePairs,
     exportChanges,
-    options.config?.risk.publicApiPaths,
+    settings.config?.risk.publicApiPaths,
   );
   const overEngineeringRisks = hasFullRepoSnapshot
     ? detectOverEngineeringSignals(repoFiles, changedFilePairs, parser)
     : [];
-  const moduleRisks = detectModuleDependencyRisks(pr, baseFacts, snapshot, parser, options.config);
+  const moduleRisks = detectModuleDependencyRisks(pr, baseFacts, snapshot, parser, settings.config);
 
   const mergedRisks = mergeRisks(baseFacts.risks, [
+    ...settingsRisks,
     ...publicApiRisks,
     ...overEngineeringRisks,
     ...moduleRisks,
