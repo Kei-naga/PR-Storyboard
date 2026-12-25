@@ -56,7 +56,7 @@ HTML ファイルができるので、ブラウザで開きます。GitHub に�
 
 > PR 123 のボードを公開して。
 
-ボードが GitHub Pages に公開され、リンクが PR にコメントされます。コミットを追加で push したら、もう一度頼むとボードを更新できます。
+ボードが GitHub Pages に公開され、リンクが PR にコメントされます。コミットを追加で push したら、ボードの作成と公開をもう一度頼んでください。
 
 初めて公開した後に、GitHub Pages を有効にしてください。**Settings → Pages** で **Deploy from a branch** を選び、`gh-pages` と `/ (root)` を指定します。
 

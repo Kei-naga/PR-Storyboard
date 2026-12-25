@@ -56,7 +56,7 @@ You get an HTML file to open in your browser. Nothing is posted to GitHub.
 
 > Publish the board for PR 123.
 
-The board goes to GitHub Pages, and the pull request gets a comment with a link to it. After you push more commits, ask for the board again to update it.
+The board goes to GitHub Pages, and the pull request gets a comment with a link to it. After you push more commits, ask Claude Code to make and publish the board again.
 
 After the first time you publish, turn on GitHub Pages: in **Settings → Pages**, choose **Deploy from a branch**, then `gh-pages` and `/ (root)`.
 
