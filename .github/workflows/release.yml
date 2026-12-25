@@ -39,7 +39,7 @@ jobs:
     needs: package
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
-    environment: npm # Waits for a maintainer's approval (ADR-0034).
+    environment: npm # Waits for a maintainer's approval (ADR-0035).
     permissions:
       id-token: write # npm trusted publishing; there is no npm token to store.
     steps:

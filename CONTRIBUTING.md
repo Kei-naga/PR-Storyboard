@@ -70,7 +70,7 @@ The checklist lives in the pull request template (`.github/pull_request_template
 
 ## Releasing
 
-Maintainers publish to npm from a tag ([ADR-0034](docs/adr/0034-publish-from-tags-with-approval.md)):
+Maintainers publish to npm from a tag ([ADR-0035](docs/adr/0035-publish-from-tags-with-approval.md)):
 
 1. Merge a pull request that sets the version with `npm version <version> --no-git-tag-version`. A version with a prerelease part, such as `0.1.0-beta.0`, goes to the `next` tag on npm.
 2. Tag the merge commit on `main` with `v<version>` and push the tag.
