@@ -53,7 +53,7 @@ export interface CliRuntimeDeps {
   runProgram?: RunProgram;
 }
 
-const HELP_TEXT = `behavvy - Understand pull requests before reading the diff
+const HELP_TEXT = `behavvy - See at a glance how a pull request changes behavior
 
 Usage:
   behavvy collect  --pr <number> [--repo <owner/name>] [--out <dir>]
