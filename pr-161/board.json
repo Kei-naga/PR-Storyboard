@@ -1,0 +1,503 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T09:37:47.845Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "Claude Code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 161,
+      "title": "Publish to npm from a tag after an approval",
+      "body": "## Summary\n\nPublishes the npm package from GitHub Actions: push a `v*` tag, approve the run, and the package goes to npm with a GitHub release. A published version cannot be replaced, so nothing is published without a person's approval.\n\n- **`release` workflow:** checks that the tag matches `package.json`, runs `npm run check`, packs the package and verifies the tarball. After approval in the GitHub environment `npm`, it publishes that same tarball and creates the GitHub release. Versions with a prerelease part go to the `next` tag on npm.\n- **`scripts/verify-package.mjs`:** installs the tarball into an empty project and starts the MCP server through `npx`, as a user would. It downloads dependencies, so it is not part of `npm run check` (ADR-0010).\n- **No npm token:** publishing uses npm trusted publishing, in a job that installs no packages.\n\nPart of #139 (the trial publish remains)\n\n**Merge #160 first.** It adds `files` and `prepack` and removes `private`; without it, this workflow fails.\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: none; the workflow verifies the package itself before publishing\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0034 (publish from tags, with an approval)\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (`CONTRIBUTING.md`, \"Releasing\")\n\n## Notes for reviewers\n\n- An AI agent wrote this change. The owner chose publishing after an approval on GitHub.\n- **Before the first tag, a maintainer must:**\n  - create the GitHub environment `npm` with a required reviewer. Without a reviewer, a tag publishes with no approval.\n  - register the trusted publisher on npm: `Kei-naga/behavvy`, `release.yml`, environment `npm`.\n- **Not tested yet:** the workflow has never run on GitHub Actions, and the npm authentication has not been tried. After the merge, running it by hand on `main` rehearses everything up to publishing.\n- **Tested locally:** `verify-package.mjs` passed on a tarball packed from the contents of #160, and failed on one with the `yaml` dependency removed.\n- **agy review:** 2 rounds. Round 1 had 2 high and 1 medium findings, all dismissed; round 2 had none.\n  - High, `registry-url` makes npm skip OIDC: in npm 11.20.0, `publish` tries OIDC before it reads the credentials, and the exchanged token replaces the placeholder.\n  - High, `package.json` cannot be packed yet: true of this branch alone, and solved by merging #160 first.\n  - Medium, `npx --no-install` no longer works: `npx` rewrites it to `--yes=false`. Run on a package that was not installed, it failed without downloading.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/161",
+      "author": "Kei-naga",
+      "baseSha": "06abef00c5dc376765aab9a4255f24d2b9b62634",
+      "headSha": "7bdb70622ee2142893e4bef2aa413719aedf2164"
+    },
+    "files": [
+      {
+        "path": ".github/workflows/release.yml",
+        "status": "added",
+        "additions": 76,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 76
+          }
+        ]
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 68,
+            "end": 81
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0034-publish-from-tags-with-approval.md",
+        "status": "added",
+        "additions": 27,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 27
+          }
+        ]
+      },
+      {
+        "path": "scripts/verify-package.mjs",
+        "status": "added",
+        "additions": 48,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 48
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/harness/storyboard-on-pr-create.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "ci-deploy",
+        "severity": "high",
+        "title": "CI or deployment configuration changed (1 file)",
+        "evidence": [
+          {
+            "path": ".github/workflows/release.yml"
+          }
+        ],
+        "constraint": "ci-deploy",
+        "hardToReverse": false
+      }
+    ],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 155,
+        "sourcesTotal": 155
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        },
+        {
+          "id": ".claude/hooks",
+          "changed": false
+        },
+        {
+          "id": ".github/workflows",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "scripts",
+          "changed": true
+        }
+      ],
+      "edges": [
+        {
+          "from": ".claude/hooks",
+          "to": "scripts"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 4,
+      "includedFiles": 4,
+      "excludedFiles": 0,
+      "totalAdditions": 159,
+      "totalDeletions": 0,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "バージョンのタグを push すると、確認済みのパッケージが、メンテナーの承認後に npm へ公開されるようになる",
+      "why": "npm に公開した版は同じ番号で出し直せず、利用者は版を固定して使う。エージェントも日常的に git を操作するので、タグを push できることと公開してよいことを分ける必要がある。#139 のうち、公開の仕組みを用意するのが目的。",
+      "approach": "GitHub Actions を、パッケージの作成と確認、npm への公開、GitHub Release の作成の3つのジョブに分けた。公開の直前で environment `npm` の承認を待ち、認証には保存するトークンのいらない trusted publishing を使う。",
+      "what": "release ワークフロー、パッケージを空のプロジェクトに入れて `npx` で起動を確かめるスクリプト、公開手順（CONTRIBUTING）、ADR-0034 を追加した。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "メンテナーは、タグの push と承認で公開できるようになる。利用者には、実際に公開されるまで影響がない。"
+      },
+      "evidence": [
+        {
+          "path": ".github/workflows/release.yml",
+          "startLine": 1,
+          "endLine": 76
+        },
+        {
+          "path": "docs/adr/0034-publish-from-tags-with-approval.md",
+          "startLine": 7,
+          "endLine": 22
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "公開のきっかけと承認",
+        "actor": "メンテナー",
+        "asIs": "公開のワークフローはなかった。",
+        "toBe": "`v*` タグの push で始まり、environment `npm` の承認を待ってから公開する。タグの push と公開の許可を分ける目的に当たる。承認で止まるのは、GitHub 側で承認者を設定した場合だけ。",
+        "evidence": [
+          {
+            "path": ".github/workflows/release.yml",
+            "startLine": 3,
+            "endLine": 6
+          },
+          {
+            "path": ".github/workflows/release.yml",
+            "startLine": 38,
+            "endLine": 59
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "公開前のパッケージの確認",
+        "actor": "メンテナー",
+        "asIs": "作ったパッケージを実際にインストールして確かめる自動の手順はなかった。",
+        "toBe": "パッケージを空のプロジェクトに入れ、`npx` で MCP サーバを起動してツール一覧を取得できなければ止まる。公開するのは確認した同じファイル。壊れた版を出さない目的に当たる。",
+        "evidence": [
+          {
+            "path": "scripts/verify-package.mjs",
+            "startLine": 16,
+            "endLine": 48
+          },
+          {
+            "path": ".github/workflows/release.yml",
+            "startLine": 27,
+            "endLine": 35
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "タグとバージョンの不一致",
+        "actor": "メンテナー",
+        "asIs": "タグとバージョンを照合する仕組みはなかった。",
+        "toBe": "タグが `package.json` のバージョンと違えば、パッケージを作る前に止まる。意図しない版を出さない目的に当たる。",
+        "evidence": [
+          {
+            "path": ".github/workflows/release.yml",
+            "startLine": 24,
+            "endLine": 26
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "試験版の扱い",
+        "actor": "npm の利用者",
+        "asIs": "試験版と正式版を分ける決まりはなかった。",
+        "toBe": "`-` を含むバージョンは npm の `next` タグで公開され、GitHub では prerelease になる。版を指定しない利用者に意図しない版を届けない目的に当たる。",
+        "evidence": [
+          {
+            "path": ".github/workflows/release.yml",
+            "startLine": 53,
+            "endLine": 76
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": ".github/workflows/release.yml",
+          "reason": "公開の条件、承認の位置、各ジョブの権限が決まる場所。"
+        },
+        {
+          "path": "scripts/verify-package.mjs",
+          "reason": "公開前に何を確かめ、何で失敗するかが分かる。"
+        },
+        {
+          "path": "docs/adr/0034-publish-from-tags-with-approval.md",
+          "reason": "承認を挟む理由と、採らなかった案が書かれている。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": ".github/workflows/release.yml",
+          "summary": "タグから、確認、承認、npm への公開、GitHub Release の作成までを行う。"
+        },
+        {
+          "path": "scripts/verify-package.mjs",
+          "summary": "パッケージを空のプロジェクトに入れ、npx で MCP サーバの起動を確かめる。"
+        },
+        {
+          "path": "docs/adr/0034-publish-from-tags-with-approval.md",
+          "summary": "タグから始めて人の承認を挟む公開方法を決めた ADR。"
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "summary": "メンテナー向けの公開手順を追加。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "security",
+        "severity": "high",
+        "title": "承認者を設定しないと、タグの push だけで公開される",
+        "detail": "承認は GitHub の environment `npm` の設定に頼っている。リポジトリのコードだけでは強制できず、最初のタグの前にメンテナーの設定が必要。",
+        "evidence": [
+          {
+            "path": ".github/workflows/release.yml",
+            "startLine": 42,
+            "endLine": 42
+          },
+          {
+            "path": "docs/adr/0034-publish-from-tags-with-approval.md",
+            "startLine": 26,
+            "endLine": 26
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "medium",
+        "title": "#160 より先にマージすると、ワークフローが失敗する",
+        "detail": "パッケージに含めるファイル、公開前のビルド、`private` の削除は #160 にある。",
+        "evidence": [
+          {
+            "path": ".github/workflows/release.yml",
+            "startLine": 29,
+            "endLine": 30
+          }
+        ]
+      },
+      {
+        "kind": "missing-test-for-behavior-change",
+        "severity": "medium",
+        "title": "ワークフローは GitHub Actions でまだ動かしていない",
+        "detail": "npm の認証と公開は未確認。確認スクリプトは手元で、#160 の内容から作ったパッケージで成功し、依存を1つ抜いたパッケージで失敗した。マージ後に手動で実行すると、公開の手前まで確かめられる。",
+        "evidence": [
+          {
+            "path": ".github/workflows/release.yml",
+            "startLine": 1,
+            "endLine": 76
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "タグの push から公開まで",
+      "nodes": [
+        {
+          "id": "tag",
+          "label": "v* タグを push",
+          "status": "added"
+        },
+        {
+          "id": "manual",
+          "label": "手動で実行",
+          "detail": "ブランチで実行すると公開しない",
+          "status": "added"
+        },
+        {
+          "id": "package",
+          "label": "チェックとパッケージの作成",
+          "detail": "タグのときはバージョンも照合",
+          "status": "added",
+          "evidence": [
+            {
+              "path": ".github/workflows/release.yml",
+              "startLine": 16,
+              "endLine": 29
+            }
+          ]
+        },
+        {
+          "id": "verify",
+          "label": "インストールして起動を確認",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "scripts/verify-package.mjs",
+              "startLine": 16,
+              "endLine": 48
+            }
+          ]
+        },
+        {
+          "id": "approve",
+          "label": "メンテナーの承認",
+          "status": "added",
+          "evidence": [
+            {
+              "path": ".github/workflows/release.yml",
+              "startLine": 42,
+              "endLine": 42
+            }
+          ]
+        },
+        {
+          "id": "publish",
+          "label": "npm に公開",
+          "status": "added",
+          "evidence": [
+            {
+              "path": ".github/workflows/release.yml",
+              "startLine": 53,
+              "endLine": 59
+            }
+          ]
+        },
+        {
+          "id": "release",
+          "label": "GitHub Release を作成",
+          "status": "added",
+          "evidence": [
+            {
+              "path": ".github/workflows/release.yml",
+              "startLine": 61,
+              "endLine": 76
+            }
+          ]
+        },
+        {
+          "id": "end",
+          "label": "公開せずに終了",
+          "status": "added"
+        }
+      ],
+      "edges": [
+        {
+          "from": "tag",
+          "to": "package"
+        },
+        {
+          "from": "manual",
+          "to": "package"
+        },
+        {
+          "from": "package",
+          "to": "verify"
+        },
+        {
+          "from": "verify",
+          "to": "approve",
+          "label": "タグのとき"
+        },
+        {
+          "from": "verify",
+          "to": "end",
+          "label": "ブランチのとき"
+        },
+        {
+          "from": "approve",
+          "to": "publish"
+        },
+        {
+          "from": "publish",
+          "to": "release"
+        }
+      ]
+    }
+  }
+}
