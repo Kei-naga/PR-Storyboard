@@ -2,11 +2,11 @@
 
 **English** | [日本語](README.ja.md)
 
-Behavvy turns a pull request into a one-page board: why the change was made, what behaves differently, and which of those differences are backed by tests. You can judge the change before you read the diff.
+Behavvy shows you at a glance how a pull request changes the way your software behaves. What changes, what it is for, and whether tests back it up all fit on a one-page board.
 
 ![A board for a pull request: a headline, counts of what needs attention, a summary of why and what changed, and a before/after comparison with the evidence for it](docs/images/sample-board.png)
 
-Claude Code writes the board, so you need no other AI subscription or API key.
+The AI agent you already use makes the board, so you need no extra AI subscription or API key.
 
 ## What a board tells you
 
@@ -15,15 +15,14 @@ Claude Code writes the board, so you need no other AI subscription or API key.
 - **Where should you look closely?** Risky changes, and places where the description and the code disagree.
 - **What is fact, and what is the AI's reading?** The two are labeled apart, and the AI's text points to the code it is based on.
 
-The decision to approve stays with you. A board gives no verdict and no score.
-
 ## Getting started
 
 You need:
 
-- Claude Code
 - Node.js 22 (22.13 or later), 24, or 26 and later
 - A repository on GitHub, and the [GitHub CLI](https://cli.github.com/) signed in with `gh auth login`
+
+You use Behavvy from an AI agent that supports MCP. So far it is confirmed to work only with Claude Code, and the settings below are for Claude Code.
 
 ### 1. Make a board
 
@@ -46,7 +45,7 @@ Boards are saved in `.behavvy/`, so add it to `.gitignore`:
 .behavvy/
 ```
 
-Restart Claude Code, approve the server, and ask:
+Restart your agent, approve the server, and ask:
 
 > Make a Behavvy board for PR 123.
 
@@ -56,7 +55,7 @@ You get an HTML file to open in your browser. Nothing is posted to GitHub.
 
 > Publish the board for PR 123.
 
-The board goes to GitHub Pages, and the pull request gets a comment with a link to it. After you push more commits, ask Claude Code to make and publish the board again.
+The board goes to GitHub Pages, and the pull request gets a comment with a link to it. After you push more commits, ask your agent to make and publish the board again.
 
 After the first time you publish, turn on GitHub Pages: in **Settings → Pages**, choose **Deploy from a branch**, then `gh-pages` and `/ (root)`.
 
@@ -65,7 +64,7 @@ After the first time you publish, turn on GitHub Pages: in **Settings → Pages*
 
 ### 3. Make boards automatically (optional)
 
-With this hook in `.claude/settings.json`, Claude Code makes and publishes a board each time it opens a pull request:
+In Claude Code, a hook can have a board made and published each time the agent opens a pull request. Add it to `.claude/settings.json`:
 
 ```json
 {
@@ -112,7 +111,7 @@ The board lists what it could not check as "Not judged", so you never mistake it
 
 ## Configuration
 
-Behavvy works without configuration. To change a default, add a `.behavvy.yml` with only the settings you need to the root of your repository, and restart Claude Code.
+Behavvy works without configuration. To change a default, add a `.behavvy.yml` with only the settings you need to the root of your repository, and restart your agent.
 
 ```yaml
 # Language of the board's labels: en (default) or ja.
