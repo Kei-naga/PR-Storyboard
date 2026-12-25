@@ -10,11 +10,11 @@ permissions:
 
 jobs:
   github-release:
-    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
       - name: Check that the version is public on npm
-        run: npm view "behavvy@${GITHUB_REF_NAME#v}" version
+        # Compares the result, because npm also accepts a range or a dist-tag as the version.
+        run: test "v$(npm view "behavvy@${GITHUB_REF_NAME#v}" version)" = "$GITHUB_REF_NAME"
       - name: Create the GitHub release
         env:
           GH_REPO: ${{ github.repository }}
