@@ -34,43 +34,26 @@ jobs:
           path: behavvy-*.tgz
           if-no-files-found: error
 
-  # A job of its own, so that installed packages never run with a token that can publish.
-  publish:
+  # A job of its own, so that installed packages never run with a token that can stage.
+  stage:
     needs: package
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
-    environment: npm # Waits for a maintainer's approval (ADR-0035).
+    environment: npm # Accepts only version tags. The approval happens on npm (ADR-0036).
     permissions:
       id-token: write # npm trusted publishing; there is no npm token to store.
     steps:
       - uses: actions/setup-node@v4
         with:
-          node-version: "24" # Trusted publishing needs npm 11.5.1 or later.
+          node-version: "24" # Staged publishing needs npm 11.15.0 or later.
           registry-url: "https://registry.npmjs.org"
       - uses: actions/download-artifact@v4
         with:
           name: package
-      - name: Publish the verified tarball
+      - name: Stage the verified tarball
         run: |
           case "$GITHUB_REF_NAME" in
             *-*) tag=next ;;
             *) tag=latest ;;
           esac
-          npm publish ./behavvy-*.tgz --tag "$tag"
-
-  github-release:
-    needs: publish
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Create the GitHub release
-        env:
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          case "$GITHUB_REF_NAME" in
-            *-*) prerelease=true ;;
-            *) prerelease=false ;;
-          esac
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --prerelease="$prerelease"
+          npm stage publish ./behavvy-*.tgz --tag "$tag"
