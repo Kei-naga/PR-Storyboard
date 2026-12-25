@@ -72,7 +72,7 @@ The checklist lives in the pull request template (`.github/pull_request_template
 
 Maintainers publish to npm from a tag ([ADR-0036](docs/adr/0036-stage-on-npm-and-approve-there.md)):
 
-1. Merge a pull request that sets the version with `npm version <version> --no-git-tag-version`. A version with a prerelease part, such as `0.1.0-beta.0`, goes to the `next` tag on npm.
+1. Merge a pull request that sets the version with `npm version <version> --no-git-tag-version` and updates it in both READMEs. A version with a prerelease part, such as `0.1.0-beta.0`, goes to the `next` tag on npm.
 2. Tag the merge commit on `main` with `v<version>` and push the tag.
 3. When the `release` workflow has staged the package, review it in the Staged Packages tab on npmjs.com and approve it with two-factor authentication. This makes the version public.
 4. Create the GitHub release with `gh workflow run github-release.yml --ref v<version>`. It fails if the version is not on npm yet.
