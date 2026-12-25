@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T10:14:15.901Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "Claude Code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 164,
+      "title": "Set the version to 0.1.0-beta.0",
+      "body": "## Summary\n\nSets the version to `0.1.0-beta.0`, the trial version for #139. Merging this publishes nothing; publishing starts when the tag `v0.1.0-beta.0` is pushed, and waits for an approval.\n\nPart of #139\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: none\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (N/A)\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- **Before pushing the tag:** create the GitHub environment `npm` with a required reviewer, and register the trusted publisher on npm. The environment does not exist yet.\n- **Rehearsal:** the `release` workflow [passed on `main`](https://github.com/Kei-naga/behavvy/actions/runs/51768160529) up to the point of publishing.\n- **agy review:** 1 round, no findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/164",
+      "author": "Kei-naga",
+      "baseSha": "63e00349908c223478948d75ea56161aba31b39a",
+      "headSha": "bb64fcda62bad8f48b417c98f914fc546cbc1184"
+    },
+    "files": [
+      {
+        "path": "package-lock.json",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "noise",
+        "exclusionReason": "lockfile",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 12
+          }
+        ]
+      },
+      {
+        "path": "package.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 6
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text-ja.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 160,
+        "sourcesTotal": 160
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        }
+      ],
+      "edges": []
+    },
+    "stats": {
+      "totalFiles": 2,
+      "includedFiles": 1,
+      "excludedFiles": 1,
+      "totalAdditions": 3,
+      "totalDeletions": 3,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "パッケージのバージョンが 0.0.0 から、最初の試験版 0.1.0-beta.0 になる",
+      "why": "#139 は、試験版を npm に公開して npx で MCP サーバが起動することを完了条件にしている。release ワークフローはタグと package.json のバージョンが一致しないと止まるので、先にバージョンを上げる必要がある。",
+      "approach": "npm version でバージョンだけを変え、タグは作らない。",
+      "what": "package.json と package-lock.json のバージョンを変えた。",
+      "userImpact": {
+        "hasImpact": false,
+        "description": "マージだけでは何も公開されない。公開は、タグ v0.1.0-beta.0 を push したときに始まる。"
+      },
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "公開できるバージョン",
+        "actor": "メンテナー",
+        "asIs": "バージョンは 0.0.0 で、npm には同じ番号の名前確保用の版がすでにある。",
+        "toBe": "v0.1.0-beta.0 のタグが release ワークフローの照合を通り、試験版として npm の next タグで公開できる。試験版を公開する目的に当たる。",
+        "evidence": [
+          {
+            "path": "package.json",
+            "startLine": 3,
+            "endLine": 3
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "package.json",
+          "reason": "公開される版の番号が決まる場所。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "package.json",
+          "summary": "バージョンを 0.1.0-beta.0 にする。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "medium",
+        "title": "タグの前に、GitHub と npm の設定が必要",
+        "detail": "PR 作成時点で GitHub の environment `npm` はまだない。承認者を設定せずにタグを push すると、承認待ちにならない。npm の trusted publisher が未登録なら、公開は認証で失敗する。",
+        "evidence": [
+          {
+            "path": "package.json",
+            "startLine": 3,
+            "endLine": 3
+          }
+        ]
+      }
+    ]
+  }
+}
