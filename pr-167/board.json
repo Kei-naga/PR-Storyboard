@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T11:48:41.262Z",
+  "generatedAt": "2026-12-25T11:54:57.663Z",
   "generation": {
     "mode": "manual",
     "generator": "claude-code"
@@ -16,7 +16,7 @@
       "url": "https://github.com/Kei-naga/behavvy/pull/167",
       "author": "Kei-naga",
       "baseSha": "e6e2bbc8162a995f46bae7ecd05bca0dc7dfe0ac",
-      "headSha": "e6c4236c4fa2ba294084ed2828c7c653b084be2e"
+      "headSha": "e132732b1095ad2b19a7e18bfc94944e8c049190"
     },
     "files": [
       {
@@ -35,26 +35,26 @@
       {
         "path": "README.ja.md",
         "status": "added",
-        "additions": 154,
+        "additions": 152,
         "deletions": 0,
         "classification": "included",
         "changedLineRanges": [
           {
             "start": 1,
-            "end": 154
+            "end": 152
           }
         ]
       },
       {
         "path": "README.md",
         "status": "added",
-        "additions": 154,
+        "additions": 152,
         "deletions": 0,
         "classification": "included",
         "changedLineRanges": [
           {
             "start": 1,
-            "end": 154
+            "end": 152
           }
         ]
       },
@@ -335,7 +335,7 @@
       "totalFiles": 8,
       "includedFiles": 8,
       "excludedFiles": 0,
-      "totalAdditions": 432,
+      "totalAdditions": 428,
       "totalDeletions": 5,
       "truncated": false
     }
@@ -355,12 +355,12 @@
         {
           "path": "README.md",
           "startLine": 1,
-          "endLine": 154
+          "endLine": 152
         },
         {
           "path": "README.ja.md",
           "startLine": 1,
-          "endLine": 154
+          "endLine": 152
         }
       ]
     },
@@ -442,13 +442,13 @@
       {
         "topic": "今後の予定",
         "actor": "使うか迷っている人",
-        "asIs": "予定は GitHub の Issue にしかなかった。",
-        "toBe": "大きな 4 項目を、時期を書かずに示す。使うかどうかを決める材料になる。",
+        "asIs": "予定は GitHub の Issue と ADR にしかなかった。",
+        "toBe": "公開先を増やすことと、チームサーバを用意することの 2 つを、時期を書かずに示す。使うかどうかを決める材料になる。",
         "evidence": [
           {
             "path": "README.md",
             "startLine": 145,
-            "endLine": 150
+            "endLine": 148
           },
           {
             "path": "docs/adr/0037-readme-for-users.md",
@@ -565,7 +565,7 @@
           {
             "path": "README.md",
             "startLine": 145,
-            "endLine": 150
+            "endLine": 148
           }
         ]
       }
