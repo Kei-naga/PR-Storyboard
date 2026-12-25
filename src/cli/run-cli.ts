@@ -512,7 +512,13 @@ export async function runCli(
         if (positionals.length !== 1 || positionals[0] !== "pr-create") {
           throw new RangeError("The hook to run is required: `behavvy hook pr-create`.");
         }
-        const stdin = deps.readStdin?.() ?? readFileSync(0, "utf8");
+        let stdin: string;
+        try {
+          stdin = deps.readStdin?.() ?? readFileSync(0, "utf8");
+        } catch {
+          // A hook that cannot tell what ran has nothing to say, and must not look like a failure.
+          return 0;
+        }
         const projectDir = (deps.env ?? process.env).CLAUDE_PROJECT_DIR;
         const finished = readPostToolUse(stdin, projectDir, cwd);
         const context =

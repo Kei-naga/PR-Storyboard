@@ -103,6 +103,7 @@ describe("behavvy hook pr-create", () => {
     ["gh finds no PR", null],
     ["the PR is closed", { ...OPEN_PR, state: "CLOSED" }],
     ["the PR URL is not a GitHub pull request", { ...OPEN_PR, url: "https://evil.example/x" }],
+    ["the PR URL names no repository", { ...OPEN_PR, url: "https://github.com/../x/pull/83" }],
     ["the head SHA is not hexadecimal", { ...OPEN_PR, headRefOid: "../x" }],
   ])("stays silent when %s", async (_name, pr) => {
     expect(await runHook("gh pr create --fill", { pr })).toBe("");
@@ -114,6 +115,19 @@ describe("behavvy hook pr-create", () => {
       expect(await runHookWith(stdin, { pr: OPEN_PR })).toBe("");
     },
   );
+
+  it("stays silent when its input cannot be read", async () => {
+    const out: Array<string> = [];
+    const code = await runCli(["hook", "pr-create"], {
+      readStdin: () => {
+        throw new Error("EAGAIN");
+      },
+      stdout: (text) => out.push(text),
+      stderr: (text) => out.push(text),
+    });
+
+    expect([code, out]).toEqual([0, []]);
+  });
 
   it("asks gh about the session's directory, not the main checkout", async () => {
     const stdout = await runHook("gh pr create --fill", { pr: OPEN_PR, projectDir: tempDir() });

@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { resolveArtifactDir } from "../../core/index.js";
+import { parseRepoSlug, resolveArtifactDir } from "../../core/index.js";
 import { runsGhPrCreate } from "./gh-pr-create.js";
 
 /** Runs a program in `cwd` and returns its stdout; throws when it cannot run or fails. */
@@ -37,7 +37,10 @@ const OpenPullRequestSchema = z.object({
 function openPullRequest(cwd: string, run: RunProgram) {
   try {
     const out = run("gh", ["pr", "view", "--json", "number,url,state,headRefOid"], cwd);
-    return OpenPullRequestSchema.safeParse(JSON.parse(out)).data;
+    const pr = OpenPullRequestSchema.parse(JSON.parse(out));
+    const repo = PR_URL.exec(pr.url)?.[1] ?? "";
+    parseRepoSlug(repo);
+    return { ...pr, repo };
   } catch {
     return undefined;
   }
@@ -71,7 +74,7 @@ export function suggestBoard(
   const pr = openPullRequest(finished.cwd, run);
   if (pr === undefined) return undefined;
 
-  const key = { repo: PR_URL.exec(pr.url)?.[1] ?? "", prNumber: pr.number, sha: pr.headRefOid };
+  const key = { repo: pr.repo, prNumber: pr.number, sha: pr.headRefOid };
   for (const home of boardHomes(finished, run)) {
     const boardDir = resolveArtifactDir(path.join(home, ".behavvy"), key);
     if (existsSync(path.join(boardDir, "board.json"))) return undefined;

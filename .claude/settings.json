@@ -67,14 +67,19 @@
         ]
       },
       {
-        "matcher": "Bash|PowerShell",
+        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
             "if": "Bash(gh pr create *)",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/behavvy.mjs\" hook pr-create",
             "timeout": 60
-          },
+          }
+        ]
+      },
+      {
+        "matcher": "PowerShell",
+        "hooks": [
           {
             "type": "command",
             "if": "PowerShell(gh pr create *)",
