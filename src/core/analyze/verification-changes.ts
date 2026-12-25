@@ -1,6 +1,7 @@
 import type { PrFile } from "../schemas/index.js";
 import type { RiskDraft } from "./constraint-signals.js";
 import { isDocPath, isSnapshotPath, isTestCodePath } from "./file-roles.js";
+import { patternOf } from "./languages.js";
 
 interface ClassifiedPrFile {
   file: PrFile;
@@ -9,19 +10,14 @@ interface ClassifiedPrFile {
 
 export const SNAPSHOT_BULK_UPDATE_LINES = 20;
 
-// Jasmine-style `fit(` and `xit(` are free functions; `model.fit(` is a method call.
-const DISABLING_MARKER =
-  /\b(?:it|test|describe|suite|bench)\.(?:skip|only|fails|todo)\b|(?<![.\w])(?:xit|xtest|xdescribe|fit|fdescribe)\s*\(|@pytest\.mark\.(?:skip|skipif|xfail)\b|@unittest\.skip|\.skipTest\s*\(|\bt\.Skip(?:f|Now)?\s*\(|#\[ignore\b|@(?:Disabled|Ignore)\b/;
-// `assert` alone, called, through a method (`assert.strictEqual(`), or as a prefix of a CamelCase
-// or snake-case assertion such as `assertEquals(` and `assert_eq!(`; `assertion_count` is a name.
-// Declaring `assert` (`import assert from`, `assert := assert.New(t)`) checks nothing, and testify's
-// `require.Equal(` is CamelCase where Node's `require.resolve(` is not.
-const ASSERTION =
-  /\bexpect\s*\(|\bassert(?:\s(?!\s*(?:[=:}]|(?:from|as)\b|$))|\(|!\s*\(|\.(?!New\b)\w+\s*\(|[A-Z_]\w*!?\s*\()|\bt\.(?:Errorf?|Fatalf?|Fail(?:Now)?)\s*\(|\brequire\.(?!New\b)[A-Z]\w*\s*\(|\bXCTAssert\w*\s*\(|\.should\b/;
+const DISABLING_MARKER = patternOf((language) => language.disablingMarkers);
+const ASSERTION = patternOf((language) => language.assertions);
 // A directive takes effect only at the start of a comment; anywhere later in one, it is prose.
-const SUPPRESSION_DIRECTIVE =
-  /^(?:\/\/|\/\*|#)\s*(?:@ts-(?:ignore|expect-error|nocheck)\b|eslint-disable|biome-ignore\b|noqa\b|type:\s*ignore\b|pylint:\s*disable\b|nolint\b|(?:c8|istanbul)\s+ignore\b)/;
-const SUPPRESSION_ATTRIBUTE = /#!?\[allow\(|@SuppressWarnings\b/;
+const SUPPRESSION_DIRECTIVE = patternOf(
+  (language) => language.suppressionDirectives,
+  String.raw`^(?:\/\/|\/\*|#)\s*`,
+);
+const SUPPRESSION_ATTRIBUTE = patternOf((language) => language.suppressionAttributes);
 // A `/` after one of these, or at the start, opens a regex literal; after a value it divides.
 const BEFORE_REGEX = /(?:^|[(,=:[!&|?{;]|=>|\breturn)\s*$/;
 const BLOCK_COMMENT_CONTINUATION = /^\s*\*/;

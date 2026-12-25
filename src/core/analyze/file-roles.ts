@@ -1,67 +1,18 @@
 import { createGlobMatcher } from "./glob.js";
+import { type CommentStyle, collect, languageOfExtension } from "./languages.js";
 
-// Names that mark a test file wherever it lives. `conftest.py` is listed apart: it holds pytest
-// fixtures, so it is test code but no runner collects it as a test.
-const TEST_NAME_PATTERNS: ReadonlyArray<string> = [
-  // JavaScript / TypeScript, including Vitest type tests and Cypress
-  "*.test.*",
-  "*.spec.*",
-  "*.test-d.*",
-  "*.cy.*",
-  // Go, Python, Ruby, Elixir, Dart, C/C++, and Chromium-style unit tests
-  "*_test.*",
-  "*_spec.*",
-  "*_unittest.*",
-  "test_*.py",
-  // JVM, .NET, PHP, Swift, Haskell. The CamelCase suffixes stay scoped to these extensions because
-  // names such as `AbTest.ts` are production code in JavaScript projects.
-  "*Test.java",
-  "*Tests.java",
-  "*IT.java",
-  "*Test.kt",
-  "*Tests.kt",
-  "*Spec.kt",
-  "*Spec.scala",
-  "*Suite.scala",
-  "*Spec.groovy",
-  "*Test.groovy",
-  "*Test.cs",
-  "*Tests.cs",
-  "*Test.php",
-  "*Tests.swift",
-  "*Spec.hs",
-];
+const TEST_NAME_PATTERNS = collect((language) => language.testNames);
 
 const TEST_PATH_PATTERNS: ReadonlyArray<string> = [
   ...TEST_NAME_PATTERNS,
-  "conftest.py",
-  // Test directories. `Tests/` is listed apart from `tests/` because globs are case-sensitive.
+  ...collect((language) => language.testPaths),
+  // Test directories of no one language. `Tests/` is listed apart from `tests/` because globs are
+  // case-sensitive.
   "**/tests/**",
   "**/test/**",
   "**/Tests/**",
-  "**/__tests__/**",
   "**/e2e/**",
   "**/testdata/**",
-  "**/integration_test/**",
-  "**/test_driver/**",
-  // Gradle and Kotlin Multiplatform test source sets, named one by one: `src/*Test/` would also
-  // take production directories such as `src/abTest/`.
-  "**/src/androidTest/**",
-  "**/src/androidUnitTest/**",
-  "**/src/androidInstrumentedTest/**",
-  "**/src/commonTest/**",
-  "**/src/jvmTest/**",
-  "**/src/jsTest/**",
-  "**/src/iosTest/**",
-  "**/src/nativeTest/**",
-  "**/src/unitTest/**",
-  "**/src/integrationTest/**",
-  "**/src/functionalTest/**",
-  "**/*.Tests/**",
-  "**/*.UnitTests/**",
-  "**/*.IntegrationTests/**",
-  // RSpec only: other ecosystems keep API specifications such as `api/spec/openapi.yaml` in `spec/`.
-  "**/spec/**/*.rb",
 ];
 
 const DOC_PATH_PATTERNS: ReadonlyArray<string> = ["*.md", "*.mdx", "*.rst", "*.adoc", "**/docs/**"];
@@ -83,33 +34,26 @@ const CI_METADATA_PATH_PATTERNS: ReadonlyArray<string> = [".github/**"];
 /** The built-in snapshot rule: snapshot files are noise, but their churn is a verification change. */
 export const SNAPSHOT_PATH_PATTERNS: ReadonlyArray<string> = ["*.snap", "**/__snapshots__/**"];
 
-// What each ecosystem's default test runner collects besides test-named files: Jest's `testMatch`
-// takes any script under `__tests__/`, and Cargo builds each `.rs` file directly in `tests/` as an
-// integration test. A fake or helper in a test directory matches none of these.
+// What each ecosystem's default test runner collects. A fake or helper in a test directory matches
+// none of these.
 const COLLECTED_TEST_PATTERNS: ReadonlyArray<string> = [
   ...TEST_NAME_PATTERNS,
-  ...["js", "jsx", "mjs", "cjs", "ts", "tsx", "mts", "cts"].map(
-    (ext) => `**/__tests__/**/*.${ext}`,
-  ),
-  "**/tests/*.rs",
+  ...collect((language) => language.collectedTests),
 ];
 
 // Go's `testdata/` (and its look-alikes elsewhere) holds test inputs, not tests.
 const TEST_INPUT_PATH_PATTERNS: ReadonlyArray<string> = ["**/testdata/**"];
 
 const TEST_MARKER_SUFFIX = /(?:\.test|\.spec|\.test-d|\.cy|_test|_spec|_unittest)$/;
-// Each language strips only the CamelCase suffixes its convention lists above, so a look-alike such
-// as `tests/RequestSpec.java` keeps its whole name.
-const CAMEL_TEST_MARKER_SUFFIXES: ReadonlyMap<string, RegExp> = new Map([
-  ["java", /(?:Tests?|IT)$/],
-  ["kt", /(?:Tests?|Spec)$/],
-  ["scala", /(?:Spec|Suite)$/],
-  ["groovy", /(?:Spec|Test)$/],
-  ["cs", /Tests?$/],
-  ["php", /Test$/],
-  ["swift", /Tests$/],
-  ["hs", /Spec$/],
-]);
+const CAMEL_TEST_NAME = /^\*([A-Z]\w*)\.\w+$/;
+// Each extension strips only the CamelCase suffixes its language lists, so a look-alike such as
+// `tests/RequestSpec.java` keeps its whole name.
+const CAMEL_TEST_MARKERS = TEST_NAME_PATTERNS.filter((name) => CAMEL_TEST_NAME.test(name)).map(
+  (name) => {
+    const dot = name.indexOf(".");
+    return { suffix: name.slice(1, dot), extension: name.slice(dot + 1) };
+  },
+);
 const DECLARATION_STEM = /^(.+)\.d$/;
 const DECLARATION_EXTENSIONS: ReadonlySet<string> = new Set(["ts", "mts", "cts"]);
 
@@ -194,8 +138,13 @@ export function fileSubject(filePath: string): string {
     return stem.slice("test_".length);
   }
   const subject = stem.replace(TEST_MARKER_SUFFIX, "");
-  const camelMarker = CAMEL_TEST_MARKER_SUFFIXES.get(extension);
-  return subject !== stem || camelMarker === undefined ? subject : stem.replace(camelMarker, "");
+  if (subject !== stem) {
+    return subject;
+  }
+  const marker = CAMEL_TEST_MARKERS.find(
+    (candidate) => candidate.extension === extension && stem.endsWith(candidate.suffix),
+  );
+  return marker === undefined ? stem : stem.slice(0, -marker.suffix.length);
 }
 
 interface CommentSyntax {
@@ -214,18 +163,20 @@ const DASH_STYLE: CommentSyntax = { lineComment: /^--/ };
 const HASKELL_STYLE: CommentSyntax = { lineComment: /^--+(?![-!#$%&*+./<=>?@\\^|~:])/ };
 const MARKUP_STYLE: CommentSyntax = { block: ["<!--", "-->"], emptyBlock: /^<!---?>/ };
 
+const LANGUAGE_COMMENTS: Readonly<Record<CommentStyle, CommentSyntax>> = {
+  c: C_STYLE,
+  "c-preprocessed": C_PREPROCESSED_STYLE,
+  hash: HASH_STYLE,
+  haskell: HASKELL_STYLE,
+};
+// Formats, and languages of which the analysis knows nothing but the comments.
 const C_STYLE_EXTENSIONS: ReadonlySet<string> = new Set([
-  ...["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs", "go", "rs", "java", "kt", "kts"],
-  ...["scala", "groovy", "gradle", "cs", "php", "swift", "dart", "json", "jsonc", "json5"],
-  ...["css", "scss", "less", "proto", "zig"],
+  ...["json", "jsonc", "json5", "css", "scss", "less", "proto", "zig"],
 ]);
-const C_PREPROCESSED_EXTENSIONS: ReadonlySet<string> = new Set([
-  ...["c", "h", "cc", "cpp", "cxx", "hh", "hpp", "m", "mm"],
-]);
+const C_PREPROCESSED_EXTENSIONS: ReadonlySet<string> = new Set(["m", "mm"]);
 const HASH_STYLE_EXTENSIONS: ReadonlySet<string> = new Set([
-  ...["py", "pyi", "rb", "rake", "sh", "bash", "zsh", "fish", "ps1", "pl", "pm", "r", "ex"],
-  ...["exs", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "tf", "cmake", "mk"],
-  ...["nix", "jl", "coffee"],
+  ...["sh", "bash", "zsh", "fish", "ps1", "pl", "pm", "r", "yml", "yaml", "toml", "ini", "cfg"],
+  ...["conf", "properties", "tf", "cmake", "mk", "nix", "jl", "coffee"],
 ]);
 const DASH_STYLE_EXTENSIONS: ReadonlySet<string> = new Set(["sql", "lua", "elm"]);
 const MARKUP_STYLE_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -239,6 +190,10 @@ function commentSyntaxOf(filePath: string): CommentSyntax | undefined {
   if (extension === "" || isDotenvPath(filePath) || HASH_STYLE_EXTENSIONS.has(extension)) {
     return HASH_STYLE;
   }
+  const language = languageOfExtension(extension);
+  if (language !== undefined) {
+    return LANGUAGE_COMMENTS[language.comments];
+  }
   if (C_STYLE_EXTENSIONS.has(extension)) {
     return C_STYLE;
   }
@@ -248,9 +203,6 @@ function commentSyntaxOf(filePath: string): CommentSyntax | undefined {
   if (DASH_STYLE_EXTENSIONS.has(extension)) {
     return DASH_STYLE;
   }
-  if (extension === "hs") {
-    return HASKELL_STYLE;
-  }
   return MARKUP_STYLE_EXTENSIONS.has(extension) ? MARKUP_STYLE : undefined;
 }
 
@@ -259,7 +211,7 @@ function commentSyntaxOf(filePath: string): CommentSyntax | undefined {
  * change to the file may carry its own tests and its path cannot tell.
  */
 export function mayHoldInlineTests(filePath: string): boolean {
-  return splitFileName(filePath).extension === "rs";
+  return languageOfExtension(splitFileName(filePath).extension)?.inlineTests === true;
 }
 
 interface HunkLine {
