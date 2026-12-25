@@ -1,0 +1,378 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T16:15:22.253Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 2,
+    "pr": {
+      "repo": "Kei-naga/behavvy",
+      "number": 179,
+      "title": "Stop GitHub from linking untrusted text in the sticky comment",
+      "body": "## Summary\n\nText from a pull request or an AI could still become live in the sticky comment. GitHub builds links from the rendered text, so a backslash does not stop them.\n\nRendering through GitHub's Markdown API (`POST /markdown`) showed what got through:\n\n- `GH-12`, commit SHAs, `GHSA-…` and `CVE-…` became links\n- `$x$` became math\n- a leading `[ ]` became a checkbox\n\n`escapeMarkdownText` now breaks these with a zero-width space. Ordinary words and file paths get no break.\n\nI rendered 9,000 strings built from risky fragments (three seeds) through the API. 2,478 became active with the old code and 0 with the new code. The share is high because the fragments were chosen to be risky; it is not a rate for real pull requests.\n\nCloses #113\n\n## Behavior & Laws\n\n- Oracles / Laws: none. This is a single pure function, so ADR-0021 puts it in unit tests (`src/core/publish/sticky-comment.test.ts`).\n- Acceptance tests: unchanged\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no oracle owns this file\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0038 (all embedded text gets the same treatment, guarded by unit tests)\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (approved by the maintainer; covered by unit tests, see above)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- Start with ADR-0038. Known limits: a SHA or reference copied from the embedded text carries a zero-width space, new GitHub shorthand will not be noticed automatically, and custom autolinks set by a repository admin still work.\n- agy review, 2 rounds:\n  - Round 1: 1 high, 1 low.\n    - High, dismissed: it said `www.` URLs still become links. I rendered 7 inputs in 4 contexts through the API and none did, while the unescaped control did.\n    - Low, fixed: a literal zero-width space in a test is now written as an escape.\n  - Round 2: no findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "url": "https://github.com/Kei-naga/behavvy/pull/179",
+      "author": "Kei-naga",
+      "baseSha": "a383e0b5067224be45b6176c764f8225568657ec",
+      "headSha": "44fcfeaa5bd9277c842128657f86cd8671c4daec"
+    },
+    "files": [
+      {
+        "path": "docs/adr/0038-inert-text-in-the-sticky-comment.md",
+        "status": "added",
+        "additions": 32,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 32
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/sticky-comment.test.ts",
+        "status": "modified",
+        "additions": 23,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 203,
+            "end": 235
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/sticky-comment.ts",
+        "status": "modified",
+        "additions": 17,
+        "deletions": 7,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 77,
+            "end": 106
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text-ja.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 161,
+        "sourcesTotal": 161
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": true
+        },
+        {
+          "id": "src/core/render",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "src/core",
+          "to": "src/core/publish"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 3,
+      "includedFiles": 3,
+      "excludedFiles": 0,
+      "totalAdditions": 72,
+      "totalDeletions": 7,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "PR や AI 由来の文字列に参照・コミット SHA・数式・チェックボックスの書き方が含まれていても、PR コメントではただの文字として表示される。",
+      "why": "PR コメントには、AI が書いた要旨や、PR のファイルパスを含むタイトルが入る。どこまで厳格に無害化し、どう守るかが決まっていなかった（#113）。GitHub の Markdown API で描画すると、エスケープ済みでもリンクや数式になる書き方が見つかった。他人が書いた文字列に、利用者や bot の名前でリンクや参照を作らせないことを目指す。",
+      "approach": "GitHub が描画後の文字列に反応する書き方の中だけを、ゼロ幅スペースで切る（escapeMarkdownText）。出どころによる区別はしない。方針と採らなかった案は ADR-0038 に記録した。",
+      "what": "参照（GH-12）、アドバイザリ ID、コミット SHA、数式、チェックボックスを無害化の対象に加え、それぞれの例をユニットテストの表に足した。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "PR コメントの読み手には、埋め込まれた文字列がリンクや数式にならずに見える。切られた SHA や参照をコピーすると、ゼロ幅スペースが混ざる。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "startLine": 80,
+          "endLine": 104
+        },
+        {
+          "path": "docs/adr/0038-inert-text-in-the-sticky-comment.md",
+          "startLine": 7,
+          "endLine": 26
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "参照・アドバイザリ ID・コミット SHA",
+        "actor": "PR コメントの読み手",
+        "asIs": "GH-111、GHSA-…、CVE-…、7 文字以上のコミット SHA は、エスケープ後も GitHub がリンクにした。",
+        "toBe": "どれも文字のまま表示される。他人の文字列にリンクや参照を作らせないという目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts",
+            "startLine": 80,
+            "endLine": 97
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.test.ts",
+              "startLine": 206,
+              "endLine": 218
+            }
+          ]
+        }
+      },
+      {
+        "topic": "数式とチェックボックス",
+        "actor": "PR コメントの読み手",
+        "asIs": "$x$ は数式として、項目の先頭の [ ] はチェックボックスとして描画された。",
+        "toBe": "どちらも書かれたとおりの文字で表示される。埋め込んだ文字列を文字としてだけ見せるという目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts",
+            "startLine": 80,
+            "endLine": 104
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.test.ts",
+              "startLine": 219,
+              "endLine": 220
+            }
+          ]
+        }
+      },
+      {
+        "topic": "普通の文章とファイルパス",
+        "actor": "PR コメントの読み手",
+        "asIs": "@・#・: の直後にだけゼロ幅スペースが入った。",
+        "toBe": "新しい規則も、high-level のような単語、src/core/index のようなパス、6 桁までの 16 進数には反応しない。コピーのしやすさを保つためである。",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts",
+            "startLine": 80,
+            "endLine": 84
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.test.ts",
+              "startLine": 225,
+              "endLine": 231
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "docs/adr/0038-inert-text-in-the-sticky-comment.md",
+          "reason": "どこまで無害化するかの方針と、受け入れた制約が書かれている"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "reason": "どの書き方を、どの位置で切るかが分かる"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.test.ts",
+          "reason": "入力ごとの期待する出力が表になっている"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "docs/adr/0038-inert-text-in-the-sticky-comment.md",
+          "summary": "埋め込む文字列を同じ規則で無害化し、ユニットテストで守るという判断と、残る制約を記録する"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "summary": "GitHub がリンク・数式・チェックボックスにする書き方を、ゼロ幅スペースで切ってからエスケープする"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.test.ts",
+          "summary": "新しく止める書き方の例と、切ってはいけない文字列の例を足す"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "GitHub の描画の変化には自動で気づけない",
+        "detail": "実際の描画は、開発中に Markdown API で手動で確かめた。ユニットテストが確かめるのは出力の文字列だけなので、GitHub が新しい書き方に反応するようになっても失敗しない。",
+        "evidence": [
+          {
+            "path": "docs/adr/0038-inert-text-in-the-sticky-comment.md",
+            "startLine": 28,
+            "endLine": 32
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "16 進数が 7 文字以上続くと、SHA でなくても切られる",
+        "detail": "実在するコミットかどうかは見ない。7 文字以上の数字や、そのような並びを含むファイル名にもゼロ幅スペースが入り、コピーした文字列が元と一致しなくなる。",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts",
+            "startLine": 84,
+            "endLine": 84
+          }
+        ]
+      }
+    ]
+  }
+}
