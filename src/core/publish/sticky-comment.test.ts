@@ -227,7 +227,7 @@ describe("escapeMarkdownText", () => {
     ["a file path", "src/core/index"],
     ["six hex digits", "abcdef 123456"],
   ])("adds no break to %s", (_name, input) => {
-    expect(escapeMarkdownText(input, 500)).not.toContain("​");
+    expect(escapeMarkdownText(input, 500)).not.toContain("\u200b");
   });
 
   it("clips long text to the limit, counting code points", () => {
