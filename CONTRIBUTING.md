@@ -97,8 +97,8 @@ You may use AI coding agents. The repository ships a harness for them (`CLAUDE.m
 
 - Never commit secrets, tokens or API keys, including in fixtures.
 - Fixtures must not contain private code. Use public repositories or hand-written data.
-- Report vulnerabilities privately to the maintainers instead of opening a public issue. A dedicated security policy will be added before the first release.
+- Report vulnerabilities privately instead of opening a public issue. See [`SECURITY.md`](SECURITY.md).
 
 ## License
 
-The license has not been chosen yet. It will be added before the first release, and contributions will be made under it.
+Behavvy is released under the [MIT License](LICENSE). By contributing, you agree that your contributions are licensed under it.

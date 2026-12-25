@@ -10,15 +10,30 @@ import {
 const REPO_ROOT = process.cwd();
 
 const REMOVED_BY_ADR_0001 = "ADR-0001 records the removal of this document";
+const MOVED_BY_ADR_0034 = "ADR-0034 records where this script went";
 const ALLOWED: AllowedBrokenReference[] = [
-  "docs/DEVELOPMENT.md",
-  "docs/PROCESS.md",
-  "docs/HARNESS.md",
-].map((reference) => ({
-  file: "docs/adr/0001-where-information-lives.md",
-  reference,
-  reason: REMOVED_BY_ADR_0001,
-}));
+  ...["docs/DEVELOPMENT.md", "docs/PROCESS.md", "docs/HARNESS.md"].map((reference) => ({
+    file: "docs/adr/0001-where-information-lives.md",
+    reference,
+    reason: REMOVED_BY_ADR_0001,
+  })),
+  ...[
+    "docs/adr/0023-local-dogfooding-loop.md",
+    "docs/adr/0024-publish-board-via-mcp.md",
+    "docs/adr/0034-pr-create-hook-as-a-command.md",
+  ].map((file) => ({
+    file,
+    reference: ".claude/hooks/storyboard-on-pr-create.mjs",
+    reason: MOVED_BY_ADR_0034,
+  })),
+  ...["docs/adr/0023-local-dogfooding-loop.md", "docs/adr/0034-pr-create-hook-as-a-command.md"].map(
+    (file) => ({
+      file,
+      reference: "scripts/storyboard-mcp.mjs",
+      reason: MOVED_BY_ADR_0034,
+    }),
+  ),
+];
 
 const adr = (number: string, status = "Accepted", date = "2026-12-14") =>
   `# ADR-${number}: Title\n\n- ステータス: ${status}\n- 日付: ${date}\n\n## 文脈\n`;

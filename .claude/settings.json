@@ -67,12 +67,24 @@
         ]
       },
       {
-        "matcher": "Bash|PowerShell",
+        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/storyboard-on-pr-create.mjs\"",
-            "timeout": 15
+            "if": "Bash(gh pr create *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/behavvy.mjs\" hook pr-create",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "PowerShell(gh pr create *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/behavvy.mjs\" hook pr-create",
+            "timeout": 60
           }
         ]
       }
