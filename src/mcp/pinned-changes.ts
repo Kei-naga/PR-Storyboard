@@ -22,7 +22,7 @@ export class ChangeError extends Error {
   }
 }
 
-const CHANGE_ID = /^([^/#\s]+\/[^/#\s]+)#([1-9]\d*)@([^\s.]+)\.\.([^\s.]+)$/;
+const CHANGE_ID = /^([\w-]+\/[\w.-]+)#([1-9]\d{0,14})@([\w-]+)\.\.([\w-]+)$/;
 const MAX_KEPT_CHANGES = 4;
 
 function formatChangeId({ repo, prNumber, baseSha, headSha }: ChangeId): string {

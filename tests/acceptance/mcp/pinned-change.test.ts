@@ -187,15 +187,21 @@ describe("one change from start_board to the board", () => {
     expect(after?.facts.change.pullRequest?.body).toBe("Second body");
   });
 
-  it.each(["", "42", "example/app#42", "example/app#0@a..b", "app#42@a..b"])(
-    "refuses %j, which is not a change",
-    async (change) => {
-      const world = createTestWorld();
-      register(world);
-      expect(errorOf(await render(await connect(world), change)).error).toBe("INVALID_CHANGE");
-      expect(world.scm.requestedPullRequests).toEqual([]);
-    },
-  );
+  it.each([
+    "",
+    "42",
+    "example/app#42",
+    "example/app#0@a..b",
+    "app#42@a..b",
+    "../app#42@a..b",
+    "example/app#42@a/b..c",
+    `example/app#${"9".repeat(20)}@a..b`,
+  ])("refuses %j, which is not a change", async (change) => {
+    const world = createTestWorld();
+    register(world);
+    expect(errorOf(await render(await connect(world), change)).error).toBe("INVALID_CHANGE");
+    expect(world.scm.requestedPullRequests).toEqual([]);
+  });
 });
 
 describe("changes too large for one response", () => {
@@ -266,10 +272,9 @@ describe("changes too large for one response", () => {
       name: "read_changes",
       arguments: { change: CHANGE, paths: ["src/a.ts", "src/other.ts"] },
     });
-    const error = errorOf(result);
-    expect(error.error).toBe("UNKNOWN_PATHS");
-    expect(error.message).toContain("src/other.ts");
-    expect(error.message).not.toContain("src/a.ts");
+    expect(errorOf(result).error).toBe("UNKNOWN_PATHS");
+    expect(trustedTexts(result).join()).not.toContain("src/other.ts");
+    expect(untrustedData(result)).toEqual({ unknownPaths: ["src/other.ts"] });
   });
 
   it("asks for a facts-only board over the size limit, without a schema to fill in", async () => {

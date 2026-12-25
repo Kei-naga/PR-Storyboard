@@ -250,10 +250,20 @@ export function createStoryboardMcpServer(
         const known = new Set(change.facts.files.map((file) => file.path));
         const unknown = paths?.filter((path) => !known.has(path)) ?? [];
         if (unknown.length > 0) {
-          return toolError(
-            "UNKNOWN_PATHS",
-            `The change has no such files: ${unknown.join(", ")}. Use the paths in \`facts.files\`.`,
-          );
+          // The AI may have taken a path from the text of the pull request.
+          return {
+            isError: true,
+            ...toolResponse(
+              [
+                JSON.stringify({
+                  error: "UNKNOWN_PATHS",
+                  message:
+                    "The change has no files at the paths below. Use the paths in `facts.files`.",
+                }),
+              ],
+              { unknownPaths: unknown },
+            ),
+          };
         }
         return toolResponse(
           [DATA_NOTICE],
