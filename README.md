@@ -144,10 +144,8 @@ publish:
 
 ## Roadmap
 
-- Boards for every pull request, whoever opens it, updated on each push
-- AI agents other than Claude Code
-- Full support for Rust, C#, and Dart
-- Sharing boards within a team from private repositories
+- More places to publish than GitHub Pages, such as GitHub Actions artifacts and cloud storage like Amazon S3
+- A team server for sharing boards within your team, including those from private repositories
 
 ## License
 

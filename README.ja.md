@@ -144,10 +144,8 @@ publish:
 
 ## 今後の予定
 
-- 誰が作った PR にもボードを自動で付け、push のたびに更新する
-- Claude Code 以外の AI エージェントへの対応
-- Rust、C#、Dart への完全対応
-- Private リポジトリのボードをチーム内で共有する
+- GitHub Pages 以外の公開先を増やす（GitHub Actions の Artifact、Amazon S3 などのクラウドストレージ）
+- Private リポジトリのボードもチーム内で共有できる、チームサーバを用意する
 
 ## ライセンス
 
