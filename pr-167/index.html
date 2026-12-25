@@ -395,12 +395,12 @@
         <button type="button" class="theme-btn" data-theme-toggle>テーマ切替</button>
       </div>
       <h1><a href="https://github.com/Kei-naga/behavvy/pull/167" rel="noopener noreferrer">Add a README for users in English and Japanese</a></h1>
-      <p class="board-headline" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <span>リポジトリを訪れた人が、英語か日本語の README だけで、Behavvy が何かを知り、導入して設定できるようになる。</span></p>
+      <p class="board-headline" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <span>利用者は README を読むだけで、Behavvy で何が分かるか、自分の言語でどこまで使えるかを知り、最初のボードを作り始められるようになる。</span></p>
       <div class="meta">
-        <span>対象範囲: <code>e6e2bbc8162a995f46bae7ecd05bca0dc7dfe0ac…d5b2e5955ea8360df609c0c01c15fef784bfb776</code></span>
-        <span>生成日時: <code>2026-12-25T11:35:02.649Z</code></span>
+        <span>対象範囲: <code>e6e2bbc8162a995f46bae7ecd05bca0dc7dfe0ac…e6c4236c4fa2ba294084ed2828c7c653b084be2e</code></span>
+        <span>生成日時: <code>2026-12-25T11:48:41.262Z</code></span>
         <span>生成手段: <code>manual / claude-code</code></span>
-        <span>+423 / -5 (8/8)</span>
+        <span>+432 / -5 (8/8)</span>
       </div>
       <div class="triage-grid" aria-label="トリアージ要約">
     <button type="button" class="kpi-card" data-jump-view="overview">
@@ -413,7 +413,7 @@
     </button>
     <button type="button" class="kpi-card" data-jump-view="checks">
       <span class="kpi-label">対応する検証のない振る舞い変化</span>
-      <span class="kpi-value kpi-warn">2 <span class="kpi-sub">/ 5</span></span>
+      <span class="kpi-value kpi-warn">1 <span class="kpi-sub">/ 5</span></span>
     </button>
     <button type="button" class="kpi-card" data-jump-view="checks">
       <span class="kpi-label">仕様・制約の変化</span>
@@ -438,7 +438,7 @@
     <div class="view-tablist" role="tablist" aria-label="ボードビュー切替">
       <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">概要</button>
       <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">流れと影響 <span class="tab-count">1</span></button>
-      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約 <span class="tab-count">2</span></button>
+      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約 <span class="tab-count">1</span></button>
       <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">8</span></button>
       <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">2</span></button>
     </div>
@@ -447,7 +447,7 @@
     <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
       <section class="open-strip" id="open-items">
       <p>高リスクのシグナルと PR 説明との乖離は検出されませんでしたが、次の項目が残っています。</p>
-      <ul><li><button type="button" class="link-btn" data-jump-view="checks" data-open-count="2">対応する検証のない振る舞い変化: 2 →</button></li><li><button type="button" class="link-btn" data-jump-view="risks" data-open-count="1">中リスクのシグナル (リスクと乖離): 1 →</button></li></ul>
+      <ul><li><button type="button" class="link-btn" data-jump-view="checks" data-open-count="1">対応する検証のない振る舞い変化: 1 →</button></li><li><button type="button" class="link-btn" data-jump-view="risks" data-open-count="1">中リスクのシグナル (リスクと乖離): 1 →</button></li></ul>
     </section>
       <section class="card" id="coverage" data-source="fact">
   <div class="section-head">
@@ -464,22 +464,22 @@
   <div class="summary-cards">
     <div class="summary-block">
       <div class="summary-label">Why（背景・課題）</div>
-      <p>これまで README がなく、訪れた人には Behavvy が何か、どう導入するかが分からなかった。npm で配布すると、パッケージのページも空になる。#82 はこれを解消するための Issue で、利用者がコードを読まずに使い始められることを目指す。</p>
+      <p>リポジトリにも npm のページにも、Behavvy が何で、どう導入するのかを伝える文書がなかった（#82）。npm での配布が始まり、利用者が最初に読む文書が必要になった。使うかどうかを決め、使い始めるところまでを README だけで済ませられることを目指す。</p>
     </div>
     <div class="summary-block">
       <div class="summary-label">Approach（方針）</div>
-      <p>MCP でボードを作る手順を先に置き、公開とフックは後の段階に分けた。設定例とバージョンはコードの写しになるため、テストで正本と突き合わせる。この方針は ADR-0037 に残した。</p>
+      <p>利用者の行動に要ることだけを書き、開発者向けの情報は載せない。コードの写しになる設定・対応言語・バージョンは、テストで正本と突き合わせて古くなるのを防ぐ。</p>
     </div>
     <div class="summary-block summary-block-emphasis">
       <div class="summary-label">What（振る舞いの変化）</div>
-      <p>README.md と README.ja.md を追加した。3 段階の導入手順、サンプルボードの画像、.behavvy.yml の全設定項目、まだできないことを載せている。リンク切れの検査は両 README にも広げた。src/ の変更は、設定スキーマ（RawStoryboardConfigSchema）の export とコメントだけ。</p>
+      <p>英語と日本語の README を追加した。内容は、ボードで分かること、3 段階の導入手順、対応言語、設定、今後の予定。製品の動作は変わらない（設定スキーマを export しただけ）。</p>
     </div>
     <div class="summary-block">
       <div class="summary-label">利用者・呼び出し元への影響</div>
-      <p><strong class="impact-tag impact-yes">あり</strong> 利用者は README を読んで導入できる。ただし手順は behavvy@0.1.0-beta.0 に固定してあり、この版は npm に未公開なので、公開されるまで手順どおりには動かない。メンテナーは、バージョンを上げるたびに両 README も更新する。</p>
+      <p><strong class="impact-tag impact-yes">あり</strong> 導入方法と対応範囲を、コードや Issue を読まずに知ることができる。</p>
     </div>
   </div>
-  <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L1-L161</code></button> <button type="button" class="evidence-chip" data-jump-file="docs/adr/0037-readme-for-users.md"><code>docs/adr/0037-readme-for-users.md:L7-L28</code></button></div>
+  <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L1-L154</code></button> <button type="button" class="evidence-chip" data-jump-file="README.ja.md"><code>README.ja.md:L1-L154</code></button></div>
 </section>
       <section class="card" id="as-is-to-be" data-source="ai">
   <div class="section-head">
@@ -488,21 +488,90 @@
   <div class="comparison-list">
     <article class="comparison-card" data-source="ai">
       <div class="comparison-head">
-        <h3 class="comparison-topic"><span>導入の手順</span></h3>
-        <span class="actor-pill">対象: 初めての利用者</span>
+        <h3 class="comparison-topic"><span>導入のしかた</span></h3>
+        <span class="actor-pill">対象: 初めて使う人</span>
       </div>
       <div class="comparison-grid">
         <div class="comparison-pane comparison-as-is">
           <div class="comparison-pane-label">変更前（As-Is）</div>
-          <p>README がなく、導入の手順はどこにもまとまっていなかった。</p>
+          <p>README がなく、設定ファイルの書き方も頼み方も分からなかった。</p>
         </div>
         <div class="comparison-arrow" aria-hidden="true">→</div>
         <div class="comparison-pane comparison-to-be">
           <div class="comparison-pane-label">変更後（To-Be）</div>
-          <p>手元での作成、PR への公開、任意のフックの 3 段階で導入できる。各段階は次の段階がなくても使える。「導入の方法が分からない」という問題に対応する。</p>
+          <p>手元で作る、PR で共有する、自動で作る、の順に、コピーできる設定と頼み方の例が読める。使い始めるところまでを README で済ませる、という目的に当たる。</p>
         </div>
       </div>
-      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L22-L109</code></button> <button type="button" class="evidence-chip" data-jump-file="README.ja.md"><code>README.ja.md:L39-L86</code></button></div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L20-L99</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L68-L84</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>対応言語</span></h3>
+        <span class="actor-pill">対象: 使うか迷っている人</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>自分の言語で何が検出されるかは、ADR とコードを読まないと分からなかった。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>完全対応・一部対応・基本のみの 3 段階で、言語と検出できることを表で確かめられる。使うかどうかを決める材料になる。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L101-L111</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L61-L66</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>設定項目</span></h3>
+        <span class="actor-pill">対象: 既定の動作を変えたい人</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>.behavvy.yml に書ける項目の一覧がなかった。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>説明付きの例 1 つで、すべての項目が分かる。設定項目が増えたのに README に書き忘れると、テストが落ちる。使い始めた後の調整を助ける。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L113-L143</code></button> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/config.ts"><code>src/core/analyze/config.ts:L7-L8</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L51-L59</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>今後の予定</span></h3>
+        <span class="actor-pill">対象: 使うか迷っている人</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>予定は GitHub の Issue にしかなかった。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>大きな 4 項目を、時期を書かずに示す。使うかどうかを決める材料になる。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L145-L150</code></button> <button type="button" class="evidence-chip" data-jump-file="docs/adr/0037-readme-for-users.md"><code>docs/adr/0037-readme-for-users.md:L19</code></button></div>
       <div class="verification verification-uncovered" data-verification-status="uncovered">
         <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 対応する検証なし</span>
         
@@ -511,93 +580,24 @@
     </article>
     <article class="comparison-card" data-source="ai">
       <div class="comparison-head">
-        <h3 class="comparison-topic"><span>設定項目の説明</span></h3>
-        <span class="actor-pill">対象: 設定を変えたい利用者</span>
+        <h3 class="comparison-topic"><span>バージョンを上げる PR</span></h3>
+        <span class="actor-pill">対象: リリースする人</span>
       </div>
       <div class="comparison-grid">
         <div class="comparison-pane comparison-as-is">
           <div class="comparison-pane-label">変更前（As-Is）</div>
-          <p>設定できる項目を知るには、スキーマのコードを読む必要があった。</p>
+          <p>package.json のバージョンだけを変えればよかった。</p>
         </div>
         <div class="comparison-arrow" aria-hidden="true">→</div>
         <div class="comparison-pane comparison-to-be">
           <div class="comparison-pane-label">変更後（To-Be）</div>
-          <p>注釈付きの例で全項目が分かる。例が設定として読めないか、項目が欠けているとテストが落ちる。「コードを読まずに使える」という目的に対応する。</p>
+          <p>両方の README のバージョンも変える。忘れるとテストが落ちる。README の手順を最新に保つためのもの。</p>
         </div>
       </div>
-      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L111-L141</code></button> <button type="button" class="evidence-chip" data-jump-file="src/core/analyze/config.ts"><code>src/core/analyze/config.ts:L7-L8</code></button></div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="CONTRIBUTING.md"><code>CONTRIBUTING.md:L75</code></button></div>
       <div class="verification verification-covered" data-verification-status="covered">
         <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
-        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L38-L46</code> <span class="origin-tag">PR で変更</span></button></div>
-        
-      </div>
-    </article>
-    <article class="comparison-card" data-source="ai">
-      <div class="comparison-head">
-        <h3 class="comparison-topic"><span>公開範囲と制約の説明</span></h3>
-        <span class="actor-pill">対象: 導入を検討する利用者</span>
-      </div>
-      <div class="comparison-grid">
-        <div class="comparison-pane comparison-as-is">
-          <div class="comparison-pane-label">変更前（As-Is）</div>
-          <p>Private リポジトリの扱い、既存の Pages への影響、未対応の機能は、利用者向けに説明されていなかった。</p>
-        </div>
-        <div class="comparison-arrow" aria-hidden="true">→</div>
-        <div class="comparison-pane comparison-to-be">
-          <div class="comparison-pane-label">変更後（To-Be）</div>
-          <p>公開前の注意と、まだできないことを README に明記する。導入前に合うかどうかを判断でき、Behavvy が何かを伝える目的に対応する。</p>
-        </div>
-      </div>
-      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L69-L72</code></button> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L143-L150</code></button></div>
-      <div class="verification verification-uncovered" data-verification-status="uncovered">
-        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 対応する検証なし</span>
-        
-        
-      </div>
-    </article>
-    <article class="comparison-card" data-source="ai">
-      <div class="comparison-head">
-        <h3 class="comparison-topic"><span>バージョンを上げる手順</span></h3>
-        <span class="actor-pill">対象: メンテナー</span>
-      </div>
-      <div class="comparison-grid">
-        <div class="comparison-pane comparison-as-is">
-          <div class="comparison-pane-label">変更前（As-Is）</div>
-          <p>npm version でバージョンを変えれば足りた。</p>
-        </div>
-        <div class="comparison-arrow" aria-hidden="true">→</div>
-        <div class="comparison-pane comparison-to-be">
-          <div class="comparison-pane-label">変更後（To-Be）</div>
-          <p>両 README に固定したバージョンも更新する。忘れるとテストが落ちる。導入手順が古い版を指したまま残るのを防ぐ。</p>
-        </div>
-      </div>
-      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="CONTRIBUTING.md"><code>CONTRIBUTING.md:L75</code></button> <button type="button" class="evidence-chip" data-jump-file="docs/adr/0037-readme-for-users.md"><code>docs/adr/0037-readme-for-users.md:L25-L28</code></button></div>
-      <div class="verification verification-covered" data-verification-status="covered">
-        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
-        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L48-L51</code> <span class="origin-tag">PR で変更</span></button></div>
-        
-      </div>
-    </article>
-    <article class="comparison-card" data-source="ai">
-      <div class="comparison-head">
-        <h3 class="comparison-topic"><span>英語版と日本語版、リンクのずれ</span></h3>
-        <span class="actor-pill">対象: README を編集する人</span>
-      </div>
-      <div class="comparison-grid">
-        <div class="comparison-pane comparison-as-is">
-          <div class="comparison-pane-label">変更前（As-Is）</div>
-          <p>README がなく、リンク切れの検査の対象にもなかった。</p>
-        </div>
-        <div class="comparison-arrow" aria-hidden="true">→</div>
-        <div class="comparison-pane comparison-to-be">
-          <div class="comparison-pane-label">変更後（To-Be）</div>
-          <p>コピーして使う JSON と YAML が両言語で違うか、リポジトリ内へのリンクが切れるとテストが落ちる。説明文のずれは検出しない。README を正しく保つための変更。</p>
-        </div>
-      </div>
-      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="tests/support/doc-references.ts"><code>tests/support/doc-references.ts:L38-L46</code></button> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts"><code>tests/acceptance/harness/readme.test.ts:L54-L64</code></button></div>
-      <div class="verification verification-covered" data-verification-status="covered">
-        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
-        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L54-L64</code> <span class="origin-tag">PR で変更</span></button> <span class="evidence-chip evidence-chip-static" data-test-origin="existing" data-source="ai"><code>tests/acceptance/harness/doc-references.test.ts</code> <span class="origin-tag">既存の検証（PR で未変更・推定）</span></span></div>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L68-L71</code> <span class="origin-tag">PR で変更</span></button></div>
         
       </div>
     </article>
@@ -613,32 +613,32 @@
     <li class="starting-point-preview-item">
       <div class="starting-point-body">
         <div class="starting-point-top">
-          <button type="button" class="file-link-btn" data-jump-file="README.md"><code>README.md</code></button>
-          <span class="diff-stat"><span class="diff-add">+161</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+          <button type="button" class="file-link-btn" data-jump-file="README.ja.md"><code>README.ja.md</code></button>
+          <span class="diff-stat"><span class="diff-add">+154</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
         </div>
-        <p class="starting-point-reason">正とする英語版。手順と注意書きが実際の振る舞いと合っているかを確かめる中心になる。</p>
+        <p class="starting-point-reason">利用者が読む文章そのもの。過不足や言い回しは、テストでは確かめられない。</p>
       </div>
     </li><li class="starting-point-preview-item">
       <div class="starting-point-body">
         <div class="starting-point-top">
-          <button type="button" class="file-link-btn" data-jump-file="README.ja.md"><code>README.ja.md</code></button>
-          <span class="diff-stat"><span class="diff-add">+161</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+          <button type="button" class="file-link-btn" data-jump-file="README.md"><code>README.md</code></button>
+          <span class="diff-stat"><span class="diff-add">+154</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
         </div>
-        <p class="starting-point-reason">説明文が英語版と同じ意味かどうかは、テストでは分からない。</p>
+        <p class="starting-point-reason">正となる英語版。日本語版と内容がずれていないかを見る。</p>
       </div>
     </li><li class="starting-point-preview-item">
       <div class="starting-point-body">
         <div class="starting-point-top">
           <button type="button" class="file-link-btn" data-jump-file="docs/adr/0037-readme-for-users.md"><code>docs/adr/0037-readme-for-users.md</code></button>
-          <span class="diff-stat"><span class="diff-add">+28</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+          <span class="diff-stat"><span class="diff-add">+31</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
         </div>
-        <p class="starting-point-reason">README に何を書き、何をテストで確かめるかの判断と理由がある。</p>
+        <p class="starting-point-reason">README に載せるものの基準と、予定を書くことを ADR-0001 の例外とした理由がある。</p>
       </div>
     </li><li class="starting-point-preview-item">
       <div class="starting-point-body">
         <div class="starting-point-top">
           <button type="button" class="file-link-btn" data-jump-file="tests/acceptance/harness/readme.test.ts"><code>tests/acceptance/harness/readme.test.ts</code></button>
-          <span class="diff-stat"><span class="diff-add">+64</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+          <span class="diff-stat"><span class="diff-add">+84</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
         </div>
         <p class="starting-point-reason">README のどこまでが自動で守られるかが分かる。</p>
       </div>
@@ -718,7 +718,7 @@
           </div>
           <div class="module-tile-meta">
             <span>3 ファイル</span>
-            <span>+323 / -1</span>
+            <span>+309 / -1</span>
           </div>
           <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:100%"></div></div>
         </button><button type="button" class="module-tile" data-filter-dir="tests/acceptance/harness">
@@ -728,19 +728,19 @@
           </div>
           <div class="module-tile-meta">
             <span>1 ファイル</span>
-            <span>+64 / -0</span>
+            <span>+84 / -0</span>
           </div>
-          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:20%"></div></div>
-        </button><button type="button" class="module-tile module-tile-risk" data-filter-dir="docs/adr">
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:27%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="docs/adr">
           <div class="module-tile-top">
             <code>docs/adr</code>
-            <span class="mini-pill mini-pill-risk">リスクあり</span>
+            
           </div>
           <div class="module-tile-meta">
             <span>1 ファイル</span>
-            <span>+28 / -0</span>
+            <span>+31 / -0</span>
           </div>
-          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:9%"></div></div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:10%"></div></div>
         </button><button type="button" class="module-tile" data-filter-dir="tests/support">
           <div class="module-tile-top">
             <code>tests/support</code>
@@ -785,38 +785,38 @@
     </details>
   </div>
   <ul class="verification-list"><li class="verification-item">
-      <strong class="comparison-topic">導入の手順</strong>
+      <strong class="comparison-topic">導入のしかた</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L68-L84</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">対応言語</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L61-L66</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">設定項目</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L51-L59</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">今後の予定</strong>
       <div class="verification verification-uncovered" data-verification-status="uncovered">
         <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 対応する検証なし</span>
         
         
       </div>
     </li><li class="verification-item">
-      <strong class="comparison-topic">設定項目の説明</strong>
+      <strong class="comparison-topic">バージョンを上げる PR</strong>
       <div class="verification verification-covered" data-verification-status="covered">
         <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
-        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L38-L46</code> <span class="origin-tag">PR で変更</span></button></div>
-        
-      </div>
-    </li><li class="verification-item">
-      <strong class="comparison-topic">公開範囲と制約の説明</strong>
-      <div class="verification verification-uncovered" data-verification-status="uncovered">
-        <span class="verification-pill verification-pill-uncovered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> 対応する検証なし</span>
-        
-        
-      </div>
-    </li><li class="verification-item">
-      <strong class="comparison-topic">バージョンを上げる手順</strong>
-      <div class="verification verification-covered" data-verification-status="covered">
-        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
-        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L48-L51</code> <span class="origin-tag">PR で変更</span></button></div>
-        
-      </div>
-    </li><li class="verification-item">
-      <strong class="comparison-topic">英語版と日本語版、リンクのずれ</strong>
-      <div class="verification verification-covered" data-verification-status="covered">
-        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
-        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L54-L64</code> <span class="origin-tag">PR で変更</span></button> <span class="evidence-chip evidence-chip-static" data-test-origin="existing" data-source="ai"><code>tests/acceptance/harness/doc-references.test.ts</code> <span class="origin-tag">既存の検証（PR で未変更・推定）</span></span></div>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="tests/acceptance/harness/readme.test.ts" data-test-origin="changed"><code>tests/acceptance/harness/readme.test.ts:L68-L71</code> <span class="origin-tag">PR で変更</span></button></div>
         
       </div>
     </li></ul>
@@ -844,29 +844,29 @@
   <p class="muted hint-text">振る舞いの根拠として最初に開くファイルです。読む順番の指示ではありません。</p>
   <ul class="starting-point-cards"><li class="starting-point-card" data-source="ai">
               <div class="starting-point-card-head">
-                <button type="button" class="file-link-btn" data-jump-file="README.md"><code>README.md</code></button>
-                <span class="diff-stat"><span class="diff-add">+161</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+                <button type="button" class="file-link-btn" data-jump-file="README.ja.md"><code>README.ja.md</code></button>
+                <span class="diff-stat"><span class="diff-add">+154</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
               </div>
-              <p class="starting-point-reason">正とする英語版。手順と注意書きが実際の振る舞いと合っているかを確かめる中心になる。</p>
+              <p class="starting-point-reason">利用者が読む文章そのもの。過不足や言い回しは、テストでは確かめられない。</p>
               
             </li><li class="starting-point-card" data-source="ai">
               <div class="starting-point-card-head">
-                <button type="button" class="file-link-btn" data-jump-file="README.ja.md"><code>README.ja.md</code></button>
-                <span class="diff-stat"><span class="diff-add">+161</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+                <button type="button" class="file-link-btn" data-jump-file="README.md"><code>README.md</code></button>
+                <span class="diff-stat"><span class="diff-add">+154</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
               </div>
-              <p class="starting-point-reason">説明文が英語版と同じ意味かどうかは、テストでは分からない。</p>
+              <p class="starting-point-reason">正となる英語版。日本語版と内容がずれていないかを見る。</p>
               
             </li><li class="starting-point-card" data-source="ai">
               <div class="starting-point-card-head">
                 <button type="button" class="file-link-btn" data-jump-file="docs/adr/0037-readme-for-users.md"><code>docs/adr/0037-readme-for-users.md</code></button>
-                <span class="diff-stat"><span class="diff-add">+28</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+                <span class="diff-stat"><span class="diff-add">+31</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
               </div>
-              <p class="starting-point-reason">README に何を書き、何をテストで確かめるかの判断と理由がある。</p>
+              <p class="starting-point-reason">README に載せるものの基準と、予定を書くことを ADR-0001 の例外とした理由がある。</p>
               
             </li><li class="starting-point-card" data-source="ai">
               <div class="starting-point-card-head">
                 <button type="button" class="file-link-btn" data-jump-file="tests/acceptance/harness/readme.test.ts"><code>tests/acceptance/harness/readme.test.ts</code></button>
-                <span class="diff-stat"><span class="diff-add">+64</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+                <span class="diff-stat"><span class="diff-add">+84</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
               </div>
               <p class="starting-point-reason">README のどこまでが自動で守られるかが分かる。</p>
               
@@ -896,7 +896,7 @@
             <th>振る舞い・役割の要約</th>
           </tr>
         </thead>
-        <tbody><tr data-file-row data-file-path="CONTRIBUTING.md" data-file-dir="." data-file-summary="リリース手順に、両 README のバージョン更新を加えた。" data-starting-point="false" data-has-risk="false">
+        <tbody><tr data-file-row data-file-path="CONTRIBUTING.md" data-file-dir="." data-file-summary="リリース手順に、両方の README のバージョン更新を足した。" data-starting-point="false" data-has-risk="false">
         <td>
           <code>CONTRIBUTING.md</code>
           
@@ -904,35 +904,35 @@
         </td>
         <td><span class="file-status file-status-modified">modified</span></td>
         <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
-        <td><span data-source="ai">リリース手順に、両 README のバージョン更新を加えた。</span></td>
-      </tr><tr data-file-row data-file-path="README.ja.md" data-file-dir="." data-file-summary="README の日本語版。構成と設定例は英語版と同じ。" data-starting-point="true" data-has-risk="false">
+        <td><span data-source="ai">リリース手順に、両方の README のバージョン更新を足した。</span></td>
+      </tr><tr data-file-row data-file-path="README.ja.md" data-file-dir="." data-file-summary="README の日本語版。設定例は英語版と同じ。" data-starting-point="true" data-has-risk="false">
         <td>
           <code>README.ja.md</code>
           <span class="mini-pill mini-pill-priority">起点</span>
           
         </td>
         <td><span class="file-status file-status-added">added</span></td>
-        <td><span class="diff-stat"><span class="diff-add">+161</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
-        <td><span data-source="ai">README の日本語版。構成と設定例は英語版と同じ。</span></td>
-      </tr><tr data-file-row data-file-path="README.md" data-file-dir="." data-file-summary="英語の README。概要、サンプル、3 段階の導入手順、設定、まだできないことを説明する。" data-starting-point="true" data-has-risk="true">
+        <td><span class="diff-stat"><span class="diff-add">+154</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">README の日本語版。設定例は英語版と同じ。</span></td>
+      </tr><tr data-file-row data-file-path="README.md" data-file-dir="." data-file-summary="利用者向けの README（英語。こちらが正）。" data-starting-point="true" data-has-risk="true">
         <td>
           <code>README.md</code>
           <span class="mini-pill mini-pill-priority">起点</span>
           <span class="mini-pill mini-pill-risk">リスクあり</span>
         </td>
         <td><span class="file-status file-status-added">added</span></td>
-        <td><span class="diff-stat"><span class="diff-add">+161</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
-        <td><span data-source="ai">英語の README。概要、サンプル、3 段階の導入手順、設定、まだできないことを説明する。</span></td>
-      </tr><tr data-file-row data-file-path="docs/adr/0037-readme-for-users.md" data-file-dir="docs/adr" data-file-summary="README を置くことと、写しになる部分をテストで確かめることを決めた ADR。" data-starting-point="true" data-has-risk="true">
+        <td><span class="diff-stat"><span class="diff-add">+154</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">利用者向けの README（英語。こちらが正）。</span></td>
+      </tr><tr data-file-row data-file-path="docs/adr/0037-readme-for-users.md" data-file-dir="docs/adr" data-file-summary="README を置くこと、載せる内容の基準、写しをテストで確かめることを決めた記録。" data-starting-point="true" data-has-risk="false">
         <td>
           <code>docs/adr/0037-readme-for-users.md</code>
           <span class="mini-pill mini-pill-priority">起点</span>
-          <span class="mini-pill mini-pill-risk">リスクあり</span>
+          
         </td>
         <td><span class="file-status file-status-added">added</span></td>
-        <td><span class="diff-stat"><span class="diff-add">+28</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
-        <td><span data-source="ai">README を置くことと、写しになる部分をテストで確かめることを決めた ADR。</span></td>
-      </tr><tr data-file-row data-file-path="docs/images/sample-board.png" data-file-dir="docs/images" data-file-summary="#144 のボードを英訳したスクリーンショット。README の先頭で見せる。" data-starting-point="false" data-has-risk="false">
+        <td><span class="diff-stat"><span class="diff-add">+31</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">README を置くこと、載せる内容の基準、写しをテストで確かめることを決めた記録。</span></td>
+      </tr><tr data-file-row data-file-path="docs/images/sample-board.png" data-file-dir="docs/images" data-file-summary="README の冒頭に載せる、ボードの見本画像。" data-starting-point="false" data-has-risk="false">
         <td>
           <code>docs/images/sample-board.png</code>
           
@@ -940,8 +940,8 @@
         </td>
         <td><span class="file-status file-status-added">added</span></td>
         <td><span class="diff-stat"><span class="diff-zero">0</span></span></td>
-        <td><span data-source="ai">#144 のボードを英訳したスクリーンショット。README の先頭で見せる。</span></td>
-      </tr><tr data-file-row data-file-path="src/core/analyze/config.ts" data-file-dir="src/core/analyze" data-file-summary="テストから読めるように設定スキーマを export した。設定の読み方は変わらない。" data-starting-point="false" data-has-risk="false">
+        <td><span data-source="ai">README の冒頭に載せる、ボードの見本画像。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/analyze/config.ts" data-file-dir="src/core/analyze" data-file-summary="設定スキーマをテストから読めるように export した。動作は変わらない。" data-starting-point="false" data-has-risk="false">
         <td>
           <code>src/core/analyze/config.ts</code>
           
@@ -949,17 +949,17 @@
         </td>
         <td><span class="file-status file-status-modified">modified</span></td>
         <td><span class="diff-stat"><span class="diff-add">+2</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:67%"></span><span class="diff-bar-del" style="width:33%"></span></span></span></td>
-        <td><span data-source="ai">テストから読めるように設定スキーマを export した。設定の読み方は変わらない。</span></td>
-      </tr><tr data-file-row data-file-path="tests/acceptance/harness/readme.test.ts" data-file-dir="tests/acceptance/harness" data-file-summary="設定例、固定したバージョン、両言語の JSON と YAML の一致を確かめる。" data-starting-point="true" data-has-risk="false">
+        <td><span data-source="ai">設定スキーマをテストから読めるように export した。動作は変わらない。</span></td>
+      </tr><tr data-file-row data-file-path="tests/acceptance/harness/readme.test.ts" data-file-dir="tests/acceptance/harness" data-file-summary="設定例、対応言語の表、バージョン、両言語の設定例の一致を確かめる。" data-starting-point="true" data-has-risk="false">
         <td>
           <code>tests/acceptance/harness/readme.test.ts</code>
           <span class="mini-pill mini-pill-priority">起点</span>
           
         </td>
         <td><span class="file-status file-status-added">added</span></td>
-        <td><span class="diff-stat"><span class="diff-add">+64</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
-        <td><span data-source="ai">設定例、固定したバージョン、両言語の JSON と YAML の一致を確かめる。</span></td>
-      </tr><tr data-file-row data-file-path="tests/support/doc-references.ts" data-file-dir="tests/support" data-file-summary="リンク切れの検査の対象に両 README を加えた。" data-starting-point="false" data-has-risk="false">
+        <td><span class="diff-stat"><span class="diff-add">+84</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">設定例、対応言語の表、バージョン、両言語の設定例の一致を確かめる。</span></td>
+      </tr><tr data-file-row data-file-path="tests/support/doc-references.ts" data-file-dir="tests/support" data-file-summary="リンク切れの検査の対象に、両方の README を加えた。" data-starting-point="false" data-has-risk="false">
         <td>
           <code>tests/support/doc-references.ts</code>
           
@@ -967,7 +967,7 @@
         </td>
         <td><span class="file-status file-status-modified">modified</span></td>
         <td><span class="diff-stat"><span class="diff-add">+6</span><span class="diff-del">-3</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:67%"></span><span class="diff-bar-del" style="width:33%"></span></span></span></td>
-        <td><span data-source="ai">リンク切れの検査の対象に両 README を加えた。</span></td>
+        <td><span data-source="ai">リンク切れの検査の対象に、両方の README を加えた。</span></td>
       </tr></tbody>
       </table>
       <p class="muted empty-notice" data-file-empty hidden>条件に一致する項目はありません。</p>
@@ -1001,19 +1001,19 @@
             <span class="badge badge-ai" data-source="ai">AI 推定</span>
             <span class="sev-pill sev-medium">MEDIUM</span>
             <span class="kind-pill">other</span>
-            <strong>導入手順を通しで試していない</strong>
+            <strong>Claude Code からの導入を通しで試していない</strong>
           </div>
-          <p class="risk-detail">手順が使う behavvy@0.1.0-beta.0 は npm に未公開。公開前にマージすると、README のとおりに進めた利用者は npx の段階で失敗する。公開後に、手順を一度通して確かめる必要がある。</p>
-          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L32-L57</code></button></div>
+          <p class="risk-detail">公開済みの npm パッケージが起動し、4 つのツールを返すことまでは確かめた。README の手順どおりに Claude Code へ登録し、ボードを作って公開するところまでは試していない。</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L28-L64</code></button></div>
         </li><li class="risk risk-low" data-risk-item data-severity="low" data-source="ai">
           <div class="risk-head">
             <span class="badge badge-ai" data-source="ai">AI 推定</span>
             <span class="sev-pill sev-low">LOW</span>
             <span class="kind-pill">other</span>
-            <strong>説明文の正しさと翻訳のずれは、人が確かめるしかない</strong>
+            <strong>今後の予定は古くなっても気づけない</strong>
           </div>
-          <p class="risk-detail">テストが見るのは、設定例、バージョン、リンクだけ。注意書きや設定の注釈が実装とずれたり、片方の言語だけ直したりしても、チェックは通る。</p>
-          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="docs/adr/0037-readme-for-users.md"><code>docs/adr/0037-readme-for-users.md:L25-L28</code></button></div>
+          <p class="risk-detail">項目を実現したり取りやめたりしたときは、人が両方の README から消す必要がある。</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="README.md"><code>README.md:L145-L150</code></button></div>
         </li></ul>
   <p class="muted empty-notice" data-risk-empty hidden>条件に一致する項目はありません。</p>
 </section>

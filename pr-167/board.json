@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T11:35:02.649Z",
+  "generatedAt": "2026-12-25T11:48:41.262Z",
   "generation": {
     "mode": "manual",
     "generator": "claude-code"
@@ -12,11 +12,11 @@
       "repo": "Kei-naga/behavvy",
       "number": 167,
       "title": "Add a README for users in English and Japanese",
-      "body": "## Summary\n\nAdds `README.md` and a Japanese version, `README.ja.md`. Until now nothing told a visitor what Behavvy is or how to install it, and the npm page would have been empty.\n\n- Setup comes in three steps: make a board on your machine through MCP, publish it to the pull request, and optionally add the Claude Code hook.\n- It includes a sample board, every `.behavvy.yml` setting, and what Behavvy does not do yet.\n- The sample image is the board of #144 translated into English. The link goes to the published board, which is in Japanese, and the README says so.\n\nCloses #82\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: `tests/acceptance/harness/readme.test.ts` checks that the configuration example is valid and names every setting in the schema, that pinned versions match `package.json`, and that both languages show the same settings to copy. The existing reference check now covers both READMEs.\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0037 adds the READMEs to the documents ADR-0001 allows, and requires tests for what they copy\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- **The install steps have not been run end to end.** They pin `behavvy@0.1.0-beta.0`, which is not on npm yet, so they fail until it is published.\n- **Releases need one more edit.** A pull request that changes the version must now update both READMEs, or the test fails. `CONTRIBUTING.md` now says so.\n- The only change under `src/` exports the configuration schema so that the test can read it.\n- I broke the README on purpose (a missing setting, a wrong version, a dead link), and the tests rejected it.\n- agy review: 2 rounds. Round 1 had 0 findings; round 2, after merging main, had 2 low ones. Both said the `noise.extra` example repeated a built-in rule, and both are fixed.\n- An AI agent wrote this pull request.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "body": "## Summary\n\nAdds `README.md` and a Japanese version, `README.ja.md`, written for people who use Behavvy. Until now nothing told a visitor what Behavvy is or how to install it.\n\n- It covers what a board tells you, setup in three steps, supported languages, configuration, and the roadmap.\n- It leaves out what only contributors need: internals, ADRs, and issues.\n\nCloses #82\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: `tests/acceptance/harness/readme.test.ts` checks that the configuration example is valid and names every setting in the schema, that the language table matches the definitions in `languages.ts`, that pinned versions match `package.json`, and that both languages show the same settings to copy. The existing reference check now covers both READMEs.\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: ADR-0037 adds the READMEs to the documents ADR-0001 allows, lets them carry a short roadmap, and requires tests for what they copy\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- **Installing through Claude Code has not been tried end to end.** From an empty directory, `npx -y behavvy@0.1.0-beta.0 mcp` starts and lists its four tools.\n- **The roadmap is not tested.** When an item ships or is dropped, someone has to remove it from both READMEs.\n- **Releases need one more edit.** A pull request that changes the version must now update both READMEs, or the test fails. `CONTRIBUTING.md` now says so.\n- The only change under `src/` exports the configuration schema so that the test can read it.\n- I broke the README on purpose (a missing setting, a wrong version, a dead link, a language in the wrong row), and the tests rejected it.\n- agy review: 3 rounds. Rounds 1 and 3 had 0 findings; round 2 had 2 low ones, both about a `noise.extra` example that repeated a built-in rule, and both are fixed.\n- An AI agent wrote this pull request.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
       "url": "https://github.com/Kei-naga/behavvy/pull/167",
       "author": "Kei-naga",
       "baseSha": "e6e2bbc8162a995f46bae7ecd05bca0dc7dfe0ac",
-      "headSha": "d5b2e5955ea8360df609c0c01c15fef784bfb776"
+      "headSha": "e6c4236c4fa2ba294084ed2828c7c653b084be2e"
     },
     "files": [
       {
@@ -35,39 +35,39 @@
       {
         "path": "README.ja.md",
         "status": "added",
-        "additions": 161,
+        "additions": 154,
         "deletions": 0,
         "classification": "included",
         "changedLineRanges": [
           {
             "start": 1,
-            "end": 161
+            "end": 154
           }
         ]
       },
       {
         "path": "README.md",
         "status": "added",
-        "additions": 161,
+        "additions": 154,
         "deletions": 0,
         "classification": "included",
         "changedLineRanges": [
           {
             "start": 1,
-            "end": 161
+            "end": 154
           }
         ]
       },
       {
         "path": "docs/adr/0037-readme-for-users.md",
         "status": "added",
-        "additions": 28,
+        "additions": 31,
         "deletions": 0,
         "classification": "included",
         "changedLineRanges": [
           {
             "start": 1,
-            "end": 28
+            "end": 31
           }
         ]
       },
@@ -102,13 +102,13 @@
       {
         "path": "tests/acceptance/harness/readme.test.ts",
         "status": "added",
-        "additions": 64,
+        "additions": 84,
         "deletions": 0,
         "classification": "included",
         "changedLineRanges": [
           {
             "start": 1,
-            "end": 64
+            "end": 84
           }
         ]
       },
@@ -335,7 +335,7 @@
       "totalFiles": 8,
       "includedFiles": 8,
       "excludedFiles": 0,
-      "totalAdditions": 423,
+      "totalAdditions": 432,
       "totalDeletions": 5,
       "truncated": false
     }
@@ -343,59 +343,84 @@
   "narrative": {
     "schemaVersion": 2,
     "summary": {
-      "headline": "リポジトリを訪れた人が、英語か日本語の README だけで、Behavvy が何かを知り、導入して設定できるようになる。",
-      "why": "これまで README がなく、訪れた人には Behavvy が何か、どう導入するかが分からなかった。npm で配布すると、パッケージのページも空になる。#82 はこれを解消するための Issue で、利用者がコードを読まずに使い始められることを目指す。",
-      "approach": "MCP でボードを作る手順を先に置き、公開とフックは後の段階に分けた。設定例とバージョンはコードの写しになるため、テストで正本と突き合わせる。この方針は ADR-0037 に残した。",
-      "what": "README.md と README.ja.md を追加した。3 段階の導入手順、サンプルボードの画像、.behavvy.yml の全設定項目、まだできないことを載せている。リンク切れの検査は両 README にも広げた。src/ の変更は、設定スキーマ（RawStoryboardConfigSchema）の export とコメントだけ。",
+      "headline": "利用者は README を読むだけで、Behavvy で何が分かるか、自分の言語でどこまで使えるかを知り、最初のボードを作り始められるようになる。",
+      "why": "リポジトリにも npm のページにも、Behavvy が何で、どう導入するのかを伝える文書がなかった（#82）。npm での配布が始まり、利用者が最初に読む文書が必要になった。使うかどうかを決め、使い始めるところまでを README だけで済ませられることを目指す。",
+      "approach": "利用者の行動に要ることだけを書き、開発者向けの情報は載せない。コードの写しになる設定・対応言語・バージョンは、テストで正本と突き合わせて古くなるのを防ぐ。",
+      "what": "英語と日本語の README を追加した。内容は、ボードで分かること、3 段階の導入手順、対応言語、設定、今後の予定。製品の動作は変わらない（設定スキーマを export しただけ）。",
       "userImpact": {
         "hasImpact": true,
-        "description": "利用者は README を読んで導入できる。ただし手順は behavvy@0.1.0-beta.0 に固定してあり、この版は npm に未公開なので、公開されるまで手順どおりには動かない。メンテナーは、バージョンを上げるたびに両 README も更新する。"
+        "description": "導入方法と対応範囲を、コードや Issue を読まずに知ることができる。"
       },
       "evidence": [
         {
           "path": "README.md",
           "startLine": 1,
-          "endLine": 161
+          "endLine": 154
         },
         {
-          "path": "docs/adr/0037-readme-for-users.md",
-          "startLine": 7,
-          "endLine": 28
+          "path": "README.ja.md",
+          "startLine": 1,
+          "endLine": 154
         }
       ]
     },
     "asIsToBe": [
       {
-        "topic": "導入の手順",
-        "actor": "初めての利用者",
-        "asIs": "README がなく、導入の手順はどこにもまとまっていなかった。",
-        "toBe": "手元での作成、PR への公開、任意のフックの 3 段階で導入できる。各段階は次の段階がなくても使える。「導入の方法が分からない」という問題に対応する。",
+        "topic": "導入のしかた",
+        "actor": "初めて使う人",
+        "asIs": "README がなく、設定ファイルの書き方も頼み方も分からなかった。",
+        "toBe": "手元で作る、PR で共有する、自動で作る、の順に、コピーできる設定と頼み方の例が読める。使い始めるところまでを README で済ませる、という目的に当たる。",
         "evidence": [
           {
             "path": "README.md",
-            "startLine": 22,
-            "endLine": 109
-          },
-          {
-            "path": "README.ja.md",
-            "startLine": 39,
-            "endLine": 86
+            "startLine": 20,
+            "endLine": 99
           }
         ],
         "verification": {
-          "status": "uncovered"
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/readme.test.ts",
+              "startLine": 68,
+              "endLine": 84
+            }
+          ]
         }
       },
       {
-        "topic": "設定項目の説明",
-        "actor": "設定を変えたい利用者",
-        "asIs": "設定できる項目を知るには、スキーマのコードを読む必要があった。",
-        "toBe": "注釈付きの例で全項目が分かる。例が設定として読めないか、項目が欠けているとテストが落ちる。「コードを読まずに使える」という目的に対応する。",
+        "topic": "対応言語",
+        "actor": "使うか迷っている人",
+        "asIs": "自分の言語で何が検出されるかは、ADR とコードを読まないと分からなかった。",
+        "toBe": "完全対応・一部対応・基本のみの 3 段階で、言語と検出できることを表で確かめられる。使うかどうかを決める材料になる。",
         "evidence": [
           {
             "path": "README.md",
-            "startLine": 111,
-            "endLine": 141
+            "startLine": 101,
+            "endLine": 111
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/harness/readme.test.ts",
+              "startLine": 61,
+              "endLine": 66
+            }
+          ]
+        }
+      },
+      {
+        "topic": "設定項目",
+        "actor": "既定の動作を変えたい人",
+        "asIs": ".behavvy.yml に書ける項目の一覧がなかった。",
+        "toBe": "説明付きの例 1 つで、すべての項目が分かる。設定項目が増えたのに README に書き忘れると、テストが落ちる。使い始めた後の調整を助ける。",
+        "evidence": [
+          {
+            "path": "README.md",
+            "startLine": 113,
+            "endLine": 143
           },
           {
             "path": "src/core/analyze/config.ts",
@@ -408,27 +433,27 @@
           "evidence": [
             {
               "path": "tests/acceptance/harness/readme.test.ts",
-              "startLine": 38,
-              "endLine": 46
+              "startLine": 51,
+              "endLine": 59
             }
           ]
         }
       },
       {
-        "topic": "公開範囲と制約の説明",
-        "actor": "導入を検討する利用者",
-        "asIs": "Private リポジトリの扱い、既存の Pages への影響、未対応の機能は、利用者向けに説明されていなかった。",
-        "toBe": "公開前の注意と、まだできないことを README に明記する。導入前に合うかどうかを判断でき、Behavvy が何かを伝える目的に対応する。",
+        "topic": "今後の予定",
+        "actor": "使うか迷っている人",
+        "asIs": "予定は GitHub の Issue にしかなかった。",
+        "toBe": "大きな 4 項目を、時期を書かずに示す。使うかどうかを決める材料になる。",
         "evidence": [
           {
             "path": "README.md",
-            "startLine": 69,
-            "endLine": 72
+            "startLine": 145,
+            "endLine": 150
           },
           {
-            "path": "README.md",
-            "startLine": 143,
-            "endLine": 150
+            "path": "docs/adr/0037-readme-for-users.md",
+            "startLine": 19,
+            "endLine": 19
           }
         ],
         "verification": {
@@ -436,20 +461,15 @@
         }
       },
       {
-        "topic": "バージョンを上げる手順",
-        "actor": "メンテナー",
-        "asIs": "npm version でバージョンを変えれば足りた。",
-        "toBe": "両 README に固定したバージョンも更新する。忘れるとテストが落ちる。導入手順が古い版を指したまま残るのを防ぐ。",
+        "topic": "バージョンを上げる PR",
+        "actor": "リリースする人",
+        "asIs": "package.json のバージョンだけを変えればよかった。",
+        "toBe": "両方の README のバージョンも変える。忘れるとテストが落ちる。README の手順を最新に保つためのもの。",
         "evidence": [
           {
             "path": "CONTRIBUTING.md",
             "startLine": 75,
             "endLine": 75
-          },
-          {
-            "path": "docs/adr/0037-readme-for-users.md",
-            "startLine": 25,
-            "endLine": 28
           }
         ],
         "verification": {
@@ -457,39 +477,8 @@
           "evidence": [
             {
               "path": "tests/acceptance/harness/readme.test.ts",
-              "startLine": 48,
-              "endLine": 51
-            }
-          ]
-        }
-      },
-      {
-        "topic": "英語版と日本語版、リンクのずれ",
-        "actor": "README を編集する人",
-        "asIs": "README がなく、リンク切れの検査の対象にもなかった。",
-        "toBe": "コピーして使う JSON と YAML が両言語で違うか、リポジトリ内へのリンクが切れるとテストが落ちる。説明文のずれは検出しない。README を正しく保つための変更。",
-        "evidence": [
-          {
-            "path": "tests/support/doc-references.ts",
-            "startLine": 38,
-            "endLine": 46
-          },
-          {
-            "path": "tests/acceptance/harness/readme.test.ts",
-            "startLine": 54,
-            "endLine": 64
-          }
-        ],
-        "verification": {
-          "status": "covered",
-          "evidence": [
-            {
-              "path": "tests/acceptance/harness/readme.test.ts",
-              "startLine": 54,
-              "endLine": 64
-            },
-            {
-              "path": "tests/acceptance/harness/doc-references.test.ts"
+              "startLine": 68,
+              "endLine": 71
             }
           ]
         }
@@ -502,16 +491,16 @@
     "readingGuide": {
       "startingPoints": [
         {
-          "path": "README.md",
-          "reason": "正とする英語版。手順と注意書きが実際の振る舞いと合っているかを確かめる中心になる。"
+          "path": "README.ja.md",
+          "reason": "利用者が読む文章そのもの。過不足や言い回しは、テストでは確かめられない。"
         },
         {
-          "path": "README.ja.md",
-          "reason": "説明文が英語版と同じ意味かどうかは、テストでは分からない。"
+          "path": "README.md",
+          "reason": "正となる英語版。日本語版と内容がずれていないかを見る。"
         },
         {
           "path": "docs/adr/0037-readme-for-users.md",
-          "reason": "README に何を書き、何をテストで確かめるかの判断と理由がある。"
+          "reason": "README に載せるものの基準と、予定を書くことを ADR-0001 の例外とした理由がある。"
         },
         {
           "path": "tests/acceptance/harness/readme.test.ts",
@@ -521,35 +510,35 @@
       "fileSummaries": [
         {
           "path": "README.md",
-          "summary": "英語の README。概要、サンプル、3 段階の導入手順、設定、まだできないことを説明する。"
+          "summary": "利用者向けの README（英語。こちらが正）。"
         },
         {
           "path": "README.ja.md",
-          "summary": "README の日本語版。構成と設定例は英語版と同じ。"
-        },
-        {
-          "path": "CONTRIBUTING.md",
-          "summary": "リリース手順に、両 README のバージョン更新を加えた。"
-        },
-        {
-          "path": "docs/adr/0037-readme-for-users.md",
-          "summary": "README を置くことと、写しになる部分をテストで確かめることを決めた ADR。"
+          "summary": "README の日本語版。設定例は英語版と同じ。"
         },
         {
           "path": "docs/images/sample-board.png",
-          "summary": "#144 のボードを英訳したスクリーンショット。README の先頭で見せる。"
+          "summary": "README の冒頭に載せる、ボードの見本画像。"
+        },
+        {
+          "path": "docs/adr/0037-readme-for-users.md",
+          "summary": "README を置くこと、載せる内容の基準、写しをテストで確かめることを決めた記録。"
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "summary": "リリース手順に、両方の README のバージョン更新を足した。"
         },
         {
           "path": "src/core/analyze/config.ts",
-          "summary": "テストから読めるように設定スキーマを export した。設定の読み方は変わらない。"
+          "summary": "設定スキーマをテストから読めるように export した。動作は変わらない。"
         },
         {
           "path": "tests/acceptance/harness/readme.test.ts",
-          "summary": "設定例、固定したバージョン、両言語の JSON と YAML の一致を確かめる。"
+          "summary": "設定例、対応言語の表、バージョン、両言語の設定例の一致を確かめる。"
         },
         {
           "path": "tests/support/doc-references.ts",
-          "summary": "リンク切れの検査の対象に両 README を加えた。"
+          "summary": "リンク切れの検査の対象に、両方の README を加えた。"
         }
       ]
     },
@@ -557,26 +546,26 @@
       {
         "kind": "other",
         "severity": "medium",
-        "title": "導入手順を通しで試していない",
-        "detail": "手順が使う behavvy@0.1.0-beta.0 は npm に未公開。公開前にマージすると、README のとおりに進めた利用者は npx の段階で失敗する。公開後に、手順を一度通して確かめる必要がある。",
+        "title": "Claude Code からの導入を通しで試していない",
+        "detail": "公開済みの npm パッケージが起動し、4 つのツールを返すことまでは確かめた。README の手順どおりに Claude Code へ登録し、ボードを作って公開するところまでは試していない。",
         "evidence": [
           {
             "path": "README.md",
-            "startLine": 32,
-            "endLine": 57
+            "startLine": 28,
+            "endLine": 64
           }
         ]
       },
       {
         "kind": "other",
         "severity": "low",
-        "title": "説明文の正しさと翻訳のずれは、人が確かめるしかない",
-        "detail": "テストが見るのは、設定例、バージョン、リンクだけ。注意書きや設定の注釈が実装とずれたり、片方の言語だけ直したりしても、チェックは通る。",
+        "title": "今後の予定は古くなっても気づけない",
+        "detail": "項目を実現したり取りやめたりしたときは、人が両方の README から消す必要がある。",
         "evidence": [
           {
-            "path": "docs/adr/0037-readme-for-users.md",
-            "startLine": 25,
-            "endLine": 28
+            "path": "README.md",
+            "startLine": 145,
+            "endLine": 150
           }
         ]
       }
