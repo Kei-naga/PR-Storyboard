@@ -81,6 +81,9 @@ describe("detectSchemaDefinitionChange", () => {
     "events/m.avsc",
     "schemas/m.schema.json",
     "src/api/nested/openapi.json",
+    "docs/api/openapi.yaml",
+    "docs/m.proto",
+    "guide/docs/m.avsc",
   ];
 
   it.each(definitions)("raises %s once, high when it loses a line and medium otherwise", (path) => {
@@ -94,14 +97,11 @@ describe("detectSchemaDefinitionChange", () => {
   });
 
   const ignored = [
-    // tests and docs
+    // tests
     "tests/api/openapi.yaml",
     "src/__tests__/m.proto",
     "e2e/m.graphql",
     "src/m.test.schema.json",
-    "docs/api/openapi.yaml",
-    "docs/m.proto",
-    "guide/docs/m.avsc",
     // look-alikes
     "api/openapi.yaml.bak",
     "api/myopenapi.yaml",

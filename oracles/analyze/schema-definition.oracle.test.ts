@@ -16,7 +16,8 @@
  *
  * Two parts decide the signal. The definition is a file whose name is `openapi` or `swagger` with a
  * YAML or JSON extension, or ends in `.proto`, `.graphql`, `.gql`, `.avsc`, or `.schema.json`,
- * unless the file is a test or a doc. The loss is a line the diff removes: a deleted definition
+ * unless the file is a test or a doc. A file is a doc by its extension, and no definition has a
+ * doc's extension, so a definition under `docs/` counts like any other (issue #168). The loss is a line the diff removes: a deleted definition
  * loses every line, an added one loses none.
  *
  * For every changed file that is neither a test nor a doc and whose path is an interface
@@ -42,9 +43,9 @@ import type { PrData } from "../../src/core/schemas/index.js";
 
 const DECISION =
   "docs/adr/0002-board-checks-behavior-against-purpose.md; issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18";
-const AUTHORITY_SCHEMA = `${DECISION}: interface definition files (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi and swagger in YAML or JSON) are a data-structure change, detected by path; schemas written as values in code, such as Zod, are not detected`;
+const AUTHORITY_SCHEMA = `${DECISION}: interface definition files (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi and swagger in YAML or JSON) are a data-structure change, detected by path; schemas written as values in code, such as Zod, are not detected; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role`;
 const LIMITS =
-  "File names matched case-sensitively; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; up to 5 files.";
+  "File names matched case-sensitively; no definition has a doc's extension, so none here is a doc; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; up to 5 files.";
 
 const MAX_FILES = 5;
 
@@ -52,7 +53,7 @@ const MAX_FILES = 5;
 // The grammar: files by role, each with a path shape, a status, and a variant of its lines.
 // ---------------------------------------------------------------------------------------------
 
-type Role = "idl" | "idl-test" | "idl-doc" | "idl-lookalike" | "config" | "code";
+type Role = "idl" | "idl-test" | "idl-lookalike" | "config" | "code";
 type Status = "modified" | "added" | "deleted";
 
 interface FilePlan {
@@ -66,16 +67,10 @@ interface Plan {
   files: Array<FilePlan>;
 }
 
-const ROLES: ReadonlyArray<Role> = [
-  "idl",
-  "idl-test",
-  "idl-doc",
-  "idl-lookalike",
-  "config",
-  "code",
-];
+const ROLES: ReadonlyArray<Role> = ["idl", "idl-test", "idl-lookalike", "config", "code"];
 
-// Path shapes by role; the index keeps paths distinct. Each IDL shape names one approved pattern.
+// Path shapes by role; the index keeps paths distinct. Each IDL shape names one approved pattern,
+// at the top, nested, or under `docs/`.
 const IDL_SHAPES: ReadonlyArray<(i: number) => string> = [
   (i) => `api${i}/openapi.yaml`,
   (i) => `api${i}/openapi.yml`,
@@ -89,6 +84,9 @@ const IDL_SHAPES: ReadonlyArray<(i: number) => string> = [
   (i) => `events/m${i}.avsc`,
   (i) => `schemas/m${i}.schema.json`,
   (i) => `src/api${i}/nested/openapi.json`,
+  (i) => `docs/api${i}/openapi.yaml`,
+  (i) => `docs/m${i}.proto`,
+  (i) => `guide/docs/m${i}.avsc`,
 ];
 const SHAPES: Record<Role, ReadonlyArray<(i: number) => string>> = {
   idl: IDL_SHAPES,
@@ -97,11 +95,6 @@ const SHAPES: Record<Role, ReadonlyArray<(i: number) => string>> = {
     (i) => `src/__tests__/m${i}.proto`,
     (i) => `e2e/m${i}.graphql`,
     (i) => `src/m${i}.test.schema.json`,
-  ],
-  "idl-doc": [
-    (i) => `docs/api${i}/openapi.yaml`,
-    (i) => `docs/m${i}.proto`,
-    (i) => `guide/docs/m${i}.avsc`,
   ],
   "idl-lookalike": [
     (i) => `api${i}/openapi.yaml.bak`,
@@ -146,7 +139,6 @@ function linesOf(file: FilePlan): Lines {
   switch (file.role) {
     case "idl":
     case "idl-test":
-    case "idl-doc":
     case "idl-lookalike":
       // Odd variants remove a field; every variant adds one.
       return {
@@ -336,11 +328,6 @@ const SCHEMA_CASES: ReadonlyArray<Construction> = [
     state: `test definition shape ${shape} silent`,
     plan: { files: [file("idl-test", "modified", 1, shape)] },
     holds: has("idl-test", (f) => f.shape % SHAPES["idl-test"].length === shape),
-  })),
-  ...SHAPES["idl-doc"].map((_, shape) => ({
-    state: `doc definition shape ${shape} silent`,
-    plan: { files: [file("idl-doc", "modified", 1, shape)] },
-    holds: has("idl-doc", (f) => f.shape % SHAPES["idl-doc"].length === shape),
   })),
   ...SHAPES["idl-lookalike"].map((_, shape) => ({
     state: `look-alike shape ${shape} silent`,

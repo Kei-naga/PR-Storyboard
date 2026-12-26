@@ -14,7 +14,7 @@
  * to the file it happened in, so it is a fact about the file. Only a declared public API path makes
  * it a contract change, and that signal is code-risks.oracle.test.ts's promise.
  *
- * A file's role (a test, a doc, or a noise file carries nothing) and its exports at base and head
+ * A file's role (a test, a doc by its extension, or a noise file carries nothing) and its exports at base and head
  * decide what it carries. The configured public API paths decide a risk, so the same pull request
  * carries the same export changes whatever they are.
  *
@@ -27,7 +27,7 @@
  * so a file without an export change still has a diff. The names sort differently by UTF-16 and by
  * locale, and are rendered in reverse order.
  *
- * Limits: TypeScript functions only, since what counts as an export change in each language is
+ * Limits: TypeScript functions only, in Markdown files too, since what counts as an export change in each language is
  * code-risks.oracle.test.ts's promise; one path per role; up to four files per PR; UTF-16 order.
  */
 
@@ -43,9 +43,9 @@ import { FactsSchema, type PrData } from "../../src/core/schemas/index.js";
 
 const LAW = "export-changes-on-changed-file";
 const AUTHORITY =
-  "docs/adr/0027-export-changes-as-facts.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: an export change is a fact on the changed file, not a risk signal: each included file that is neither a test nor a doc carries its sorted removed, changed, and added export names iff its exports changed, whatever the public API paths are";
+  "docs/adr/0027-export-changes-as-facts.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: an export change is a fact on the changed file, not a risk signal: each included file that is neither a test nor a doc carries its sorted removed, changed, and added export names iff its exports changed, whatever the public API paths are; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role";
 const LIMITS =
-  "TypeScript functions only; one path per role; up to four files per PR; what counts as an export change in each language is public-api-change-detection-and-severity's promise.";
+  "TypeScript functions only, in Markdown files too; one path per role; up to four files per PR; what counts as an export change in each language is public-api-change-detection-and-severity's promise.";
 
 // ---------------------------------------------------------------------------------------------
 // The grammar: a few files, each with a role, a status, and what happened to each export name.
@@ -98,7 +98,7 @@ const planArb: fc.Arbitrary<Plan> = fc.record({
 const PATHS: Record<Role, (i: number) => string> = {
   code: (i) => `src/f${i}.ts`,
   test: (i) => `src/f${i}.test.ts`,
-  doc: (i) => `docs/f${i}.ts`,
+  doc: (i) => `src/f${i}.md`,
   noise: (i) => `src/f${i}.mock.ts`,
 };
 

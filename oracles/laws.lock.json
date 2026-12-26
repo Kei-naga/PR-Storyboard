@@ -38,7 +38,7 @@
   {
     "id": "auth-permission-follows-file-role",
     "statement": "For every PR, the built-in auth keyword rule raises auth-permission only for a file that is neither a test nor a doc and whose diff is not comment-only in the file's own comment syntax, while a risk.authPaths match raises it for any file. In a language with /* */ comments, a run of consecutive lines starting with `*` counts as comment when it reaches the comment's opening or closing line within the hunk, or fills the whole hunk.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: in a language with /* */ comments, a run of consecutive lines starting with * is a comment when it reaches the comment's opening or closing line within the hunk or fills the whole hunk",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: in a language with /* */ comments, a run of consecutive lines starting with * is a comment when it reaches the comment's opening or closing line within the hunk or fills the whole hunk; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
     "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR."
   },
   {
@@ -80,7 +80,7 @@
   {
     "id": "ci-deploy-one-signal-per-pr",
     "statement": "For every PrData, analyzePr emits exactly one high ci-deploy signal when at least one changed file that is neither a test nor a doc matches a CI or deployment path, and none otherwise; its evidence lists every matching file exactly once in path order.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: ci-deploy is one signal for the whole PR with the files as its evidence, and test and doc files do not count; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences, and the evidence already gives the number of files",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: ci-deploy is one signal for the whole PR with the files as its evidence, and test and doc files do not count; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences, and the evidence already gives the number of files; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
     "limits": "File names matched case-sensitively; no renamed files, which count by their new path; distinct paths in one PR; which signals other than ci-deploy fire is owned by the other analyze oracles; up to 6 files."
   },
   {
@@ -92,13 +92,13 @@
   {
     "id": "config-env-follows-file-role",
     "statement": "For every PR, config-env is raised for a .env file whatever its role, and for any other file iff it is neither a test nor a doc and its diff adds an environment reference; a config/ directory alone never raises it.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: config-env from added environment references skips test and doc files; .env files always raise config-env; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: a config/ directory alone never raises config-env",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: config-env from added environment references skips test and doc files; .env files always raise config-env; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: a config/ directory alone never raises config-env; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
     "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. A bare .env name is judged by the analyze-pr oracle."
   },
   {
     "id": "db-migration-follows-file-role",
     "statement": "For every PR, db-migration is raised only for migration paths and SQL files that are neither tests nor docs, including comment-only edits.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: db-migration skips test and doc files and still fires on comment-only edits",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: db-migration skips test and doc files and still fires on comment-only edits; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
     "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. schema.prisma is judged by the analyze-pr oracle."
   },
   {
@@ -128,13 +128,13 @@
   {
     "id": "export-changes-on-changed-file",
     "statement": "For every PR, each included changed file in facts.files that is neither a test nor a doc carries exportChanges with its sorted removed, changed, and added export names iff its exports changed; every other file carries none, and public API paths do not affect it.",
-    "authority": "docs/adr/0027-export-changes-as-facts.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: an export change is a fact on the changed file, not a risk signal: each included file that is neither a test nor a doc carries its sorted removed, changed, and added export names iff its exports changed, whatever the public API paths are",
-    "limits": "TypeScript functions only; one path per role; up to four files per PR; what counts as an export change in each language is public-api-change-detection-and-severity's promise."
+    "authority": "docs/adr/0027-export-changes-as-facts.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: an export change is a fact on the changed file, not a risk signal: each included file that is neither a test nor a doc carries its sorted removed, changed, and added export names iff its exports changed, whatever the public API paths are; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
+    "limits": "TypeScript functions only, in Markdown files too; one path per role; up to four files per PR; what counts as an export change in each language is public-api-change-detection-and-severity's promise."
   },
   {
     "id": "facts-list-unjudged-items",
     "statement": "For every pull request, coverage.unjudged lists exactly the items (syntax, disabling, assertions, new dependencies) that apply to its changed files and that the analysis cannot judge for their language, each with the language and the files.",
-    "authority": "docs/adr/0026-language-support-tiers.md; issue #127; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: what a language's definition leaves out is reported as not judged, apart from nothing detected; Rust syntax, read by regular expressions, counts as not judged",
+    "authority": "docs/adr/0026-language-support-tiers.md; issue #127; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: what a language's definition leaves out is reported as not judged, apart from nothing detected; Rust syntax, read by regular expressions, counts as not judged; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
     "limits": "Tests a path cannot show, manifests of languages without a definition, extensionless scripts, omitted patches, and a parser that fails to load are not reported."
   },
   {
@@ -146,8 +146,8 @@
   {
     "id": "module-dependency-new-on-new-edge",
     "statement": "For every repository snapshot with its base commit and every config, when risk.module_dependencies is true, module-dependency-new (medium) fires once per directory pair (from, to) such that some file in from that is neither a test, a doc, nor a changed file classified as noise imports a file in to at head and no such file in from did at base, citing those files; a file whose content the snapshot could not read on a side is absent on that side; when it is false or unset, none fires.",
-    "authority": "docs/adr/0002-board-checks-behavior-against-purpose.md (architecture boundaries are a specification and constraint change); issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: module-dependency-new (medium) fires for each new directory pair whose importer is neither a test, a doc, nor a changed noise file, only with the base commit; a file the snapshot cannot read is absent on that side; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: it fires only when risk.module_dependencies is true",
-    "limits": "TypeScript files with relative imports only; three source directories, a docs directory and four names per directory; a snapshot without its base commit, or a run without a snapshot, raises nothing; a PR that changes only noise files raises nothing, since deep analysis is skipped for it; unchanged files are not classified as noise."
+    "authority": "docs/adr/0002-board-checks-behavior-against-purpose.md (architecture boundaries are a specification and constraint change); issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: module-dependency-new (medium) fires for each new directory pair whose importer is neither a test, a doc, nor a changed noise file, only with the base commit; a file the snapshot cannot read is absent on that side; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: it fires only when risk.module_dependencies is true; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
+    "limits": "TypeScript, in Markdown files too, with relative imports only; three source directories, a docs directory and five names per directory; a snapshot without its base commit, or a run without a snapshot, raises nothing; a PR that changes only noise files raises nothing, since deep analysis is skipped for it; unchanged files are not classified as noise."
   },
   {
     "id": "over-engineering-single-implementation-abstraction",
@@ -158,8 +158,8 @@
   {
     "id": "over-engineering-skips-test-files",
     "statement": "For every changed file with head content, detectOverEngineeringSignals emits no over-engineering signal for a test or doc file, and for any other file emits the single-implementation signal for a new abstraction with one implementation.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: a new export that nothing references is not an over-engineering signal",
-    "limits": "One changed TS or Python file per history (added, modified, deleted, or patch-only) from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names); which paths take each role is checked by src/core/analyze/file-roles.test.ts; abstractions are TypeScript only."
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: a new export that nothing references is not an over-engineering signal; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
+    "limits": "One changed TS, Python, or Markdown file per history (added, modified, deleted, or patch-only) from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names); which paths take each role is checked by src/core/analyze/file-roles.test.ts; abstractions are TypeScript only, and Markdown files hold the same TypeScript."
   },
   {
     "id": "public-api-change-detection-and-severity",
@@ -170,14 +170,14 @@
   {
     "id": "public-api-skips-test-files",
     "statement": "For every changed file (added, modified, deleted, or patch-only), its export change is reported iff the file is neither a test nor a doc file.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: the export diff skips test and doc files for every kind of change; docs/adr/0027-export-changes-as-facts.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: an export change is reported as a fact on the changed file",
-    "limits": "One changed TS or Python file per history (added, modified, deleted, or patch-only) from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names); which paths take each role is checked by src/core/analyze/file-roles.test.ts; abstractions are TypeScript only."
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: the export diff skips test and doc files for every kind of change; docs/adr/0027-export-changes-as-facts.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: an export change is reported as a fact on the changed file; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
+    "limits": "One changed TS, Python, or Markdown file per history (added, modified, deleted, or patch-only) from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names); which paths take each role is checked by src/core/analyze/file-roles.test.ts; abstractions are TypeScript only, and Markdown files hold the same TypeScript."
   },
   {
     "id": "schema-definition-files",
     "statement": "For every changed file that is neither a test nor a doc and whose path is an interface definition (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi.{yaml,yml,json}, swagger.{yaml,yml,json}), schema-definition fires once: high when the file loses a line, medium otherwise.",
-    "authority": "docs/adr/0002-board-checks-behavior-against-purpose.md; issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: interface definition files (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi and swagger in YAML or JSON) are a data-structure change, detected by path; schemas written as values in code, such as Zod, are not detected",
-    "limits": "File names matched case-sensitively; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; up to 5 files."
+    "authority": "docs/adr/0002-board-checks-behavior-against-purpose.md; issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: interface definition files (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi and swagger in YAML or JSON) are a data-structure change, detected by path; schemas written as values in code, such as Zod, are not detected; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
+    "limits": "File names matched case-sensitively; no definition has a doc's extension, so none here is a doc; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; up to 5 files."
   },
   {
     "id": "snapshot-bulk-update-at-20",
@@ -188,7 +188,7 @@
   {
     "id": "test-deletion-pairs-implementation",
     "statement": "For every deleted, included test file holding test code (not a doc, a data file, or under testdata/), test-deletion is low and carries the paths of the deleted implementations when an included code file with the same subject is deleted in the same PR, and high without any otherwise.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences: the deleted implementations are a list of paths",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences: the deleted implementations are a list of paths; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
     "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. Pairing is by file name only."
   },
   {
@@ -200,7 +200,7 @@
   {
     "id": "test-insufficient-counts-code-files",
     "statement": "For every PR, test-insufficient fires iff the included code files (not tests, docs, data files including .env, .github/**, noise, or Rust files, whose inline tests a path cannot show) change at least 50 lines and no included test file holding test code (not a doc, a data file, or under testdata/) changed, and it cites only those code files.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: Rust files are neither counted nor cited, since a path cannot show their inline tests",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: Rust files are neither counted nor cited, since a path cannot show their inline tests; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
     "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR."
   },
   {
@@ -242,7 +242,7 @@
   {
     "id": "verification-files-follow-file-role",
     "statement": "For every PR and head file listing, facts.verificationFiles lists once each, in UTF-16 order, every path in pr.headFiles or among the PR's files that are not deleted that its ecosystem's default test runner would collect: its file name carries a test marker (*.test.*, *_test.*, test_*.py, *Test.java, ...), or it is a JavaScript or TypeScript file under __tests__/, or a .rs file directly in a tests/ directory. It never lists a snapshot, a doc, a data file, a file under testdata/, or conftest.py.",
-    "authority": "docs/adr/0016-mapping-behavior-to-verification.md; Issue #45; Decision by Kei-naga (GitHub Kei-naga), 2026-12-17: a file the PR keeps counts even when the head listing is missing or truncated, and a deleted one does not; Issue #90; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: facts.verificationFiles holds only the files a default test runner collects, so test support code, placeholders, and snapshots in test directories are not verification evidence",
+    "authority": "docs/adr/0016-mapping-behavior-to-verification.md; Issue #45; Decision by Kei-naga (GitHub Kei-naga), 2026-12-17: a file the PR keeps counts even when the head listing is missing or truncated, and a deleted one does not; Issue #90; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: facts.verificationFiles holds only the files a default test runner collects, so test support code, placeholders, and snapshots in test directories are not verification evidence; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
     "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. Collection follows each runner's default; a repository's own runner configuration (Jest testMatch, Cargo [[test]] targets, tests/<dir>/main.rs) is not read. Also drawn: __tests__/, files directly in a directory, __snapshots__/, .rs, .js, conftest.py, .gitkeep-style dotfiles, and .snap. Up to 4 files at head besides the PR's own."
   }
 ]

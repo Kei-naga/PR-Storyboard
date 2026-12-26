@@ -321,7 +321,7 @@ const planArb: fc.Arbitrary<Plan> = fc.record({
 
 // The path of the file at `index`: the index keeps paths distinct, the shape varies the language.
 // Each shape's role is fixed by the approved conventions: `*.test.ts`, `test_*.py`, and `*_test.go`
-// are test code, `docs/` and `*.md`/`*.rst` are docs, `*.snap` and `__snapshots__/` are snapshots,
+// are test code, `*.md` and `*.rst` are docs, `*.snap` and `__snapshots__/` are snapshots,
 // and `vendor/` is noise.
 function pathOf(file: FilePlan, index: number): string {
   const shapes: Record<Role, readonly [string, string, string]> = {

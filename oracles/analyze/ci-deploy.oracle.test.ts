@@ -18,13 +18,14 @@
  * The signal belongs to the PR, not to a file: a reader checks a change of the pipeline as a whole,
  * so the files are its evidence and it carries no other value. A file counts when its path is a
  * workflow, a Dockerfile, a Compose file, a Terraform file, or lies under `k8s/`, `helm/`, or
- * `deploy/`, unless the file is a test or a doc.
+ * `deploy/`, unless the file is a test or a doc. A file is a doc by its extension, so a script
+ * under `docs/deploy/` counts.
  *
  * For every PrData, analyzePr emits exactly one high ci-deploy signal when at least one changed
  * file that is neither a test nor a doc matches a CI or deployment path, and none otherwise; its
  * evidence lists every matching file exactly once in path order
  * (docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga (GitHub
- * Kei-naga), 2026-12-22). A break shows up as a board filled with one card per workflow, a file
+ * Kei-naga), 2026-12-22; issue #168). A break shows up as a board filled with one card per workflow, a file
  * missing from the card, or a test fixture shown as a change of the pipeline.
  *
  * The model reads each history's construction: each file's role and its path. It predicts the
@@ -42,7 +43,7 @@ import { analyzePr } from "../../src/core/analyze/index.js";
 import type { PrData } from "../../src/core/schemas/index.js";
 
 const AUTHORITY_CI_DEPLOY =
-  "docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: ci-deploy is one signal for the whole PR with the files as its evidence, and test and doc files do not count; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences, and the evidence already gives the number of files";
+  "docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: ci-deploy is one signal for the whole PR with the files as its evidence, and test and doc files do not count; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences, and the evidence already gives the number of files; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role";
 const LIMITS =
   "File names matched case-sensitively; no renamed files, which count by their new path; distinct paths in one PR; which signals other than ci-deploy fire is owned by the other analyze oracles; up to 6 files.";
 
@@ -80,6 +81,7 @@ const SHAPES: Record<Role, ReadonlyArray<(i: number) => string>> = {
     (i) => `charts/helm/app${i}.yaml`,
     (i) => `deploy/run${i}.sh`,
     (i) => `Ops/deploy/nested/run${i}.ts`,
+    (i) => `docs/deploy/guide${i}.txt`,
   ],
   "pipeline-noise": [(i) => `fixtures/deploy/run${i}.sh`],
   "pipeline-test": [
@@ -87,11 +89,7 @@ const SHAPES: Record<Role, ReadonlyArray<(i: number) => string>> = {
     (i) => `deploy/run${i}.test.ts`,
     (i) => `e2e/k8s/app${i}.yaml`,
   ],
-  "pipeline-doc": [
-    (i) => `docs/deploy/guide${i}.txt`,
-    (i) => `deploy/README${i}.md`,
-    (i) => `.github/workflows/README${i}.md`,
-  ],
+  "pipeline-doc": [(i) => `deploy/README${i}.md`, (i) => `.github/workflows/README${i}.md`],
   lookalike: [
     (i) => `sub${i}/.github/workflows/ci.yml`,
     (i) => `.github/scripts/s${i}.sh`,

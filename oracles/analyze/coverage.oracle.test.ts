@@ -21,7 +21,8 @@
  * that the analysis cannot judge for their language (docs/adr/0026-language-support-tiers.md; issue
  * #127; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25). Syntax applies to a source file,
  * disabling and assertions to a surviving test, and new dependencies to a surviving manifest. A file
- * that is noise, a doc, a data file, a test input, or not a program has nothing to judge.
+ * that is noise, a doc, a data file, a test input, or not a program has nothing to judge. A file is
+ * a doc by its extension, so a program under `docs/` is judged like any other (issue #168).
  *
  * For every pull request and repository state, `repository` is the depth that was analyzed and the
  * number of tracked source files that were read, out of all of them (issue #127; Decision by
@@ -167,7 +168,7 @@ interface Unjudged {
 function applies(item: Item, { place, status }: ChangedFile): boolean {
   if (place === "vendor") return false;
   if (item === "dependency") return status !== "deleted";
-  if (place === "docs" || place === "tests/testdata") return false;
+  if (place === "tests/testdata") return false;
   return item === "syntax" || (place === "tests" && status !== "deleted");
 }
 
@@ -208,7 +209,7 @@ const EVERY_NAME: ReadonlyArray<{ state: string; place: Place; status: Status }>
   { state: "every kind of file in a test directory", place: "tests", status: "added" },
   { state: "every kind of file deleted from tests", place: "tests", status: "deleted" },
   { state: "every kind of file as a test input", place: "tests/testdata", status: "modified" },
-  { state: "every kind of file among the docs", place: "docs", status: "modified" },
+  { state: "every kind of file in a docs directory", place: "docs", status: "modified" },
   { state: "every kind of file as noise", place: "vendor", status: "modified" },
 ];
 
@@ -227,7 +228,7 @@ oracleProperty({
     statement:
       "For every pull request, coverage.unjudged lists exactly the items (syntax, disabling, assertions, new dependencies) that apply to its changed files and that the analysis cannot judge for their language, each with the language and the files.",
     authority:
-      "docs/adr/0026-language-support-tiers.md; issue #127; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: what a language's definition leaves out is reported as not judged, apart from nothing detected; Rust syntax, read by regular expressions, counts as not judged",
+      "docs/adr/0026-language-support-tiers.md; issue #127; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: what a language's definition leaves out is reported as not judged, apart from nothing detected; Rust syntax, read by regular expressions, counts as not judged; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
     limits:
       "Tests a path cannot show, manifests of languages without a definition, extensionless scripts, omitted patches, and a parser that fails to load are not reported.",
   },
