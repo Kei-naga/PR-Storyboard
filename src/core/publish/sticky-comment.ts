@@ -1,6 +1,7 @@
 import { DEFAULT_STORYBOARD_CONFIG } from "../analyze/index.js";
 import {
   boardKeyOf,
+  type IssueComment,
   type IssueCommentsPort,
   type PullRequestRef,
   validateBoardKey,
@@ -186,13 +187,34 @@ export function buildStickyComment(
 }
 
 export interface UpsertStickyCommentOptions {
-  /** Only a comment by this author counts as ours, so a pasted marker never gets overwritten. */
+  /** Only a comment by this author counts as ours, whoever else the repository trusts. */
   author?: string;
 }
 
 export interface UpsertStickyCommentResult {
   action: "created" | "updated" | "unchanged";
   commentId: number;
+}
+
+/**
+ * The comment to overwrite. Anyone can write the marker on a public repository, and could edit the
+ * comment again after we filled it, so the marker alone does not make it ours. Asking for our own
+ * comments only would leave a second one when a teammate publishes again (ADR-0002).
+ */
+async function findStickyComment(
+  port: IssueCommentsPort,
+  ref: PullRequestRef,
+  author: string | undefined,
+): Promise<IssueComment | undefined> {
+  const marked = (await port.list(ref)).filter((comment) =>
+    comment.body.startsWith(STICKY_COMMENT_MARKER),
+  );
+  if (author !== undefined) return marked.find((comment) => comment.author === author);
+  const trusted = marked.find((comment) => comment.trustedAuthor);
+  if (trusted !== undefined || marked.length === 0) return trusted;
+  const currentUser = await port.currentUser();
+  if (currentUser === undefined) return undefined;
+  return marked.find((comment) => comment.author === currentUser);
 }
 
 /** Keeps exactly one Behavvy comment on the pull request, overwriting it in place. */
@@ -205,11 +227,7 @@ export async function upsertStickyComment(
   if (!body.startsWith(STICKY_COMMENT_MARKER)) {
     throw new RangeError("Sticky comment body must start with the Behavvy marker.");
   }
-  const existing = (await port.list(ref)).find(
-    (comment) =>
-      comment.body.startsWith(STICKY_COMMENT_MARKER) &&
-      (options.author === undefined || comment.author === options.author),
-  );
+  const existing = await findStickyComment(port, ref, options.author);
   if (existing === undefined) {
     const created = await port.create(ref, body);
     return { action: "created", commentId: created.id };

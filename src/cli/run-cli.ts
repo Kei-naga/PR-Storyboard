@@ -110,6 +110,7 @@ function createLazyIssueComments(create: () => IssueCommentsPort): IssueComments
     return port;
   };
   return {
+    currentUser: async () => resolve().currentUser(),
     list: (ref) => resolve().list(ref),
     create: (ref, body) => resolve().create(ref, body),
     update: (ref, commentId, body) => resolve().update(ref, commentId, body),

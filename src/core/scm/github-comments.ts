@@ -12,7 +12,17 @@ type GitHubIssueCommentsOptions = Omit<GitHubScmClientOptions, "repoDir">;
 interface RestIssueComment {
   id: number;
   body?: string | null;
-  user?: { login: string } | null;
+  user?: { login: string; type?: string } | null;
+  author_association?: string;
+}
+
+const TRUSTED_ASSOCIATIONS: ReadonlySet<string> = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+
+function hasTrustedAuthor({ user, author_association }: RestIssueComment): boolean {
+  if (!user) return false;
+  // GitHub gives apps no role (github-actions[bot] is a CONTRIBUTOR or NONE), but an app can only
+  // comment where someone who runs the repository installed it.
+  return user.type === "Bot" || TRUSTED_ASSOCIATIONS.has(author_association ?? "");
 }
 
 function toIssueComment(comment: RestIssueComment): IssueComment {
@@ -20,6 +30,7 @@ function toIssueComment(comment: RestIssueComment): IssueComment {
     id: comment.id,
     body: comment.body ?? "",
     ...(comment.user ? { author: comment.user.login } : {}),
+    trustedAuthor: hasTrustedAuthor(comment),
   };
 }
 
@@ -39,6 +50,16 @@ export class GitHubIssueComments implements IssueCommentsPort {
       ...(options.baseUrl !== undefined ? { baseUrl: options.baseUrl } : {}),
       ...(options.fetch !== undefined ? { request: { fetch: options.fetch } } : {}),
     });
+  }
+
+  async currentUser(): Promise<string | undefined> {
+    try {
+      return (await this.octokit.rest.users.getAuthenticated()).data.login;
+    } catch (error) {
+      // An installation token, such as the GITHUB_TOKEN of Actions, belongs to no user.
+      if (error instanceof Error && "status" in error && error.status === 403) return undefined;
+      throw error;
+    }
   }
 
   async list(ref: PullRequestRef): Promise<Array<IssueComment>> {

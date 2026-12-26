@@ -47,7 +47,10 @@ function createRecordedFetch() {
           );
     }
     if (method === "POST" && parsed.pathname === "/repos/example/app/issues/42/comments") {
-      return json({ id: 2001, user: { login: "github-actions[bot]" }, ...(body as object) }, 201);
+      return json(
+        { id: 2001, user: { login: "github-actions[bot]", type: "Bot" }, ...(body as object) },
+        201,
+      );
     }
     if (method === "PATCH" && parsed.pathname === "/repos/example/app/issues/comments/1002") {
       return json({ id: 1002, user: { login: "github-actions[bot]" }, ...(body as object) });
@@ -67,13 +70,14 @@ describe("GitHubIssueComments contract", () => {
     const listed = await comments.list(ref);
 
     expect(listed).toEqual([
-      { id: 1001, body: "Looks interesting.", author: "octocat" },
+      { id: 1001, body: "Looks interesting.", author: "octocat", trustedAuthor: false },
       {
         id: 1002,
         body: `${STICKY_COMMENT_MARKER}\n### Behavvy\n\nold body\n`,
         author: "github-actions[bot]",
+        trustedAuthor: true,
       },
-      { id: 1003, body: "" },
+      { id: 1003, body: "", trustedAuthor: false },
     ]);
     expect(requests.map((request) => request.method)).toEqual(["GET", "GET"]);
     expect(requests.every((request) => request.authHeader === "token test-token")).toBe(true);
@@ -90,7 +94,12 @@ describe("GitHubIssueComments contract", () => {
     const created = await comments.create(ref, "hello");
 
     expect(result).toEqual({ action: "updated", commentId: 1002 });
-    expect(created).toEqual({ id: 2001, body: "hello", author: "github-actions[bot]" });
+    expect(created).toEqual({
+      id: 2001,
+      body: "hello",
+      author: "github-actions[bot]",
+      trustedAuthor: true,
+    });
     const writes = requests.filter((request) => request.method !== "GET");
     expect(writes).toEqual([
       {
@@ -106,6 +115,39 @@ describe("GitHubIssueComments contract", () => {
         body: { body: "hello" },
       },
     ]);
+  });
+
+  it.each([
+    ["User", "OWNER", true],
+    ["User", "MEMBER", true],
+    ["User", "COLLABORATOR", true],
+    ["User", "CONTRIBUTOR", false],
+    ["User", "FIRST_TIME_CONTRIBUTOR", false],
+    ["User", "NONE", false],
+    ["Bot", "NONE", true],
+  ])("says whether the repository trusts a %s that is %s", async (type, association, trusted) => {
+    const comments = new GitHubIssueComments({
+      token: "test-token",
+      fetch: async () =>
+        json([{ id: 1, body: "x", user: { login: "a", type }, author_association: association }]),
+    });
+
+    expect((await comments.list(ref)).map((comment) => comment.trustedAuthor)).toEqual([trusted]);
+  });
+
+  it("tells the user of the token, and no user for an installation token", async () => {
+    const answering = (response: () => Response) =>
+      new GitHubIssueComments({ token: "test-token", fetch: async () => response() });
+
+    expect(await answering(() => json({ login: "octocat" })).currentUser()).toBe("octocat");
+    expect(
+      await answering(() =>
+        json({ message: "Resource not accessible by integration" }, 403),
+      ).currentUser(),
+    ).toBeUndefined();
+    await expect(
+      answering(() => json({ message: "Bad credentials" }, 401)).currentUser(),
+    ).rejects.toThrow(/Bad credentials/);
   });
 
   it.each([
