@@ -1,0 +1,1158 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-12-26T03:15:42.406Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "mcp-client",
+    "model": "claude-opus-5-6"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 3,
+    "change": {
+      "repo": "Kei-naga/behavvy",
+      "baseSha": "2201abe8c3658e9d512f939195c375d757229384",
+      "headSha": "99a8924e4d273b7c17d36932049d49d187226632",
+      "pullRequest": {
+        "number": 184,
+        "title": "Read the diff of a pull request from the clone",
+        "body": "## Summary\n\nGitHub leaves the patch out of files it finds too large, and caps the files and commits it lists. The analysis read such a file as one with nothing in it, so a board could look clean over code nobody checked.\n\nThe files, diffs, commits, file tree and base settings now come from the user's clone through git. GitHub is asked only for the title, body, author, URL and the base and head commits. When the clone lacks a commit, Behavvy fetches it from `origin`; if that fails, it stops and says how to fix it instead of falling back to a partial answer.\n\n`baseSha` is now the merge base, the commit the change starts from.\n\nCloses #158\n\n## Behavior & Laws\n\n- Oracles / Laws: `facts-list-unjudged-items`, limits only: \"omitted patches\" is no longer a limit. The statement is unchanged and no law is added.\n- Acceptance tests: existing flows, unchanged. Reading from git is covered by `src/core/scm/git-change.test.ts` and the GitHub contract test, both on temporary repositories without network access.\n- `oracle-gaps` result (source, seed, remaining gaps): `src/core/analyze/coverage.ts` and `src/core/analyze/verification-changes.ts`, seed 42, 281 mutants, 0 gaps\n\n- [x] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: `docs/adr/0044-diffs-from-the-clone.md`\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- An AI agent wrote this change. Kei-naga approved the ADR and the change to the law's limits before the commit.\n- Start with `src/core/scm/git-change.ts`.\n- **Behavior to know about:** Behavvy now has to run in a clone of the pull request's repository, including `behavvy collect`. An open pull request gets new base settings once the base branch is merged into it.\n- Compared with GitHub on #180, #181, #182 and #183: the numbers of files, added lines, deleted lines and commits all match.\n- **Known limit, not fixed here:** tree-sitter takes quadratic time to recover from one line made of tens of thousands of quote characters (2.6 s for 20,000; 200,000 did not finish within 100 s). The parser is unchanged, but such a file is more likely to reach it now that no patch is left out. Ordinary long lines are close to linear (5 MB in about 5 s).\n- agy review: 1 round, 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+        "url": "https://github.com/Kei-naga/behavvy/pull/184",
+        "author": "Kei-naga"
+      }
+    },
+    "files": [
+      {
+        "path": "README.ja.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 23,
+            "end": 29
+          },
+          {
+            "start": 116,
+            "end": 122
+          }
+        ]
+      },
+      {
+        "path": "README.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 23,
+            "end": 29
+          },
+          {
+            "start": 116,
+            "end": 122
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0044-diffs-from-the-clone.md",
+        "status": "added",
+        "additions": 34,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 34
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/coverage.oracle.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 31,
+            "end": 39
+          },
+          {
+            "start": 228,
+            "end": 234
+          }
+        ]
+      },
+      {
+        "path": "oracles/laws.lock.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 135,
+            "end": 141
+          }
+        ]
+      },
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 60,
+            "end": 66
+          },
+          {
+            "start": 90,
+            "end": 99
+          },
+          {
+            "start": 197,
+            "end": 203
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/index.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 38,
+            "end": 44
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "SAFE_GIT_CONFIG_ARGS"
+          ]
+        }
+      },
+      {
+        "path": "src/core/analyze/verification-changes.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 193,
+            "end": 199
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/worktree.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 67,
+            "end": 74
+          },
+          {
+            "start": 78,
+            "end": 83
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "SAFE_GIT_CONFIG_ARGS"
+          ]
+        }
+      },
+      {
+        "path": "src/core/schemas/pr.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 47,
+            "end": 60
+          }
+        ]
+      },
+      {
+        "path": "src/core/scm/git-change.test.ts",
+        "status": "added",
+        "additions": 398,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 398
+          }
+        ]
+      },
+      {
+        "path": "src/core/scm/git-change.ts",
+        "status": "added",
+        "additions": 264,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 264
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "GitChange",
+            "readGitChange"
+          ]
+        }
+      },
+      {
+        "path": "src/core/scm/github-comments.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 7,
+            "end": 13
+          }
+        ]
+      },
+      {
+        "path": "src/core/scm/github.ts",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 165,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 13
+          },
+          {
+            "start": 18,
+            "end": 25
+          },
+          {
+            "start": 58,
+            "end": 85
+          },
+          {
+            "start": 90,
+            "end": 97
+          },
+          {
+            "start": 119,
+            "end": 122
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "GitHubScmClientOptions"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/mcp/pinned-changes.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 104,
+            "end": 110
+          }
+        ]
+      },
+      {
+        "path": "src/mcp/server.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 94,
+            "end": 100
+          }
+        ]
+      },
+      {
+        "path": "src/mcp/untrusted-data.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 127,
+            "end": 133
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "FilePatch"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "tests/contract/github-scm-client.contract.test.ts",
+        "status": "modified",
+        "additions": 96,
+        "deletions": 262,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 132
+          },
+          {
+            "start": 143,
+            "end": 153
+          },
+          {
+            "start": 157,
+            "end": 167
+          }
+        ]
+      },
+      {
+        "path": "tests/fixtures/github/commits-page-1.json",
+        "status": "deleted",
+        "additions": 0,
+        "deletions": 19,
+        "classification": "noise",
+        "exclusionReason": "fixture",
+        "changedLineRanges": []
+      },
+      {
+        "path": "tests/fixtures/github/commits-page-2.json",
+        "status": "deleted",
+        "additions": 0,
+        "deletions": 17,
+        "classification": "noise",
+        "exclusionReason": "fixture",
+        "changedLineRanges": []
+      },
+      {
+        "path": "tests/fixtures/github/files-page-1.json",
+        "status": "deleted",
+        "additions": 0,
+        "deletions": 18,
+        "classification": "noise",
+        "exclusionReason": "fixture",
+        "changedLineRanges": []
+      },
+      {
+        "path": "tests/fixtures/github/files-page-2.json",
+        "status": "deleted",
+        "additions": 0,
+        "deletions": 19,
+        "classification": "noise",
+        "exclusionReason": "fixture",
+        "changedLineRanges": []
+      },
+      {
+        "path": "tests/fixtures/github/git-tree.json",
+        "status": "deleted",
+        "additions": 0,
+        "deletions": 44,
+        "classification": "noise",
+        "exclusionReason": "fixture",
+        "changedLineRanges": []
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/risk-order.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text.test.ts",
+      "src/core/scm/git-change.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/analyze/base-settings.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/pinned-change.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "assertion-removed",
+        "severity": "medium",
+        "path": "tests/contract/github-scm-client.contract.test.ts",
+        "added": 6,
+        "removed": 36,
+        "evidence": [
+          {
+            "path": "tests/contract/github-scm-client.contract.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "config-env",
+        "severity": "medium",
+        "path": "src/core/scm/git-change.ts",
+        "subject": "environment",
+        "evidence": [
+          {
+            "path": "src/core/scm/git-change.ts"
+          }
+        ],
+        "constraint": "config",
+        "hardToReverse": false
+      }
+    ],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 172,
+        "sourcesTotal": 172
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "oracles",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "oracles/render",
+          "changed": false
+        },
+        {
+          "id": "oracles/validate",
+          "changed": false
+        },
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/cli/hooks",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/collect",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/render",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": true
+        },
+        {
+          "id": "src/core/scm",
+          "changed": true
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": false
+        },
+        {
+          "id": "tests/contract",
+          "changed": true
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/cli/hooks"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/scm"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/builders",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 23,
+      "includedFiles": 18,
+      "excludedFiles": 5,
+      "totalAdditions": 825,
+      "totalDeletions": 564,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "PR の差分を GitHub の API ではなく手元の clone から読むようになり、大きなファイルも省かれずに解析される",
+      "why": "GitHub は大きなファイルの差分を省き、返すファイル数とコミット数にも上限がある。省かれたファイルは「中身のない変更」として扱われ、誰も確かめていないコードがあるのにボードには何も出ないことがあった（#158）。差分の全体を持つ git に取得元をそろえ、この見落としをなくすことが目的。",
+      "approach": "GitHub からは PR のタイトル・本文・作成者・URL と、base・head のコミットだけを取る。ファイル、差分、コミット、ファイル一覧、base の設定は `readGitChange` が clone から読む。足りないコミットは `origin` から取得し、できなければ直し方を示して止まる。",
+      "what": "大きな差分も全文が解析される。比較の起点は base ブランチの先端ではなく分岐点になる。Behavvy は対象リポジトリの clone の中で実行する必要がある。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "clone の外ではボードを作れなくなる。Private リポジトリでは、gh のログインとは別に git で origin から取得できる必要がある。開いている PR に base の新しい設定を効かせるには、base ブランチを取り込む。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/scm/git-change.ts",
+          "startLine": 244,
+          "endLine": 264
+        },
+        {
+          "path": "src/core/scm/github.ts",
+          "startLine": 75,
+          "endLine": 85
+        },
+        {
+          "path": "docs/adr/0044-diffs-from-the-clone.md",
+          "startLine": 8,
+          "endLine": 27
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "大きなファイルの差分",
+        "actor": "ボードを読む人",
+        "asIs": "GitHub が差分を省いたファイルは中身を調べられず、調べていないことも示されなかった。",
+        "toBe": "clone の git から差分の全文を読んで解析する。見落としをなくすという目的そのものに当たる。",
+        "evidence": [
+          {
+            "path": "src/core/scm/git-change.ts",
+            "startLine": 161,
+            "endLine": 208
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/scm/git-change.test.ts",
+              "startLine": 197,
+              "endLine": 208
+            }
+          ]
+        }
+      },
+      {
+        "topic": "比較の起点",
+        "actor": "ボードを読む人",
+        "asIs": "差分は分岐点との比較なのに、変更前の内容は base ブランチの先端から読んでいた。分岐後に base へ足された export を、PR が削除したと誤って報告することがあった。",
+        "toBe": "差分、変更前の内容、設定がすべて分岐点のコミットを指す。#158 の見落としとは別の誤報で、取得元を git にそろえる中で合わせて直している。",
+        "evidence": [
+          {
+            "path": "src/core/scm/git-change.ts",
+            "startLine": 111,
+            "endLine": 123
+          },
+          {
+            "path": "src/core/schemas/pr.ts",
+            "startLine": 50,
+            "endLine": 51
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/scm/git-change.test.ts",
+              "startLine": 209,
+              "endLine": 228
+            }
+          ]
+        }
+      },
+      {
+        "topic": "実行する場所とコミットの取得",
+        "actor": "Behavvy を使う人",
+        "asIs": "ファイルと差分は GitHub の API から取れたので、collect は clone の外でも動いた。",
+        "toBe": "clone の中で実行する。足りないコミットは、ブランチや作業ツリーを変えずに origin から取得する。取得できなければ、何を確かめるかを示して止まる。不完全な結果でボードを作らないという目的に沿う。",
+        "evidence": [
+          {
+            "path": "src/core/scm/git-change.ts",
+            "startLine": 69,
+            "endLine": 109
+          },
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 63,
+            "endLine": 63
+          },
+          {
+            "path": "README.ja.md",
+            "startLine": 26,
+            "endLine": 26
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/scm/git-change.test.ts",
+              "startLine": 319,
+              "endLine": 398
+            }
+          ]
+        }
+      },
+      {
+        "topic": "base の設定が効くタイミング",
+        "actor": "PR を開いている人",
+        "asIs": "base ブランチの先端にある .behavvy.yml が、開いている PR にもすぐ効いた。",
+        "toBe": "分岐点の設定を使うので、base ブランチを PR に取り込むと効く。起点を 1 つにそろえた結果で、#158 の目的に直接は当たらない。README と設定エラーの文言にも書かれている。",
+        "evidence": [
+          {
+            "path": "src/core/scm/git-change.ts",
+            "startLine": 231,
+            "endLine": 242
+          },
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 97,
+            "endLine": 97
+          },
+          {
+            "path": "README.ja.md",
+            "startLine": 119,
+            "endLine": 119
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/scm/git-change.test.ts",
+              "startLine": 248,
+              "endLine": 258
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/scm/git-change.ts",
+          "reason": "clone からの読み取りがすべてここにある。取得、分岐点、差分の切り分け、止まる条件を確かめられる。",
+          "evidence": [
+            {
+              "path": "src/core/scm/git-change.ts",
+              "startLine": 69,
+              "endLine": 264
+            }
+          ]
+        },
+        {
+          "path": "src/core/scm/git-change.test.ts",
+          "reason": "大きな差分、分岐点、git の設定の影響、取得の失敗など、約束している振る舞いの一覧として読める。"
+        },
+        {
+          "path": "docs/adr/0044-diffs-from-the-clone.md",
+          "reason": "取得元と起点を変えた理由、採らなかった案、使う人への影響が書かれている。"
+        },
+        {
+          "path": "src/core/scm/github.ts",
+          "reason": "GitHub から何を取り、何を取らなくなったかが分かる。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "README.ja.md",
+          "summary": "必要なものに clone を加え、開いている PR に base の設定が効く条件を書いた。"
+        },
+        {
+          "path": "README.md",
+          "summary": "日本語版と同じ内容を英語で書いた。"
+        },
+        {
+          "path": "docs/adr/0044-diffs-from-the-clone.md",
+          "summary": "差分を clone から取り、起点を分岐点にする決定と理由を記録した。"
+        },
+        {
+          "path": "oracles/analyze/coverage.oracle.test.ts",
+          "summary": "未判定項目の Law の制限から「省かれた差分」を外した。検査の中身は変えていない。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "summary": "同じ Law の制限の文言を更新した。"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "実行した場所を clone として渡し、collect のヘルプに clone で実行することを書いた。"
+        },
+        {
+          "path": "src/core/analyze/index.ts",
+          "summary": "安全な git の設定を、差分の読み取りからも使えるよう公開した。"
+        },
+        {
+          "path": "src/core/analyze/verification-changes.ts",
+          "summary": "コメントだけを直した。"
+        },
+        {
+          "path": "src/core/analyze/worktree.ts",
+          "summary": "安全な git の設定を export にした。"
+        },
+        {
+          "path": "src/core/schemas/pr.ts",
+          "summary": "baseSha が変更の起点を指すことなどをコメントに書いた。"
+        },
+        {
+          "path": "src/core/scm/git-change.test.ts",
+          "summary": "一時リポジトリを使い、差分の読み取りとコミットの取得を確かめる。"
+        },
+        {
+          "path": "src/core/scm/git-change.ts",
+          "summary": "差分、コミット、ファイル一覧、base の設定を clone から読む。"
+        },
+        {
+          "path": "src/core/scm/github-comments.ts",
+          "summary": "コメントの操作に clone の場所が要らないよう、オプションの型を合わせた。"
+        },
+        {
+          "path": "src/core/scm/github.ts",
+          "summary": "GitHub からの取得を PR の説明とコミットだけにし、残りを clone の読み取りに任せる。"
+        },
+        {
+          "path": "src/mcp/pinned-changes.ts",
+          "summary": "head を確かめ直す理由のコメントを直した。"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "summary": "設定エラーの文言に、直した base を PR に取り込むことを加えた。"
+        },
+        {
+          "path": "src/mcp/untrusted-data.ts",
+          "summary": "差分がない場合のコメントを直した。"
+        },
+        {
+          "path": "tests/contract/github-scm-client.contract.test.ts",
+          "summary": "GitHub の応答と clone の差分が 1 つにまとまること、API の呼び出しが 1 回であることを確かめる。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "clone の外では動かなくなる",
+        "detail": "これまで clone なしで collect を使っていた環境では、エラーで止まる。Private リポジトリでは、git で origin から取得できる認証も要る。",
+        "evidence": [
+          {
+            "path": "src/core/scm/git-change.ts",
+            "startLine": 75,
+            "endLine": 81
+          },
+          {
+            "path": "docs/adr/0044-diffs-from-the-clone.md",
+            "startLine": 29,
+            "endLine": 34
+          }
+        ]
+      },
+      {
+        "kind": "performance",
+        "severity": "low",
+        "title": "引用符が数万個続く 1 行で、解析が極端に遅くなる",
+        "detail": "構文解析が壊れたコードから復帰する処理は、長さの 2 乗で時間が増える。2 万個で約 2.6 秒、20 万個では 100 秒以内に終わらなかった。解析側は変わっていないが、差分が省かれなくなり、こうしたファイルが届きやすくなる。通常の長い行はほぼ線形で、5MB で約 5 秒。",
+        "evidence": [
+          {
+            "path": "src/core/scm/git-change.ts",
+            "startLine": 161,
+            "endLine": 208
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "PR の変更を読み取る流れ",
+      "nodes": [
+        {
+          "id": "meta",
+          "label": "GitHub から PR の説明と base・head を取る",
+          "detail": "差分やファイル一覧は取らない",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/scm/github.ts",
+              "startLine": 75,
+              "endLine": 85
+            }
+          ]
+        },
+        {
+          "id": "commits",
+          "label": "clone にコミットがあるか",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/scm/git-change.ts",
+              "startLine": 82,
+              "endLine": 91
+            }
+          ]
+        },
+        {
+          "id": "fetch",
+          "label": "origin から取得する",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/scm/git-change.ts",
+              "startLine": 92,
+              "endLine": 108
+            }
+          ]
+        },
+        {
+          "id": "base",
+          "label": "分岐点を求める",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/scm/git-change.ts",
+              "startLine": 111,
+              "endLine": 123
+            }
+          ]
+        },
+        {
+          "id": "read",
+          "label": "差分・コミット・設定を git から読む",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/scm/git-change.ts",
+              "startLine": 257,
+              "endLine": 262
+            }
+          ]
+        },
+        {
+          "id": "stop",
+          "label": "直し方を示して止まる",
+          "status": "added"
+        },
+        {
+          "id": "analyze",
+          "label": "変更を解析する",
+          "status": "unchanged"
+        }
+      ],
+      "edges": [
+        {
+          "from": "meta",
+          "to": "commits",
+          "status": "added"
+        },
+        {
+          "from": "commits",
+          "to": "base",
+          "label": "ある",
+          "status": "added"
+        },
+        {
+          "from": "commits",
+          "to": "fetch",
+          "label": "ない",
+          "status": "added"
+        },
+        {
+          "from": "fetch",
+          "to": "base",
+          "label": "取得できた",
+          "status": "added"
+        },
+        {
+          "from": "fetch",
+          "to": "stop",
+          "label": "取得できない",
+          "status": "added"
+        },
+        {
+          "from": "base",
+          "to": "read",
+          "label": "見つかった",
+          "status": "added"
+        },
+        {
+          "from": "base",
+          "to": "stop",
+          "label": "見つからない",
+          "status": "added"
+        },
+        {
+          "from": "read",
+          "to": "analyze",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}

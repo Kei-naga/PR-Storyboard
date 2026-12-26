@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Behavvy: Kei-naga/behavvy#184 — Read the diff of a pull request from the clone</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --fg: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --fact-bg: #dbeafe;
+      --fact-fg: #1e40af;
+      --ai-bg: #ede9fe;
+      --ai-fg: #5b21b6;
+      --high: #dc2626;
+      --high-bg: #fef2f2;
+      --med: #d97706;
+      --med-bg: #fffbeb;
+      --low: #0284c7;
+      --low-bg: #f0f9ff;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --as-is-bg: #fff5f5;
+      --as-is-border: #fecaca;
+      --as-is-fg: #991b1b;
+      --to-be-bg: #f0fdf4;
+      --to-be-border: #bbf7d0;
+      --to-be-fg: #166534;
+      --flow-unchanged-fill: #f8fafc;
+      --flow-unchanged-stroke: #94a3b8;
+      --flow-added-fill: #ecfdf5;
+      --flow-added-stroke: #10b981;
+      --flow-changed-fill: #fffbeb;
+      --flow-changed-stroke: #f59e0b;
+      --flow-removed-fill: #fef2f2;
+      --flow-removed-stroke: #ef4444;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120;
+        --card: #111827;
+        --surface: #1e293b;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #263247;
+        --border-strong: #3b4b66;
+        --accent: #60a5fa;
+        --accent-soft: #172554;
+        --fact-bg: #1e3a8a;
+        --fact-fg: #bfdbfe;
+        --ai-bg: #3b0764;
+        --ai-fg: #e9d5ff;
+        --high: #f87171;
+        --high-bg: #450a0a;
+        --med: #fbbf24;
+        --med-bg: #451a03;
+        --low: #38bdf8;
+        --low-bg: #082f49;
+        --ok: #34d399;
+        --ok-bg: #022c22;
+        --as-is-bg: #2a1215;
+        --as-is-border: #7f1d1d;
+        --as-is-fg: #fca5a5;
+        --to-be-bg: #0c261c;
+        --to-be-border: #14532d;
+        --to-be-fg: #86efac;
+        --flow-unchanged-fill: #1e293b;
+        --flow-unchanged-stroke: #64748b;
+        --flow-added-fill: #052e16;
+        --flow-added-stroke: #34d399;
+        --flow-changed-fill: #422006;
+        --flow-changed-stroke: #fbbf24;
+        --flow-removed-fill: #450a0a;
+        --flow-removed-stroke: #f87171;
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --surface: #1e293b;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263247;
+      --border-strong: #3b4b66;
+      --accent: #60a5fa;
+      --accent-soft: #172554;
+      --fact-bg: #1e3a8a;
+      --fact-fg: #bfdbfe;
+      --ai-bg: #3b0764;
+      --ai-fg: #e9d5ff;
+      --high: #f87171;
+      --high-bg: #450a0a;
+      --med: #fbbf24;
+      --med-bg: #451a03;
+      --low: #38bdf8;
+      --low-bg: #082f49;
+      --ok: #34d399;
+      --ok-bg: #022c22;
+      --as-is-bg: #2a1215;
+      --as-is-border: #7f1d1d;
+      --as-is-fg: #fca5a5;
+      --to-be-bg: #0c261c;
+      --to-be-border: #14532d;
+      --to-be-fg: #86efac;
+      --flow-unchanged-fill: #1e293b;
+      --flow-unchanged-stroke: #64748b;
+      --flow-added-fill: #052e16;
+      --flow-added-stroke: #34d399;
+      --flow-changed-fill: #422006;
+      --flow-changed-stroke: #fbbf24;
+      --flow-removed-fill: #450a0a;
+      --flow-removed-stroke: #f87171;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif; background: var(--bg); color: var(--fg); line-height: 1.55; }
+    main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 56px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.87em; }
+    button { font: inherit; color: inherit; }
+
+    /* Header & Triage */
+    header.board-header { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; margin-bottom: 14px; box-shadow: var(--shadow); }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .repo-ref { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .theme-btn { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; }
+    .theme-btn:hover { border-color: var(--border-strong); }
+    header.board-header h1 { margin: 8px 0 6px; font-size: 1.45rem; letter-spacing: -0.01em; line-height: 1.3; }
+    .board-headline { margin: 6px 0 12px; font-size: 1rem; color: var(--fg); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; background: var(--surface); border-left: 3px solid var(--ai-fg); padding: 8px 12px; border-radius: 6px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.83rem; color: var(--muted); }
+    .triage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .kpi-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .kpi-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 1.15rem; font-weight: 700; }
+    .kpi-sub { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+    .kpi-ok { color: var(--ok); }
+    .kpi-warn { color: var(--med); }
+    .kpi-muted { color: var(--muted); }
+    .kpi-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Navigation Tabs */
+    .view-nav { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 16px; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+    .view-tablist { display: flex; gap: 6px; flex-wrap: wrap; }
+    .view-tab { border: 1px solid transparent; background: transparent; padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s ease, color 0.15s ease; }
+    .view-tab:hover { color: var(--fg); background: var(--surface); }
+    .view-tab.is-active { background: var(--accent); color: #ffffff; }
+    .view-tab.is-active .tab-count { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+    .view-tab-all { margin-left: auto; }
+    .tab-count { font-size: 0.75rem; padding: 1px 6px; border-radius: 999px; background: var(--surface); color: var(--muted); }
+    .view-panel { display: grid; gap: 14px; animation: fadeIn 0.16s ease; }
+    html.js-ready .view-panel[hidden] { display: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .view-panel { animation: none; } .kpi-card { transition: none; } }
+
+    /* Cards & Badges */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); }
+    .card-attention { border-color: var(--med); background: linear-gradient(180deg, var(--med-bg), var(--card) 90px); }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .section-head h2, .section-head-hinted h2 { margin: 0; font-size: 1.08rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    /* Floated, not flex: the opened text takes the full width below without moving the icon. */
+    .section-head-hinted { display: flow-root; margin-bottom: 12px; }
+    .section-head-hinted h2 { float: left; max-width: calc(100% - 36px); min-height: 28px; margin-right: 8px; }
+    .heading-hint summary { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; list-style: none; cursor: pointer; }
+    .heading-hint summary::-webkit-details-marker { display: none; }
+    .heading-hint .hint-text { clear: both; margin: 0; padding-top: 8px; }
+    .hint-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 0.72rem; font-weight: 700; line-height: 1; color: var(--muted); }
+    .heading-hint summary:hover .hint-icon, .heading-hint[open] .hint-icon { color: var(--accent); }
+    .card h3 { margin: 14px 0 8px; font-size: 0.96rem; display: flex; align-items: center; gap: 6px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; }
+    .badge-fact { background: var(--fact-bg); color: var(--fact-fg); }
+    .badge-ai { background: var(--ai-bg); color: var(--ai-fg); }
+    .sev-pill { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.73rem; font-weight: 700; }
+    .sev-high { background: var(--high-bg); color: var(--high); border: 1px solid var(--high); }
+    .sev-medium { background: var(--med-bg); color: var(--med); border: 1px solid var(--med); }
+    .sev-low { background: var(--low-bg); color: var(--low); border: 1px solid var(--low); }
+    .kind-pill, .actor-pill, .status-pill, .reason-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+    .actor-pill { background: var(--accent-soft); border-color: var(--border-strong); color: var(--accent); }
+    .mini-pill { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.69rem; font-weight: 700; }
+    .mini-pill-priority { background: var(--accent-soft); color: var(--accent); }
+    .mini-pill-risk { background: var(--high-bg); color: var(--high); }
+    .banner-degraded { background: var(--med-bg); border: 1px solid var(--med); color: var(--fg); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
+    .calm-strip { background: var(--ok-bg); border: 1px solid var(--ok); color: var(--ok); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; font-weight: 600; }
+    .open-strip { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; }
+    .open-strip p { margin: 0; }
+    .open-strip ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; padding: 0; }
+    #coverage p { margin: 0 0 4px; font-size: 0.9rem; }
+    .unjudged-list { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.88rem; overflow-wrap: anywhere; }
+    .unjudged-list ul { margin: 4px 0 0; padding-left: 28px; }
+    .link-btn { border: none; background: transparent; color: var(--accent); font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 2px 4px; }
+    .link-btn:hover { text-decoration: underline; }
+    .file-link-btn { border: none; background: transparent; color: var(--accent); cursor: pointer; padding: 0; text-align: left; }
+    .file-link-btn:hover { text-decoration: underline; }
+
+    /* Attention List */
+    .attention-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .attention-item { padding: 8px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); font-size: 0.9rem; }
+    .attention-high { border-left: 4px solid var(--high); }
+    .attention-discrepancy { border-left: 4px solid var(--med); }
+
+    /* Summary Grid */
+    .summary-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .summary-block { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .summary-block-emphasis { border-color: var(--accent); background: var(--accent-soft); }
+    .summary-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .summary-block p { margin: 0; font-size: 0.93rem; }
+    .impact-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; margin-right: 6px; }
+    .impact-yes { background: var(--med-bg); color: var(--med); }
+    .impact-no { background: var(--ok-bg); color: var(--ok); }
+
+    /* As-Is -> To-Be */
+    .comparison-list { display: grid; gap: 12px; }
+    .comparison-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+    .comparison-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .comparison-topic { margin: 0; font-size: 0.98rem; color: var(--fg); }
+    .comparison-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+    .comparison-pane { border-radius: 8px; padding: 10px 12px; border: 1px solid var(--border); border-left-width: 4px; }
+    .comparison-pane p { margin: 4px 0 0; font-size: 0.92rem; }
+    .comparison-pane-label { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.02em; }
+    .comparison-as-is { background: var(--as-is-bg); border-color: var(--as-is-border); }
+    .comparison-as-is .comparison-pane-label { color: var(--as-is-fg); }
+    .comparison-to-be { background: var(--to-be-bg); border-color: var(--to-be-border); }
+    .comparison-to-be .comparison-pane-label { color: var(--to-be-fg); }
+    .comparison-arrow { display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 700; color: var(--muted); padding: 0 2px; }
+
+    /* Evidence Chips */
+    .evidence { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+    .evidence-label { font-weight: 600; }
+    .evidence-chip { border: 1px solid var(--border); background: var(--card); border-radius: 6px; padding: 2px 7px; cursor: pointer; font-size: 0.78rem; color: var(--accent); transition: border-color 0.12s ease, background 0.12s ease; }
+    .evidence-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Must-Read */
+    .starting-point-preview-list, .starting-point-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .starting-point-preview-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .starting-point-body { flex: 1; min-width: 0; }
+    .starting-point-top, .starting-point-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .starting-point-reason { margin: 4px 0 0; font-size: 0.91rem; }
+    .starting-point-card { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+
+    /* Verification & Constraints */
+    .verification { display: grid; gap: 6px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; background: var(--card); }
+    .verification-uncovered { border-left-color: var(--med); }
+    .verification-weakened { border-left-color: var(--high); }
+    .verification .evidence { margin-top: 0; }
+    .verification-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 700; }
+    .verification-pill-uncovered { color: var(--med); }
+    .verification-pill-weakened { color: var(--high); }
+    .verification-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+    .verification-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .weakened-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
+    .weakened-signal { display: inline-flex; align-items: center; gap: 4px; color: var(--high); }
+    .evidence-chip-static { cursor: default; color: var(--muted); border-style: dashed; }
+    .origin-tag { font-size: 0.7rem; font-weight: 600; color: var(--muted); }
+    .area-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border-strong); }
+    .hard-pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; background: var(--high); color: #ffffff; }
+    .risk.risk-hard { border-color: var(--high); background: var(--high-bg); }
+
+    /* SVG Flow & Dependency Graph */
+    .flow-title { margin: 0 0 8px; font-size: 0.98rem; }
+    .flow-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 3px; border: 2px solid; display: inline-block; }
+    .swatch-unchanged { background: var(--flow-unchanged-fill); border-color: var(--flow-unchanged-stroke); }
+    .swatch-added { background: var(--flow-added-fill); border-color: var(--flow-added-stroke); }
+    .swatch-changed { background: var(--flow-changed-fill); border-color: var(--flow-changed-stroke); }
+    .swatch-removed { background: var(--flow-removed-fill); border-color: var(--flow-removed-stroke); }
+    .svg-viewport { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 8px; }
+    .board-svg { display: block; width: 100%; height: auto; max-height: 460px; }
+    .flow-node { cursor: pointer; transition: opacity 0.15s ease; }
+    .flow-node.is-dimmed, .flow-edge.is-dimmed { opacity: 0.28; }
+    .flow-node.is-active .flow-node-rect { stroke-width: 3px; }
+    .flow-node-rect { stroke-width: 1.8px; }
+    .flow-status-unchanged { fill: var(--flow-unchanged-fill); stroke: var(--flow-unchanged-stroke); }
+    .flow-status-added { fill: var(--flow-added-fill); stroke: var(--flow-added-stroke); }
+    .flow-status-changed { fill: var(--flow-changed-fill); stroke: var(--flow-changed-stroke); }
+    .flow-status-removed { fill: var(--flow-removed-fill); stroke: var(--flow-removed-stroke); }
+    .flow-node-status { font-size: 10px; font-weight: 700; stroke: none; fill: var(--muted); }
+    .flow-node-status.flow-status-added { fill: var(--ok); }
+    .flow-node-status.flow-status-changed { fill: var(--med); }
+    .flow-node-status.flow-status-removed { fill: var(--high); }
+    .flow-node-evidence-count { font-size: 10px; fill: var(--accent); font-weight: 600; }
+    .flow-node-label { font-size: 12.5px; font-weight: 600; fill: var(--fg); }
+    .flow-edge-path { fill: none; stroke-width: 2px; transition: opacity 0.15s ease, stroke-width 0.15s ease; }
+    .flow-edge.is-active .flow-edge-path { stroke-width: 3px; }
+    .flow-edge-unchanged { stroke: var(--flow-unchanged-stroke); }
+    .flow-edge-added { stroke: var(--flow-added-stroke); }
+    .flow-edge-changed { stroke: var(--flow-changed-stroke); }
+    .flow-edge-removed { stroke: var(--flow-removed-stroke); stroke-dasharray: 5 3; }
+    .flow-arrow-unchanged { fill: var(--flow-unchanged-stroke); }
+    .flow-arrow-added { fill: var(--flow-added-stroke); }
+    .flow-arrow-changed { fill: var(--flow-changed-stroke); }
+    .flow-arrow-removed { fill: var(--flow-removed-stroke); }
+    .flow-edge-pill { fill: var(--card); stroke: var(--border); stroke-width: 1px; }
+    .flow-edge-label { font-size: 11px; fill: var(--muted); font-weight: 600; }
+    .seq-lifeline { stroke: var(--border-strong); stroke-width: 1.5px; stroke-dasharray: 5 4; }
+    .flow-inspector { margin-top: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .flow-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .flow-detail-card p { margin: 6px 0 0; font-size: 0.9rem; }
+    .status-pill-added { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+    .status-pill-changed { color: var(--med); border-color: var(--med); background: var(--med-bg); }
+    .status-pill-removed { color: var(--high); border-color: var(--high); background: var(--high-bg); }
+    .flow-fallback-list { margin-top: 10px; font-size: 0.86rem; }
+    .dep-node { cursor: pointer; }
+    .dep-node-rect { stroke-width: 1.6px; }
+    .dep-node-changed .dep-node-rect { fill: var(--accent-soft); stroke: var(--accent); }
+    .dep-node-unchanged .dep-node-rect { fill: var(--surface); stroke: var(--border-strong); }
+    .dep-node-label { font-size: 12px; fill: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .dep-edge-path { fill: none; stroke: var(--border-strong); stroke-width: 1.6px; }
+
+    /* Module Impact Grid */
+    .hint-text { font-size: 0.83rem; margin: 0 0 10px; }
+    .module-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .module-tile { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; text-align: left; transition: border-color 0.15s ease; }
+    .module-tile:hover { border-color: var(--accent); }
+    .module-tile-risk { border-left: 4px solid var(--high); }
+    .module-tile-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; }
+    .module-tile-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); width: 100%; }
+    .module-churn-track { width: 100%; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .module-churn-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+    /* Filters, Tables & Diff Bars */
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .search-input { flex: 1 1 220px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--fg); font-size: 0.88rem; }
+    .filter-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .filter-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-right: 2px; }
+    .filter-btn { border: 1px solid var(--border); background: var(--surface); padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; cursor: pointer; color: var(--muted); }
+    .filter-btn.is-active { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 600; }
+    .active-dir-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent); font-size: 0.8rem; }
+    .chip-clear { border: none; background: transparent; color: var(--accent); cursor: pointer; font-weight: 700; padding: 0; }
+    .table-wrap { overflow-x: auto; }
+    .file-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .file-table th { text-align: left; font-size: 0.76rem; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--border-strong); }
+    .file-table td { border-top: 1px solid var(--border); padding: 8px; vertical-align: top; }
+    .file-table tr.is-highlighted { animation: rowPulse 1.8s ease; }
+    @keyframes rowPulse { 0% { background: var(--accent-soft); } 70% { background: var(--accent-soft); } 100% { background: transparent; } }
+    .export-changes { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+    .file-status { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; background: var(--surface); border: 1px solid var(--border); }
+    .file-status-added { color: var(--ok); border-color: var(--ok); }
+    .file-status-deleted { color: var(--high); border-color: var(--high); }
+    .diff-stat { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; white-space: nowrap; }
+    .diff-add { color: var(--ok); font-weight: 600; }
+    .diff-del { color: var(--high); font-weight: 600; }
+    .diff-zero { color: var(--muted); }
+    .diff-bar { display: inline-flex; width: 42px; height: 6px; border-radius: 999px; overflow: hidden; background: var(--border); }
+    .diff-bar-add { background: var(--ok); height: 100%; }
+    .diff-bar-del { background: var(--high); height: 100%; }
+    .excluded-drawer { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+    .excluded-drawer summary { cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+    .excluded-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.85rem; }
+
+    /* Risks & Discrepancies */
+    .risk-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .risk { padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--border); background: var(--surface); border-radius: 8px; }
+    .risk-high { border-left-color: var(--high); }
+    .risk-medium { border-left-color: var(--med); }
+    .risk-low { border-left-color: var(--low); }
+    .risk-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .risk-detail { margin: 6px 0 0; font-size: 0.9rem; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .discrepancy-col { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .discrepancy-col h3 { margin-top: 0; }
+    .discrepancy-list { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 0.9rem; }
+    .muted { color: var(--muted); }
+    .empty-notice { padding: 12px; text-align: center; }
+
+    @media (max-width: 760px) {
+      .triage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary-cards { grid-template-columns: 1fr; }
+      .comparison-grid { grid-template-columns: 1fr; }
+      .comparison-arrow { transform: rotate(90deg); padding: 2px 0; }
+      .view-tab-all { margin-left: 0; }
+    }
+    @media print {
+      .view-nav, .toolbar, .theme-btn { display: none !important; }
+      html.js-ready .view-panel[hidden] { display: grid !important; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="board-header" data-source="fact">
+      <div class="header-top">
+        <div class="repo-ref"><span class="badge badge-fact" data-source="fact">事実</span> <code>Kei-naga/behavvy#184</code></div>
+        <button type="button" class="theme-btn" data-theme-toggle>テーマ切替</button>
+      </div>
+      <h1><a href="https://github.com/Kei-naga/behavvy/pull/184" rel="noopener noreferrer">Read the diff of a pull request from the clone</a></h1>
+      <p class="board-headline" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> <span>PR の差分を GitHub の API ではなく手元の clone から読むようになり、大きなファイルも省かれずに解析される</span></p>
+      <div class="meta">
+        <span>対象範囲: <code>2201abe8c3658e9d512f939195c375d757229384…99a8924e4d273b7c17d36932049d49d187226632</code></span>
+        <span>生成日時: <code>2026-12-26T03:15:42.406Z</code></span>
+        <span>生成手段: <code>manual / mcp-client (claude-opus-5-6)</code></span>
+        <span>+825 / -564 (18/23)</span>
+      </div>
+      <div class="triage-grid" aria-label="トリアージ要約">
+    <button type="button" class="kpi-card" data-jump-view="overview">
+      <span class="kpi-label">利用者・呼び出し元影響</span>
+      <span class="kpi-value kpi-warn">あり</span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="risks">
+      <span class="kpi-label">PR 説明との乖離</span>
+      <span class="kpi-value kpi-ok">0</span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">対応する検証のない振る舞い変化</span>
+      <span class="kpi-value kpi-ok">0 <span class="kpi-sub">/ 4</span></span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="checks">
+      <span class="kpi-label">仕様・制約の変化</span>
+      <span class="kpi-value">1</span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="risks">
+      <span class="kpi-label">リスクシグナル</span>
+      <span class="kpi-pills">
+          
+          <span class="sev-pill sev-medium">M 1</span>
+          <span class="sev-pill sev-low">L 1</span>
+        </span>
+    </button>
+    <button type="button" class="kpi-card" data-jump-view="reading">
+      <span class="kpi-label">最初にたどる根拠</span>
+      <span class="kpi-value">4 <span class="kpi-sub">/ 18</span></span>
+    </button>
+  </div>
+    </header>
+    
+    <nav class="view-nav" aria-label="ボードビュー切替">
+    <div class="view-tablist" role="tablist" aria-label="ボードビュー切替">
+      <button type="button" id="tab-overview" role="tab" class="view-tab is-active" aria-selected="true" aria-controls="panel-overview" tabindex="0" data-view-tab="overview">概要</button>
+      <button type="button" id="tab-flow" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-flow" tabindex="-1" data-view-tab="flow">流れと影響 <span class="tab-count">2</span></button>
+      <button type="button" id="tab-checks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-checks" tabindex="-1" data-view-tab="checks">検証と制約 <span class="tab-count">2</span></button>
+      <button type="button" id="tab-reading" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-reading" tabindex="-1" data-view-tab="reading">変更ファイル <span class="tab-count">18</span></button>
+      <button type="button" id="tab-risks" role="tab" class="view-tab" aria-selected="false" aria-controls="panel-risks" tabindex="-1" data-view-tab="risks">リスクと乖離 <span class="tab-count">2</span></button>
+    </div>
+    <button type="button" class="view-tab view-tab-all" aria-pressed="false" aria-controls="panel-overview panel-flow panel-checks panel-reading panel-risks" data-view-all>すべて表示</button>
+  </nav>
+    <div class="view-panel" id="panel-overview" data-view-panel="overview" role="tabpanel" aria-labelledby="tab-overview">
+      <section class="open-strip" id="open-items">
+      <p>高リスクのシグナルと PR 説明との乖離は検出されませんでしたが、次の項目が残っています。</p>
+      <ul><li><button type="button" class="link-btn" data-jump-view="checks" data-open-count="2">中リスクのシグナル (検証と制約): 2 →</button></li><li><button type="button" class="link-btn" data-jump-view="risks" data-open-count="1">中リスクのシグナル (リスクと乖離): 1 →</button></li></ul>
+    </section>
+      <section class="card" id="coverage" data-source="fact">
+  <div class="section-head">
+    <h2>判定の範囲 <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <p data-depth="head-and-base">変更前と変更後のリポジトリを解析しました。</p>
+  <p data-sources>読んだソースファイル: 172 / 172</p>
+  
+</section>
+      <section class="card" id="summary" data-source="ai">
+  <div class="section-head">
+    <h2>サマリ <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  </div>
+  <div class="summary-cards">
+    <div class="summary-block">
+      <div class="summary-label">Why（背景・課題）</div>
+      <p>GitHub は大きなファイルの差分を省き、返すファイル数とコミット数にも上限がある。省かれたファイルは「中身のない変更」として扱われ、誰も確かめていないコードがあるのにボードには何も出ないことがあった（#158）。差分の全体を持つ git に取得元をそろえ、この見落としをなくすことが目的。</p>
+    </div>
+    <div class="summary-block">
+      <div class="summary-label">Approach（方針）</div>
+      <p>GitHub からは PR のタイトル・本文・作成者・URL と、base・head のコミットだけを取る。ファイル、差分、コミット、ファイル一覧、base の設定は <code>readGitChange</code> が clone から読む。足りないコミットは <code>origin</code> から取得し、できなければ直し方を示して止まる。</p>
+    </div>
+    <div class="summary-block summary-block-emphasis">
+      <div class="summary-label">What（振る舞いの変化）</div>
+      <p>大きな差分も全文が解析される。比較の起点は base ブランチの先端ではなく分岐点になる。Behavvy は対象リポジトリの clone の中で実行する必要がある。</p>
+    </div>
+    <div class="summary-block">
+      <div class="summary-label">利用者・呼び出し元への影響</div>
+      <p><strong class="impact-tag impact-yes">あり</strong> clone の外ではボードを作れなくなる。Private リポジトリでは、gh のログインとは別に git で origin から取得できる必要がある。開いている PR に base の新しい設定を効かせるには、base ブランチを取り込む。</p>
+    </div>
+  </div>
+  <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L244-L264</code></button> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/github.ts"><code>src/core/scm/github.ts:L75-L85</code></button> <button type="button" class="evidence-chip" data-jump-file="docs/adr/0044-diffs-from-the-clone.md"><code>docs/adr/0044-diffs-from-the-clone.md:L8-L27</code></button></div>
+</section>
+      <section class="card" id="as-is-to-be" data-source="ai">
+  <div class="section-head">
+    <h2>変更前後（As-Is → To-Be） <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  </div>
+  <div class="comparison-list">
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>大きなファイルの差分</span></h3>
+        <span class="actor-pill">対象: ボードを読む人</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>GitHub が差分を省いたファイルは中身を調べられず、調べていないことも示されなかった。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>clone の git から差分の全文を読んで解析する。見落としをなくすという目的そのものに当たる。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L161-L208</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.test.ts" data-test-origin="changed"><code>src/core/scm/git-change.test.ts:L197-L208</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>比較の起点</span></h3>
+        <span class="actor-pill">対象: ボードを読む人</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>差分は分岐点との比較なのに、変更前の内容は base ブランチの先端から読んでいた。分岐後に base へ足された export を、PR が削除したと誤って報告することがあった。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>差分、変更前の内容、設定がすべて分岐点のコミットを指す。#158 の見落としとは別の誤報で、取得元を git にそろえる中で合わせて直している。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L111-L123</code></button> <button type="button" class="evidence-chip" data-jump-file="src/core/schemas/pr.ts"><code>src/core/schemas/pr.ts:L50-L51</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.test.ts" data-test-origin="changed"><code>src/core/scm/git-change.test.ts:L209-L228</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>実行する場所とコミットの取得</span></h3>
+        <span class="actor-pill">対象: Behavvy を使う人</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>ファイルと差分は GitHub の API から取れたので、collect は clone の外でも動いた。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>clone の中で実行する。足りないコミットは、ブランチや作業ツリーを変えずに origin から取得する。取得できなければ、何を確かめるかを示して止まる。不完全な結果でボードを作らないという目的に沿う。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L69-L109</code></button> <button type="button" class="evidence-chip" data-jump-file="src/cli/run-cli.ts"><code>src/cli/run-cli.ts:L63</code></button> <button type="button" class="evidence-chip" data-jump-file="README.ja.md"><code>README.ja.md:L26</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.test.ts" data-test-origin="changed"><code>src/core/scm/git-change.test.ts:L319-L398</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+    <article class="comparison-card" data-source="ai">
+      <div class="comparison-head">
+        <h3 class="comparison-topic"><span>base の設定が効くタイミング</span></h3>
+        <span class="actor-pill">対象: PR を開いている人</span>
+      </div>
+      <div class="comparison-grid">
+        <div class="comparison-pane comparison-as-is">
+          <div class="comparison-pane-label">変更前（As-Is）</div>
+          <p>base ブランチの先端にある .behavvy.yml が、開いている PR にもすぐ効いた。</p>
+        </div>
+        <div class="comparison-arrow" aria-hidden="true">→</div>
+        <div class="comparison-pane comparison-to-be">
+          <div class="comparison-pane-label">変更後（To-Be）</div>
+          <p>分岐点の設定を使うので、base ブランチを PR に取り込むと効く。起点を 1 つにそろえた結果で、#158 の目的に直接は当たらない。README と設定エラーの文言にも書かれている。</p>
+        </div>
+      </div>
+      <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L231-L242</code></button> <button type="button" class="evidence-chip" data-jump-file="src/mcp/server.ts"><code>src/mcp/server.ts:L97</code></button> <button type="button" class="evidence-chip" data-jump-file="README.ja.md"><code>README.ja.md:L119</code></button></div>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.test.ts" data-test-origin="changed"><code>src/core/scm/git-change.test.ts:L248-L258</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </article>
+  </div>
+</section>
+      <section class="card" id="starting-points-preview" data-source="ai">
+  <div class="section-head">
+    <h2>最初にたどる根拠ファイル <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+    <button type="button" class="link-btn" data-jump-view="reading">全ファイルを見る →</button>
+  </div>
+  <p class="muted hint-text">振る舞いの根拠として最初に開くファイルです。読む順番の指示ではありません。</p>
+  <ul class="starting-point-preview-list">
+    <li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+264</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">clone からの読み取りがすべてここにある。取得、分岐点、差分の切り分け、止まる条件を確かめられる。</p>
+      </div>
+    </li><li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="src/core/scm/git-change.test.ts"><code>src/core/scm/git-change.test.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+398</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">大きな差分、分岐点、git の設定の影響、取得の失敗など、約束している振る舞いの一覧として読める。</p>
+      </div>
+    </li><li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="docs/adr/0044-diffs-from-the-clone.md"><code>docs/adr/0044-diffs-from-the-clone.md</code></button>
+          <span class="diff-stat"><span class="diff-add">+34</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">取得元と起点を変えた理由、採らなかった案、使う人への影響が書かれている。</p>
+      </div>
+    </li><li class="starting-point-preview-item">
+      <div class="starting-point-body">
+        <div class="starting-point-top">
+          <button type="button" class="file-link-btn" data-jump-file="src/core/scm/github.ts"><code>src/core/scm/github.ts</code></button>
+          <span class="diff-stat"><span class="diff-add">+10</span><span class="diff-del">-165</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:6%"></span><span class="diff-bar-del" style="width:94%"></span></span></span>
+        </div>
+        <p class="starting-point-reason">GitHub から何を取り、何を取らなくなったかが分かる。</p>
+      </div>
+    </li>
+  </ul>
+</section>
+    </div>
+    <div class="view-panel" id="panel-flow" data-view-panel="flow" role="tabpanel" aria-labelledby="tab-flow">
+      <section class="card" id="behavior-flow" data-source="ai">
+  <div class="section-head">
+    <h2>振る舞い・状態遷移フロー <span class="badge badge-ai" data-source="ai">AI 推定</span> <span class="kind-pill">処理フロー</span></h2>
+  </div>
+  <h3 class="flow-title"><span>PR の変更を読み取る流れ</span></h3>
+  <div class="flow-legend"><span class="legend-item"><span class="legend-swatch swatch-unchanged"></span>変更なし</span><span class="legend-item"><span class="legend-swatch swatch-added"></span>追加</span><span class="legend-item"><span class="legend-swatch swatch-changed"></span>変更</span><span class="legend-item"><span class="legend-swatch swatch-removed"></span>削除</span></div>
+  <div class="svg-viewport"><svg class="board-svg behavior-flow-svg" viewBox="0 0 2100 244" role="img" aria-label="振る舞い・状態遷移フロー: PR の変更を読み取る流れ">
+    <defs><marker id="bf-arrow-unchanged" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-unchanged"/></marker><marker id="bf-arrow-added" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-added"/></marker><marker id="bf-arrow-changed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-changed"/></marker><marker id="bf-arrow-removed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-removed"/></marker></defs>
+    <g class="flow-edge" data-from="meta" data-to="commits" data-status="added">
+        <path d="M 252 122 C 320 122, 320 122, 388 122" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        
+      </g><g class="flow-edge" data-from="commits" data-to="base" data-status="added">
+        <path d="M 616 122 C 866 122, 866 122, 1116 122" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        <rect x="844" y="97" width="44" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="866" y="110" text-anchor="middle" class="flow-edge-label">ある</text>
+      </g><g class="flow-edge" data-from="commits" data-to="fetch" data-status="added">
+        <path d="M 616 122 C 684 122, 684 122, 752 122" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        <rect x="662" y="97" width="44" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="684" y="110" text-anchor="middle" class="flow-edge-label">ない</text>
+      </g><g class="flow-edge" data-from="fetch" data-to="base" data-status="added">
+        <path d="M 980 122 C 1048 122, 1048 122, 1116 122" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        <rect x="1007.5" y="97" width="81" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="1048" y="110" text-anchor="middle" class="flow-edge-label">取得できた</text>
+      </g><g class="flow-edge" data-from="fetch" data-to="stop" data-status="added">
+        <path d="M 980 122 C 1230 122, 1230 175, 1480 175" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        <rect x="1183" y="123.5" width="94" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="1230" y="136.5" text-anchor="middle" class="flow-edge-label">取得できない</text>
+      </g><g class="flow-edge" data-from="base" data-to="read" data-status="added">
+        <path d="M 1344 122 C 1412 122, 1412 69, 1480 69" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        <rect x="1371.5" y="70.5" width="81" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="1412" y="83.5" text-anchor="middle" class="flow-edge-label">見つかった</text>
+      </g><g class="flow-edge" data-from="base" data-to="stop" data-status="added">
+        <path d="M 1344 122 C 1412 122, 1412 175, 1480 175" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        <rect x="1365" y="123.5" width="94" height="18" rx="9" class="flow-edge-pill"/>
+          <text x="1412" y="136.5" text-anchor="middle" class="flow-edge-label">見つからない</text>
+      </g><g class="flow-edge" data-from="read" data-to="analyze" data-status="added">
+        <path d="M 1708 69 C 1776 69, 1776 122, 1844 122" class="flow-edge-path flow-edge-added" marker-end="url(#bf-arrow-added)"/>
+        
+      </g>
+    <g class="flow-node" data-node-id="meta" data-status="changed" tabindex="0" role="button" aria-label="GitHub から PR の説明と base・head を取る (変更)">
+        <rect x="28" y="83" width="224" height="78" rx="10" class="flow-node-rect flow-status-changed"/>
+        <text x="40" y="101" class="flow-node-status flow-status-changed">変更</text>
+        <text x="240" y="101" text-anchor="end" class="flow-node-evidence-count">1 ref</text>
+        <text x="140" y="121" text-anchor="middle" class="flow-node-label"><tspan x="140" dy="0">GitHub から PR の説明と</tspan><tspan x="140" dy="16">base・head を取る</tspan></text>
+      </g><g class="flow-node" data-node-id="commits" data-status="added" tabindex="0" role="button" aria-label="clone にコミットがあるか (追加)">
+        <rect x="392" y="83" width="224" height="78" rx="10" class="flow-node-rect flow-status-added"/>
+        <text x="404" y="101" class="flow-node-status flow-status-added">追加</text>
+        <text x="604" y="101" text-anchor="end" class="flow-node-evidence-count">1 ref</text>
+        <text x="504" y="129" text-anchor="middle" class="flow-node-label"><tspan x="504" dy="0">clone にコミットがあるか</tspan></text>
+      </g><g class="flow-node" data-node-id="fetch" data-status="added" tabindex="0" role="button" aria-label="origin から取得する (追加)">
+        <rect x="756" y="83" width="224" height="78" rx="10" class="flow-node-rect flow-status-added"/>
+        <text x="768" y="101" class="flow-node-status flow-status-added">追加</text>
+        <text x="968" y="101" text-anchor="end" class="flow-node-evidence-count">1 ref</text>
+        <text x="868" y="129" text-anchor="middle" class="flow-node-label"><tspan x="868" dy="0">origin から取得する</tspan></text>
+      </g><g class="flow-node" data-node-id="base" data-status="added" tabindex="0" role="button" aria-label="分岐点を求める (追加)">
+        <rect x="1120" y="83" width="224" height="78" rx="10" class="flow-node-rect flow-status-added"/>
+        <text x="1132" y="101" class="flow-node-status flow-status-added">追加</text>
+        <text x="1332" y="101" text-anchor="end" class="flow-node-evidence-count">1 ref</text>
+        <text x="1232" y="129" text-anchor="middle" class="flow-node-label"><tspan x="1232" dy="0">分岐点を求める</tspan></text>
+      </g><g class="flow-node" data-node-id="read" data-status="added" tabindex="0" role="button" aria-label="差分・コミット・設定を git から読む (追加)">
+        <rect x="1484" y="30" width="224" height="78" rx="10" class="flow-node-rect flow-status-added"/>
+        <text x="1496" y="48" class="flow-node-status flow-status-added">追加</text>
+        <text x="1696" y="48" text-anchor="end" class="flow-node-evidence-count">1 ref</text>
+        <text x="1596" y="68" text-anchor="middle" class="flow-node-label"><tspan x="1596" dy="0">差分・コミット・設定</tspan><tspan x="1596" dy="16">を git から読む</tspan></text>
+      </g><g class="flow-node" data-node-id="stop" data-status="added" tabindex="0" role="button" aria-label="直し方を示して止まる (追加)">
+        <rect x="1484" y="136" width="224" height="78" rx="10" class="flow-node-rect flow-status-added"/>
+        <text x="1496" y="154" class="flow-node-status flow-status-added">追加</text>
+        
+        <text x="1596" y="182" text-anchor="middle" class="flow-node-label"><tspan x="1596" dy="0">直し方を示して止まる</tspan></text>
+      </g><g class="flow-node" data-node-id="analyze" data-status="unchanged" tabindex="0" role="button" aria-label="変更を解析する (変更なし)">
+        <rect x="1848" y="83" width="224" height="78" rx="10" class="flow-node-rect flow-status-unchanged"/>
+        <text x="1860" y="101" class="flow-node-status flow-status-unchanged">変更なし</text>
+        
+        <text x="1960" y="129" text-anchor="middle" class="flow-node-label"><tspan x="1960" dy="0">変更を解析する</tspan></text>
+      </g>
+  </svg></div>
+  <div class="flow-inspector">
+    <p class="muted" data-flow-inspector-hint>ノードにホバーまたはクリックすると詳細と根拠を表示します。</p>
+    <div class="flow-detail-card" data-node-detail-card="meta" hidden>
+        <div class="flow-detail-head">
+          <strong>GitHub から PR の説明と base・head を取る</strong>
+          <span class="status-pill status-pill-changed">変更</span>
+        </div>
+        <p>差分やファイル一覧は取らない</p>
+        <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/github.ts"><code>src/core/scm/github.ts:L75-L85</code></button></div>
+      </div><div class="flow-detail-card" data-node-detail-card="commits" hidden>
+        <div class="flow-detail-head">
+          <strong>clone にコミットがあるか</strong>
+          <span class="status-pill status-pill-added">追加</span>
+        </div>
+        
+        <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L82-L91</code></button></div>
+      </div><div class="flow-detail-card" data-node-detail-card="fetch" hidden>
+        <div class="flow-detail-head">
+          <strong>origin から取得する</strong>
+          <span class="status-pill status-pill-added">追加</span>
+        </div>
+        
+        <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L92-L108</code></button></div>
+      </div><div class="flow-detail-card" data-node-detail-card="base" hidden>
+        <div class="flow-detail-head">
+          <strong>分岐点を求める</strong>
+          <span class="status-pill status-pill-added">追加</span>
+        </div>
+        
+        <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L111-L123</code></button></div>
+      </div><div class="flow-detail-card" data-node-detail-card="read" hidden>
+        <div class="flow-detail-head">
+          <strong>差分・コミット・設定を git から読む</strong>
+          <span class="status-pill status-pill-added">追加</span>
+        </div>
+        
+        <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L257-L262</code></button></div>
+      </div><div class="flow-detail-card" data-node-detail-card="stop" hidden>
+        <div class="flow-detail-head">
+          <strong>直し方を示して止まる</strong>
+          <span class="status-pill status-pill-added">追加</span>
+        </div>
+        
+        
+      </div><div class="flow-detail-card" data-node-detail-card="analyze" hidden>
+        <div class="flow-detail-head">
+          <strong>変更を解析する</strong>
+          <span class="status-pill status-pill-unchanged">変更なし</span>
+        </div>
+        
+        
+      </div>
+  </div>
+  <details class="flow-fallback-list">
+      <summary>全ノードの補足と根拠を開く (7)</summary>
+      <ul><li><strong>GitHub から PR の説明と base・head を取る</strong> <span class="status-pill status-pill-changed">変更</span> — 差分やファイル一覧は取らない<div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/github.ts"><code>src/core/scm/github.ts:L75-L85</code></button></div></li><li><strong>clone にコミットがあるか</strong> <span class="status-pill status-pill-added">追加</span><div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L82-L91</code></button></div></li><li><strong>origin から取得する</strong> <span class="status-pill status-pill-added">追加</span><div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L92-L108</code></button></div></li><li><strong>分岐点を求める</strong> <span class="status-pill status-pill-added">追加</span><div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L111-L123</code></button></div></li><li><strong>差分・コミット・設定を git から読む</strong> <span class="status-pill status-pill-added">追加</span><div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L257-L262</code></button></div></li><li><strong>直し方を示して止まる</strong> <span class="status-pill status-pill-added">追加</span></li><li><strong>変更を解析する</strong> <span class="status-pill status-pill-unchanged">変更なし</span></li></ul>
+    </details>
+</section>
+      <section class="card" id="change-map" data-source="fact">
+  <div class="section-head">
+    <h2>変更マップ <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <div class="dep-graph-block" data-source="fact">
+      <h3>モジュール依存グラフ <span class="badge badge-fact" data-source="fact">事実</span></h3>
+      <div class="svg-viewport"><svg class="board-svg dep-graph-svg" viewBox="0 0 1762 1204" role="img" aria-label="モジュール依存グラフ">
+    <defs><marker id="dep-arrow-unchanged" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-unchanged"/></marker><marker id="dep-arrow-added" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-added"/></marker><marker id="dep-arrow-changed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-changed"/></marker><marker id="dep-arrow-removed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 1 1.5 L 9 5 L 1 8.5 z" class="flow-arrow flow-arrow-removed"/></marker></defs>
+    <path d="M 214 238 C 698.2 238, 805.8 558, 1290 558" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 238 C 812.5 238, 945.5 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 302 C 812.5 302, 945.5 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 366 C 812.5 366, 945.5 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 590 C 495 590, 501 558, 528 558" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 590 C 609.3 590, 640.7 590, 782 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 468 590 C 495 590, 501 622, 528 622" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 976 590 C 1117.3 590, 1148.7 558, 1290 558" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 976 590 C 1231.6 590, 1288.4 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 976 590 C 1003 590, 1009 590, 1036 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 1389 580 C 1389 1194, 119 1194, 119 264" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 1484 558 C 1511 558, 1517 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 430 C 812.5 430, 945.5 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 1484 622 C 1511 622, 1517 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 494 C 698.2 494, 805.8 558, 1290 558" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 494 C 812.5 494, 945.5 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 558 C 698.2 558, 805.8 558, 1290 558" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 558 C 812.5 558, 945.5 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 1230 590 C 1257 590, 1263 558, 1290 558" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 1230 590 C 1257 590, 1263 622, 1290 622" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 1230 590 C 1371.3 590, 1402.7 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 622 C 812.5 622, 945.5 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 722 622 C 749 622, 755 590, 782 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 686 C 355.3 686, 386.7 622, 528 622" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 750 C 241 750, 247 590, 274 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 814 C 698.2 814, 805.8 558, 1290 558" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 878 C 355.3 878, 386.7 622, 528 622" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 942 C 812.5 942, 945.5 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 1006 C 469.6 1006, 526.4 590, 782 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 1006 C 812.5 1006, 945.5 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 1070 C 812.5 1070, 945.5 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/><path d="M 214 1134 C 812.5 1134, 945.5 590, 1544 590" class="dep-edge-path" marker-end="url(#dep-arrow-unchanged)"/>
+    <g class="dep-node dep-node-changed" data-filter-dir="." tabindex="0" role="button" aria-label=".">
+        <rect x="24" y="24" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="50" text-anchor="middle" class="dep-node-label">.</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="docs/adr" tabindex="0" role="button" aria-label="docs/adr">
+        <rect x="24" y="88" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="114" text-anchor="middle" class="dep-node-label">docs/adr</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="oracles" tabindex="0" role="button" aria-label="oracles">
+        <rect x="24" y="152" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="178" text-anchor="middle" class="dep-node-label">oracles</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="oracles/analyze" tabindex="0" role="button" aria-label="oracles/analyze">
+        <rect x="24" y="216" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="242" text-anchor="middle" class="dep-node-label">oracles/analyze</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="oracles/render" tabindex="0" role="button" aria-label="oracles/render">
+        <rect x="24" y="280" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="306" text-anchor="middle" class="dep-node-label">oracles/render</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="oracles/validate" tabindex="0" role="button" aria-label="oracles/validate">
+        <rect x="24" y="344" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="370" text-anchor="middle" class="dep-node-label">oracles/validate</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/cli" tabindex="0" role="button" aria-label="src/cli">
+        <rect x="278" y="568" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="373" y="594" text-anchor="middle" class="dep-node-label">src/cli</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/cli/hooks" tabindex="0" role="button" aria-label="src/cli/hooks">
+        <rect x="532" y="536" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="627" y="562" text-anchor="middle" class="dep-node-label">src/cli/hooks</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core" tabindex="0" role="button" aria-label="src/core">
+        <rect x="786" y="568" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="881" y="594" text-anchor="middle" class="dep-node-label">src/core</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/core/analyze" tabindex="0" role="button" aria-label="src/core/analyze">
+        <rect x="1294" y="536" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="1389" y="562" text-anchor="middle" class="dep-node-label">src/core/analyze</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/collect" tabindex="0" role="button" aria-label="src/core/collect">
+        <rect x="24" y="408" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="434" text-anchor="middle" class="dep-node-label">src/core/collect</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/ports" tabindex="0" role="button" aria-label="src/core/ports">
+        <rect x="1294" y="600" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="1389" y="626" text-anchor="middle" class="dep-node-label">src/core/ports</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/publish" tabindex="0" role="button" aria-label="src/core/publish">
+        <rect x="24" y="472" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="498" text-anchor="middle" class="dep-node-label">src/core/publish</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/render" tabindex="0" role="button" aria-label="src/core/render">
+        <rect x="24" y="536" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="562" text-anchor="middle" class="dep-node-label">src/core/render</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/core/schemas" tabindex="0" role="button" aria-label="src/core/schemas">
+        <rect x="1548" y="568" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="1643" y="594" text-anchor="middle" class="dep-node-label">src/core/schemas</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/core/scm" tabindex="0" role="button" aria-label="src/core/scm">
+        <rect x="1040" y="568" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="1135" y="594" text-anchor="middle" class="dep-node-label">src/core/scm</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="src/core/validate" tabindex="0" role="button" aria-label="src/core/validate">
+        <rect x="24" y="600" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="626" text-anchor="middle" class="dep-node-label">src/core/validate</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="src/mcp" tabindex="0" role="button" aria-label="src/mcp">
+        <rect x="532" y="600" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="627" y="626" text-anchor="middle" class="dep-node-label">src/mcp</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/analyze" tabindex="0" role="button" aria-label="tests/acceptance/analyze">
+        <rect x="24" y="664" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="690" text-anchor="middle" class="dep-node-label">tests/acceptance/ana…</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/cli" tabindex="0" role="button" aria-label="tests/acceptance/cli">
+        <rect x="24" y="728" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="754" text-anchor="middle" class="dep-node-label">tests/acceptance/cli</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/harness" tabindex="0" role="button" aria-label="tests/acceptance/harness">
+        <rect x="24" y="792" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="818" text-anchor="middle" class="dep-node-label">tests/acceptance/har…</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/mcp" tabindex="0" role="button" aria-label="tests/acceptance/mcp">
+        <rect x="24" y="856" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="882" text-anchor="middle" class="dep-node-label">tests/acceptance/mcp</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/acceptance/render" tabindex="0" role="button" aria-label="tests/acceptance/render">
+        <rect x="24" y="920" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="946" text-anchor="middle" class="dep-node-label">tests/acceptance/ren…</text>
+      </g><g class="dep-node dep-node-changed" data-filter-dir="tests/contract" tabindex="0" role="button" aria-label="tests/contract">
+        <rect x="24" y="984" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="1010" text-anchor="middle" class="dep-node-label">tests/contract</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/support/builders" tabindex="0" role="button" aria-label="tests/support/builders">
+        <rect x="24" y="1048" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="1074" text-anchor="middle" class="dep-node-label">tests/support/builders</text>
+      </g><g class="dep-node dep-node-unchanged" data-filter-dir="tests/support/fakes" tabindex="0" role="button" aria-label="tests/support/fakes">
+        <rect x="24" y="1112" width="190" height="44" rx="8" class="dep-node-rect"/>
+        <text x="119" y="1138" text-anchor="middle" class="dep-node-label">tests/support/fakes</text>
+      </g>
+  </svg></div>
+    </div>
+  <h3>変更モジュール（ディレクトリ別）</h3>
+  <p class="muted hint-text">タイルをクリックすると「変更ファイル」をそのディレクトリで絞り込みます。</p>
+      <div class="module-grid">
+        <button type="button" class="module-tile module-tile-risk" data-filter-dir="src/core/scm">
+          <div class="module-tile-top">
+            <code>src/core/scm</code>
+            <span class="mini-pill mini-pill-risk">リスクあり</span>
+          </div>
+          <div class="module-tile-meta">
+            <span>4 ファイル</span>
+            <span>+673 / -166</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:100%"></div></div>
+        </button><button type="button" class="module-tile module-tile-risk" data-filter-dir="tests/contract">
+          <div class="module-tile-top">
+            <code>tests/contract</code>
+            <span class="mini-pill mini-pill-risk">リスクあり</span>
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+96 / -262</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:43%"></div></div>
+        </button><button type="button" class="module-tile module-tile-risk" data-filter-dir="docs/adr">
+          <div class="module-tile-top">
+            <code>docs/adr</code>
+            <span class="mini-pill mini-pill-risk">リスクあり</span>
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+34 / -0</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="oracles/analyze">
+          <div class="module-tile-top">
+            <code>oracles/analyze</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+4 / -5</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="src/cli">
+          <div class="module-tile-top">
+            <code>src/cli</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+4 / -4</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="src/core/analyze">
+          <div class="module-tile-top">
+            <code>src/core/analyze</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>3 ファイル</span>
+            <span>+4 / -3</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir=".">
+          <div class="module-tile-top">
+            <code>.</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>2 ファイル</span>
+            <span>+4 / -2</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="src/mcp">
+          <div class="module-tile-top">
+            <code>src/mcp</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>3 ファイル</span>
+            <span>+3 / -3</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="src/core/schemas">
+          <div class="module-tile-top">
+            <code>src/core/schemas</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+2 / -1</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button><button type="button" class="module-tile" data-filter-dir="oracles">
+          <div class="module-tile-top">
+            <code>oracles</code>
+            
+          </div>
+          <div class="module-tile-meta">
+            <span>1 ファイル</span>
+            <span>+1 / -1</span>
+          </div>
+          <div class="module-churn-track" aria-hidden="true"><div class="module-churn-fill" style="width:8%"></div></div>
+        </button>
+      </div>
+</section>
+    </div>
+    <div class="view-panel" id="panel-checks" data-view-panel="checks" role="tabpanel" aria-labelledby="tab-checks">
+      <section class="card" id="verification" data-source="ai">
+  <div class="section-head-hinted">
+    <h2>振る舞いごとに対応する検証 <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+    <details class="heading-hint">
+      <summary aria-label="振る舞いの変化と検証の対応付けについて"><span class="hint-icon" aria-hidden="true">i</span></summary>
+      <p class="muted hint-text">振る舞いの変化と検証の対応付けは AI の判断です。機械で確かめたのは、挙げられたファイルが head に実在する検証ファイルであることと、行の指定があれば PR の変更範囲と重なることだけです。その検証が振る舞いを確かめているかは見ていません。</p>
+    </details>
+  </div>
+  <ul class="verification-list"><li class="verification-item">
+      <strong class="comparison-topic">大きなファイルの差分</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.test.ts" data-test-origin="changed"><code>src/core/scm/git-change.test.ts:L197-L208</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">比較の起点</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.test.ts" data-test-origin="changed"><code>src/core/scm/git-change.test.ts:L209-L228</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">実行する場所とコミットの取得</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.test.ts" data-test-origin="changed"><code>src/core/scm/git-change.test.ts:L319-L398</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li><li class="verification-item">
+      <strong class="comparison-topic">base の設定が効くタイミング</strong>
+      <div class="verification verification-covered" data-verification-status="covered">
+        <span class="verification-pill verification-pill-covered" data-source="ai"><span class="badge badge-ai" data-source="ai">AI 推定</span> AI が対応付けた検証あり</span>
+        <div class="evidence"><span class="evidence-label">AI が対応付けた検証:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.test.ts" data-test-origin="changed"><code>src/core/scm/git-change.test.ts:L248-L258</code> <span class="origin-tag">PR で変更</span></button></div>
+        
+      </div>
+    </li></ul>
+</section>
+      <section class="card" id="verification-changes" data-source="fact">
+  <div class="section-head">
+    <h2>検証の変化 (1) <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <ul class="risk-list"><li class="risk risk-medium" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">事実</span>
+            <span class="sev-pill sev-medium">MEDIUM</span>
+            
+            <span class="kind-pill">assertion-removed</span>
+            <strong>アサーションを削除: tests/contract/github-scm-client.contract.test.ts</strong>
+          </div>
+          <p class="risk-detail">アサーション: +6 -36</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="tests/contract/github-scm-client.contract.test.ts"><code>tests/contract/github-scm-client.contract.test.ts</code></button></div>
+        </li></ul>
+</section>
+      <section class="card" id="constraint-changes" data-source="fact">
+  <div class="section-head">
+    <h2>仕様・制約の変化 (1) <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <ul class="risk-list"><li class="risk risk-medium" data-source="fact">
+          <div class="risk-head">
+            <span class="badge badge-fact" data-source="fact">事実</span>
+            <span class="sev-pill sev-medium">MEDIUM</span>
+            <span class="area-pill">設定</span>
+            <span class="kind-pill">config-env</span>
+            <strong>環境変数または設定を変更: src/core/scm/git-change.ts</strong>
+          </div>
+          
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts</code></button></div>
+        </li></ul>
+</section>
+    </div>
+    <div class="view-panel" id="panel-reading" data-view-panel="reading" role="tabpanel" aria-labelledby="tab-reading">
+      <section class="card" id="reading-guide">
+  <div class="section-head">
+    <h2>変更ファイル <span class="badge badge-fact" data-source="fact">事実</span></h2>
+  </div>
+  <div class="subsection" id="starting-point" data-source="ai">
+  <h3>最初にたどる根拠ファイル <span class="badge badge-ai" data-source="ai">AI 推定</span></h3>
+  <p class="muted hint-text">振る舞いの根拠として最初に開くファイルです。読む順番の指示ではありません。</p>
+  <ul class="starting-point-cards"><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+264</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">clone からの読み取りがすべてここにある。取得、分岐点、差分の切り分け、止まる条件を確かめられる。</p>
+              <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L69-L264</code></button></div>
+            </li><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="src/core/scm/git-change.test.ts"><code>src/core/scm/git-change.test.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+398</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">大きな差分、分岐点、git の設定の影響、取得の失敗など、約束している振る舞いの一覧として読める。</p>
+              
+            </li><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="docs/adr/0044-diffs-from-the-clone.md"><code>docs/adr/0044-diffs-from-the-clone.md</code></button>
+                <span class="diff-stat"><span class="diff-add">+34</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">取得元と起点を変えた理由、採らなかった案、使う人への影響が書かれている。</p>
+              
+            </li><li class="starting-point-card" data-source="ai">
+              <div class="starting-point-card-head">
+                <button type="button" class="file-link-btn" data-jump-file="src/core/scm/github.ts"><code>src/core/scm/github.ts</code></button>
+                <span class="diff-stat"><span class="diff-add">+10</span><span class="diff-del">-165</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:6%"></span><span class="diff-bar-del" style="width:94%"></span></span></span>
+              </div>
+              <p class="starting-point-reason">GitHub から何を取り、何を取らなくなったかが分かる。</p>
+              
+            </li></ul>
+</div>
+  <div class="subsection" id="included-files">
+    <h3>対象ファイル一覧 (18)</h3>
+    <div class="toolbar">
+      <input type="search" class="search-input" data-file-search placeholder="ファイルパスや要約で絞り込み…" aria-label="ファイルパスや要約で絞り込み…">
+      <div class="filter-group" role="group">
+        <button type="button" class="filter-btn is-active" data-file-filter="all">すべて</button>
+        <button type="button" class="filter-btn" data-file-filter="starting-point">起点のみ</button>
+        <button type="button" class="filter-btn" data-file-filter="risk">リスク関連</button>
+      </div>
+      <div class="active-dir-chip" data-active-dir-banner hidden>
+        <span>ディレクトリ: <code data-active-dir-label></code></span>
+        <button type="button" class="chip-clear" data-clear-dir>解除 ×</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="file-table">
+        <thead>
+          <tr>
+            <th>ファイル</th>
+            <th>種別</th>
+            <th>差分</th>
+            <th>振る舞い・役割の要約</th>
+          </tr>
+        </thead>
+        <tbody><tr data-file-row data-file-path="README.ja.md" data-file-dir="." data-file-summary="必要なものに clone を加え、開いている PR に base の設定が効く条件を書いた。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>README.ja.md</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+2</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:67%"></span><span class="diff-bar-del" style="width:33%"></span></span></span></td>
+        <td><span data-source="ai">必要なものに clone を加え、開いている PR に base の設定が効く条件を書いた。</span></td>
+      </tr><tr data-file-row data-file-path="README.md" data-file-dir="." data-file-summary="日本語版と同じ内容を英語で書いた。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>README.md</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+2</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:67%"></span><span class="diff-bar-del" style="width:33%"></span></span></span></td>
+        <td><span data-source="ai">日本語版と同じ内容を英語で書いた。</span></td>
+      </tr><tr data-file-row data-file-path="docs/adr/0044-diffs-from-the-clone.md" data-file-dir="docs/adr" data-file-summary="差分を clone から取り、起点を分岐点にする決定と理由を記録した。" data-starting-point="true" data-has-risk="true">
+        <td>
+          <code>docs/adr/0044-diffs-from-the-clone.md</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          <span class="mini-pill mini-pill-risk">リスクあり</span>
+        </td>
+        <td><span class="file-status file-status-added">added</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+34</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">差分を clone から取り、起点を分岐点にする決定と理由を記録した。</span></td>
+      </tr><tr data-file-row data-file-path="oracles/analyze/coverage.oracle.test.ts" data-file-dir="oracles/analyze" data-file-summary="未判定項目の Law の制限から「省かれた差分」を外した。検査の中身は変えていない。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>oracles/analyze/coverage.oracle.test.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+4</span><span class="diff-del">-5</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:44%"></span><span class="diff-bar-del" style="width:56%"></span></span></span></td>
+        <td><span data-source="ai">未判定項目の Law の制限から「省かれた差分」を外した。検査の中身は変えていない。</span></td>
+      </tr><tr data-file-row data-file-path="oracles/laws.lock.json" data-file-dir="oracles" data-file-summary="同じ Law の制限の文言を更新した。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>oracles/laws.lock.json</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">同じ Law の制限の文言を更新した。</span></td>
+      </tr><tr data-file-row data-file-path="src/cli/run-cli.ts" data-file-dir="src/cli" data-file-summary="実行した場所を clone として渡し、collect のヘルプに clone で実行することを書いた。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/cli/run-cli.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+4</span><span class="diff-del">-4</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">実行した場所を clone として渡し、collect のヘルプに clone で実行することを書いた。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/analyze/index.ts" data-file-dir="src/core/analyze" data-file-summary="安全な git の設定を、差分の読み取りからも使えるよう公開した。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/core/analyze/index.ts</code>
+          
+          <ul class="export-changes" data-source="fact"><li data-export-change="added"><span>増えた export</span> <code>SAFE_GIT_CONFIG_ARGS</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">安全な git の設定を、差分の読み取りからも使えるよう公開した。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/analyze/verification-changes.ts" data-file-dir="src/core/analyze" data-file-summary="コメントだけを直した。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/core/analyze/verification-changes.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">コメントだけを直した。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/analyze/worktree.ts" data-file-dir="src/core/analyze" data-file-summary="安全な git の設定を export にした。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/core/analyze/worktree.ts</code>
+          
+          <ul class="export-changes" data-source="fact"><li data-export-change="added"><span>増えた export</span> <code>SAFE_GIT_CONFIG_ARGS</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+2</span><span class="diff-del">-2</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">安全な git の設定を export にした。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/schemas/pr.ts" data-file-dir="src/core/schemas" data-file-summary="baseSha が変更の起点を指すことなどをコメントに書いた。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/core/schemas/pr.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+2</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:67%"></span><span class="diff-bar-del" style="width:33%"></span></span></span></td>
+        <td><span data-source="ai">baseSha が変更の起点を指すことなどをコメントに書いた。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/scm/git-change.test.ts" data-file-dir="src/core/scm" data-file-summary="一時リポジトリを使い、差分の読み取りとコミットの取得を確かめる。" data-starting-point="true" data-has-risk="false">
+        <td>
+          <code>src/core/scm/git-change.test.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          
+        </td>
+        <td><span class="file-status file-status-added">added</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+398</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">一時リポジトリを使い、差分の読み取りとコミットの取得を確かめる。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/scm/git-change.ts" data-file-dir="src/core/scm" data-file-summary="差分、コミット、ファイル一覧、base の設定を clone から読む。" data-starting-point="true" data-has-risk="true">
+        <td>
+          <code>src/core/scm/git-change.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          <span class="mini-pill mini-pill-risk">リスクあり</span><ul class="export-changes" data-source="fact"><li data-export-change="added"><span>増えた export</span> <code>GitChange</code> <code>readGitChange</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-added">added</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+264</span><span class="diff-del">-0</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:100%"></span><span class="diff-bar-del" style="width:0%"></span></span></span></td>
+        <td><span data-source="ai">差分、コミット、ファイル一覧、base の設定を clone から読む。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/scm/github-comments.ts" data-file-dir="src/core/scm" data-file-summary="コメントの操作に clone の場所が要らないよう、オプションの型を合わせた。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/core/scm/github-comments.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">コメントの操作に clone の場所が要らないよう、オプションの型を合わせた。</span></td>
+      </tr><tr data-file-row data-file-path="src/core/scm/github.ts" data-file-dir="src/core/scm" data-file-summary="GitHub からの取得を PR の説明とコミットだけにし、残りを clone の読み取りに任せる。" data-starting-point="true" data-has-risk="false">
+        <td>
+          <code>src/core/scm/github.ts</code>
+          <span class="mini-pill mini-pill-priority">起点</span>
+          <ul class="export-changes" data-source="fact"><li data-export-change="changed"><span>変わった export</span> <code>GitHubScmClientOptions</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+10</span><span class="diff-del">-165</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:6%"></span><span class="diff-bar-del" style="width:94%"></span></span></span></td>
+        <td><span data-source="ai">GitHub からの取得を PR の説明とコミットだけにし、残りを clone の読み取りに任せる。</span></td>
+      </tr><tr data-file-row data-file-path="src/mcp/pinned-changes.ts" data-file-dir="src/mcp" data-file-summary="head を確かめ直す理由のコメントを直した。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/mcp/pinned-changes.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">head を確かめ直す理由のコメントを直した。</span></td>
+      </tr><tr data-file-row data-file-path="src/mcp/server.ts" data-file-dir="src/mcp" data-file-summary="設定エラーの文言に、直した base を PR に取り込むことを加えた。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/mcp/server.ts</code>
+          
+          
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">設定エラーの文言に、直した base を PR に取り込むことを加えた。</span></td>
+      </tr><tr data-file-row data-file-path="src/mcp/untrusted-data.ts" data-file-dir="src/mcp" data-file-summary="差分がない場合のコメントを直した。" data-starting-point="false" data-has-risk="false">
+        <td>
+          <code>src/mcp/untrusted-data.ts</code>
+          
+          <ul class="export-changes" data-source="fact"><li data-export-change="changed"><span>変わった export</span> <code>FilePatch</code></li></ul>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+1</span><span class="diff-del">-1</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:50%"></span><span class="diff-bar-del" style="width:50%"></span></span></span></td>
+        <td><span data-source="ai">差分がない場合のコメントを直した。</span></td>
+      </tr><tr data-file-row data-file-path="tests/contract/github-scm-client.contract.test.ts" data-file-dir="tests/contract" data-file-summary="GitHub の応答と clone の差分が 1 つにまとまること、API の呼び出しが 1 回であることを確かめる。" data-starting-point="false" data-has-risk="true">
+        <td>
+          <code>tests/contract/github-scm-client.contract.test.ts</code>
+          
+          <span class="mini-pill mini-pill-risk">リスクあり</span>
+        </td>
+        <td><span class="file-status file-status-modified">modified</span></td>
+        <td><span class="diff-stat"><span class="diff-add">+96</span><span class="diff-del">-262</span><span class="diff-bar" aria-hidden="true"><span class="diff-bar-add" style="width:27%"></span><span class="diff-bar-del" style="width:73%"></span></span></span></td>
+        <td><span data-source="ai">GitHub の応答と clone の差分が 1 つにまとまること、API の呼び出しが 1 回であることを確かめる。</span></td>
+      </tr></tbody>
+      </table>
+      <p class="muted empty-notice" data-file-empty hidden>条件に一致する項目はありません。</p>
+    </div>
+  </div>
+  <details class="excluded-drawer" id="excluded-files" data-source="fact">
+    <summary>除外ファイル（ノイズ） (5) <span class="badge badge-fact" data-source="fact">事実</span></summary>
+    <ul class="excluded-list"><li><code>tests/fixtures/github/commits-page-1.json</code> <span class="reason-pill">fixture</span> <span class="muted">(+0/-19)</span></li><li><code>tests/fixtures/github/commits-page-2.json</code> <span class="reason-pill">fixture</span> <span class="muted">(+0/-17)</span></li><li><code>tests/fixtures/github/files-page-1.json</code> <span class="reason-pill">fixture</span> <span class="muted">(+0/-18)</span></li><li><code>tests/fixtures/github/files-page-2.json</code> <span class="reason-pill">fixture</span> <span class="muted">(+0/-19)</span></li><li><code>tests/fixtures/github/git-tree.json</code> <span class="reason-pill">fixture</span> <span class="muted">(+0/-44)</span></li></ul>
+  </details>
+</section>
+    </div>
+    <div class="view-panel" id="panel-risks" data-view-panel="risks" role="tabpanel" aria-labelledby="tab-risks">
+      <section class="card" id="risks">
+  <div class="section-head">
+    <h2>リスク・副作用シグナル (2)</h2>
+  </div>
+  <div class="toolbar">
+    <div class="filter-group" role="group" aria-label="深刻度">
+      <span class="filter-label">深刻度:</span>
+      <button type="button" class="filter-btn is-active" data-risk-severity-filter="all">すべて</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="high">High (0)</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="medium">Medium (1)</button>
+      <button type="button" class="filter-btn" data-risk-severity-filter="low">Low (1)</button>
+    </div>
+    <div class="filter-group" role="group" aria-label="出所">
+      <span class="filter-label">出所:</span>
+      <button type="button" class="filter-btn is-active" data-risk-source-filter="all">すべて</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="fact">事実 (0)</button>
+      <button type="button" class="filter-btn" data-risk-source-filter="ai">AI 推定 (2)</button>
+    </div>
+  </div>
+  <ul class="risk-list"><li class="risk risk-medium" data-risk-item data-severity="medium" data-source="ai">
+          <div class="risk-head">
+            <span class="badge badge-ai" data-source="ai">AI 推定</span>
+            <span class="sev-pill sev-medium">MEDIUM</span>
+            <span class="kind-pill">breaking-change</span>
+            <strong>clone の外では動かなくなる</strong>
+          </div>
+          <p class="risk-detail">これまで clone なしで collect を使っていた環境では、エラーで止まる。Private リポジトリでは、git で origin から取得できる認証も要る。</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L75-L81</code></button> <button type="button" class="evidence-chip" data-jump-file="docs/adr/0044-diffs-from-the-clone.md"><code>docs/adr/0044-diffs-from-the-clone.md:L29-L34</code></button></div>
+        </li><li class="risk risk-low" data-risk-item data-severity="low" data-source="ai">
+          <div class="risk-head">
+            <span class="badge badge-ai" data-source="ai">AI 推定</span>
+            <span class="sev-pill sev-low">LOW</span>
+            <span class="kind-pill">performance</span>
+            <strong>引用符が数万個続く 1 行で、解析が極端に遅くなる</strong>
+          </div>
+          <p class="risk-detail">構文解析が壊れたコードから復帰する処理は、長さの 2 乗で時間が増える。2 万個で約 2.6 秒、20 万個では 100 秒以内に終わらなかった。解析側は変わっていないが、差分が省かれなくなり、こうしたファイルが届きやすくなる。通常の長い行はほぼ線形で、5MB で約 5 秒。</p>
+          <div class="evidence"><span class="evidence-label">根拠:</span> <button type="button" class="evidence-chip" data-jump-file="src/core/scm/git-change.ts"><code>src/core/scm/git-change.ts:L161-L208</code></button></div>
+        </li></ul>
+  <p class="muted empty-notice" data-risk-empty hidden>条件に一致する項目はありません。</p>
+</section>
+      <section class="card" id="discrepancies" data-source="ai">
+  <div class="section-head">
+    <h2>PR 説明との乖離 <span class="badge badge-ai" data-source="ai">AI 推定</span></h2>
+  </div>
+  <div class="two-col">
+    <div class="discrepancy-col">
+      <h3>説明のつかない変更 (0)</h3>
+      <p class="muted">該当なし</p>
+    </div>
+    <div class="discrepancy-col">
+      <h3>本文にあるが未実装の主張 (0)</h3>
+      <p class="muted">該当なし</p>
+    </div>
+  </div>
+</section>
+    </div>
+  </main>
+  <script>(function () {
+  var root = document.documentElement;
+  root.classList.add("js-ready");
+
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"][data-view-tab]'));
+  var allBtn = document.querySelector("[data-view-all]");
+  var panels = Array.prototype.slice.call(document.querySelectorAll("[data-view-panel]"));
+  var currentView = "overview";
+  var lastTabView = "overview";
+
+  function activateView(viewId) {
+    var isAll = viewId === "all";
+    currentView = viewId;
+    if (!isAll) lastTabView = viewId;
+    tabs.forEach(function (tab, idx) {
+      var active = !isAll && tab.getAttribute("data-view-tab") === viewId;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.setAttribute("tabindex", active || (isAll && idx === 0) ? "0" : "-1");
+      tab.classList.toggle("is-active", active);
+    });
+    if (allBtn) {
+      allBtn.setAttribute("aria-pressed", isAll ? "true" : "false");
+      allBtn.classList.toggle("is-active", isAll);
+    }
+    panels.forEach(function (panel) {
+      var panelId = panel.getAttribute("data-view-panel");
+      var show = isAll || panelId === viewId;
+      panel.hidden = !show;
+    });
+  }
+
+  tabs.forEach(function (tab, idx) {
+    tab.addEventListener("click", function () {
+      var target = tab.getAttribute("data-view-tab");
+      if (target) activateView(target);
+    });
+    tab.addEventListener("keydown", function (ev) {
+      if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+      ev.preventDefault();
+      var nextIdx = (idx + (ev.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      var nextTab = tabs[nextIdx];
+      if (nextTab) {
+        nextTab.focus();
+        var target = nextTab.getAttribute("data-view-tab");
+        if (target) activateView(target);
+      }
+    });
+  });
+
+  if (allBtn) {
+    allBtn.addEventListener("click", function () {
+      activateView(currentView === "all" ? lastTabView : "all");
+    });
+  }
+
+  // Theme toggle
+  var themeBtn = document.querySelector("[data-theme-toggle]");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var current = root.getAttribute("data-theme");
+      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var next = current === "dark" ? "light" : current === "light" ? "dark" : prefersDark ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+    });
+  }
+
+  // File search & filters
+  var fileRows = Array.prototype.slice.call(document.querySelectorAll("[data-file-row]"));
+  var fileSearch = document.querySelector("[data-file-search]");
+  var fileFilterBtns = Array.prototype.slice.call(document.querySelectorAll("[data-file-filter]"));
+  var fileEmptyNotice = document.querySelector("[data-file-empty]");
+  var activeDirBanner = document.querySelector("[data-active-dir-banner]");
+  var activeDirLabel = document.querySelector("[data-active-dir-label]");
+  var clearDirBtn = document.querySelector("[data-clear-dir]");
+  var fileFilterState = { mode: "all", query: "", dir: "" };
+
+  function applyFileFilters() {
+    var visible = 0;
+    var q = fileFilterState.query.trim().toLowerCase();
+    fileRows.forEach(function (row) {
+      var path = (row.getAttribute("data-file-path") || "").toLowerCase();
+      var dir = row.getAttribute("data-file-dir") || "";
+      var summary = (row.getAttribute("data-file-summary") || "").toLowerCase();
+      var isStartingPoint = row.getAttribute("data-starting-point") === "true";
+      var hasRisk = row.getAttribute("data-has-risk") === "true";
+      var ok = true;
+      if (fileFilterState.mode === "starting-point" && !isStartingPoint) ok = false;
+      if (fileFilterState.mode === "risk" && !hasRisk) ok = false;
+      if (fileFilterState.dir && dir !== fileFilterState.dir) ok = false;
+      if (q && path.indexOf(q) === -1 && summary.indexOf(q) === -1) ok = false;
+      row.hidden = !ok;
+      if (ok) visible += 1;
+    });
+    if (fileEmptyNotice) fileEmptyNotice.hidden = visible > 0 || fileRows.length === 0;
+    if (activeDirBanner && activeDirLabel) {
+      activeDirBanner.hidden = !fileFilterState.dir;
+      activeDirLabel.textContent = fileFilterState.dir;
+    }
+    fileFilterBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-file-filter") === fileFilterState.mode);
+    });
+  }
+
+  fileFilterBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      fileFilterState.mode = btn.getAttribute("data-file-filter") || "all";
+      applyFileFilters();
+    });
+  });
+
+  if (fileSearch) {
+    fileSearch.addEventListener("input", function () {
+      fileFilterState.query = fileSearch.value || "";
+      applyFileFilters();
+    });
+  }
+
+  if (clearDirBtn) {
+    clearDirBtn.addEventListener("click", function () {
+      fileFilterState.dir = "";
+      applyFileFilters();
+    });
+  }
+
+  // Risk filters
+  var riskItems = Array.prototype.slice.call(document.querySelectorAll("[data-risk-item]"));
+  var sevBtns = Array.prototype.slice.call(document.querySelectorAll("[data-risk-severity-filter]"));
+  var srcBtns = Array.prototype.slice.call(document.querySelectorAll("[data-risk-source-filter]"));
+  var riskEmptyNotice = document.querySelector("[data-risk-empty]");
+  var riskState = { severity: "all", source: "all" };
+
+  function applyRiskFilters() {
+    var visible = 0;
+    riskItems.forEach(function (item) {
+      var sev = item.getAttribute("data-severity");
+      var src = item.getAttribute("data-source");
+      var ok = (riskState.severity === "all" || sev === riskState.severity) &&
+               (riskState.source === "all" || src === riskState.source);
+      item.hidden = !ok;
+      if (ok) visible += 1;
+    });
+    if (riskEmptyNotice) riskEmptyNotice.hidden = visible > 0 || riskItems.length === 0;
+    sevBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-risk-severity-filter") === riskState.severity);
+    });
+    srcBtns.forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-risk-source-filter") === riskState.source);
+    });
+  }
+
+  sevBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      riskState.severity = btn.getAttribute("data-risk-severity-filter") || "all";
+      applyRiskFilters();
+    });
+  });
+
+  srcBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      riskState.source = btn.getAttribute("data-risk-source-filter") || "all";
+      applyRiskFilters();
+    });
+  });
+
+  // Jump helpers (view jump, file jump with pulse highlight, directory filter jump)
+  function jumpToFile(targetPath) {
+    activateView("reading");
+    fileFilterState.mode = "all";
+    fileFilterState.dir = "";
+    fileFilterState.query = "";
+    if (fileSearch) fileSearch.value = "";
+    applyFileFilters();
+    var matched = fileRows.find(function (row) {
+      return row.getAttribute("data-file-path") === targetPath;
+    });
+    if (matched) {
+      matched.classList.remove("is-highlighted");
+      void matched.offsetWidth;
+      matched.classList.add("is-highlighted");
+      matched.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  document.addEventListener("click", function (ev) {
+    var el = ev.target;
+    if (!(el instanceof Element)) return;
+    var jumpFileBtn = el.closest("[data-jump-file]");
+    if (jumpFileBtn) {
+      var targetPath = jumpFileBtn.getAttribute("data-jump-file");
+      if (targetPath) jumpToFile(targetPath);
+      return;
+    }
+    var dirBtn = el.closest("[data-filter-dir]");
+    if (dirBtn) {
+      var dir = dirBtn.getAttribute("data-filter-dir");
+      if (dir) {
+        activateView("reading");
+        fileFilterState.mode = "all";
+        fileFilterState.dir = dir;
+        applyFileFilters();
+      }
+      return;
+    }
+    var jumpViewBtn = el.closest("[data-jump-view]");
+    if (jumpViewBtn) {
+      var targetView = jumpViewBtn.getAttribute("data-jump-view");
+      if (targetView) activateView(targetView);
+    }
+  });
+
+  // SVG behaviorFlow node hover/focus/click inspector
+  var flowNodes = Array.prototype.slice.call(document.querySelectorAll(".behavior-flow-svg .flow-node"));
+  var flowEdges = Array.prototype.slice.call(document.querySelectorAll(".behavior-flow-svg .flow-edge"));
+  var nodeCards = Array.prototype.slice.call(document.querySelectorAll("[data-node-detail-card]"));
+  var flowHint = document.querySelector("[data-flow-inspector-hint]");
+
+  function focusFlowNode(nodeId) {
+    flowNodes.forEach(function (node) {
+      var id = node.getAttribute("data-node-id");
+      node.classList.toggle("is-active", id === nodeId);
+      node.classList.toggle("is-dimmed", Boolean(nodeId) && id !== nodeId);
+    });
+    flowEdges.forEach(function (edge) {
+      var linked = Boolean(nodeId) && (edge.getAttribute("data-from") === nodeId || edge.getAttribute("data-to") === nodeId);
+      edge.classList.toggle("is-active", linked);
+      edge.classList.toggle("is-dimmed", Boolean(nodeId) && !linked);
+    });
+    nodeCards.forEach(function (card) {
+      card.hidden = card.getAttribute("data-node-detail-card") !== nodeId;
+    });
+    if (flowHint) flowHint.hidden = Boolean(nodeId);
+  }
+
+  flowNodes.forEach(function (node) {
+    var id = node.getAttribute("data-node-id");
+    if (!id) return;
+    node.addEventListener("mouseenter", function () { focusFlowNode(id); });
+    node.addEventListener("focus", function () { focusFlowNode(id); });
+    node.addEventListener("click", function () { focusFlowNode(id); });
+    node.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        focusFlowNode(id);
+      }
+    });
+  });
+
+  // Initialize default view
+  activateView("overview");
+  applyFileFilters();
+  applyRiskFilters();
+})();</script>
+</body>
+</html>
