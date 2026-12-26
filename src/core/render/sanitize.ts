@@ -29,3 +29,9 @@ export function isSafeHttpUrl(url: string | undefined): url is string {
     return false;
   }
 }
+
+/** Whether a link, which may be relative to the page, stays on http(s) as a browser resolves it. */
+export function isSafeLink(link: string): boolean {
+  const page = "https://page.invalid/";
+  return URL.canParse(link, page) && isSafeHttpUrl(new URL(link, page).href);
+}

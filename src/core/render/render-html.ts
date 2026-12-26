@@ -21,7 +21,7 @@ import { type CoverageLabels, isFullyJudged, renderCoverage } from "./coverage.j
 import { type ExclusionLabels, renderExclusion } from "./exclusion.js";
 import { type ExportChangeLabels, renderExportChanges } from "./export-changes.js";
 import { renderBehaviorFlowSvg, renderDependencyGraphSvg } from "./render-flow-svg.js";
-import { escapeHtml, isSafeHttpUrl, renderInlineCode } from "./sanitize.js";
+import { escapeHtml, isSafeHttpUrl, isSafeLink, renderInlineCode } from "./sanitize.js";
 import { describeSignal } from "./signal-text.js";
 
 export type BoardLanguage = "ja" | "en";
@@ -956,11 +956,12 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     pullRequest?.title ??
     `${change.baseSha.slice(0, SHORT_SHA_LENGTH)}…${change.headSha.slice(0, SHORT_SHA_LENGTH)}`;
   const pullRequestUrl = pullRequest?.url;
+  const { latestUrl } = options;
   const latestHtml =
-    options.latestUrl === undefined
-      ? ""
-      : `
-        <a href="${escapeHtml(options.latestUrl)}">${escapeHtml(labels.latestBoard)}</a>`;
+    latestUrl !== undefined && isSafeLink(latestUrl)
+      ? `
+        <a href="${escapeHtml(latestUrl)}">${escapeHtml(labels.latestBoard)}</a>`
+      : "";
   const titleHtml = isSafeHttpUrl(pullRequestUrl)
     ? `<a href="${escapeHtml(pullRequestUrl)}" rel="noopener noreferrer">${escapeHtml(changeTitle)}</a>`
     : escapeHtml(changeTitle);
