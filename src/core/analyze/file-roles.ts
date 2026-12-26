@@ -1,4 +1,4 @@
-import { createGlobMatcher } from "./glob.js";
+import { createGlobMatcher, createLastMatch } from "./glob.js";
 import { type CommentStyle, collect, languageOfExtension } from "./languages.js";
 
 const TEST_NAME_PATTERNS = collect((language) => language.testNames);
@@ -11,7 +11,6 @@ const TEST_PATH_PATTERNS: ReadonlyArray<string> = [
   "**/tests/**",
   "**/test/**",
   "**/Tests/**",
-  "**/e2e/**",
   "**/testdata/**",
 ];
 
@@ -60,7 +59,7 @@ const DECLARATION_EXTENSIONS: ReadonlySet<string> = new Set(["ts", "mts", "cts"]
 /** Generated-code markers sit in comment lines of any common syntax. */
 export const COMMENT_LINE_PATTERN = /^\s*(?:\/\/|#|\/\*|\*|--|<!--)/;
 
-export const isTestPath = createGlobMatcher(TEST_PATH_PATTERNS);
+const isBuiltInTestPath = createGlobMatcher(TEST_PATH_PATTERNS);
 
 export const isDocPath = createGlobMatcher(DOC_PATH_PATTERNS, { ignoreCase: true });
 
@@ -70,48 +69,70 @@ export const isDataPath = createGlobMatcher(DATA_PATH_PATTERNS, { ignoreCase: tr
 
 const isCiMetadataPath = createGlobMatcher(CI_METADATA_PATH_PATTERNS);
 
-export const isTestInputPath = createGlobMatcher(TEST_INPUT_PATH_PATTERNS);
+const isBuiltInTestInputPath = createGlobMatcher(TEST_INPUT_PATH_PATTERNS);
 
 const isCollectedTest = createGlobMatcher(COLLECTED_TEST_PATTERNS);
 
 export const isSnapshotPath = createGlobMatcher(SNAPSHOT_PATH_PATTERNS);
 
-/** Code that a test is expected to accompany: not a test, a doc, CI metadata, or a data file. */
-export function isCodePath(filePath: string): boolean {
-  return (
-    !isTestPath(filePath) &&
-    !isDocPath(filePath) &&
-    !isDataPath(filePath) &&
-    !isCiMetadataPath(filePath)
-  );
+/** What a file is in one repository, whose `tests` list decides after the built-in test rules. */
+export interface FileRoles {
+  isTestPath(filePath: string): boolean;
+  /** A test input under `testdata/`, not a test. */
+  isTestInputPath(filePath: string): boolean;
+  /** Code that a test is expected to accompany: not a test, a doc, CI metadata, or a data file. */
+  isCodePath(filePath: string): boolean;
+  /** Neither a test nor a doc: a file whose path can speak about the product. */
+  isPlainPath(filePath: string): boolean;
+  /**
+   * A test file that holds test code, not a doc, a data file, or a test input under `testdata/`. A
+   * test of CI scripts under `.github/` is still test code.
+   */
+  isTestCodePath(filePath: string): boolean;
+  /**
+   * A file that its ecosystem's default test runner collects or that the repository lists as a
+   * test, and so evidence that a behavior is verified: never a snapshot, a doc, a data file, or a
+   * test input.
+   */
+  isCollectedTestPath(filePath: string): boolean;
+  /**
+   * The name a file is about: its base name without the extension, a TypeScript declaration's
+   * `.d`, and, for tests, the marker its language's convention adds.
+   */
+  fileSubject(filePath: string): string;
 }
 
-/**
- * A test file that holds test code, not a doc, a data file, or a test input under `testdata/`. A
- * test of CI scripts under `.github/` is still test code.
- */
-export function isTestCodePath(filePath: string): boolean {
-  return (
-    isTestPath(filePath) &&
-    !isDocPath(filePath) &&
-    !isDataPath(filePath) &&
-    !isTestInputPath(filePath)
-  );
+export function createFileRoles(tests: ReadonlyArray<string>): FileRoles {
+  const lastMatch = createLastMatch(tests);
+  const listed = (filePath: string): boolean | undefined => {
+    const match = lastMatch(filePath);
+    return match && !match.negated;
+  };
+  const isTestPath = (filePath: string): boolean => listed(filePath) ?? isBuiltInTestPath(filePath);
+  const isTestInputPath = (filePath: string): boolean =>
+    isBuiltInTestInputPath(filePath) && listed(filePath) !== false;
+  const isTestCode = (filePath: string): boolean =>
+    !isDocPath(filePath) && !isDataPath(filePath) && !isTestInputPath(filePath);
+  return {
+    isTestPath,
+    isTestInputPath,
+    isCodePath: (filePath) =>
+      !isTestPath(filePath) &&
+      !isDocPath(filePath) &&
+      !isDataPath(filePath) &&
+      !isCiMetadataPath(filePath),
+    isPlainPath: (filePath) => !isTestPath(filePath) && !isDocPath(filePath),
+    isTestCodePath: (filePath) => isTestPath(filePath) && isTestCode(filePath),
+    isCollectedTestPath: (filePath) =>
+      (listed(filePath) ?? isCollectedTest(filePath)) &&
+      !isSnapshotPath(filePath) &&
+      isTestCode(filePath),
+    fileSubject: (filePath) => subjectOf(filePath, isTestPath(filePath)),
+  };
 }
 
-/**
- * A file that its ecosystem's default test runner collects, and so evidence that a behavior is
- * verified: never a snapshot, a doc, a data file, or a test input.
- */
-export function isCollectedTestPath(filePath: string): boolean {
-  return (
-    isCollectedTest(filePath) &&
-    !isSnapshotPath(filePath) &&
-    !isDocPath(filePath) &&
-    !isDataPath(filePath) &&
-    !isTestInputPath(filePath)
-  );
-}
+/** The roles in a repository that lists no tests of its own. */
+export const DEFAULT_FILE_ROLES: FileRoles = createFileRoles([]);
 
 export function splitFileName(filePath: string): {
   baseName: string;
@@ -126,16 +147,12 @@ export function splitFileName(filePath: string): {
     : { baseName, stem: baseName, extension: "" };
 }
 
-/**
- * The name a file is about: its base name without the extension, a TypeScript declaration's `.d`,
- * and, for tests, the marker its language's convention adds.
- */
-export function fileSubject(filePath: string): string {
+function subjectOf(filePath: string, isTest: boolean): string {
   const { stem: rawStem, extension } = splitFileName(filePath);
   const stem = DECLARATION_EXTENSIONS.has(extension)
     ? rawStem.replace(DECLARATION_STEM, "$1")
     : rawStem;
-  if (!isTestPath(filePath)) {
+  if (!isTest) {
     return stem;
   }
   if (extension === "py" && stem.startsWith("test_")) {

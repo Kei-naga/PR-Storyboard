@@ -14,7 +14,7 @@ function kindsWhen(side: "added" | "removed", line: string): Array<string> {
         deletions: side === "removed" ? 1 : 0,
         patch: `@@ -1,1 +1,1 @@\n${sign}${line}`,
       },
-      exclusionReason: undefined,
+      exclusion: undefined,
     },
   ]).map((risk) => risk.kind);
 }

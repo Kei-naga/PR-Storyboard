@@ -116,16 +116,25 @@ The board lists what it could not check as "Not judged", so you never mistake it
 
 Behavvy works without configuration. To change a default, add a `.behavvy.yml` with only the settings you need to the root of your repository.
 
-Settings under `noise`, `risk`, and `limits` come from the base branch of the pull request, so they take effect once merged, and a pull request cannot change how its own board is made. A pull request that is already open gets them when you merge the base branch into it. `language` and `publish` come from your local copy: restart your agent after changing them.
+Settings under `ignore`, `tests`, `risk`, and `limits` come from the base branch of the pull request, so they take effect once merged, and a pull request cannot change how its own board is made. A pull request that is already open gets them when you merge the base branch into it. `language` and `publish` come from your local copy: restart your agent after changing them.
 
 ```yaml
 # Language of the board's labels: en (default) or ja.
 language: en
 
-noise:
-  # Files to leave out, on top of the lockfiles and generated files Behavvy already skips.
-  extra:
-    - "examples/**"
+# Files to leave out, on top of the lockfiles and generated files Behavvy already skips.
+# A line that starts with ! brings files back. The last line that matches a file decides.
+ignore:
+  - "**/generated/**"
+  - "**/vendor/**"
+  - "**/dist/**"
+  - "examples/**"
+  - "!examples/auth/**"
+
+# Files to treat as tests, on top of the usual test names and directories. ! works here too.
+tests:
+  - "**/e2e/**"
+  - "qa/**"
 
 risk:
   # Files that always raise an authentication or permission signal when they change.
@@ -145,6 +154,10 @@ publish:
   # Publish to GitHub Pages even if the repository is not public. Off by default.
   allow_private_pages: false
 ```
+
+Behavvy does not guess from the directory names `generated/`, `vendor/`, `dist/`, and `e2e/`, since some repositories keep production code there. If yours does not, copy those lines from the example above.
+
+Behavvy raises no signals for files in `ignore`, except for suspected secrets and changes to its own settings. The board still lists each changed file it left out, with the rule that decided.
 
 ## Roadmap
 

@@ -138,7 +138,7 @@ const AUTHORITY_DELETION = `${DECISION}: a deleted test-code file whose implemen
 const AUTHORITY_API = `${DECISION}: the export diff skips test and doc files for every kind of change; docs/adr/0027-export-changes-as-facts.md; ${NOISE_DECISION}: an export change is reported as a fact on the changed file; ${DOC_DECISION}`;
 const AUTHORITY_OVER = `${DECISION}: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr; ${NOISE_DECISION}: a new export that nothing references is not an over-engineering signal; ${DOC_DECISION}`;
 const ROLE_LIMITS =
-  "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR.";
+  "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts; up to 5 files per PR.";
 
 const TEST_PREFIXES: ReadonlyArray<Prefix> = ORACLE_PREFIXES.filter((p) => p.startsWith("test"));
 const isTestFlavor = (flavor: string): boolean => {
@@ -214,7 +214,8 @@ function driveAnalyze(plan: RolePlan, observe: (checkpoint: string, value: unkno
     const facts = analyzePr(toPr(plan), {
       config: {
         language: "ja",
-        noise: { extra: [] },
+        ignore: [],
+        tests: [],
         risk: { authPaths: [...GUARDED_AUTH_PATHS] },
         limits: { maxChangedLines: 20_000 },
       },

@@ -322,7 +322,7 @@ const planArb: fc.Arbitrary<Plan> = fc.record({
 // The path of the file at `index`: the index keeps paths distinct, the shape varies the language.
 // Each shape's role is fixed by the approved conventions: `*.test.ts`, `test_*.py`, and `*_test.go`
 // are test code, `*.md` and `*.rst` are docs, `*.snap` and `__snapshots__/` are snapshots,
-// and `vendor/` is noise.
+// and `__generated__/` is noise.
 function pathOf(file: FilePlan, index: number): string {
   const shapes: Record<Role, readonly [string, string, string]> = {
     test: [`src/m${index}.test.ts`, `tests/test_m${index}.py`, `pkg/m${index}_test.go`],
@@ -334,11 +334,15 @@ function pathOf(file: FilePlan, index: number): string {
       `__snapshots__/m${index}.txt`,
     ],
     "noise-test": [
-      `vendor/m${index}.test.ts`,
-      `vendor/test_m${index}.py`,
-      `vendor/m${index}_test.go`,
+      `__generated__/m${index}.test.ts`,
+      `__generated__/test_m${index}.py`,
+      `__generated__/m${index}_test.go`,
     ],
-    "noise-code": [`vendor/m${index}.ts`, `vendor/m${index}.py`, `vendor/m${index}.go`],
+    "noise-code": [
+      `__generated__/m${index}.ts`,
+      `__generated__/m${index}.py`,
+      `__generated__/m${index}.go`,
+    ],
   };
   return shapes[file.role][file.shape % 3] as string;
 }

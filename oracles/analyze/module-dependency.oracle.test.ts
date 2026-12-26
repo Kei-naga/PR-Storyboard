@@ -75,7 +75,7 @@ const LAW = "module-dependency-new-on-new-edge";
 const AUTHORITY =
   "docs/adr/0002-board-checks-behavior-against-purpose.md (architecture boundaries are a specification and constraint change); issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: module-dependency-new (medium) fires for each new directory pair whose importer is neither a test, a doc, nor a changed noise file, only with the base commit; a file the snapshot cannot read is absent on that side; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: it fires only when risk.module_dependencies is true; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role";
 const LIMITS =
-  "TypeScript, in Markdown files too, with relative imports only; three source directories, a docs directory and five names per directory; a snapshot without its base commit, or a run without a snapshot, raises nothing; a PR that changes only noise files raises nothing, since deep analysis is skipped for it; unchanged files are not classified as noise.";
+  "TypeScript, in Markdown files too, with relative imports only; three source directories, a docs directory and five names per directory; a snapshot without its base commit, or a run without a snapshot, raises nothing; a PR that changes only noise files raises nothing, since deep analysis is skipped for it; unchanged files are not classified as noise; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts.";
 
 const DIRS = ["src/a", "src/b", "src/c", "docs/d"] as const;
 const NAMES = ["m0.ts", "m1.ts", "m0.test.ts", "m0.mock.ts", "m0.md"] as const;

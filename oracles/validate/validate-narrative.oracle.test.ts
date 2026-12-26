@@ -553,7 +553,7 @@ function buildScenarioFiles(plan: ValidScenarioPlan): ScenarioFiles {
       additions: 10,
       deletions: 2,
       classification: "noise",
-      exclusionReason: "lockfile",
+      exclusion: { source: "built-in", pattern: "package-lock.json" },
       changedLineRanges: spec.emptyRanges
         ? []
         : [{ start: spec.rangeStart, end: spec.rangeStart + spec.rangeSpan }],

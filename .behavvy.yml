@@ -1,1 +1,4 @@
 language: ja
+ignore:
+  - ".agents/skills/oracles-*/**"
+  - ".claude/skills/oracles-*"

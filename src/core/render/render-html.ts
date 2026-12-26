@@ -18,6 +18,7 @@ import {
 } from "./board-checks.js";
 import { type BuildBoardOptions, buildBoard } from "./build-board.js";
 import { type CoverageLabels, isFullyJudged, renderCoverage } from "./coverage.js";
+import { type ExclusionLabels, renderExclusion } from "./exclusion.js";
 import { type ExportChangeLabels, renderExportChanges } from "./export-changes.js";
 import { renderBehaviorFlowSvg, renderDependencyGraphSvg } from "./render-flow-svg.js";
 import { escapeHtml, isSafeHttpUrl, renderInlineCode } from "./sanitize.js";
@@ -99,6 +100,7 @@ interface Labels {
   startingPoints: string;
   includedFiles: string;
   excludedFiles: string;
+  exclusionLabels: ExclusionLabels;
   fileSearchPlaceholder: string;
   filterAll: string;
   filterStartingPoints: string;
@@ -216,7 +218,15 @@ const LABELS: Record<BoardLanguage, Labels> = {
     readingGuideHeading: "変更ファイル",
     startingPoints: "最初にたどる根拠ファイル",
     includedFiles: "対象ファイル一覧",
-    excludedFiles: "除外ファイル（ノイズ）",
+    excludedFiles: "除外ファイル",
+    exclusionLabels: {
+      sources: {
+        "built-in": "組み込みの規則",
+        gitattributes: ".gitattributes",
+        config: ".behavvy.yml",
+      },
+      marker: "生成コードの印",
+    },
     fileSearchPlaceholder: "ファイルパスや要約で絞り込み…",
     filterAll: "すべて",
     filterStartingPoints: "起点のみ",
@@ -363,7 +373,15 @@ const LABELS: Record<BoardLanguage, Labels> = {
     readingGuideHeading: "Changed Files",
     startingPoints: "Evidence Starting Points",
     includedFiles: "Included Files",
-    excludedFiles: "Excluded Files (Noise)",
+    excludedFiles: "Excluded Files",
+    exclusionLabels: {
+      sources: {
+        "built-in": "Built-in rule",
+        gitattributes: ".gitattributes",
+        config: ".behavvy.yml",
+      },
+      marker: "generated-code marker",
+    },
     fileSearchPlaceholder: "Filter by file path or summary…",
     filterAll: "All",
     filterStartingPoints: "Starting points",
@@ -858,7 +876,9 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
   const labels = LABELS[lang];
   const { facts, narrative } = board;
   const included = facts.files.filter((file) => file.classification === "included");
-  const excluded = facts.files.filter((file) => file.classification === "noise");
+  const excluded = facts.files.flatMap(({ exclusion, ...file }) =>
+    exclusion === undefined ? [] : [{ ...file, exclusion }],
+  );
   const fileByPath = new Map(facts.files.map((file) => [file.path, file]));
 
   // Specification and constraint changes and changes of verification have views of their own
@@ -1360,7 +1380,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     <ul class="excluded-list">${excluded
       .map(
         (file) =>
-          `<li><code>${escapeHtml(file.path)}</code> <span class="reason-pill">${escapeHtml(file.exclusionReason ?? "noise")}</span> <span class="muted">(+${file.additions}/-${file.deletions})</span></li>`,
+          `<li><code>${escapeHtml(file.path)}</code>${renderExclusion(file.exclusion, labels.exclusionLabels)} <span class="muted">(+${file.additions}/-${file.deletions})</span></li>`,
       )
       .join("")}</ul>
   </details>`;

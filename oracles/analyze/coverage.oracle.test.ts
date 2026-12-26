@@ -145,7 +145,7 @@ const SETTLED: ReadonlyArray<string> = [
   "api.proto schema.graphql event.avsc schema.prisma main.tf layout.xml App.sln Strings.resx app.properties",
 ].flatMap((line) => line.split(" "));
 
-const PLACES = ["src", "tests", "tests/testdata", "docs", "vendor"] as const;
+const PLACES = ["src", "tests", "tests/testdata", "docs", "__generated__"] as const;
 type Place = (typeof PLACES)[number];
 
 interface ChangedFile {
@@ -165,7 +165,7 @@ interface Unjudged {
 }
 
 function applies(item: Item, { place, status }: ChangedFile): boolean {
-  if (place === "vendor") return false;
+  if (place === "__generated__") return false;
   if (item === "dependency") return status !== "deleted";
   if (place === "tests/testdata") return false;
   return item === "syntax" || (place === "tests" && status !== "deleted");
@@ -209,7 +209,7 @@ const EVERY_NAME: ReadonlyArray<{ state: string; place: Place; status: Status }>
   { state: "every kind of file deleted from tests", place: "tests", status: "deleted" },
   { state: "every kind of file as a test input", place: "tests/testdata", status: "modified" },
   { state: "every kind of file in a docs directory", place: "docs", status: "modified" },
-  { state: "every kind of file as noise", place: "vendor", status: "modified" },
+  { state: "every kind of file as noise", place: "__generated__", status: "modified" },
 ];
 
 const SHARED: Change = [
@@ -413,7 +413,9 @@ oracleProperty({
     REPOSITORY_CASES.filter(({ holds }) => holds(repository)).map(({ state }) => state),
   driver: async ({ loaded, tracked, changesCode }, observe: Observe) => {
     try {
-      const pr = toPr([{ path: changesCode ? "src/a.ts" : "vendor/a.ts", status: "modified" }]);
+      const pr = toPr([
+        { path: changesCode ? "src/a.ts" : "__generated__/a.ts", status: "modified" },
+      ]);
       const trackedFiles = tracked.map(trackedPath);
       const facts = await analyzePrDeep(pr, {
         parser: createRegexCodeParser(),

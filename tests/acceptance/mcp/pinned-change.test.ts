@@ -223,7 +223,7 @@ describe("one change from start_board to the board", () => {
 });
 
 describe("the settings of a change", () => {
-  const HIDE = 'noise:\n  extra: ["src/a.ts"]\n';
+  const HIDE = 'ignore: ["src/a.ts"]\n';
   const includedIn = (result: unknown) => untrustedData(result).facts.stats.includedFiles;
 
   it("analyzes with the config at the base, not with the one of the server", async () => {

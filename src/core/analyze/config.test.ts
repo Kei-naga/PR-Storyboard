@@ -5,19 +5,21 @@ describe("parseStoryboardConfig", () => {
   it("returns default configuration for empty YAML", () => {
     expect(parseStoryboardConfig("")).toEqual({
       language: "en",
-      noise: { extra: [] },
+      ignore: [],
+      tests: [],
       risk: { authPaths: [] },
       limits: { maxChangedLines: DEFAULT_MAX_CHANGED_LINES },
     });
   });
 
-  it("parses noise.extra, risk.auth_paths, language, and limits.max_changed_lines", () => {
+  it("parses ignore, tests, risk.auth_paths, language, and limits.max_changed_lines", () => {
     const yaml = `
 language: en
-noise:
-  extra:
-    - "**/__generated__/**"
-    - "*.pb.go"
+ignore:
+  - "examples/**"
+  - "!examples/auth/**"
+tests:
+  - "qa/**"
 risk:
   auth_paths:
     - "src/auth/**"
@@ -27,7 +29,8 @@ limits:
 `;
     expect(parseStoryboardConfig(yaml)).toEqual({
       language: "en",
-      noise: { extra: ["**/__generated__/**", "*.pb.go"] },
+      ignore: ["examples/**", "!examples/auth/**"],
+      tests: ["qa/**"],
       risk: { authPaths: ["src/auth/**", "src/middleware/session*"] },
       limits: { maxChangedLines: 5000 },
     });
@@ -68,15 +71,18 @@ limits:
 
   it("reads language, and falls back to English when the file does not name one", () => {
     expect(parseStoryboardConfig("language: ja\n").language).toBe("ja");
-    expect(parseStoryboardConfig("noise:\n  extra: []\n").language).toBe("en");
+    expect(parseStoryboardConfig("ignore: []\n").language).toBe("en");
   });
 
   it.each([
     ["language: EN\n", 'language: expected "ja" or "en"'],
-    ["noise: 1\n", "noise: expected a mapping of settings"],
+    ["risk: 1\n", "risk: expected a mapping of settings"],
     ["- a\n", "expected a mapping of settings"],
-    ["noise:\n  extra: gen/**\n", "noise.extra: expected a list"],
-    ["noise:\n  extra: [a, 1]\n", "noise.extra.1: expected text"],
+    ["ignore: gen/**\n", "ignore: expected a list"],
+    ["tests: [a, 1]\n", "tests.1: expected text"],
+    // YAML reads the unquoted glob as a tag, which leaves an empty text behind.
+    ["ignore:\n  - !src/**\n", "ignore.0: expected a glob; put one that starts with ! in quotes"],
+    ['noise:\n  extra: ["gen/**"]\n', 'unknown setting "noise"'],
     ["risk:\n  module_dependencies: [src]\n", "risk.module_dependencies: expected true or false"],
     ["limits:\n  max_changed_lines: many\n", "limits.max_changed_lines: expected a number"],
     ["limits:\n  max_changed_lines: 1.5\n", "limits.max_changed_lines: expected a whole number"],
@@ -90,7 +96,7 @@ limits:
   });
 
   it("names the file and the line of a syntax error", () => {
-    expect(() => parseStoryboardConfig("noise: [\n")).toThrow(
+    expect(() => parseStoryboardConfig("ignore: [\n")).toThrow(
       /^Invalid config \.behavvy\.yml: [^\n]+ at line \d+, column \d+$/,
     );
   });

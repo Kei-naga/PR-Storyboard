@@ -11,12 +11,8 @@ export const DEFAULT_MAX_CHANGED_LINES = 20_000 as const;
 export const RawStoryboardConfigSchema = z
   .object({
     language: z.enum(["ja", "en"]).optional(),
-    noise: z
-      .object({
-        extra: z.array(NonEmptyStringSchema).optional(),
-      })
-      .strict()
-      .optional(),
+    ignore: z.array(NonEmptyStringSchema).optional(),
+    tests: z.array(NonEmptyStringSchema).optional(),
     risk: z
       .object({
         auth_paths: z.array(NonEmptyStringSchema).optional(),
@@ -42,9 +38,10 @@ export const RawStoryboardConfigSchema = z
 
 export interface StoryboardConfig {
   language: "ja" | "en";
-  noise: {
-    extra: ReadonlyArray<string>;
-  };
+  /** Globs of the files to leave out of the analysis; the last match decides, `!` undoes. */
+  ignore: ReadonlyArray<string>;
+  /** Globs of the files to treat as tests, read the same way. */
+  tests: ReadonlyArray<string>;
   risk: {
     authPaths: ReadonlyArray<string>;
     /** Files whose exports are the published contract; undefined when the repository names none. */
@@ -63,9 +60,8 @@ export interface StoryboardConfig {
 
 export const DEFAULT_STORYBOARD_CONFIG: StoryboardConfig = {
   language: "en",
-  noise: {
-    extra: [],
-  },
+  ignore: [],
+  tests: [],
   risk: {
     authPaths: [],
   },
@@ -99,6 +95,9 @@ function describeIssue(issue: z.core.$ZodIssue): string {
       return `expected ${quoteAll(issue.values)}`;
     case "invalid_type":
       return `expected ${TYPE_NAMES[issue.expected] ?? issue.expected}`;
+    case "invalid_format":
+      // Every text setting is a glob, and YAML reads an unquoted `!glob` as a tag on nothing.
+      return "expected a glob; put one that starts with ! in quotes";
     case "too_small":
       return `expected ${issue.minimum} or more`;
     case "unrecognized_keys":
@@ -124,7 +123,8 @@ export function parseStoryboardConfig(yamlText: string, source = CONFIG_PATH): S
   if (raw === null || raw === undefined) {
     return {
       language: DEFAULT_STORYBOARD_CONFIG.language,
-      noise: { extra: [] },
+      ignore: [],
+      tests: [],
       risk: { authPaths: [] },
       limits: { maxChangedLines: DEFAULT_MAX_CHANGED_LINES },
     };
@@ -139,9 +139,8 @@ export function parseStoryboardConfig(yamlText: string, source = CONFIG_PATH): S
   const parsed = checked.data;
   return {
     language: parsed.language ?? DEFAULT_STORYBOARD_CONFIG.language,
-    noise: {
-      extra: parsed.noise?.extra ?? [],
-    },
+    ignore: parsed.ignore ?? [],
+    tests: parsed.tests ?? [],
     risk: {
       authPaths: parsed.risk?.auth_paths ?? [],
       ...(parsed.risk?.public_api_paths !== undefined

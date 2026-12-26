@@ -4,6 +4,7 @@ import {
   BehaviorFlowSchema,
   BoardSchema,
   CoverageSchema,
+  FactFileSchema,
   FactsSchema,
   getBoardJsonSchema,
   getFactsJsonSchema,
@@ -268,7 +269,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
           additions: 2,
           deletions: 0,
           classification: "noise",
-          exclusionReason: "generated",
+          exclusion: { source: "built-in" },
           changedLineRanges: [],
         },
       ],
@@ -291,6 +292,25 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     if (!result.success) {
       expect(result.error.issues[0]?.path).toEqual(["files"]);
     }
+  });
+
+  it("ties a noise file to the rule that excluded it", () => {
+    const accepts = (classification: string, exclusion?: unknown) =>
+      FactFileSchema.safeParse({
+        path: "dist/app.js",
+        status: "modified",
+        additions: 1,
+        deletions: 0,
+        classification,
+        ...(exclusion === undefined ? {} : { exclusion }),
+        changedLineRanges: [],
+      }).success;
+    const exclusion = { source: "config", pattern: "dist/**" };
+
+    expect(accepts("noise", exclusion)).toBe(true);
+    expect(accepts("included")).toBe(true);
+    expect(accepts("noise")).toBe(false);
+    expect(accepts("included", exclusion)).toBe(false);
   });
 
   it("rejects coverage that contradicts itself", () => {

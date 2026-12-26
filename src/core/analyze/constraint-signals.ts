@@ -4,7 +4,7 @@ import type {
   FactRiskSignal,
   PrFile,
 } from "../schemas/index.js";
-import { isTestPath } from "./file-roles.js";
+import { DEFAULT_FILE_ROLES, type FileRoles } from "./file-roles.js";
 import { createGlobMatcher } from "./glob.js";
 
 /** A risk signal before it is placed among the specification and constraint changes. */
@@ -55,8 +55,11 @@ const isInterfaceDefinitionPath = createGlobMatcher([
   "swagger.json",
 ]);
 
-export function detectSchemaDefinitionChange(file: PrFile): RiskDraft | undefined {
-  if (!isInterfaceDefinitionPath(file.path) || isTestPath(file.path)) {
+export function detectSchemaDefinitionChange(
+  file: PrFile,
+  roles: FileRoles = DEFAULT_FILE_ROLES,
+): RiskDraft | undefined {
+  if (!isInterfaceDefinitionPath(file.path) || roles.isTestPath(file.path)) {
     return undefined;
   }
   return {

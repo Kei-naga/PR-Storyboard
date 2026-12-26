@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGlobMatcher, matchGlob } from "./glob.js";
+import { createGlobMatcher, createLastMatch, matchGlob } from "./glob.js";
 
 describe("matchGlob", () => {
   it("matches basename patterns without slashes against nested paths", () => {
@@ -61,5 +61,25 @@ describe("createGlobMatcher", () => {
   it("matches nothing for an empty or blank pattern list", () => {
     expect(createGlobMatcher([])("src/foo.ts")).toBe(false);
     expect(createGlobMatcher(["", "  "])("src/foo.ts")).toBe(false);
+  });
+});
+
+describe("createLastMatch", () => {
+  it("returns the last rule that matches, as the list writes it", () => {
+    const lastMatch = createLastMatch(["examples/**", "!examples/auth/**", " *.min.js "]);
+    expect(lastMatch("examples/a.ts")).toEqual({ pattern: "examples/**", negated: false });
+    expect(lastMatch("examples/auth/a.ts")).toEqual({
+      pattern: "!examples/auth/**",
+      negated: true,
+    });
+    expect(lastMatch("examples/auth/a.min.js")).toEqual({ pattern: "*.min.js", negated: false });
+    expect(lastMatch("src/a.ts")).toBeUndefined();
+  });
+
+  it("reads dir/ as everything inside the directory, also after !", () => {
+    const lastMatch = createLastMatch(["examples/", "!examples/auth/"]);
+    expect(lastMatch("examples/a/b.ts")?.pattern).toBe("examples/");
+    expect(lastMatch("examples/auth/b.ts")?.negated).toBe(true);
+    expect(lastMatch("src/examples/a.ts")).toBeUndefined();
   });
 });

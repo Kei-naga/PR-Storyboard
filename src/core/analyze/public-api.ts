@@ -1,7 +1,7 @@
 import type { ExportChanges, FactRiskSignal, PrFileStatus } from "../schemas/index.js";
 import type { CodeParser, ParsedExport } from "./code-parser.js";
 import { classifyRisk, type RiskDraft } from "./constraint-signals.js";
-import { isDocPath, isTestPath } from "./file-roles.js";
+import { DEFAULT_FILE_ROLES, type FileRoles } from "./file-roles.js";
 import { createGlobMatcher } from "./glob.js";
 import { orderRisks } from "./risk-order.js";
 
@@ -57,11 +57,12 @@ function buildExportMap(exports: ReadonlyArray<ParsedExport>): Map<string, strin
 export function detectExportChanges(
   changedFiles: ReadonlyArray<FileContentPair>,
   parser: CodeParser,
+  roles: FileRoles = DEFAULT_FILE_ROLES,
 ): Map<string, ExportChanges> {
   const byPath = new Map<string, ExportChanges>();
 
   for (const file of changedFiles) {
-    if (isTestPath(file.path) || isDocPath(file.path)) {
+    if (!roles.isPlainPath(file.path)) {
       continue;
     }
     let baseCode: string;
@@ -108,12 +109,13 @@ export function detectPublicApiChanges(
   changedFiles: ReadonlyArray<FileContentPair>,
   exportChanges: ReadonlyMap<string, ExportChanges>,
   publicApiPaths: ReadonlyArray<string> = [],
+  roles: FileRoles = DEFAULT_FILE_ROLES,
 ): Array<FactRiskSignal> {
   const isPublicApiPath = createGlobMatcher(publicApiPaths);
   const risks: Array<RiskDraft> = [];
 
   for (const file of changedFiles) {
-    if (isTestPath(file.path) || isDocPath(file.path)) {
+    if (!roles.isPlainPath(file.path)) {
       continue;
     }
     const onSurface =

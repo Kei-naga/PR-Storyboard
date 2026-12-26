@@ -21,6 +21,8 @@ async function git(args: ReadonlyArray<string>, cwd: string): Promise<string> {
   return stdout.trim();
 }
 
+const nothingIgnored = () => false;
+
 describe("disposable read-only git worktree", () => {
   const tempDirs: Array<string> = [];
 
@@ -149,6 +151,7 @@ describe("disposable read-only git worktree", () => {
         files: [],
       },
       new Set(["src/api/handler.ts"]),
+      nothingIgnored,
     );
     expect(snapshot).toBeUndefined();
   });
@@ -193,6 +196,7 @@ describe("disposable read-only git worktree", () => {
         ],
       },
       new Set(["src/new/mod.ts"]),
+      nothingIgnored,
     );
 
     expect(snapshot?.changedFilePairs).toEqual([
@@ -208,6 +212,26 @@ describe("disposable read-only git worktree", () => {
       { path: "src/old/mod.ts", content: "export const a = 1;\n" },
     ]);
     expect(snapshot?.trackedFiles).toEqual(["src/new/mod.ts"]);
+  });
+
+  it("neither lists nor reads an ignored file", async () => {
+    const { repoDir, baseSha, headSha } = await createSampleRepo();
+    const snapshot = await tryLoadRepoAnalysisSnapshotFromGit(
+      repoDir,
+      {
+        schemaVersion: 3,
+        repo: "example/app",
+        pullRequest: { number: 3, title: "Ignore a directory", body: "" },
+        baseSha,
+        headSha,
+        commits: [],
+        files: [{ path: "src/api/handler.ts", status: "modified", additions: 1, deletions: 1 }],
+      },
+      new Set(["src/api/handler.ts"]),
+      (filePath) => filePath.startsWith("src/auth/"),
+    );
+    expect(snapshot?.trackedFiles).toEqual(["src/api/handler.ts"]);
+    expect(snapshot?.repoFiles.map((file) => file.path)).toEqual(["src/api/handler.ts"]);
   });
 
   it("skips oversized and binary base blobs in readFileAtRef and skips escaping symlinks in readFile", async () => {
@@ -296,6 +320,7 @@ describe("disposable read-only git worktree", () => {
         files: [{ path: "src/api/handler.ts", status: "modified", additions: 1, deletions: 1 }],
       },
       new Set(["src/api/handler.ts"]),
+      nothingIgnored,
     );
     expect(snapshot).toBeUndefined();
   });

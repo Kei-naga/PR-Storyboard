@@ -60,7 +60,7 @@ describe("behavvy analyze settings", () => {
     return { code, stderr: stderr.join("\n").trim(), excluded };
   }
 
-  const hide = (name: string) => `noise:\n  extra: ["${name}"]\n`;
+  const hide = (name: string) => `ignore: ["${name}"]\n`;
 
   it("takes no settings from the working directory, which may hold another repository", async () => {
     const local = { ".behavvy.yml": hide("src/a.ts"), ".gitattributes": "* linguist-generated\n" };

@@ -575,8 +575,8 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     </div>
   </div>
   <details class="excluded-drawer" id="excluded-files" data-source="fact">
-    <summary>Excluded Files (Noise) (1) <span class="badge badge-fact" data-source="fact">Fact</span></summary>
-    <ul class="excluded-list"><li><code>package-lock.json</code> <span class="reason-pill">lockfile</span> <span class="muted">(+80/-40)</span></li></ul>
+    <summary>Excluded Files (1) <span class="badge badge-fact" data-source="fact">Fact</span></summary>
+    <ul class="excluded-list"><li><code>package-lock.json</code> <span class="reason-pill" data-exclusion-source="built-in">Built-in rule: <code>package-lock.json</code></span> <span class="muted">(+80/-40)</span></li></ul>
   </details>
 </section>
     </div>
@@ -1599,8 +1599,8 @@ exports[`renderBoardHtml deterministic snapshots > matches deterministic snapsho
     </div>
   </div>
   <details class="excluded-drawer" id="excluded-files" data-source="fact">
-    <summary>除外ファイル（ノイズ） (1) <span class="badge badge-fact" data-source="fact">事実</span></summary>
-    <ul class="excluded-list"><li><code>package-lock.json</code> <span class="reason-pill">lockfile</span> <span class="muted">(+80/-40)</span></li></ul>
+    <summary>除外ファイル (1) <span class="badge badge-fact" data-source="fact">事実</span></summary>
+    <ul class="excluded-list"><li><code>package-lock.json</code> <span class="reason-pill" data-exclusion-source="built-in">組み込みの規則: <code>package-lock.json</code></span> <span class="muted">(+80/-40)</span></li></ul>
   </details>
 </section>
     </div>
