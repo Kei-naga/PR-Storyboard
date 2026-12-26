@@ -99,7 +99,7 @@ describe("behavvy CLI acceptance flow", () => {
     const analyzeJson = JSON.parse(analyzeRes.stdout);
     expect(analyzeJson.outputPath).toBe(path.join(expectedArtifactDir, "facts.json"));
     const facts = FactsSchema.parse(JSON.parse(readFileSync(analyzeJson.outputPath, "utf8")));
-    expect(facts.pr.number).toBe(12);
+    expect(facts.change.pullRequest?.number).toBe(12);
     expect(facts.stats.includedFiles).toBe(2);
 
     const badNarrativePath = path.join(workDir, "bad-narrative.json");

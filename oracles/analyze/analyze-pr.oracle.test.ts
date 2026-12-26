@@ -95,7 +95,13 @@ import {
   analyzePr,
   type StoryboardConfig,
 } from "../../src/core/analyze/index.js";
-import type { FactFile, Facts, PrData, PrFile } from "../../src/core/schemas/index.js";
+import type {
+  FactFile,
+  Facts,
+  PrData,
+  PrFile,
+  PullRequestData,
+} from "../../src/core/schemas/index.js";
 
 const AUTHORITY_STATS =
   "docs/CONCEPT.md §3.3 and §5.3; docs/adr/0003-untrusted-ai-output.md; docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: Facts preserves every file with consistent stats, noise exclusion reasons, and truncation based on included changed lines exceeding maxChangedLines";
@@ -169,10 +175,13 @@ interface StatsFileEntry {
   deletions: number;
 }
 
+const META_KINDS = ["full", "required-only", "no-pull-request"] as const;
+type MetaKind = (typeof META_KINDS)[number];
+
 interface StatsScenarioPlan {
   files: ReadonlyArray<StatsFileEntry>;
   maxChangedLines: number;
-  includeOptionalMeta: boolean;
+  meta: MetaKind;
 }
 
 interface HunkSpec {
@@ -301,7 +310,7 @@ const statsScenarioArbitrary: fc.Arbitrary<StatsScenarioPlan> = fc.record({
     { minLength: 0, maxLength: 6 },
   ),
   maxChangedLines: fc.integer({ min: 1, max: 300 }),
-  includeOptionalMeta: fc.boolean(),
+  meta: fc.constantFrom(...META_KINDS),
 });
 
 const hunkSpecArbitrary: fc.Arbitrary<HunkSpec> = fc.record({
@@ -374,15 +383,17 @@ const permutationScenarioArbitrary: fc.Arbitrary<PermutationScenarioPlan> = fc.r
   permutation: fc.constantFrom("reverse" as const, "rotate" as const),
 });
 
-function makeBasePr(files: ReadonlyArray<PrFile>): PrData {
+function makeBasePr(files: ReadonlyArray<PrFile>): PullRequestData {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     repo: "example/pr-storyboard",
-    number: 9,
-    title: "Analyze deterministic PR facts",
-    body: "Sample PR body",
-    url: "https://github.com/example/pr-storyboard/pull/9",
-    author: "octocat",
+    pullRequest: {
+      number: 9,
+      title: "Analyze deterministic PR facts",
+      body: "Sample PR body",
+      url: "https://github.com/example/pr-storyboard/pull/9",
+      author: "octocat",
+    },
     baseSha: "1111111",
     headSha: "2222222",
     commits: [{ sha: "2222222", message: "Update code" }],
@@ -1844,6 +1855,7 @@ oracleProperty({
       "noise-over-limit-not-truncated",
       "renamed-file-previous-path",
       "omitted-optional-meta",
+      "no-pull-request",
     ],
     constructed: [
       {
@@ -1852,7 +1864,7 @@ oracleProperty({
         build: (): StatsScenarioPlan => ({
           files: [],
           maxChangedLines: 50,
-          includeOptionalMeta: true,
+          meta: "full",
         }),
       },
       {
@@ -1861,7 +1873,7 @@ oracleProperty({
         build: (): StatsScenarioPlan => ({
           files: [{ isNoise: false, isRenamed: false, additions: 30, deletions: 20 }],
           maxChangedLines: 50,
-          includeOptionalMeta: true,
+          meta: "full",
         }),
       },
       {
@@ -1870,7 +1882,7 @@ oracleProperty({
         build: (): StatsScenarioPlan => ({
           files: [{ isNoise: false, isRenamed: false, additions: 31, deletions: 20 }],
           maxChangedLines: 50,
-          includeOptionalMeta: true,
+          meta: "full",
         }),
       },
       {
@@ -1882,7 +1894,7 @@ oracleProperty({
             { isNoise: false, isRenamed: false, additions: 10, deletions: 5 },
           ],
           maxChangedLines: 50,
-          includeOptionalMeta: true,
+          meta: "full",
         }),
       },
       {
@@ -1891,16 +1903,25 @@ oracleProperty({
         build: (): StatsScenarioPlan => ({
           files: [{ isNoise: false, isRenamed: true, additions: 4, deletions: 2 }],
           maxChangedLines: 50,
-          includeOptionalMeta: true,
+          meta: "full",
         }),
       },
       {
-        name: "omitted url and author stay omitted in facts.pr",
+        name: "omitted url and author stay omitted in facts.change.pullRequest",
         enters: ["omitted-optional-meta"],
         build: (): StatsScenarioPlan => ({
           files: [{ isNoise: false, isRenamed: false, additions: 3, deletions: 1 }],
           maxChangedLines: 50,
-          includeOptionalMeta: false,
+          meta: "required-only",
+        }),
+      },
+      {
+        name: "a change without a pull request gets none in facts.change",
+        enters: ["no-pull-request"],
+        build: (): StatsScenarioPlan => ({
+          files: [{ isNoise: false, isRenamed: false, additions: 3, deletions: 1 }],
+          maxChangedLines: 50,
+          meta: "no-pull-request",
         }),
       },
     ],
@@ -1923,16 +1944,23 @@ oracleProperty({
       changedLineRanges: [],
     }));
     return {
-      schemaVersion: 2,
-      pr: {
+      schemaVersion: 3,
+      change: {
         repo: "example/pr-storyboard",
-        number: 9,
-        title: "Analyze deterministic PR facts",
-        body: "Sample PR body",
-        hasUrl: plan.includeOptionalMeta,
-        url: plan.includeOptionalMeta ? "https://github.com/example/pr-storyboard/pull/9" : null,
-        hasAuthor: plan.includeOptionalMeta,
-        author: plan.includeOptionalMeta ? "octocat" : null,
+        hasPullRequest: plan.meta !== "no-pull-request",
+        pullRequest:
+          plan.meta === "no-pull-request"
+            ? null
+            : {
+                number: 9,
+                title: "Analyze deterministic PR facts",
+                body: "Sample PR body",
+                hasUrl: plan.meta === "full",
+                url:
+                  plan.meta === "full" ? "https://github.com/example/pr-storyboard/pull/9" : null,
+                hasAuthor: plan.meta === "full",
+                author: plan.meta === "full" ? "octocat" : null,
+              },
         baseSha: "1111111",
         headSha: "2222222",
       },
@@ -1962,7 +1990,8 @@ oracleProperty({
       states.push("noise-over-limit-not-truncated");
     }
     if (plan.files.some((file) => file.isRenamed)) states.push("renamed-file-previous-path");
-    if (!plan.includeOptionalMeta) states.push("omitted-optional-meta");
+    if (plan.meta === "required-only") states.push("omitted-optional-meta");
+    if (plan.meta === "no-pull-request") states.push("no-pull-request");
     return states;
   },
   driver: (plan, observe) => {
@@ -1974,36 +2003,37 @@ oracleProperty({
       deletions: entry.deletions,
     }));
     const basePr = makeBasePr(prFiles);
-    const pr: PrData = plan.includeOptionalMeta
-      ? basePr
-      : {
-          schemaVersion: basePr.schemaVersion,
-          repo: basePr.repo,
-          number: basePr.number,
-          title: basePr.title,
-          body: basePr.body,
-          baseSha: basePr.baseSha,
-          headSha: basePr.headSha,
-          commits: basePr.commits,
-          files: basePr.files,
-        };
+    const { pullRequest: fullMeta, ...change } = basePr;
+    const { number, title, body } = fullMeta;
+    const pr: PrData =
+      plan.meta === "no-pull-request"
+        ? change
+        : { ...change, pullRequest: plan.meta === "full" ? fullMeta : { number, title, body } };
     try {
       const facts = analyzePr(pr, {
         config: makeConfig({ limits: { maxChangedLines: plan.maxChangedLines } }),
       });
+      const observed = facts.change;
+      const observedPr = observed.pullRequest;
       observe("facts", {
         schemaVersion: facts.schemaVersion,
-        pr: {
-          repo: facts.pr.repo,
-          number: facts.pr.number,
-          title: facts.pr.title,
-          body: facts.pr.body,
-          hasUrl: "url" in facts.pr,
-          url: facts.pr.url ?? null,
-          hasAuthor: "author" in facts.pr,
-          author: facts.pr.author ?? null,
-          baseSha: facts.pr.baseSha,
-          headSha: facts.pr.headSha,
+        change: {
+          repo: observed.repo,
+          hasPullRequest: "pullRequest" in observed,
+          pullRequest:
+            observedPr === undefined
+              ? null
+              : {
+                  number: observedPr.number,
+                  title: observedPr.title,
+                  body: observedPr.body,
+                  hasUrl: "url" in observedPr,
+                  url: observedPr.url ?? null,
+                  hasAuthor: "author" in observedPr,
+                  author: observedPr.author ?? null,
+                },
+          baseSha: observed.baseSha,
+          headSha: observed.headSha,
         },
         files: facts.files.map((file) => ({
           path: file.path,
@@ -2029,7 +2059,7 @@ oracleProperty({
     if (!obs.ok) return obs.result;
     const actual = obs.value as {
       schemaVersion: unknown;
-      pr: unknown;
+      change: unknown;
       files: unknown;
       noiseReasonsValid: unknown;
       stats: unknown;
@@ -2048,13 +2078,13 @@ oracleProperty({
         "analyze-schema-and-stats-consistency",
         {
           schemaVersion: actual.schemaVersion,
-          pr: actual.pr,
+          change: actual.change,
           files: actual.files,
           stats: actual.stats,
         },
         {
           schemaVersion: expected.schemaVersion,
-          pr: expected.pr,
+          change: expected.change,
           files: expected.files,
           stats: expected.stats,
         },

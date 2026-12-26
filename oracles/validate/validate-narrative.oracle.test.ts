@@ -573,12 +573,14 @@ function buildFacts(scenario: ScenarioFiles): Facts {
   const files = [...scenario.sources, ...scenario.tests, ...scenario.noise];
   const includedFiles = files.filter((file) => file.classification === "included").length;
   return {
-    schemaVersion: 2,
-    pr: {
+    schemaVersion: 3,
+    change: {
       repo: "example/pr-storyboard",
-      number: 42,
-      title: "Refine validation logic",
-      body: "Ensure narrative references are grounded in facts.",
+      pullRequest: {
+        number: 42,
+        title: "Refine validation logic",
+        body: "Ensure narrative references are grounded in facts.",
+      },
       baseSha: "1111111",
       headSha: "2222222",
     },

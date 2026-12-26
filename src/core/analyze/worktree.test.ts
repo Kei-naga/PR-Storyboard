@@ -136,11 +136,13 @@ describe("disposable read-only git worktree", () => {
     const snapshot = await tryLoadRepoAnalysisSnapshotFromGit(
       repoDir,
       {
-        schemaVersion: 2,
+        schemaVersion: 3,
         repo: "example/app",
-        number: 1,
-        title: "Missing commit",
-        body: "",
+        pullRequest: {
+          number: 1,
+          title: "Missing commit",
+          body: "",
+        },
         baseSha,
         headSha: "deadbeef1234567",
         commits: [],
@@ -170,11 +172,13 @@ describe("disposable read-only git worktree", () => {
     const snapshot = await tryLoadRepoAnalysisSnapshotFromGit(
       repoDir,
       {
-        schemaVersion: 2,
+        schemaVersion: 3,
         repo: "example/app",
-        number: 2,
-        title: "Move a module",
-        body: "",
+        pullRequest: {
+          number: 2,
+          title: "Move a module",
+          body: "",
+        },
         baseSha,
         headSha,
         commits: [],
@@ -279,11 +283,13 @@ describe("disposable read-only git worktree", () => {
     const snapshot = await tryLoadRepoAnalysisSnapshotFromGit(
       repoDir,
       {
-        schemaVersion: 2,
+        schemaVersion: 3,
         repo: "example/app",
-        number: 2,
-        title: "Worktree add fails",
-        body: "",
+        pullRequest: {
+          number: 2,
+          title: "Worktree add fails",
+          body: "",
+        },
         baseSha,
         headSha,
         commits: [],

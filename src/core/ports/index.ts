@@ -1,6 +1,7 @@
 export {
   type BoardKey,
   type BoardStore,
+  boardKeyOf,
   resolveArtifactDir,
   type SavedBoardPaths,
   validateBoardKey,

@@ -1,13 +1,17 @@
 import path from "node:path";
-import type { Board } from "../schemas/index.js";
+import type { Board, FactsChange } from "../schemas/index.js";
 import { parseRepoSlug } from "./scm.js";
 
 const SAFE_SHA_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-export interface BoardKey {
-  repo: string;
-  prNumber: number;
-  sha: string;
+/** A pull request's board is found by its number and head; any other change's, by both ends. */
+export type BoardKey = { repo: string; sha: string } & ({ prNumber: number } | { baseSha: string });
+
+export function boardKeyOf(change: FactsChange): BoardKey {
+  const { repo, headSha: sha, baseSha, pullRequest } = change;
+  return pullRequest === undefined
+    ? { repo, sha, baseSha }
+    : { repo, sha, prNumber: pullRequest.number };
 }
 
 export interface SavedBoardPaths {
@@ -23,11 +27,13 @@ export interface BoardStore {
 
 export function validateBoardKey(key: BoardKey): void {
   parseRepoSlug(key.repo);
-  if (!Number.isInteger(key.prNumber) || key.prNumber < 1) {
+  if ("prNumber" in key && (!Number.isInteger(key.prNumber) || key.prNumber < 1)) {
     throw new RangeError(`Invalid pull request number: ${String(key.prNumber)}`);
   }
-  if (!SAFE_SHA_PATTERN.test(key.sha)) {
-    throw new RangeError(`Unsafe commit SHA "${key.sha}" cannot be used in storage keys or paths.`);
+  for (const sha of "prNumber" in key ? [key.sha] : [key.baseSha, key.sha]) {
+    if (!SAFE_SHA_PATTERN.test(sha)) {
+      throw new RangeError(`Unsafe commit SHA "${sha}" cannot be used in storage keys or paths.`);
+    }
   }
 }
 
@@ -36,5 +42,7 @@ export function resolveArtifactDir(baseDir: string, key: BoardKey): string {
   const { owner, name } = parseRepoSlug(key.repo);
   // Normalize repo segments to lowercase so on-disk paths match InMemoryBoardStore
   // and GitHub's case-insensitive repository slugs even on case-sensitive filesystems.
-  return path.join(baseDir, owner.toLowerCase(), name.toLowerCase(), `${key.prNumber}-${key.sha}`);
+  // A safe SHA has no dot, so a range never meets another range or a pull request's directory.
+  const change = "prNumber" in key ? `${key.prNumber}-${key.sha}` : `${key.baseSha}..${key.sha}`;
+  return path.join(baseDir, owner.toLowerCase(), name.toLowerCase(), change);
 }

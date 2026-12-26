@@ -1,13 +1,14 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { InMemoryIssueComments } from "../../../tests/support/fakes/index.js";
-import type { Board, FactRiskSignal, Narrative } from "../schemas/index.js";
+import type { FactRiskSignal, Narrative } from "../schemas/index.js";
 import {
   buildStickyComment,
   escapeMarkdownText,
   STICKY_COMMENT_MARKER,
   upsertStickyComment,
 } from "./sticky-comment.js";
+import type { PublishableBoard } from "./targets.js";
 
 const evidence = [{ path: "src/render.ts", startLine: 1, endLine: 40 }];
 
@@ -62,10 +63,13 @@ function signal(overrides: Partial<FactRiskSignal>): FactRiskSignal {
   };
 }
 
-function boardOf(options: { narrative: Narrative | null; risks?: Array<FactRiskSignal> }): Board {
+function boardOf(options: {
+  narrative: Narrative | null;
+  risks?: Array<FactRiskSignal>;
+}): PublishableBoard {
   const degraded = options.narrative === null;
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     generatedAt: "2026-12-20T00:00:00.000Z",
     generation: degraded
       ? { mode: "facts-only", generator: "behavvy-cli" }
@@ -73,12 +77,14 @@ function boardOf(options: { narrative: Narrative | null; risks?: Array<FactRiskS
     degraded,
     ...(degraded ? { degradedReason: "No narrative was supplied." } : {}),
     facts: {
-      schemaVersion: 2,
-      pr: {
+      schemaVersion: 3,
+      change: {
         repo: "example/app",
-        number: 83,
-        title: "Publish boards",
-        body: "",
+        pullRequest: {
+          number: 83,
+          title: "Publish boards",
+          body: "",
+        },
         baseSha: "aaaa1111",
         headSha: "0123456789abcdef",
       },
@@ -311,7 +317,7 @@ describe("upsertStickyComment", () => {
 describe("buildStickyComment on an unsafe board", () => {
   it("refuses a commit SHA that could leave its code span", () => {
     const board = boardOf({ narrative: null });
-    board.facts.pr.headSha = "abc`<b>";
+    board.facts.change.headSha = "abc`<b>";
 
     expect(() => buildStickyComment(board)).toThrow(/Unsafe commit SHA/);
   });

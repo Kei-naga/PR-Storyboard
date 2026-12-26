@@ -4,7 +4,7 @@ import { buildPr } from "./pr-builder.js";
 describe("PrBuilder", () => {
   it("builds a valid default PrData document", () => {
     const pr = buildPr().build();
-    expect(pr.schemaVersion).toBe(2);
+    expect(pr.schemaVersion).toBe(3);
     expect(pr.repo).toBe("example/app");
     expect(pr.files).toHaveLength(1);
   });
@@ -19,8 +19,8 @@ describe("PrBuilder", () => {
       .build();
 
     expect(pr.repo).toBe("acme/service");
-    expect(pr.number).toBe(99);
-    expect(pr.url).toBe("https://github.com/acme/service/pull/99");
+    expect(pr.pullRequest.number).toBe(99);
+    expect(pr.pullRequest.url).toBe("https://github.com/acme/service/pull/99");
     expect(pr.headSha).toBe("2222222");
     expect(pr.files).toEqual([
       { path: "package-lock.json", status: "modified", additions: 50, deletions: 20 },

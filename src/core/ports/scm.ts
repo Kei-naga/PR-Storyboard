@@ -1,4 +1,4 @@
-import type { PrData } from "../schemas/index.js";
+import type { PullRequestData } from "../schemas/index.js";
 
 export interface RepoRef {
   owner: string;
@@ -11,7 +11,7 @@ export interface PullRequestRef {
 }
 
 export interface ScmClient {
-  getPullRequest(ref: PullRequestRef): Promise<PrData>;
+  getPullRequest(ref: PullRequestRef): Promise<PullRequestData>;
   /** Whether anyone can read the repository; rejects when that cannot be told. */
   isPublicRepository(repo: string): Promise<boolean>;
 }

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { resolveArtifactDir, validateBoardKey } from "./board-store.js";
+import { boardKeyOf, resolveArtifactDir, validateBoardKey } from "./board-store.js";
 
 describe("validateBoardKey", () => {
   it("accepts valid repository slugs, positive integer PR numbers, and safe sha values", () => {
@@ -25,6 +25,12 @@ describe("validateBoardKey", () => {
 
     for (const sha of ["", "../escape", "a/b", "a\\b", "sha with space", "abc.def"]) {
       expect(() => validateBoardKey({ repo: "example/app", prNumber: 1, sha })).toThrow(RangeError);
+      for (const range of [
+        { baseSha: sha, sha: "abc1234" },
+        { baseSha: "abc1234", sha },
+      ]) {
+        expect(() => validateBoardKey({ repo: "example/app", ...range })).toThrow(RangeError);
+      }
     }
   });
 });
@@ -39,6 +45,19 @@ describe("resolveArtifactDir", () => {
         sha: "abc1234",
       }),
     ).toBe(path.join(baseDir, "kei-naga", "pr-storyboard", "24-abc1234"));
+  });
+
+  it("keeps a change without a pull request apart from every pull request and every other range", () => {
+    const change = { repo: "Example/App", baseSha: "24", headSha: "abc1234" };
+    const pullRequest = { number: 24, title: "t", body: "" };
+    const dirs = [
+      { ...change, pullRequest },
+      change,
+      { ...change, baseSha: "24-abc1234", headSha: "abc1234" },
+      { ...change, baseSha: "25" },
+    ].map((each) => path.basename(resolveArtifactDir(path.resolve("/tmp"), boardKeyOf(each))));
+
+    expect(dirs).toEqual(["24-abc1234", "24..abc1234", "24-abc1234..abc1234", "25..abc1234"]);
   });
 
   it("rejects path-traversal repo slugs and unsafe sha values", () => {

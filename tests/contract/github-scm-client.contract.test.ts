@@ -118,12 +118,12 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
     const pr = await client.getPullRequest({ repo: "example/app", prNumber: 42 });
     const parsed = PrDataSchema.parse(pr);
 
-    expect(parsed.schemaVersion).toBe(2);
+    expect(parsed.schemaVersion).toBe(3);
     expect(parsed.repo).toBe("example/app");
-    expect(parsed.number).toBe(42);
-    expect(parsed.title).toBe("Migrate session cookies to HttpOnly");
-    expect(parsed.body).toContain("HttpOnly cookies");
-    expect(parsed.author).toBe("octocat");
+    expect(parsed.pullRequest?.number).toBe(42);
+    expect(parsed.pullRequest?.title).toBe("Migrate session cookies to HttpOnly");
+    expect(parsed.pullRequest?.body).toContain("HttpOnly cookies");
+    expect(parsed.pullRequest?.author).toBe("octocat");
     expect(parsed.baseSha).toBe("1111111111111111111111111111111111111111");
     expect(parsed.headSha).toBe("2222222222222222222222222222222222222222");
 
@@ -158,7 +158,7 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
     });
 
     const pr = await client.getPullRequest({ repo: "example/app", prNumber: 42 });
-    expect(pr.body).toBe("");
+    expect(pr.pullRequest.body).toBe("");
   });
 
   it("propagates GitHub API errors when a PR cannot be fetched without calling commits or files", async () => {

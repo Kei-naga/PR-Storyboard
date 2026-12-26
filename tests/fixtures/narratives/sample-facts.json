@@ -1,14 +1,16 @@
 {
-  "schemaVersion": 2,
-  "pr": {
+  "schemaVersion": 3,
+  "change": {
     "repo": "example/app",
-    "number": 101,
-    "title": "Move session tokens to HttpOnly cookies",
-    "body": "Migrates auth token storage from localStorage to HttpOnly cookies and updates login tests.",
-    "url": "https://github.com/example/app/pull/101",
-    "author": "octocat",
     "baseSha": "aaaa1111",
-    "headSha": "bbbb2222"
+    "headSha": "bbbb2222",
+    "pullRequest": {
+      "number": 101,
+      "title": "Move session tokens to HttpOnly cookies",
+      "body": "Migrates auth token storage from localStorage to HttpOnly cookies and updates login tests.",
+      "url": "https://github.com/example/app/pull/101",
+      "author": "octocat"
+    }
   },
   "files": [
     {
@@ -17,7 +19,12 @@
       "additions": 32,
       "deletions": 14,
       "classification": "included",
-      "changedLineRanges": [{ "start": 12, "end": 48 }]
+      "changedLineRanges": [
+        {
+          "start": 12,
+          "end": 48
+        }
+      ]
     },
     {
       "path": "src/auth/session.test.ts",
@@ -25,7 +32,12 @@
       "additions": 20,
       "deletions": 5,
       "classification": "included",
-      "changedLineRanges": [{ "start": 1, "end": 30 }]
+      "changedLineRanges": [
+        {
+          "start": 1,
+          "end": 30
+        }
+      ]
     },
     {
       "path": "package-lock.json",
@@ -34,7 +46,12 @@
       "deletions": 80,
       "classification": "noise",
       "exclusionReason": "lockfile",
-      "changedLineRanges": [{ "start": 1, "end": 200 }]
+      "changedLineRanges": [
+        {
+          "start": 1,
+          "end": 200
+        }
+      ]
     }
   ],
   "verificationFiles": ["src/auth/session.test.ts", "tests/auth/login-flow.test.ts"],
@@ -44,14 +61,24 @@
       "severity": "high",
       "title": "Authentication path modified",
       "detail": "Changes touch src/auth/session.ts",
-      "evidence": [{ "path": "src/auth/session.ts", "startLine": 12, "endLine": 48 }],
+      "evidence": [
+        {
+          "path": "src/auth/session.ts",
+          "startLine": 12,
+          "endLine": 48
+        }
+      ],
       "constraint": "permission",
       "hardToReverse": false
     }
   ],
   "coverage": {
     "unjudged": [],
-    "repository": { "depth": "head-and-base", "sourcesRead": 3, "sourcesTotal": 3 }
+    "repository": {
+      "depth": "head-and-base",
+      "sourcesRead": 3,
+      "sourcesTotal": 3
+    }
   },
   "stats": {
     "totalFiles": 3,

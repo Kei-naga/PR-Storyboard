@@ -191,11 +191,13 @@ async function carriedBy(plan: Plan): Promise<Carried> {
     });
   });
   const pr: PrData = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     repo: "example/pr-storyboard",
-    number: 84,
-    title: "Change exports",
-    body: "",
+    pullRequest: {
+      number: 84,
+      title: "Change exports",
+      body: "",
+    },
     baseSha: "1111111",
     headSha: "2222222",
     commits: [{ sha: "2222222", message: "Change exports" }],

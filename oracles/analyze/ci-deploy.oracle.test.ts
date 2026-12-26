@@ -131,11 +131,13 @@ const PATCHES: Record<Status, { additions: number; deletions: number; patch: str
 
 function toPr(plan: Plan): PrData {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     repo: "example/pr-storyboard",
-    number: 84,
-    title: "Change the pipeline",
-    body: "",
+    pullRequest: {
+      number: 84,
+      title: "Change the pipeline",
+      body: "",
+    },
     baseSha: "1111111",
     headSha: "2222222",
     commits: [{ sha: "2222222", message: "Change the pipeline" }],

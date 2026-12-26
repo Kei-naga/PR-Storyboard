@@ -172,11 +172,13 @@ function sidesOf(file: FilePlan): { base: Array<string>; head: Array<string> } {
 
 function toPr(plan: Plan): PrData {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     repo: "example/pr-storyboard",
-    number: 47,
-    title: "Change interface definitions",
-    body: "",
+    pullRequest: {
+      number: 47,
+      title: "Change interface definitions",
+      body: "",
+    },
     baseSha: "1111111",
     headSha: "2222222",
     commits: [{ sha: "2222222", message: "Change interface definitions" }],

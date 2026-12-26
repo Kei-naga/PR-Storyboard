@@ -10,6 +10,7 @@ import {
   getNarrativeJsonSchema,
   getPrDataJsonSchema,
   LineRangeSchema,
+  NARRATIVE_SCHEMA_VERSION,
   NarrativeSchema,
   PrDataSchema,
   ReadingGuideSchema,
@@ -17,19 +18,19 @@ import {
 } from "../../src/core/schemas/index.js";
 
 describe("Core Zod schemas and JSON Schema generation", () => {
-  it("generates JSON Schema documents with schemaVersion literal 1 for pr, facts, narrative, and board", () => {
+  it("generates JSON Schema documents that pin the schemaVersion of pr, facts, narrative, and board", () => {
     const schemas = [
-      { name: "pr", doc: getPrDataJsonSchema() },
-      { name: "facts", doc: getFactsJsonSchema() },
-      { name: "narrative", doc: getNarrativeJsonSchema() },
-      { name: "board", doc: getBoardJsonSchema() },
+      { doc: getPrDataJsonSchema(), version: SCHEMA_VERSION },
+      { doc: getFactsJsonSchema(), version: SCHEMA_VERSION },
+      { doc: getNarrativeJsonSchema(), version: NARRATIVE_SCHEMA_VERSION },
+      { doc: getBoardJsonSchema(), version: SCHEMA_VERSION },
     ];
 
-    for (const { doc } of schemas) {
+    for (const { doc, version } of schemas) {
       expect(doc.type).toBe("object");
       expect(doc.additionalProperties).toBe(false);
       const props = doc.properties as Record<string, Record<string, unknown>>;
-      expect(props.schemaVersion).toEqual({ type: "number", const: SCHEMA_VERSION });
+      expect(props.schemaVersion).toEqual({ type: "number", const: version });
     }
   });
 
@@ -57,11 +58,13 @@ describe("Core Zod schemas and JSON Schema generation", () => {
 
   it("parses valid PrData and Board documents with explicit timezone generatedAt", () => {
     const pr = PrDataSchema.parse({
-      schemaVersion: 2,
+      schemaVersion: 3,
       repo: "example/app",
-      number: 1,
-      title: "Init",
-      body: "",
+      pullRequest: {
+        number: 1,
+        title: "Init",
+        body: "",
+      },
       baseSha: "aaa",
       headSha: "bbb",
       commits: [{ sha: "bbb", message: "Initial commit" }],
@@ -74,15 +77,13 @@ describe("Core Zod schemas and JSON Schema generation", () => {
         },
       ],
     });
-    expect(pr.schemaVersion).toBe(2);
+    expect(pr.schemaVersion).toBe(3);
 
     const facts = FactsSchema.parse({
-      schemaVersion: 2,
-      pr: {
+      schemaVersion: 3,
+      change: {
         repo: pr.repo,
-        number: pr.number,
-        title: pr.title,
-        body: pr.body,
+        pullRequest: pr.pullRequest,
         baseSha: pr.baseSha,
         headSha: pr.headSha,
       },
@@ -140,7 +141,7 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     });
 
     const board = BoardSchema.parse({
-      schemaVersion: 2,
+      schemaVersion: 3,
       generatedAt: "2026-01-01T00:00:00.000Z",
       generation: { mode: "manual", generator: "claude-code", model: "claude-sonnet" },
       degraded: false,
@@ -149,6 +150,14 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     });
     expect(board.degraded).toBe(false);
     expect(board.narrative?.summary.why).toBe("Bootstrap package");
+  });
+
+  it("says what to do about data an earlier version saved", () => {
+    const result = PrDataSchema.safeParse({ schemaVersion: 2 });
+
+    expect(result.error?.issues.find(({ path }) => path[0] === "schemaVersion")?.message).toBe(
+      "Unsupported schemaVersion: expected 3. Data saved by another version of Behavvy is not converted; collect and analyze the change again.",
+    );
   });
 
   it("rejects inverted LineRange (start > end) directly and inside FactsSchema while accepting start <= end", () => {
@@ -162,12 +171,14 @@ describe("Core Zod schemas and JSON Schema generation", () => {
     }
 
     const factsWithInvertedRange = FactsSchema.safeParse({
-      schemaVersion: 2,
-      pr: {
+      schemaVersion: 3,
+      change: {
         repo: "example/app",
-        number: 1,
-        title: "Init",
-        body: "",
+        pullRequest: {
+          number: 1,
+          title: "Init",
+          body: "",
+        },
         baseSha: "aaa",
         headSha: "bbb",
       },
@@ -231,12 +242,14 @@ describe("Core Zod schemas and JSON Schema generation", () => {
 
   it("rejects duplicate file paths in FactsSchema", () => {
     const result = FactsSchema.safeParse({
-      schemaVersion: 2,
-      pr: {
+      schemaVersion: 3,
+      change: {
         repo: "example/app",
-        number: 1,
-        title: "Init",
-        body: "",
+        pullRequest: {
+          number: 1,
+          title: "Init",
+          body: "",
+        },
         baseSha: "aaa",
         headSha: "bbb",
       },

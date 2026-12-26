@@ -4,9 +4,9 @@ import {
   LineRangeSchema,
   NonEmptyStringSchema,
   RiskSeveritySchema,
-  SCHEMA_VERSION,
+  SchemaVersionSchema,
 } from "./common.js";
-import { PrFileStatusSchema } from "./pr.js";
+import { PrFileStatusSchema, PullRequestMetaSchema } from "./pr.js";
 
 export const FileClassificationSchema = z.enum(["included", "noise"]);
 
@@ -140,23 +140,19 @@ export const FactsStatsSchema = z
   })
   .strict();
 
-export const FactsPrMetaSchema = z
+export const FactsChangeSchema = z
   .object({
     repo: NonEmptyStringSchema,
-    number: z.number().int().min(1),
-    title: NonEmptyStringSchema,
-    body: z.string(),
-    url: z.string().optional(),
-    author: z.string().optional(),
     baseSha: NonEmptyStringSchema,
     headSha: NonEmptyStringSchema,
+    pullRequest: PullRequestMetaSchema.optional(),
   })
   .strict();
 
 export const FactsSchema = z
   .object({
-    schemaVersion: z.literal(SCHEMA_VERSION),
-    pr: FactsPrMetaSchema,
+    schemaVersion: SchemaVersionSchema,
+    change: FactsChangeSchema,
     files: z
       .array(FactFileSchema)
       .refine((files) => new Set(files.map((file) => file.path)).size === files.length, {
@@ -184,5 +180,5 @@ export type RepositoryCoverage = z.infer<typeof RepositoryCoverageSchema>;
 export type Coverage = z.infer<typeof CoverageSchema>;
 export type DependencyGraph = z.infer<typeof DependencyGraphSchema>;
 export type FactsStats = z.infer<typeof FactsStatsSchema>;
-export type FactsPrMeta = z.infer<typeof FactsPrMetaSchema>;
+export type FactsChange = z.infer<typeof FactsChangeSchema>;
 export type Facts = z.infer<typeof FactsSchema>;

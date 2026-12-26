@@ -3,6 +3,7 @@ export * from "./collect/index.js";
 export {
   type BoardKey,
   type BoardStore,
+  boardKeyOf,
   type Clock,
   type IdGenerator,
   type IssueComment,

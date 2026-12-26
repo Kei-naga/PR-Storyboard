@@ -1,8 +1,9 @@
 import {
   type PrCommit,
-  type PrData,
   PrDataSchema,
   type PrFile,
+  type PullRequestData,
+  type PullRequestMeta,
   SCHEMA_VERSION,
 } from "../../../src/core/schemas/index.js";
 
@@ -81,20 +82,24 @@ export class PrBuilder {
     return this;
   }
 
-  build(): PrData {
-    return PrDataSchema.parse({
-      schemaVersion: SCHEMA_VERSION,
-      repo: this.repo,
+  build(): PullRequestData {
+    const pullRequest: PullRequestMeta = {
       number: this.number,
       title: this.title,
       body: this.body,
       ...(this.url !== undefined ? { url: this.url } : {}),
       ...(this.author !== undefined ? { author: this.author } : {}),
+    };
+    const change = PrDataSchema.parse({
+      schemaVersion: SCHEMA_VERSION,
+      repo: this.repo,
+      pullRequest,
       baseSha: this.baseSha,
       headSha: this.headSha,
       commits: this.commits.map((commit) => ({ ...commit })),
       files: this.files.map((file) => ({ ...file })),
     });
+    return { ...change, pullRequest };
   }
 }
 

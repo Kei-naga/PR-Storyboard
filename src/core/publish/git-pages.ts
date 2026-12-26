@@ -6,7 +6,12 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { removeWorktreeAdminDir } from "../analyze/worktree.js";
 import { parseRepoSlug } from "../ports/index.js";
-import { type GitHubPagesInput, type PublishedBoard, publishToGitHubPages } from "./targets.js";
+import {
+  type GitHubPagesInput,
+  type PublishedBoard,
+  publishToGitHubPages,
+  verifyPublishableBoard,
+} from "./targets.js";
 
 const execFileAsync = promisify(execFile);
 const PUSH_ATTEMPTS = 3;
@@ -83,8 +88,8 @@ export async function pushToGitHubPages(input: PushToGitHubPagesInput): Promise<
   const remote = input.remote ?? "origin";
   const branch = input.branch ?? "gh-pages";
   checkedRemoteAndBranch(remote, branch);
-  const baseUrl = input.baseUrl ?? defaultGitHubPagesUrl(input.board.facts.pr.repo);
-  const { number, headSha } = input.board.facts.pr;
+  const { repo, headSha, pullRequest } = verifyPublishableBoard(input.board).facts.change;
+  const baseUrl = input.baseUrl ?? defaultGitHubPagesUrl(repo);
   // Unique per call, so a retry or a concurrent publish never meets a branch it did not start.
   const orphan = `behavvy-pages-${randomUUID()}`;
   let siteDir: string | undefined;
@@ -116,7 +121,7 @@ export async function pushToGitHubPages(input: PushToGitHubPagesInput): Promise<
         return published;
       }
       await git(
-        ["commit", "--quiet", "-m", `Publish the board of #${number} at ${headSha}`],
+        ["commit", "--quiet", "-m", `Publish the board of #${pullRequest.number} at ${headSha}`],
         siteDir,
       );
       try {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NonEmptyStringSchema, SCHEMA_VERSION } from "./common.js";
+import { NonEmptyStringSchema, SchemaVersionSchema } from "./common.js";
 import { FactsSchema } from "./facts.js";
 import { NarrativeSchema } from "./narrative.js";
 
@@ -15,7 +15,7 @@ export const GenerationInfoSchema = z
 
 export const BoardSchema = z
   .object({
-    schemaVersion: z.literal(SCHEMA_VERSION),
+    schemaVersion: SchemaVersionSchema,
     generatedAt: z.iso.datetime({ offset: true }),
     generation: GenerationInfoSchema,
     degraded: z.boolean(),
