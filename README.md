@@ -23,6 +23,7 @@ You need:
 
 - Node.js 22 (22.13 or later), 24, or 26 and later
 - A repository on GitHub, and the [GitHub CLI](https://cli.github.com/) signed in with `gh auth login`
+- A clone of that repository, where `git fetch origin` works. Behavvy reads the diffs from it
 
 You use Behavvy from an AI agent that supports MCP. So far it is confirmed to work only with Claude Code, and the settings below are for Claude Code.
 
@@ -115,7 +116,7 @@ The board lists what it could not check as "Not judged", so you never mistake it
 
 Behavvy works without configuration. To change a default, add a `.behavvy.yml` with only the settings you need to the root of your repository.
 
-Settings under `noise`, `risk`, and `limits` come from the base branch of the pull request, so they take effect once merged, and a pull request cannot change how its own board is made. `language` and `publish` come from your local copy: restart your agent after changing them.
+Settings under `noise`, `risk`, and `limits` come from the base branch of the pull request, so they take effect once merged, and a pull request cannot change how its own board is made. A pull request that is already open gets them when you merge the base branch into it. `language` and `publish` come from your local copy: restart your agent after changing them.
 
 ```yaml
 # Language of the board's labels: en (default) or ja.

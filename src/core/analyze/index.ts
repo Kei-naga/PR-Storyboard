@@ -38,6 +38,7 @@ export {
   assertSafeRelativePath,
   type ReadOnlyWorktreeHandle,
   type RepoAnalysisSnapshot,
+  SAFE_GIT_CONFIG_ARGS,
   tryLoadRepoAnalysisSnapshotFromGit,
   validateGitSha,
   withReadOnlyWorktree,
