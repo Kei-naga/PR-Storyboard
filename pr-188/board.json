@@ -1,0 +1,2464 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-12-26T09:31:07.043Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "mcp-client"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 3,
+    "change": {
+      "repo": "Kei-naga/behavvy",
+      "baseSha": "6e1c6cfb93e55a0c5a02ff19c88d07cef94c46bd",
+      "headSha": "b59abd6d06a024261bbee78fc298432195a23dee",
+      "pullRequest": {
+        "number": 188,
+        "title": "Let a repository list the files to ignore and its tests",
+        "body": "## Summary\n\nLets a repository say how its own files are handled, with two lists in `.behavvy.yml`:\n\n```yaml\nignore:\n  - \"**/generated/**\"\n  - \"examples/**\"\n  - \"!examples/auth/**\"\ntests:\n  - \"**/e2e/**\"\n```\n\n- Each list is read after the built-in rules, and the last match decides, so `!` undoes any earlier rule. A trailing `/` covers everything inside a directory.\n- Files in `ignore` raise no signal, except a suspected secret or a change to Behavvy's own settings, and are not read when unchanged. A moved file is ignored only when both of its paths match.\n- `tests` decides one role that every signal follows.\n- The board's list of excluded files names the rule that excluded each one and where that rule lives.\n\n**Breaking:**\n\n- `noise.extra` is gone, with no compatibility path.\n- `**/generated/**`, `**/vendor/**`, `**/dist/**` (noise) and `**/e2e/**` (tests) are no longer built in, because some repositories keep hand-written code there. The README has the same rules as YAML to paste.\n- In `facts.json`, `exclusionReason` is replaced by `exclusion: { source, pattern? }`.\n\nCloses #187\nCloses #40\n\n## Behavior & Laws\n\n- Oracles / Laws: five new laws. `ignore-last-match-decides`, `ignore-covers-a-move-at-both-ends`, `ignored-files-raise-nothing` and `tests-last-match-decides` are in `oracles/analyze/file-handling.oracle.test.ts`; `board-shows-excluded-files` is in `oracles/render/exclusion.oracle.test.ts`. On the code before this change, `file-handling` failed 222 of its 369 tests.\n- Acceptance tests: `analyze-pr`, `base-settings`, `run-cli`, `pinned-change`, `render-board`; contract: a noise file, and no other, has an exclusion.\n- `oracle-gaps` result: seed 42, 0 gaps on each changed owned module: `analyze-pr` (499 mutants), `verification-changes` (192), `public-api` (129), `coverage` (118), `module-dependencies` (101), `over-engineering` (73), `render/exclusion` (30). Run with `--no-store`, because the evidence store reported false `unreached` gaps (#126).\n\n- [x] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: `docs/adr/0045-ignore-and-tests-lists.md`\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [ ] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A) — gaps are 0 on the changed modules; the full run is left to CI, and no separate `oracles-review` pass was made\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\nAn AI agent wrote this pull request. The maintainer approved the design and the behavior behind the new laws.\n\nPlease look first at the existing laws whose locked text changed:\n\n- `analyze-noise-classification-rules`, `analyze-schema-and-stats-consistency` and `analyze-deterministic-and-order-independent` now speak of `ignore` and `exclusion` instead of `noise.extra` and `exclusionReason`.\n- The file-role, `ci-deploy`, `schema-definition` and `module-dependency` laws gain one limit: no `ignore` or `tests` list is configured there, since `file-handling` owns that effect.\n\nOther points:\n\n- #40 asked that nothing change without configuration. The four directory rules above are the approved exception.\n- A code file in a `tests` glob counts as verification evidence even when it is a helper; `!qa/helpers/**` takes it out.\n- agy review: 1 round, 0 findings.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+        "url": "https://github.com/Kei-naga/behavvy/pull/188",
+        "author": "Kei-naga"
+      }
+    },
+    "files": [
+      {
+        "path": "README.ja.md",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 116,
+            "end": 140
+          },
+          {
+            "start": 155,
+            "end": 164
+          }
+        ]
+      },
+      {
+        "path": "README.md",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 116,
+            "end": 140
+          },
+          {
+            "start": 155,
+            "end": 164
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0045-ignore-and-tests-lists.md",
+        "status": "added",
+        "additions": 38,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 38
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+        "status": "modified",
+        "additions": 111,
+        "deletions": 74,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 11
+          },
+          {
+            "start": 22,
+            "end": 28
+          },
+          {
+            "start": 36,
+            "end": 65
+          },
+          {
+            "start": 78,
+            "end": 84
+          },
+          {
+            "start": 100,
+            "end": 106
+          },
+          {
+            "start": 109,
+            "end": 117
+          },
+          {
+            "start": 135,
+            "end": 141
+          },
+          {
+            "start": 167,
+            "end": 173
+          },
+          {
+            "start": 266,
+            "end": 272
+          },
+          {
+            "start": 298,
+            "end": 304
+          },
+          {
+            "start": 411,
+            "end": 418
+          },
+          {
+            "start": 422,
+            "end": 428
+          },
+          {
+            "start": 439,
+            "end": 445
+          },
+          {
+            "start": 453,
+            "end": 462
+          },
+          {
+            "start": 473,
+            "end": 482
+          },
+          {
+            "start": 491,
+            "end": 500
+          },
+          {
+            "start": 508,
+            "end": 514
+          },
+          {
+            "start": 518,
+            "end": 524
+          },
+          {
+            "start": 527,
+            "end": 551
+          },
+          {
+            "start": 561,
+            "end": 567
+          },
+          {
+            "start": 576,
+            "end": 582
+          },
+          {
+            "start": 591,
+            "end": 597
+          },
+          {
+            "start": 606,
+            "end": 612
+          },
+          {
+            "start": 621,
+            "end": 627
+          },
+          {
+            "start": 636,
+            "end": 642
+          },
+          {
+            "start": 652,
+            "end": 658
+          },
+          {
+            "start": 670,
+            "end": 676
+          },
+          {
+            "start": 686,
+            "end": 692
+          },
+          {
+            "start": 702,
+            "end": 708
+          },
+          {
+            "start": 717,
+            "end": 723
+          },
+          {
+            "start": 731,
+            "end": 737
+          },
+          {
+            "start": 745,
+            "end": 751
+          },
+          {
+            "start": 759,
+            "end": 765
+          },
+          {
+            "start": 773,
+            "end": 779
+          },
+          {
+            "start": 787,
+            "end": 793
+          },
+          {
+            "start": 801,
+            "end": 807
+          },
+          {
+            "start": 818,
+            "end": 824
+          },
+          {
+            "start": 834,
+            "end": 840
+          },
+          {
+            "start": 849,
+            "end": 855
+          },
+          {
+            "start": 864,
+            "end": 870
+          },
+          {
+            "start": 886,
+            "end": 892
+          },
+          {
+            "start": 907,
+            "end": 913
+          },
+          {
+            "start": 924,
+            "end": 930
+          },
+          {
+            "start": 939,
+            "end": 945
+          },
+          {
+            "start": 955,
+            "end": 961
+          },
+          {
+            "start": 971,
+            "end": 977
+          },
+          {
+            "start": 987,
+            "end": 993
+          },
+          {
+            "start": 1003,
+            "end": 1009
+          },
+          {
+            "start": 1020,
+            "end": 1026
+          },
+          {
+            "start": 1036,
+            "end": 1044
+          },
+          {
+            "start": 1049,
+            "end": 1058
+          },
+          {
+            "start": 2009,
+            "end": 2021
+          },
+          {
+            "start": 2221,
+            "end": 2228
+          },
+          {
+            "start": 2243,
+            "end": 2249
+          },
+          {
+            "start": 2299,
+            "end": 2308
+          },
+          {
+            "start": 2315,
+            "end": 2321
+          },
+          {
+            "start": 2347,
+            "end": 2353
+          },
+          {
+            "start": 2357,
+            "end": 2363
+          },
+          {
+            "start": 2389,
+            "end": 2395
+          },
+          {
+            "start": 2401,
+            "end": 2407
+          },
+          {
+            "start": 2412,
+            "end": 2418
+          },
+          {
+            "start": 2427,
+            "end": 2433
+          },
+          {
+            "start": 2437,
+            "end": 2443
+          },
+          {
+            "start": 2445,
+            "end": 2451
+          },
+          {
+            "start": 2455,
+            "end": 2461
+          },
+          {
+            "start": 2834,
+            "end": 2840
+          },
+          {
+            "start": 2893,
+            "end": 2899
+          },
+          {
+            "start": 2919,
+            "end": 2925
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 45,
+            "end": 51
+          },
+          {
+            "start": 82,
+            "end": 94
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/coverage.oracle.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 145,
+            "end": 151
+          },
+          {
+            "start": 165,
+            "end": 171
+          },
+          {
+            "start": 209,
+            "end": 215
+          },
+          {
+            "start": 413,
+            "end": 421
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/file-handling.oracle.test.ts",
+        "status": "added",
+        "additions": 1246,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 1246
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/file-roles-model.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 238,
+            "end": 249
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/module-dependency.oracle.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 75,
+            "end": 81
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 138,
+            "end": 144
+          },
+          {
+            "start": 214,
+            "end": 221
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/schema-definition.oracle.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 45,
+            "end": 51
+          },
+          {
+            "start": 70,
+            "end": 76
+          },
+          {
+            "start": 87,
+            "end": 100
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/verification-changes.oracle.test.ts",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 322,
+            "end": 328
+          },
+          {
+            "start": 334,
+            "end": 348
+          }
+        ]
+      },
+      {
+        "path": "oracles/laws.lock.json",
+        "status": "modified",
+        "additions": 45,
+        "deletions": 15,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 7
+          },
+          {
+            "start": 19,
+            "end": 32
+          },
+          {
+            "start": 39,
+            "end": 45
+          },
+          {
+            "start": 47,
+            "end": 58
+          },
+          {
+            "start": 87,
+            "end": 93
+          },
+          {
+            "start": 99,
+            "end": 111
+          },
+          {
+            "start": 149,
+            "end": 177
+          },
+          {
+            "start": 201,
+            "end": 207
+          },
+          {
+            "start": 213,
+            "end": 219
+          },
+          {
+            "start": 225,
+            "end": 237
+          },
+          {
+            "start": 273,
+            "end": 278
+          }
+        ]
+      },
+      {
+        "path": "oracles/mutants/analyze-pr.json",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 10,
+            "end": 16
+          },
+          {
+            "start": 66,
+            "end": 73
+          }
+        ]
+      },
+      {
+        "path": "oracles/render/exclusion.oracle.test.ts",
+        "status": "added",
+        "additions": 378,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 378
+          }
+        ]
+      },
+      {
+        "path": "oracles/validate/board-checks.oracle.test.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 216,
+            "end": 224
+          }
+        ]
+      },
+      {
+        "path": "oracles/validate/validate-narrative.oracle.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 553,
+            "end": 559
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr-deep.ts",
+        "status": "modified",
+        "additions": 27,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 4
+          },
+          {
+            "start": 6,
+            "end": 16
+          },
+          {
+            "start": 60,
+            "end": 75
+          },
+          {
+            "start": 89,
+            "end": 96
+          },
+          {
+            "start": 107,
+            "end": 118
+          },
+          {
+            "start": 136,
+            "end": 152
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/analyze-pr.ts",
+        "status": "modified",
+        "additions": 104,
+        "deletions": 98,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          },
+          {
+            "start": 18,
+            "end": 31
+          },
+          {
+            "start": 37,
+            "end": 52
+          },
+          {
+            "start": 161,
+            "end": 193
+          },
+          {
+            "start": 200,
+            "end": 208
+          },
+          {
+            "start": 222,
+            "end": 262
+          },
+          {
+            "start": 437,
+            "end": 469
+          },
+          {
+            "start": 488,
+            "end": 494
+          },
+          {
+            "start": 507,
+            "end": 514
+          },
+          {
+            "start": 517,
+            "end": 539
+          },
+          {
+            "start": 559,
+            "end": 568
+          },
+          {
+            "start": 577,
+            "end": 588
+          },
+          {
+            "start": 592,
+            "end": 598
+          },
+          {
+            "start": 602,
+            "end": 610
+          },
+          {
+            "start": 612,
+            "end": 628
+          },
+          {
+            "start": 634,
+            "end": 645
+          },
+          {
+            "start": 649,
+            "end": 655
+          },
+          {
+            "start": 660,
+            "end": 666
+          },
+          {
+            "start": 673,
+            "end": 679
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/config.test.ts",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 12,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 25
+          },
+          {
+            "start": 29,
+            "end": 36
+          },
+          {
+            "start": 71,
+            "end": 88
+          },
+          {
+            "start": 96,
+            "end": 102
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/config.ts",
+        "status": "modified",
+        "additions": 15,
+        "deletions": 16,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 11,
+            "end": 18
+          },
+          {
+            "start": 38,
+            "end": 47
+          },
+          {
+            "start": 60,
+            "end": 67
+          },
+          {
+            "start": 95,
+            "end": 103
+          },
+          {
+            "start": 123,
+            "end": 130
+          },
+          {
+            "start": 139,
+            "end": 146
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "StoryboardConfig"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/analyze/constraint-signals.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 100,
+            "end": 106
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/constraint-signals.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 10
+          },
+          {
+            "start": 55,
+            "end": 65
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "detectSchemaDefinitionChange"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/analyze/coverage.ts",
+        "status": "modified",
+        "additions": 15,
+        "deletions": 9,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 6,
+            "end": 15
+          },
+          {
+            "start": 20,
+            "end": 49
+          },
+          {
+            "start": 55,
+            "end": 70
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "findUnjudged"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/analyze/file-roles.test.ts",
+        "status": "modified",
+        "additions": 33,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 23,
+            "end": 38
+          },
+          {
+            "start": 175,
+            "end": 182
+          },
+          {
+            "start": 225,
+            "end": 256
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/file-roles.ts",
+        "status": "modified",
+        "additions": 59,
+        "deletions": 42,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 4
+          },
+          {
+            "start": 11,
+            "end": 16
+          },
+          {
+            "start": 59,
+            "end": 65
+          },
+          {
+            "start": 69,
+            "end": 138
+          },
+          {
+            "start": 147,
+            "end": 158
+          }
+        ],
+        "exportChanges": {
+          "removed": [
+            "fileSubject",
+            "isCodePath",
+            "isCollectedTestPath",
+            "isTestCodePath",
+            "isTestInputPath",
+            "isTestPath"
+          ],
+          "changed": [],
+          "added": [
+            "DEFAULT_FILE_ROLES",
+            "FileRoles",
+            "createFileRoles"
+          ]
+        }
+      },
+      {
+        "path": "src/core/analyze/glob.test.ts",
+        "status": "modified",
+        "additions": 21,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 5
+          },
+          {
+            "start": 63,
+            "end": 85
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/glob.ts",
+        "status": "modified",
+        "additions": 28,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 91,
+            "end": 121
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "GlobRuleMatch",
+            "createLastMatch"
+          ]
+        }
+      },
+      {
+        "path": "src/core/analyze/module-dependencies.ts",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 7,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 8,
+            "end": 16
+          },
+          {
+            "start": 34,
+            "end": 46
+          },
+          {
+            "start": 68,
+            "end": 74
+          },
+          {
+            "start": 84,
+            "end": 95
+          },
+          {
+            "start": 114,
+            "end": 123
+          },
+          {
+            "start": 134,
+            "end": 139
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "detectModuleDependencyRisks",
+            "detectNewModuleDependencies"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/analyze/over-engineering.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 8
+          },
+          {
+            "start": 15,
+            "end": 21
+          },
+          {
+            "start": 41,
+            "end": 47
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "detectOverEngineeringSignals"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/analyze/public-api.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 7
+          },
+          {
+            "start": 57,
+            "end": 68
+          },
+          {
+            "start": 109,
+            "end": 121
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "detectExportChanges",
+            "detectPublicApiChanges"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/analyze/verification-changes.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 14,
+            "end": 20
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/verification-changes.ts",
+        "status": "modified",
+        "additions": 17,
+        "deletions": 8,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 11
+          },
+          {
+            "start": 126,
+            "end": 139
+          },
+          {
+            "start": 189,
+            "end": 206
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "detectVerificationChanges"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/analyze/worktree.test.ts",
+        "status": "modified",
+        "additions": 25,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 21,
+            "end": 28
+          },
+          {
+            "start": 151,
+            "end": 157
+          },
+          {
+            "start": 196,
+            "end": 202
+          },
+          {
+            "start": 214,
+            "end": 239
+          },
+          {
+            "start": 320,
+            "end": 326
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/worktree.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 33,
+            "end": 39
+          },
+          {
+            "start": 240,
+            "end": 246
+          },
+          {
+            "start": 249,
+            "end": 255
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "RepoAnalysisSnapshot",
+            "tryLoadRepoAnalysisSnapshotFromGit"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/render/exclusion.ts",
+        "status": "added",
+        "additions": 17,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 17
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "ExclusionLabels",
+            "renderExclusion"
+          ]
+        }
+      },
+      {
+        "path": "src/core/render/render-html.ts",
+        "status": "modified",
+        "additions": 24,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 18,
+            "end": 24
+          },
+          {
+            "start": 100,
+            "end": 106
+          },
+          {
+            "start": 218,
+            "end": 232
+          },
+          {
+            "start": 373,
+            "end": 387
+          },
+          {
+            "start": 876,
+            "end": 884
+          },
+          {
+            "start": 1380,
+            "end": 1386
+          }
+        ]
+      },
+      {
+        "path": "src/core/schemas/facts.ts",
+        "status": "modified",
+        "additions": 16,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 19,
+            "end": 33
+          },
+          {
+            "start": 36,
+            "end": 50
+          },
+          {
+            "start": 230,
+            "end": 236
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "Exclusion",
+            "ExclusionSchema"
+          ]
+        }
+      },
+      {
+        "path": "src/core/schemas/index.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 27,
+            "end": 34
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "Exclusion",
+            "ExclusionSchema"
+          ]
+        }
+      },
+      {
+        "path": "src/core/validate/validate-narrative.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 30,
+            "end": 36
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/analyze/analyze-pr.test.ts",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 6,
+            "end": 13
+          },
+          {
+            "start": 62,
+            "end": 76
+          },
+          {
+            "start": 116,
+            "end": 122
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/analyze/base-settings.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 17,
+            "end": 23
+          },
+          {
+            "start": 52,
+            "end": 58
+          },
+          {
+            "start": 71,
+            "end": 77
+          },
+          {
+            "start": 126,
+            "end": 132
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/run-cli.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 60,
+            "end": 66
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/pinned-change.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 223,
+            "end": 229
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/render/__snapshots__/render-board.snapshot.test.ts.snap",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 4,
+        "classification": "noise",
+        "exclusionReason": "snapshot",
+        "changedLineRanges": [
+          {
+            "start": 575,
+            "end": 582
+          },
+          {
+            "start": 1599,
+            "end": 1606
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/render/render-board.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 192,
+            "end": 198
+          }
+        ]
+      },
+      {
+        "path": "tests/contract/schemas.contract.test.ts",
+        "status": "modified",
+        "additions": 21,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 10
+          },
+          {
+            "start": 269,
+            "end": 275
+          },
+          {
+            "start": 294,
+            "end": 318
+          }
+        ]
+      },
+      {
+        "path": "tests/fixtures/narratives/sample-facts.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "noise",
+        "exclusionReason": "fixture",
+        "changedLineRanges": [
+          {
+            "start": 45,
+            "end": 51
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/file-handling.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/exclusion.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/risk-order.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text.test.ts",
+      "src/core/scm/git-change.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/analyze/base-settings.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/pinned-change.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "path": "src/core/analyze/config.test.ts",
+        "added": 2,
+        "removed": 2,
+        "evidence": [
+          {
+            "path": "src/core/analyze/config.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "path": "tests/acceptance/analyze/analyze-pr.test.ts",
+        "added": 3,
+        "removed": 3,
+        "evidence": [
+          {
+            "path": "tests/acceptance/analyze/analyze-pr.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "path": "tests/acceptance/render/render-board.test.ts",
+        "added": 1,
+        "removed": 1,
+        "evidence": [
+          {
+            "path": "tests/acceptance/render/render-board.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 175,
+        "sourcesTotal": 175
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        },
+        {
+          "id": "oracles",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "oracles/mutants",
+          "changed": true
+        },
+        {
+          "id": "oracles/render",
+          "changed": true
+        },
+        {
+          "id": "oracles/validate",
+          "changed": true
+        },
+        {
+          "id": "src/cli",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/collect",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/render",
+          "changed": true
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": true
+        },
+        {
+          "id": "src/core/scm",
+          "changed": false
+        },
+        {
+          "id": "src/core/validate",
+          "changed": true
+        },
+        {
+          "id": "src/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": true
+        },
+        {
+          "id": "tests/contract",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/validate",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/builders",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 48,
+      "includedFiles": 46,
+      "excludedFiles": 2,
+      "totalAdditions": 2384,
+      "totalDeletions": 366,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "リポジトリごとに「分析しないファイル」と「テストとして扱うファイル」を .behavvy.yml の 2 つのリストで決められるようになり、外れたファイルには理由の規則がボードに表示される。",
+      "why": "どのファイルを分析から外し、何をテストとみなすかは、ほとんど Behavvy がパスから推測していた。手書きのコードを generated/ や vendor/ に置くリポジトリではそのコードが必ず外れ、戻す方法がなかった。qa/ をテストにすることも、本番コードの e2e/ をテストから外すこともできなかった（#40）。noise.extra で外したファイルからもシグナルが出続けた（#187）。推測が合わないリポジトリでも、短い設定で扱いを直せるようにすることが目的である。",
+      "approach": "組み込みの規則の後ろに利用者の glob のリストを続け、最後に当たった規則で決める。`!` で始まる行は、それより前の規則を取り消す。役割が名前だけでは決まらない 4 つのディレクトリの推測は組み込みから外し、同じ扱いになる YAML を README に載せた。判断の理由は ADR-0045 にある。",
+      "what": "設定の `noise.extra` を `ignore` と `tests` に置き換えた。`ignore` のファイルは、シークレットの疑いと Behavvy 自身の設定変更を除いてシグナルを出さず、変更がなければ読まれない。`tests` の判定は 1 か所（`createFileRoles`）にまとまり、すべてのシグナルが同じ答えを使う。facts.json の `exclusionReason` は `exclusion: { source, pattern? }` に変わり、ボードは規則とその出どころを表示する。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "`noise.extra` を使っているリポジトリでは設定エラーになり、書き換えが要る。設定のないリポジトリでも、generated/・vendor/・dist/ のファイルが分析の対象に入り、e2e/ のファイルは、名前などがほかのテスト規則に当たらなければテストとして扱われなくなる。facts.json の `exclusionReason` を読む処理も書き換えが要る。"
+      },
+      "evidence": [
+        {
+          "path": "docs/adr/0045-ignore-and-tests-lists.md"
+        },
+        {
+          "path": "src/core/analyze/config.ts"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts"
+        },
+        {
+          "path": "src/core/analyze/file-roles.ts"
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "外すファイルの指定と取り消し",
+        "actor": "リポジトリの管理者",
+        "asIs": "`noise.extra` で外すファイルを足すことしかできず、組み込みの規則や .gitattributes で外れたファイルは設定では戻せなかった。",
+        "toBe": "`ignore` に glob を並べ、組み込みの規則、.gitattributes、`ignore` の順で最後に当たった規則が決める。`!examples/auth/**` のように書けば対象に戻る。末尾が `/` の行はディレクトリの中すべてを指す。推測が外れたときに設定で直せるようにする目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts"
+          },
+          {
+            "path": "src/core/analyze/glob.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/file-handling.oracle.test.ts"
+            },
+            {
+              "path": "src/core/analyze/glob.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "設定がないときの 4 つのディレクトリ",
+        "actor": "設定を書いていないリポジトリ",
+        "asIs": "generated/・vendor/・dist/ のファイルは必ず対象から外れ、e2e/ のファイルは必ずテストとして扱われた。",
+        "toBe": "この 4 つのディレクトリ名だけでは判断しない。以前と同じ扱いにするには README の YAML を写す。手書きのコードが黙って外れることを防ぐ目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts"
+          },
+          {
+            "path": "src/core/analyze/file-roles.ts"
+          },
+          {
+            "path": "README.ja.md"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/file-handling.oracle.test.ts"
+            },
+            {
+              "path": "oracles/analyze/ci-deploy.oracle.test.ts"
+            },
+            {
+              "path": "oracles/analyze/schema-definition.oracle.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "外したファイルのシグナル",
+        "actor": "ボードの読み手",
+        "asIs": "`noise.extra` で外したファイルからも、認証・依存・CI などのシグナルが出ていた。",
+        "toBe": "`ignore` のファイルはシグナルも未判定の項目も出さない。シークレットの疑いと、Behavvy 自身の設定変更だけは出る。組み込みの規則や .gitattributes だけで外れたファイルは、これまでどおりシグナルを出す。外したファイルのシグナルが出続ける問題を解く目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts"
+          },
+          {
+            "path": "src/core/analyze/verification-changes.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/file-handling.oracle.test.ts"
+            },
+            {
+              "path": "tests/acceptance/analyze/base-settings.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "変更していない対象外ファイルの読み込み",
+        "asIs": "リポジトリ全体を読むとき、外したつもりのファイルも一覧に入り、読み込みの上限の枠を使っていた。",
+        "toBe": "`ignore` に当たるファイルは一覧から除かれ、読まれない。`ignore` を本当に無視にする目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/worktree.ts"
+          },
+          {
+            "path": "src/core/analyze/analyze-pr-deep.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/analyze/worktree.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "移動したファイル",
+        "asIs": "移動先のパスだけで、外すかどうかを決めていた。",
+        "toBe": "移動元と移動先の両方が `ignore` に当たるときだけ `ignore` で外れる。認証のコードを examples/ へ移したような変更もボードに残る。目的のうち、利用者の指定で外しすぎないための条件に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/file-handling.oracle.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "テストとして扱うファイルの指定",
+        "actor": "リポジトリの管理者",
+        "asIs": "テストかどうかは組み込みの名前とディレクトリだけで決まり、変えられなかった。",
+        "toBe": "`tests` のリストが組み込みの規則の後に効き、`!` でテストから外すこともできる。検証の変化、公開 API、モジュール依存、検証の根拠になるファイルなど、すべての判定が同じ答えに従う。qa/ や e2e/ の扱いを決められるようにする目的（#40）に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/file-handling.oracle.test.ts"
+            },
+            {
+              "path": "src/core/analyze/file-roles.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "外した理由の表示",
+        "actor": "ボードの読み手",
+        "asIs": "除外ファイルの一覧には lockfile や config:noise.extra のような分類名が出て、どの行を直せばよいかは分からなかった。",
+        "toBe": "当たった glob と、その出どころ（組み込み・.gitattributes・.behavvy.yml）が出る。ファイル内の生成マーカーで外れた場合は、その旨が出る。扱いを設定で直せるようにする目的を、直す場所を示すことで支える。",
+        "evidence": [
+          {
+            "path": "src/core/render/exclusion.ts"
+          },
+          {
+            "path": "src/core/render/render-html.ts"
+          },
+          {
+            "path": "src/core/schemas/facts.ts"
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/render/exclusion.oracle.test.ts"
+            },
+            {
+              "path": "tests/acceptance/render/render-board.test.ts"
+            },
+            {
+              "path": "tests/contract/schemas.contract.test.ts"
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [
+        {
+          "description": "引用符のない `- !src/**` を書くと、「! で始まる glob は引用符で囲む」と伝える設定エラーになる。ADR-0045 には書かれているが、PR の説明にはない。",
+          "evidence": [
+            {
+              "path": "src/core/analyze/config.ts"
+            },
+            {
+              "path": "src/core/analyze/config.test.ts"
+            }
+          ]
+        },
+        {
+          "description": "ボードの一覧の見出しが「除外ファイル（ノイズ）」から「除外ファイル」に変わる。PR の説明は規則の表示には触れているが、見出しには触れていない。",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.ts"
+            }
+          ]
+        }
+      ],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "docs/adr/0045-ignore-and-tests-lists.md",
+          "reason": "困りごと、決めたこと、採らなかった案、設定のないリポジトリへの影響がまとまっている。"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "reason": "`findExclusion` が外すかどうかと理由を決め、`ignore` のファイルのシグナルを止める場所。"
+        },
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "reason": "`createFileRoles` が `tests` のリストから、すべてのシグナルが使うファイルの役割を作る。"
+        },
+        {
+          "path": "oracles/analyze/file-handling.oracle.test.ts",
+          "reason": "新しい Law のうち 4 つがあり、約束とその範囲を確かめられる。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "reason": "既存の Law の文言と範囲の変更を、新しい Law とあわせて確かめられる。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "README.ja.md",
+          "summary": "`ignore` と `tests` の書き方、組み込みから外れた 4 つのディレクトリ、シグナルの扱いを説明する。"
+        },
+        {
+          "path": "README.md",
+          "summary": "日本語版と同じ設定の説明を英語で載せる。"
+        },
+        {
+          "path": "docs/adr/0045-ignore-and-tests-lists.md",
+          "summary": "2 つのリストで決める方式と、4 つの推測を外す判断を記録する。"
+        },
+        {
+          "path": "oracles/analyze/analyze-pr.oracle.test.ts",
+          "summary": "既存の分類の Law を、`ignore` と `exclusion` の言葉と新しい組み込み規則に合わせる。"
+        },
+        {
+          "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+          "summary": "e2e/ の配備ファイルをテストではなく対象として扱い、リスト未設定という範囲を Law に足す。"
+        },
+        {
+          "path": "oracles/analyze/coverage.oracle.test.ts",
+          "summary": "対象外のファイルの例を vendor/ から `__generated__/` に変える。"
+        },
+        {
+          "path": "oracles/analyze/file-handling.oracle.test.ts",
+          "summary": "`ignore` と `tests` の効き方、移動、シグナルの有無を 4 つの新しい Law で確かめる。"
+        },
+        {
+          "path": "oracles/analyze/file-roles-model.ts",
+          "summary": "モデルのテストディレクトリから e2e/ を外す。"
+        },
+        {
+          "path": "oracles/analyze/module-dependency.oracle.test.ts",
+          "summary": "リストを設定していない場合に限る、という範囲を Law に足す。"
+        },
+        {
+          "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+          "summary": "役割の Law に同じ範囲を足し、設定の形を新しくする。"
+        },
+        {
+          "path": "oracles/analyze/schema-definition.oracle.test.ts",
+          "summary": "e2e/ のインターフェース定義を対象として扱い、範囲を Law に足す。"
+        },
+        {
+          "path": "oracles/analyze/verification-changes.oracle.test.ts",
+          "summary": "対象外のファイルの例を vendor/ から `__generated__/` に変える。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "summary": "新しい 5 つの Law と、既存の Law の文言・範囲の変更を固定する。"
+        },
+        {
+          "path": "oracles/mutants/analyze-pr.json",
+          "summary": "実装の書き換えに合わせて、意図した変異の置換元を更新する。"
+        },
+        {
+          "path": "oracles/render/exclusion.oracle.test.ts",
+          "summary": "除外ファイルの一覧が、全件を規則と出どころ付きで 1 回ずつ示すことを確かめる。"
+        },
+        {
+          "path": "oracles/validate/board-checks.oracle.test.ts",
+          "summary": "テスト用の facts を `exclusion` の形に変える。"
+        },
+        {
+          "path": "oracles/validate/validate-narrative.oracle.test.ts",
+          "summary": "テスト用の facts を `exclusion` の形に変える。"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr-deep.ts",
+          "summary": "リポジトリ全体の分析に、`ignore` の判定と `tests` による役割を渡す。"
+        },
+        {
+          "path": "src/core/analyze/analyze-pr.ts",
+          "summary": "最後に当たった規則で外すかどうかを決めて理由を残し、`ignore` のファイルのシグナルを止める。"
+        },
+        {
+          "path": "src/core/analyze/config.test.ts",
+          "summary": "新しい設定の読み取り、`noise` の拒否、引用符のない `!` のエラーを確かめる。"
+        },
+        {
+          "path": "src/core/analyze/config.ts",
+          "summary": "`noise.extra` を `ignore` と `tests` に置き換え、空の glob のエラー文を足す。"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.test.ts",
+          "summary": "テスト扱いの定義ファイルの例を e2e/ から src/test/ に変える。"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.ts",
+          "summary": "データ構造の変更の判定が、リポジトリごとの役割に従う。"
+        },
+        {
+          "path": "src/core/analyze/coverage.ts",
+          "summary": "未判定の項目の判定が、リポジトリごとの役割に従う。"
+        },
+        {
+          "path": "src/core/analyze/file-roles.test.ts",
+          "summary": "`tests` のリストが役割を決めることと、文書やデータが検証の根拠にならないことを確かめる。"
+        },
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "summary": "役割の判定を `createFileRoles` にまとめ、`tests` のリストを組み込みの規則の後に効かせる。"
+        },
+        {
+          "path": "src/core/analyze/glob.test.ts",
+          "summary": "最後に当たった規則、`!`、末尾の `/` の読み方を確かめる。"
+        },
+        {
+          "path": "src/core/analyze/glob.ts",
+          "summary": "順序のあるリストから、最後に当たった規則を返す `createLastMatch` を足す。"
+        },
+        {
+          "path": "src/core/analyze/module-dependencies.ts",
+          "summary": "モジュール依存の判定が、リポジトリごとの役割でテストと文書を除く。"
+        },
+        {
+          "path": "src/core/analyze/over-engineering.ts",
+          "summary": "過剰な設計の判定が、リポジトリごとの役割でテストと文書を除く。"
+        },
+        {
+          "path": "src/core/analyze/public-api.ts",
+          "summary": "公開 API の判定が、リポジトリごとの役割でテストと文書を除く。"
+        },
+        {
+          "path": "src/core/analyze/verification-changes.test.ts",
+          "summary": "入力を `exclusion` の形に変える。"
+        },
+        {
+          "path": "src/core/analyze/verification-changes.ts",
+          "summary": "`ignore` のファイルを検証の変化から除き、テストの判定をリポジトリごとの役割に従わせる。"
+        },
+        {
+          "path": "src/core/analyze/worktree.test.ts",
+          "summary": "`ignore` のファイルが一覧にも読み込みにも入らないことを確かめる。"
+        },
+        {
+          "path": "src/core/analyze/worktree.ts",
+          "summary": "リポジトリのファイル一覧から、`ignore` のファイルを除く。"
+        },
+        {
+          "path": "src/core/render/exclusion.ts",
+          "summary": "外した規則と出どころを、エスケープして表示する。"
+        },
+        {
+          "path": "src/core/render/render-html.ts",
+          "summary": "除外ファイルの一覧に規則と出どころを出し、日英のラベルと見出しを変える。"
+        },
+        {
+          "path": "src/core/schemas/facts.ts",
+          "summary": "`exclusionReason` を `exclusion` に置き換え、対象外のファイルだけが必ず持つようにする。"
+        },
+        {
+          "path": "src/core/schemas/index.ts",
+          "summary": "除外の理由のスキーマと型を公開する。"
+        },
+        {
+          "path": "src/core/validate/validate-narrative.test.ts",
+          "summary": "テスト用の facts を `exclusion` の形に変える。"
+        },
+        {
+          "path": "tests/acceptance/analyze/analyze-pr.test.ts",
+          "summary": "外れたファイルに規則の出どころと glob が付くことを、分析の全体で確かめる。"
+        },
+        {
+          "path": "tests/acceptance/analyze/base-settings.test.ts",
+          "summary": "PR が自分のファイルを `ignore` で隠せず、設定変更のシグナルが残ることを確かめる。"
+        },
+        {
+          "path": "tests/acceptance/cli/run-cli.test.ts",
+          "summary": "CLI の設定のテストを `ignore` の書き方に変える。"
+        },
+        {
+          "path": "tests/acceptance/mcp/pinned-change.test.ts",
+          "summary": "MCP がベースの設定を使うテストを `ignore` の書き方に変える。"
+        },
+        {
+          "path": "tests/acceptance/render/render-board.test.ts",
+          "summary": "ボードに組み込みの規則名と glob が出ることを確かめる。"
+        },
+        {
+          "path": "tests/contract/schemas.contract.test.ts",
+          "summary": "対象外のファイルだけが `exclusion` を持つ、という契約を確かめる。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "noise.extra と exclusionReason に互換の処理がない",
+        "detail": "`noise.extra` を書いた設定は「unknown setting」のエラーになる。facts.json の `exclusionReason` を読む処理も動かなくなる。PR の説明で明示された意図的な変更である。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/config.ts"
+          },
+          {
+            "path": "src/core/schemas/facts.ts"
+          }
+        ]
+      },
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "設定のないリポジトリでも対象のファイルが増える",
+        "detail": "vendor/ や dist/ をコミットするリポジトリでは、大きな変更で `limits.max_changed_lines` を超え、AI の文章が出ないことがある。設定はベースブランチのものを使うため、`ignore` に足してマージするまで直らない。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts"
+          },
+          {
+            "path": "docs/adr/0045-ignore-and-tests-lists.md"
+          }
+        ]
+      },
+      {
+        "kind": "security",
+        "severity": "low",
+        "title": "広い ignore は認証のシグナルも止める",
+        "detail": "`ignore` に当たるファイルは、`risk.auth_paths` に当たっても認証のシグナルを出さない。ファイルは変更されていれば除外の一覧に残り、シークレットの疑いのシグナルは出る。ADR-0045 に書かれた意図的な動作である。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/analyze-pr.ts"
+          },
+          {
+            "path": "docs/adr/0045-ignore-and-tests-lists.md"
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "tests に入れた補助コードも検証の根拠に数えられる",
+        "detail": "`qa/**` のように広く書くと、テストではない補助のコードも検証の根拠として引用できる。`!qa/helpers/**` のように外せる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts"
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "変更されたファイルを対象から外すかどうかの決まり方",
+      "nodes": [
+        {
+          "id": "file",
+          "label": "変更されたファイル",
+          "status": "unchanged"
+        },
+        {
+          "id": "ignore",
+          "label": "ignore で最後に当たった行は？",
+          "detail": "移動したファイルを外すのは、移動元も ignore に当たるときだけ",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/analyze/analyze-pr.ts"
+            }
+          ]
+        },
+        {
+          "id": "attr",
+          "label": ".gitattributes で generated / vendored か？",
+          "status": "unchanged"
+        },
+        {
+          "id": "builtin",
+          "label": "組み込みの規則か生成マーカーに当たるか？",
+          "detail": "generated/・vendor/・dist/ は組み込みから外れた",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/analyze/analyze-pr.ts"
+            }
+          ]
+        },
+        {
+          "id": "included",
+          "label": "分析の対象に入る",
+          "status": "unchanged"
+        },
+        {
+          "id": "ignored",
+          "label": "対象外（.behavvy.yml）",
+          "detail": "シークレットの疑いと Behavvy の設定変更だけシグナルを出す",
+          "status": "changed"
+        },
+        {
+          "id": "noise",
+          "label": "対象外（.gitattributes・組み込み）",
+          "detail": "パスや差分のシグナルは出す",
+          "status": "unchanged"
+        },
+        {
+          "id": "board",
+          "label": "当たった規則と出どころをボードに表示",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/render/exclusion.ts"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "file",
+          "to": "ignore"
+        },
+        {
+          "from": "ignore",
+          "to": "included",
+          "label": "! の行",
+          "status": "added"
+        },
+        {
+          "from": "ignore",
+          "to": "ignored",
+          "label": "外す行"
+        },
+        {
+          "from": "ignore",
+          "to": "attr",
+          "label": "当たらない"
+        },
+        {
+          "from": "attr",
+          "to": "noise",
+          "label": "当たる"
+        },
+        {
+          "from": "attr",
+          "to": "builtin",
+          "label": "当たらない"
+        },
+        {
+          "from": "builtin",
+          "to": "noise",
+          "label": "当たる"
+        },
+        {
+          "from": "builtin",
+          "to": "included",
+          "label": "当たらない"
+        },
+        {
+          "from": "ignored",
+          "to": "board"
+        },
+        {
+          "from": "noise",
+          "to": "board"
+        }
+      ]
+    }
+  }
+}
