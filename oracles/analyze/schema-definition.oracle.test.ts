@@ -45,7 +45,7 @@ const DECISION =
   "docs/adr/0002-board-checks-behavior-against-purpose.md; issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18";
 const AUTHORITY_SCHEMA = `${DECISION}: interface definition files (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi and swagger in YAML or JSON) are a data-structure change, detected by path; schemas written as values in code, such as Zod, are not detected; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role`;
 const LIMITS =
-  "File names matched case-sensitively; no definition has a doc's extension, so none here is a doc; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; up to 5 files.";
+  "File names matched case-sensitively; no definition has a doc's extension, so none here is a doc; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts; up to 5 files.";
 
 const MAX_FILES = 5;
 
@@ -70,7 +70,7 @@ interface Plan {
 const ROLES: ReadonlyArray<Role> = ["idl", "idl-test", "idl-lookalike", "config", "code"];
 
 // Path shapes by role; the index keeps paths distinct. Each IDL shape names one approved pattern,
-// at the top, nested, or under `docs/`.
+// at the top, nested, or under `docs/` or `e2e/`.
 const IDL_SHAPES: ReadonlyArray<(i: number) => string> = [
   (i) => `api${i}/openapi.yaml`,
   (i) => `api${i}/openapi.yml`,
@@ -87,13 +87,14 @@ const IDL_SHAPES: ReadonlyArray<(i: number) => string> = [
   (i) => `docs/api${i}/openapi.yaml`,
   (i) => `docs/m${i}.proto`,
   (i) => `guide/docs/m${i}.avsc`,
+  (i) => `e2e/m${i}.graphql`,
 ];
 const SHAPES: Record<Role, ReadonlyArray<(i: number) => string>> = {
   idl: IDL_SHAPES,
   "idl-test": [
     (i) => `tests/api${i}/openapi.yaml`,
     (i) => `src/__tests__/m${i}.proto`,
-    (i) => `e2e/m${i}.graphql`,
+    (i) => `src/test/m${i}.graphql`,
     (i) => `src/m${i}.test.schema.json`,
   ],
   "idl-lookalike": [

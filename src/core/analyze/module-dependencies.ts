@@ -8,11 +8,8 @@ import {
   resolveImportToFilePath,
   toModuleDir,
 } from "./dependency-graph.js";
-import { isDocPath, isTestPath } from "./file-roles.js";
+import { DEFAULT_FILE_ROLES, type FileRoles } from "./file-roles.js";
 import type { RepoAnalysisSnapshot } from "./worktree.js";
-
-// Tests and docs reach across modules without being part of the architecture.
-const isModuleCode = (filePath: string): boolean => !isTestPath(filePath) && !isDocPath(filePath);
 
 /** The repository on both sides of a PR, as far as the snapshot could read it. */
 export interface ModuleSides {
@@ -37,11 +34,13 @@ interface ParsedRepoFile {
 function collectModuleImporters(
   files: ReadonlyArray<ParsedRepoFile>,
   noisePaths: ReadonlySet<string>,
+  roles: FileRoles,
 ): Map<string, Set<string>> {
   const pathSet = new Set(files.map((file) => file.path));
   const importers = new Map<string, Set<string>>();
   for (const file of files) {
-    if (!isModuleCode(file.path) || noisePaths.has(file.path)) {
+    // Tests and docs reach across modules without being part of the architecture.
+    if (!roles.isPlainPath(file.path) || noisePaths.has(file.path)) {
       continue;
     }
     const fromDir = toModuleDir(file.path);
@@ -69,6 +68,7 @@ function collectModuleImporters(
 export function detectNewModuleDependencies(
   sides: ModuleSides,
   parser: CodeParser,
+  roles: FileRoles = DEFAULT_FILE_ROLES,
 ): Array<FactRiskSignal> {
   const parse = (file: RepoFileSnapshot): ParsedRepoFile => ({
     path: normalizeRepoPath(file.path),
@@ -84,10 +84,12 @@ export function detectNewModuleDependencies(
   const baseImporters = collectModuleImporters(
     base,
     new Set(sides.baseNoisePaths.map(normalizeRepoPath)),
+    roles,
   );
   const headImporters = collectModuleImporters(
     head,
     new Set(sides.headNoisePaths.map(normalizeRepoPath)),
+    roles,
   );
 
   return [...headImporters.keys()]
@@ -112,9 +114,10 @@ export function detectModuleDependencyRisks(
   facts: Facts,
   snapshot: RepoAnalysisSnapshot | undefined,
   parser: CodeParser,
-  config: StoryboardConfig | undefined,
+  config: StoryboardConfig,
+  roles: FileRoles = DEFAULT_FILE_ROLES,
 ): Array<FactRiskSignal> {
-  if (config?.risk.moduleDependencies !== true || snapshot?.baseFiles === undefined) {
+  if (config.risk.moduleDependencies !== true || snapshot?.baseFiles === undefined) {
     return [];
   }
   // A renamed noise file is noise at both of its paths, and only there: another file may take
@@ -131,5 +134,6 @@ export function detectModuleDependencyRisks(
       headNoisePaths: noise.filter((file) => file.status !== "deleted").map((file) => file.path),
     },
     parser,
+    roles,
   );
 }

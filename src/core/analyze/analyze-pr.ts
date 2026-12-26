@@ -1,4 +1,5 @@
 import {
+  type Exclusion,
   type FactFile,
   type FactRiskSignal,
   type Facts,
@@ -17,18 +18,14 @@ import {
 import { findUnjudged } from "./coverage.js";
 import {
   COMMENT_LINE_PATTERN,
-  fileSubject,
-  isCodePath,
-  isCollectedTestPath,
+  createFileRoles,
+  type FileRoles,
   isCommentOnlyPatch,
-  isDocPath,
   isDotenvPath,
-  isTestCodePath,
-  isTestPath,
   mayHoldInlineTests,
   SNAPSHOT_PATH_PATTERNS,
 } from "./file-roles.js";
-import { matchGlob } from "./glob.js";
+import { createLastMatch, type GlobRuleMatch, matchGlob } from "./glob.js";
 import { collect, patternOf } from "./languages.js";
 import { orderRisks } from "./risk-order.js";
 import { detectVerificationChanges } from "./verification-changes.js";
@@ -40,24 +37,16 @@ export interface AnalyzePrOptions {
 
 const TEST_INSUFFICIENT_LINE_THRESHOLD = 50;
 
-const BUILTIN_NOISE_RULES: ReadonlyArray<{ reason: string; patterns: ReadonlyArray<string> }> = [
-  { reason: "lockfile", patterns: collect((language) => language.lockfiles) },
-  { reason: "snapshot", patterns: SNAPSHOT_PATH_PATTERNS },
-  { reason: "mock", patterns: ["**/__mocks__/**", "*.mock.*"] },
-  { reason: "mock", patterns: collect((language) => language.generatedMocks) },
-  { reason: "fixture", patterns: ["**/fixtures/**", "**/__fixtures__/**"] },
-  {
-    reason: "generated-path",
-    patterns: [
-      "**/__generated__/**",
-      "**/generated/**",
-      "**/vendor/**",
-      "**/dist/**",
-      "*.min.js",
-      "*.min.css",
-    ],
-  },
-  { reason: "generated-path", patterns: collect((language) => language.generatedPaths) },
+// Only names that settle a file's role by themselves. A directory such as `vendor/` or `dist/` holds
+// hand-written code in some repositories, so each repository lists its own (ADR-0045).
+const BUILT_IN_NOISE_PATTERNS: ReadonlyArray<ReadonlyArray<string>> = [
+  collect((language) => language.lockfiles),
+  SNAPSHOT_PATH_PATTERNS,
+  ["**/__mocks__/**", "*.mock.*"],
+  collect((language) => language.generatedMocks),
+  ["**/fixtures/**", "**/__fixtures__/**"],
+  ["**/__generated__/**", "*.min.js", "*.min.css"],
+  collect((language) => language.generatedPaths),
 ];
 
 const DB_MIGRATION_PATTERNS: ReadonlyArray<string> = [
@@ -172,38 +161,33 @@ function parseGitattributes(content: string | undefined): Array<GitattributesRul
   return rules;
 }
 
-function evaluateGitattributes(
+/** The glob of the line that marks the file as generated or, failing that, as vendored. */
+function matchGitattributes(
   filePath: string,
   rules: ReadonlyArray<GitattributesRule>,
 ): string | undefined {
-  let generated = false;
-  let vendored = false;
+  let generated: string | undefined;
+  let vendored: string | undefined;
   for (const rule of rules) {
     if (!matchGlob(filePath, rule.pattern)) {
       continue;
     }
     switch (rule.effect) {
       case "gen+":
-        generated = true;
+        generated = rule.pattern;
         break;
       case "gen-":
-        generated = false;
+        generated = undefined;
         break;
       case "ven+":
-        vendored = true;
+        vendored = rule.pattern;
         break;
       case "ven-":
-        vendored = false;
+        vendored = undefined;
         break;
     }
   }
-  if (generated) {
-    return "gitattributes:linguist-generated";
-  }
-  if (vendored) {
-    return "gitattributes:linguist-vendored";
-  }
-  return undefined;
+  return generated ?? vendored;
 }
 
 function getAddedPatchLines(patch: string | undefined): Array<string> {
@@ -216,9 +200,9 @@ function getAddedPatchLines(patch: string | undefined): Array<string> {
     .map((line) => line.slice(1));
 }
 
-function detectGeneratedMarkerReason(file: PrFile): string | undefined {
+function hasGeneratedMarker(file: PrFile): boolean {
   if (file.patch === undefined) {
-    return undefined;
+    return false;
   }
   // Follow Go / linguist convention: only inspect comment lines in the first few lines of
   // the file so hand-written code or tests mentioning `@generated` are not excluded. A deleted
@@ -238,32 +222,41 @@ function detectGeneratedMarkerReason(file: PrFile): string | undefined {
     if (line.startsWith(sideSign) || line.startsWith(" ")) {
       const content = line.slice(1);
       if (COMMENT_LINE_PATTERN.test(content) && GENERATED_MARKER_PATTERN.test(content)) {
-        return "generated-marker";
+        return true;
       }
       lineNumber += 1;
     }
   }
-  return undefined;
+  return false;
 }
 
-function detectNoiseReason(
+/** The last matching rule decides: the built-in ones, then `.gitattributes`, then `ignore`. */
+function findExclusion(
   file: PrFile,
+  matchBuiltIn: (filePath: string) => GlobRuleMatch | undefined,
   gitattributesRules: ReadonlyArray<GitattributesRule>,
-  extraNoisePatterns: ReadonlyArray<string>,
-): string | undefined {
-  if (extraNoisePatterns.some((pattern) => matchGlob(file.path, pattern))) {
-    return "config:noise.extra";
+  matchIgnore: (filePath: string) => GlobRuleMatch | undefined,
+): Exclusion | undefined {
+  const listed = matchIgnore(file.path);
+  if (listed?.negated === true) {
+    return undefined;
   }
-  const attrReason = evaluateGitattributes(file.path, gitattributesRules);
-  if (attrReason !== undefined) {
-    return attrReason;
+  // Ignoring a move for its new path alone would hide code that left the product.
+  if (
+    listed !== undefined &&
+    (file.previousPath === undefined || matchIgnore(file.previousPath)?.negated === false)
+  ) {
+    return { source: "config", pattern: listed.pattern };
   }
-  for (const rule of BUILTIN_NOISE_RULES) {
-    if (rule.patterns.some((pattern) => matchGlob(file.path, pattern))) {
-      return rule.reason;
-    }
+  const attribute = matchGitattributes(file.path, gitattributesRules);
+  if (attribute !== undefined) {
+    return { source: "gitattributes", pattern: attribute };
   }
-  return detectGeneratedMarkerReason(file);
+  const builtIn = matchBuiltIn(file.path);
+  if (builtIn !== undefined) {
+    return { source: "built-in", pattern: builtIn.pattern };
+  }
+  return hasGeneratedMarker(file) ? { source: "built-in" } : undefined;
 }
 
 function extractChangedLineRanges(patch: string | undefined): Array<LineRange> {
@@ -444,18 +437,33 @@ function detectDependencyRisks(file: PrFile, risks: Array<RiskDraft>): void {
   pushNewDependencyRisk(file.path, file.patch.split(/\r?\n/), manifest.reader, risks);
 }
 
-const isPlainPath = (filePath: string): boolean => !isTestPath(filePath) && !isDocPath(filePath);
+function detectSecret(file: PrFile, risks: Array<RiskDraft>): void {
+  const addedLines = getAddedPatchLines(file.patch);
+  const secret = SECRET_DETECTORS.find((detector) =>
+    addedLines.some((line) => detector.pattern.test(line)),
+  )?.secret;
+  if (secret !== undefined) {
+    risks.push({
+      kind: "secret-suspect",
+      severity: "high",
+      path: file.path,
+      secret,
+      evidence: [{ path: file.path }],
+    });
+  }
+}
 
 function detectFileRisks(
   file: PrFile,
   isIncluded: boolean,
+  roles: FileRoles,
   authPaths: ReadonlyArray<string>,
   deletedImplementationsBySubject: ReadonlyMap<string, ReadonlyArray<string>>,
   risks: Array<RiskDraft>,
 ): void {
   detectDependencyRisks(file, risks);
 
-  const isPlainFile = isPlainPath(file.path);
+  const isPlainFile = roles.isPlainPath(file.path);
 
   if (isPlainFile && matchesAnyGlob(file.path, DB_MIGRATION_PATTERNS)) {
     risks.push({
@@ -480,7 +488,7 @@ function detectFileRisks(
     });
   }
 
-  const schemaChange = detectSchemaDefinitionChange(file);
+  const schemaChange = detectSchemaDefinitionChange(file, roles);
   if (schemaChange !== undefined) {
     risks.push(schemaChange);
   }
@@ -499,8 +507,8 @@ function detectFileRisks(
     });
   }
 
-  if (isIncluded && file.status === "deleted" && isTestCodePath(file.path)) {
-    const implementations = deletedImplementationsBySubject.get(fileSubject(file.path));
+  if (isIncluded && file.status === "deleted" && roles.isTestCodePath(file.path)) {
+    const implementations = deletedImplementationsBySubject.get(roles.fileSubject(file.path));
     risks.push({
       kind: "test-deletion",
       severity: implementations === undefined ? "high" : "low",
@@ -509,35 +517,23 @@ function detectFileRisks(
       evidence: [{ path: file.path }],
     });
   }
-
-  const secret = SECRET_DETECTORS.find((detector) =>
-    addedLines.some((line) => detector.pattern.test(line)),
-  )?.secret;
-  if (secret !== undefined) {
-    risks.push({
-      kind: "secret-suspect",
-      severity: "high",
-      path: file.path,
-      secret,
-      evidence: [{ path: file.path }],
-    });
-  }
 }
 
 interface ClassifiedFile {
   file: PrFile;
-  exclusionReason: string | undefined;
+  exclusion: Exclusion | undefined;
 }
 
 function collectDeletedImplementations(
   classified: ReadonlyArray<ClassifiedFile>,
+  roles: FileRoles,
 ): Map<string, Array<string>> {
   const bySubject = new Map<string, Array<string>>();
-  for (const { file, exclusionReason } of classified) {
-    if (file.status !== "deleted" || exclusionReason !== undefined || !isCodePath(file.path)) {
+  for (const { file, exclusion } of classified) {
+    if (file.status !== "deleted" || exclusion !== undefined || !roles.isCodePath(file.path)) {
       continue;
     }
-    const subject = fileSubject(file.path);
+    const subject = roles.fileSubject(file.path);
     const paths = bySubject.get(subject);
     if (paths === undefined) {
       bySubject.set(subject, [file.path]);
@@ -563,7 +559,10 @@ function copyMeta({ number, title, body, url, author }: PullRequestMeta): PullRe
 
 export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
   const config = options.config ?? DEFAULT_STORYBOARD_CONFIG;
+  const matchBuiltIn = createLastMatch(BUILT_IN_NOISE_PATTERNS.flat());
   const gitattributesRules = parseGitattributes(options.gitattributes);
+  const matchIgnore = createLastMatch(config.ignore);
+  const roles = createFileRoles(config.tests);
 
   const files: Array<FactFile> = [];
   const risks: Array<RiskDraft> = [];
@@ -578,12 +577,12 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
   const includedCodePaths: Array<string> = [];
   const classified: Array<ClassifiedFile> = pr.files.map((file) => ({
     file,
-    exclusionReason: detectNoiseReason(file, gitattributesRules, config.noise.extra),
+    exclusion: findExclusion(file, matchBuiltIn, gitattributesRules, matchIgnore),
   }));
-  const deletedImplementationsBySubject = collectDeletedImplementations(classified);
+  const deletedImplementationsBySubject = collectDeletedImplementations(classified, roles);
 
-  for (const { file, exclusionReason } of classified) {
-    const classification = exclusionReason === undefined ? "included" : "noise";
+  for (const { file, exclusion } of classified) {
+    const classification = exclusion === undefined ? "included" : "noise";
     const changedLineRanges = extractChangedLineRanges(file.patch);
 
     files.push({
@@ -593,7 +592,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
       additions: file.additions,
       deletions: file.deletions,
       classification,
-      ...(exclusionReason !== undefined ? { exclusionReason } : {}),
+      ...(exclusion !== undefined ? { exclusion } : {}),
       changedLineRanges,
     });
 
@@ -603,9 +602,9 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     if (classification === "included") {
       includedFiles += 1;
       includedChangedLines += file.additions + file.deletions;
-      if (isTestCodePath(file.path)) {
+      if (roles.isTestCodePath(file.path)) {
         hasChangedTestFile = true;
-      } else if (isCodePath(file.path) && !mayHoldInlineTests(file.path)) {
+      } else if (roles.isCodePath(file.path) && !mayHoldInlineTests(file.path)) {
         includedCodeLines += file.additions + file.deletions;
         includedCodePaths.push(file.path);
       }
@@ -613,13 +612,17 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
       excludedFiles += 1;
     }
 
-    detectFileRisks(
-      file,
-      classification === "included",
-      config.risk.authPaths,
-      deletedImplementationsBySubject,
-      risks,
-    );
+    detectSecret(file, risks);
+    if (exclusion?.source !== "config") {
+      detectFileRisks(
+        file,
+        classification === "included",
+        roles,
+        config.risk.authPaths,
+        deletedImplementationsBySubject,
+        risks,
+      );
+    }
   }
 
   if (includedCodeLines >= TEST_INSUFFICIENT_LINE_THRESHOLD && !hasChangedTestFile) {
@@ -631,9 +634,12 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     });
   }
 
-  const ciDeployPaths = pr.files
-    .map((file) => file.path)
-    .filter((filePath) => isPlainPath(filePath) && matchesAnyGlob(filePath, CI_DEPLOY_PATTERNS))
+  const ciDeployPaths = classified
+    .filter(({ exclusion }) => exclusion?.source !== "config")
+    .map(({ file }) => file.path)
+    .filter(
+      (filePath) => roles.isPlainPath(filePath) && matchesAnyGlob(filePath, CI_DEPLOY_PATTERNS),
+    )
     .sort();
   if (ciDeployPaths.length > 0) {
     risks.push({
@@ -643,7 +649,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     });
   }
 
-  const sortedRisks = orderRisks(risks.concat(detectVerificationChanges(classified))).map(
+  const sortedRisks = orderRisks(risks.concat(detectVerificationChanges(classified, roles))).map(
     classifyRisk,
   );
 
@@ -654,7 +660,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
       pathsAtHead.add(file.path);
     }
   }
-  const verificationFiles = [...pathsAtHead].filter(isCollectedTestPath).sort();
+  const verificationFiles = [...pathsAtHead].filter(roles.isCollectedTestPath).sort();
 
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -667,7 +673,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     files,
     verificationFiles,
     risks: sortedRisks,
-    coverage: { unjudged: findUnjudged(files), repository: { depth: "patch-only" } },
+    coverage: { unjudged: findUnjudged(files, roles), repository: { depth: "patch-only" } },
     stats: {
       totalFiles: files.length,
       includedFiles,

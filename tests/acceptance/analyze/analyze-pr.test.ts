@@ -6,9 +6,8 @@ describe("analyzePr acceptance flow", () => {
   it("produces schema-valid Facts with noise exclusions, diff ranges, and deterministic risks", () => {
     const config = parseStoryboardConfig(`
 language: ja
-noise:
-  extra:
-    - "generated_client/**"
+ignore:
+  - "generated_client/**"
 risk:
   auth_paths:
     - "src/middleware/session*"
@@ -63,9 +62,15 @@ limits:
 
     const byPath = new Map(facts.files.map((file) => [file.path, file]));
     expect(byPath.get("package-lock.json")?.classification).toBe("noise");
-    expect(byPath.get("package-lock.json")?.exclusionReason).toBe("lockfile");
+    expect(byPath.get("package-lock.json")?.exclusion).toEqual({
+      source: "built-in",
+      pattern: "package-lock.json",
+    });
     expect(byPath.get("generated_client/api.ts")?.classification).toBe("noise");
-    expect(byPath.get("generated_client/api.ts")?.exclusionReason).toBe("config:noise.extra");
+    expect(byPath.get("generated_client/api.ts")?.exclusion).toEqual({
+      source: "config",
+      pattern: "generated_client/**",
+    });
     expect(byPath.get("src/middleware/session-check.ts")?.changedLineRanges).toEqual([
       { start: 10, end: 29 },
     ]);
@@ -111,7 +116,7 @@ limits:
     const byPath = new Map(facts.files.map((file) => [file.path, file]));
 
     expect(byPath.get("src/analyze-markers.ts")?.classification).toBe("included");
-    expect(byPath.get("src/analyze-markers.ts")?.exclusionReason).toBeUndefined();
+    expect(byPath.get("src/analyze-markers.ts")?.exclusion).toBeUndefined();
     expect(facts.risks).toEqual([
       expect.objectContaining({
         kind: "config-env",

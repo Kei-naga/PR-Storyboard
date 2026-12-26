@@ -216,7 +216,9 @@ function materialize(plan: Plan): { facts: Facts; narrative: Narrative } {
         additions: 1,
         deletions: 1,
         classification: change === "noise" ? "noise" : "included",
-        ...(change === "noise" ? { exclusionReason: "snapshot" } : {}),
+        ...(change === "noise"
+          ? { exclusion: { source: "built-in" as const, pattern: "*.snap" } }
+          : {}),
         changedLineRanges: [{ start: 1, end: 1 }],
       });
     }

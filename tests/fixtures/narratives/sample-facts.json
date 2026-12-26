@@ -45,7 +45,7 @@
       "additions": 120,
       "deletions": 80,
       "classification": "noise",
-      "exclusionReason": "lockfile",
+      "exclusion": { "source": "built-in", "pattern": "package-lock.json" },
       "changedLineRanges": [
         {
           "start": 1,

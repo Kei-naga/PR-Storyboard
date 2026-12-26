@@ -1,7 +1,7 @@
 [
   {
     "id": "analyze-deterministic-and-order-independent",
-    "statement": "For every PrData and config, analyzePr produces identical results on repeated calls, and permuting pr.files preserves every file's classification, exclusionReason, changedLineRanges, stats, and the emitted risk signal set.",
+    "statement": "For every PrData and config, analyzePr produces identical results on repeated calls, and permuting pr.files preserves every file's classification, exclusion, changedLineRanges, stats, and the emitted risk signal set.",
     "authority": "docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: analyzePr is deterministic and invariant to pr.files permutation",
     "limits": "Checks reverse and rotate permutations of combined multi-file PRs."
   },
@@ -19,14 +19,14 @@
   },
   {
     "id": "analyze-noise-classification-rules",
-    "statement": "For every file in pr.files, analyzePr classifies it as noise with a deterministic exclusionReason iff it matches config noise.extra, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile (including pubspec.lock)/snapshot/mock (including *.mocks.dart)/fixture/generated-path (including *.g.dart, *.freezed.dart, *.gr.dart, and *.gen.dart) rule, or a generated-code marker (including Dart's GENERATED CODE - DO NOT MODIFY BY HAND) in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines), or of the old file (removed patch lines) when the file is deleted; otherwise included.",
-    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: *.mocks.dart is a mock, and a deleted file is judged by the marker within the first 5 lines of the old file (removed patch lines); issue #33; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: pubspec.lock is a lockfile; *.g.dart, *.freezed.dart, *.gr.dart, and *.gen.dart are generated paths; and GENERATED CODE - DO NOT MODIFY BY HAND is a generated-code marker, in deleted files too",
-    "limits": "Representative files covering every built-in noise category, .gitattributes override/negation, and config noise.extra."
+    "statement": "For every file in pr.files that no negated ignore rule matches, analyzePr classifies it as noise, with the glob that decided and its source as the exclusion, iff it matches config ignore, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile (including pubspec.lock)/snapshot/mock (including *.mocks.dart)/fixture/generated-path (including *.g.dart, *.freezed.dart, *.gr.dart, and *.gen.dart) rule, or a generated-code marker (including Dart's GENERATED CODE - DO NOT MODIFY BY HAND) in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines), or of the old file (removed patch lines) when the file is deleted; otherwise included, in a vendor/, dist/, or generated/ directory too.",
+    "authority": "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: *.mocks.dart is a mock, and a deleted file is judged by the marker within the first 5 lines of the old file (removed patch lines); issue #33; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: pubspec.lock is a lockfile; *.g.dart, *.freezed.dart, *.gr.dart, and *.gen.dart are generated paths; and GENERATED CODE - DO NOT MODIFY BY HAND is a generated-code marker, in deleted files too; docs/adr/0045-ignore-and-tests-lists.md; issue #187; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: the ignore list replaces noise.extra, an excluded file carries the rule that decided and its source, and a vendor/, dist/, or generated/ directory is no built-in rule",
+    "limits": "Representative files covering every built-in noise category, .gitattributes override/negation, and config ignore. How ignore rules combine is ignore-last-match-decides's promise."
   },
   {
     "id": "analyze-schema-and-stats-consistency",
-    "statement": "For every valid PrData and config, analyzePr(pr, options) returns a Facts object preserving every file once, with accurate stats totals, non-empty exclusionReason on every noise file, no exclusionReason on any included file, and stats.truncated equal to whether included changed lines exceed limits.maxChangedLines.",
-    "authority": "docs/CONCEPT.md §3.3 and §5.3; docs/adr/0003-untrusted-ai-output.md; docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: Facts preserves every file with consistent stats, noise exclusion reasons, and truncation based on included changed lines exceeding maxChangedLines",
+    "statement": "For every valid PrData and config, analyzePr(pr, options) returns a Facts object preserving every file once, with accurate stats totals, an exclusion on every noise file, none on any included file, and stats.truncated equal to whether included changed lines exceed limits.maxChangedLines.",
+    "authority": "docs/CONCEPT.md §3.3 and §5.3; docs/adr/0003-untrusted-ai-output.md; docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: Facts preserves every file with consistent stats, noise exclusion reasons, and truncation based on included changed lines exceeding maxChangedLines; docs/adr/0045-ignore-and-tests-lists.md; issue #187; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an excluded file carries the rule that decided and its source",
     "limits": "Up to 6 files per PR with additions/deletions in [0, 120] and maxChangedLines in [1, 300]."
   },
   {
@@ -39,13 +39,19 @@
     "id": "auth-permission-follows-file-role",
     "statement": "For every PR, the built-in auth keyword rule raises auth-permission only for a file that is neither a test nor a doc and whose diff is not comment-only in the file's own comment syntax, while a risk.authPaths match raises it for any file. In a language with /* */ comments, a run of consecutive lines starting with `*` counts as comment when it reaches the comment's opening or closing line within the hunk, or fills the whole hunk.",
     "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: in a language with /* */ comments, a run of consecutive lines starting with * is a comment when it reaches the comment's opening or closing line within the hunk or fills the whole hunk; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR."
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts; up to 5 files per PR."
   },
   {
     "id": "board-shows-coverage",
     "statement": "For every board, the coverage section shows, as facts, the depth of the analysis, how many of the source files it read, and every unjudged item with its language and files, escaped; and the board says all clear only when nothing is unjudged, both sides of the change were read, and no source file was left out.",
     "authority": "docs/adr/0026-language-support-tiers.md; issue #127; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: the board tells what was not judged apart from what was not found, and withholds the all-clear while anything is unjudged, the analysis is shallow, or files were cut",
     "limits": "Boards with no signals and no discrepancies, in Japanese and English, with a narrative that leaves nothing open or with none. What else withholds the all-clear, the notes beside the none-detected messages, and the styling are not checked."
+  },
+  {
+    "id": "board-shows-excluded-files",
+    "statement": "For every board, the list of excluded files holds every excluded file once and no other file, each with the escaped glob that excluded it, or the generated-code marker when it has no glob, and the source of that rule.",
+    "authority": "docs/adr/0045-ignore-and-tests-lists.md; issue #187; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an excluded file stays on the board with the rule that decided and where that rule lives",
+    "limits": "Facts-only boards of up to four files, in Japanese and English; the styling is not checked."
   },
   {
     "id": "board-shows-export-changes",
@@ -81,7 +87,7 @@
     "id": "ci-deploy-one-signal-per-pr",
     "statement": "For every PrData, analyzePr emits exactly one high ci-deploy signal when at least one changed file that is neither a test nor a doc matches a CI or deployment path, and none otherwise; its evidence lists every matching file exactly once in path order.",
     "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: ci-deploy is one signal for the whole PR with the files as its evidence, and test and doc files do not count; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences, and the evidence already gives the number of files; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
-    "limits": "File names matched case-sensitively; no renamed files, which count by their new path; distinct paths in one PR; which signals other than ci-deploy fire is owned by the other analyze oracles; up to 6 files."
+    "limits": "File names matched case-sensitively; no renamed files, which count by their new path; distinct paths in one PR; which signals other than ci-deploy fire is owned by the other analyze oracles; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts; up to 6 files."
   },
   {
     "id": "code-risks-deterministic-order-independent-no-throw",
@@ -93,13 +99,13 @@
     "id": "config-env-follows-file-role",
     "statement": "For every PR, config-env is raised for a .env file whatever its role, and for any other file iff it is neither a test nor a doc and its diff adds an environment reference; a config/ directory alone never raises it.",
     "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: config-env from added environment references skips test and doc files; .env files always raise config-env; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: a config/ directory alone never raises config-env; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. A bare .env name is judged by the analyze-pr oracle."
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts; up to 5 files per PR. A bare .env name is judged by the analyze-pr oracle."
   },
   {
     "id": "db-migration-follows-file-role",
     "statement": "For every PR, db-migration is raised only for migration paths and SQL files that are neither tests nor docs, including comment-only edits.",
     "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: db-migration skips test and doc files and still fires on comment-only edits; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. schema.prisma is judged by the analyze-pr oracle."
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts; up to 5 files per PR. schema.prisma is judged by the analyze-pr oracle."
   },
   {
     "id": "dep-graph-changed-marking-and-one-hop-scope",
@@ -144,10 +150,28 @@
     "limits": "Snapshots given to the analysis; reading them from git is checked by unit tests. A pull request with only noise files is patch-only."
   },
   {
+    "id": "ignore-covers-a-move-at-both-ends",
+    "statement": "For every moved file, the ignore list excludes it only when the last match for its path at base and the last match for its path at head both ignore it; otherwise the other rules decide as if the list did not ignore it.",
+    "authority": "docs/adr/0045-ignore-and-tests-lists.md; issue #187; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a moved file is ignored only when both its old and its new path match",
+    "limits": "Up to four changed files from eighteen kinds in twelve directories, and up to four rules per list. A path at base that only a built-in rule or .gitattributes names does not count as ignored."
+  },
+  {
+    "id": "ignore-last-match-decides",
+    "statement": "For every changed file, the last matching rule of the built-in rules, .gitattributes, and the ignore list, in that order, decides whether the file is excluded, and an excluded file carries that rule's source and glob.",
+    "authority": "docs/adr/0045-ignore-and-tests-lists.md; issue #187; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: the ignore list comes after the built-in rules and .gitattributes, the last match decides, a line starting with ! undoes the rules before it, a glob ending in / covers everything inside, and generated/, vendor/, and dist/ are no longer built in",
+    "limits": "Up to four changed files from eighteen kinds in twelve directories, and up to four rules per list. A generated-code marker has no glob. An unset linguist-generated undoes only .gitattributes lines, never a built-in rule."
+  },
+  {
+    "id": "ignored-files-raise-nothing",
+    "statement": "For every changed file that the ignore list excludes, no signal and no unjudged item cites it except a suspected secret or a change to Behavvy's own settings, and a file that only another rule excludes still raises the signals of its path and patch.",
+    "authority": "docs/adr/0045-ignore-and-tests-lists.md; issue #187; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an ignored file raises no signal, even one that risk.auth_paths names, except secret-suspect and a change to Behavvy's settings; a file that a built-in rule or .gitattributes excludes keeps its signals",
+    "limits": "Up to four changed files from eighteen kinds in twelve directories, and up to four rules per list. That an unchanged ignored file is not read is checked by worktree.test.ts. verificationFiles does not look at the ignore list."
+  },
+  {
     "id": "module-dependency-new-on-new-edge",
     "statement": "For every repository snapshot with its base commit and every config, when risk.module_dependencies is true, module-dependency-new (medium) fires once per directory pair (from, to) such that some file in from that is neither a test, a doc, nor a changed file classified as noise imports a file in to at head and no such file in from did at base, citing those files; a file whose content the snapshot could not read on a side is absent on that side; when it is false or unset, none fires.",
     "authority": "docs/adr/0002-board-checks-behavior-against-purpose.md (architecture boundaries are a specification and constraint change); issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: module-dependency-new (medium) fires for each new directory pair whose importer is neither a test, a doc, nor a changed noise file, only with the base commit; a file the snapshot cannot read is absent on that side; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: it fires only when risk.module_dependencies is true; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
-    "limits": "TypeScript, in Markdown files too, with relative imports only; three source directories, a docs directory and five names per directory; a snapshot without its base commit, or a run without a snapshot, raises nothing; a PR that changes only noise files raises nothing, since deep analysis is skipped for it; unchanged files are not classified as noise."
+    "limits": "TypeScript, in Markdown files too, with relative imports only; three source directories, a docs directory and five names per directory; a snapshot without its base commit, or a run without a snapshot, raises nothing; a PR that changes only noise files raises nothing, since deep analysis is skipped for it; unchanged files are not classified as noise; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts."
   },
   {
     "id": "over-engineering-single-implementation-abstraction",
@@ -177,7 +201,7 @@
     "id": "schema-definition-files",
     "statement": "For every changed file that is neither a test nor a doc and whose path is an interface definition (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi.{yaml,yml,json}, swagger.{yaml,yml,json}), schema-definition fires once: high when the file loses a line, medium otherwise.",
     "authority": "docs/adr/0002-board-checks-behavior-against-purpose.md; issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: interface definition files (*.proto, *.graphql, *.gql, *.avsc, *.schema.json, openapi and swagger in YAML or JSON) are a data-structure change, detected by path; schemas written as values in code, such as Zod, are not detected; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
-    "limits": "File names matched case-sensitively; no definition has a doc's extension, so none here is a doc; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; up to 5 files."
+    "limits": "File names matched case-sensitively; no definition has a doc's extension, so none here is a doc; no noise or renamed files; a few fixed lines per role, so a public-api loss comes only from `export function` declarations; which signals other than schema-definition fire is owned by the other analyze oracles; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts; up to 5 files."
   },
   {
     "id": "snapshot-bulk-update-at-20",
@@ -189,7 +213,7 @@
     "id": "test-deletion-pairs-implementation",
     "statement": "For every deleted, included test file holding test code (not a doc, a data file, or under testdata/), test-deletion is low and carries the paths of the deleted implementations when an included code file with the same subject is deleted in the same PR, and high without any otherwise.",
     "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences: the deleted implementations are a list of paths; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. Pairing is by file name only."
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts; up to 5 files per PR. Pairing is by file name only."
   },
   {
     "id": "test-disabled-on-net-increase",
@@ -201,7 +225,13 @@
     "id": "test-insufficient-counts-code-files",
     "statement": "For every PR, test-insufficient fires iff the included code files (not tests, docs, data files including .env, .github/**, noise, or Rust files, whose inline tests a path cannot show) change at least 50 lines and no included test file holding test code (not a doc, a data file, or under testdata/) changed, and it cites only those code files.",
     "authority": "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: Rust files are neither counted nor cited, since a path cannot show their inline tests; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR."
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts; up to 5 files per PR."
+  },
+  {
+    "id": "tests-last-match-decides",
+    "statement": "For every file, the last matching rule of the built-in test rules and the tests list, in that order, decides whether it is a test, and every signal, export change, unjudged item, and verification file follows that one answer.",
+    "authority": "docs/adr/0045-ignore-and-tests-lists.md; issue #187; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: the tests list comes after the built-in test rules, the last match decides, a line starting with ! undoes the rules before it, and e2e/ is no longer built in",
+    "limits": "Up to four changed files from eighteen kinds in twelve directories, and up to four rules per list. A document or data file in a tests glob is no test code. A code file there counts as a verification file even when it is a helper, and a file under testdata/ stays a test input unless a ! line undoes it."
   },
   {
     "id": "validate-narrative-accepts-valid",
@@ -243,6 +273,6 @@
     "id": "verification-files-follow-file-role",
     "statement": "For every PR and head file listing, facts.verificationFiles lists once each, in UTF-16 order, every path in pr.headFiles or among the PR's files that are not deleted that its ecosystem's default test runner would collect: its file name carries a test marker (*.test.*, *_test.*, test_*.py, *Test.java, ...), or it is a JavaScript or TypeScript file under __tests__/, or a .rs file directly in a tests/ directory. It never lists a snapshot, a doc, a data file, a file under testdata/, or conftest.py.",
     "authority": "docs/adr/0016-mapping-behavior-to-verification.md; Issue #45; Decision by Kei-naga (GitHub Kei-naga), 2026-12-17: a file the PR keeps counts even when the head listing is missing or truncated, and a deleted one does not; Issue #90; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: facts.verificationFiles holds only the files a default test runner collects, so test support code, placeholders, and snapshots in test directories are not verification evidence; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
-    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR. Collection follows each runner's default; a repository's own runner configuration (Jest testMatch, Cargo [[test]] targets, tests/<dir>/main.rs) is not read. Also drawn: __tests__/, files directly in a directory, __snapshots__/, .rs, .js, conftest.py, .gitkeep-style dotfiles, and .snap. Up to 4 files at head besides the PR's own."
+    "limits": "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts; up to 5 files per PR. Collection follows each runner's default; a repository's own runner configuration (Jest testMatch, Cargo [[test]] targets, tests/<dir>/main.rs) is not read. Also drawn: __tests__/, files directly in a directory, __snapshots__/, .rs, .js, conftest.py, .gitkeep-style dotfiles, and .snap. Up to 4 files at head besides the PR's own."
   }
 ]

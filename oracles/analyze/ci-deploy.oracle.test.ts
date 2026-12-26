@@ -45,7 +45,7 @@ import type { PrData } from "../../src/core/schemas/index.js";
 const AUTHORITY_CI_DEPLOY =
   "docs/adr/0005-deterministic-shallow-analysis.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: ci-deploy is one signal for the whole PR with the files as its evidence, and test and doc files do not count; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences, and the evidence already gives the number of files; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role";
 const LIMITS =
-  "File names matched case-sensitively; no renamed files, which count by their new path; distinct paths in one PR; which signals other than ci-deploy fire is owned by the other analyze oracles; up to 6 files.";
+  "File names matched case-sensitively; no renamed files, which count by their new path; distinct paths in one PR; which signals other than ci-deploy fire is owned by the other analyze oracles; no ignore or tests list is configured, whose effect is owned by file-handling.oracle.test.ts; up to 6 files.";
 
 const MAX_FILES = 6;
 
@@ -82,12 +82,13 @@ const SHAPES: Record<Role, ReadonlyArray<(i: number) => string>> = {
     (i) => `deploy/run${i}.sh`,
     (i) => `Ops/deploy/nested/run${i}.ts`,
     (i) => `docs/deploy/guide${i}.txt`,
+    (i) => `e2e/k8s/app${i}.yaml`,
   ],
   "pipeline-noise": [(i) => `fixtures/deploy/run${i}.sh`],
   "pipeline-test": [
     (i) => `tests/app${i}/Dockerfile`,
     (i) => `deploy/run${i}.test.ts`,
-    (i) => `e2e/k8s/app${i}.yaml`,
+    (i) => `src/test/k8s/app${i}.yaml`,
   ],
   "pipeline-doc": [(i) => `deploy/README${i}.md`, (i) => `.github/workflows/README${i}.md`],
   lookalike: [

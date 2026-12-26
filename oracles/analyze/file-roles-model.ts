@@ -238,13 +238,12 @@ export const ALL_FLAVORS: ReadonlyArray<string> = Object.entries(NAMINGS_BY_EXT)
   ([ext, namings]) => namings.map((naming) => `${ext}:${naming}`),
 );
 
-// The approved test directories. `spec/` is a test directory for Ruby only; `testing/` and
+// The approved test directories. `spec/` is a test directory for Ruby only; `e2e/`, `testing/`, and
 // `src/abTest/` are look-alikes that the convention list leaves out.
 const TEST_PREFIXES: ReadonlySet<Prefix> = new Set<Prefix>([
   "tests",
   "test",
   "__tests__",
-  "e2e",
   "testdata",
   "integration_test",
   "test_driver",

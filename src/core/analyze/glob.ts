@@ -91,3 +91,31 @@ export function createGlobMatcher(
     );
   };
 }
+
+export interface GlobRuleMatch {
+  /** The rule as the list writes it. */
+  pattern: string;
+  /** Whether the rule starts with `!`, which undoes the rules before it. */
+  negated: boolean;
+}
+
+/**
+ * Finds the last rule of an ordered list that matches a path, as `.gitignore` reads its lines: a
+ * rule that starts with `!` undoes the ones before it, and `dir/` covers everything inside `dir`.
+ */
+export function createLastMatch(
+  rules: ReadonlyArray<string>,
+): (filePath: string) => GlobRuleMatch | undefined {
+  const compiled = rules
+    .map((rule) => {
+      const pattern = rule.trim();
+      const negated = pattern.startsWith("!");
+      const glob = negated ? pattern.slice(1) : pattern;
+      return {
+        match: { pattern, negated },
+        matches: createGlobMatcher([glob.endsWith("/") ? `${glob}**` : glob]),
+      };
+    })
+    .reverse();
+  return (filePath) => compiled.find(({ matches }) => matches(filePath))?.match;
+}

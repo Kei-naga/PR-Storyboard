@@ -10,7 +10,7 @@
   {
     "id": "analyze-pr-ignores-gitattributes-negation",
     "source": "src/core/analyze/analyze-pr.ts",
-    "find": "      case \"gen-\":\n        generated = false;\n        break;",
+    "find": "      case \"gen-\":\n        generated = undefined;\n        break;",
     "replace": "      case \"gen-\":\n        break;",
     "intent": "ignore -linguist-generated negation in .gitattributes",
     "author": "issue-9"
@@ -66,8 +66,8 @@
   {
     "id": "analyze-pr-ci-deploy-counts-tests-and-docs",
     "source": "src/core/analyze/analyze-pr.ts",
-    "find": "    .filter((filePath) => isPlainPath(filePath) && matchesAnyGlob(filePath, CI_DEPLOY_PATTERNS))",
-    "replace": "    .filter((filePath) => matchesAnyGlob(filePath, CI_DEPLOY_PATTERNS))",
+    "find": "      (filePath) => roles.isPlainPath(filePath) && matchesAnyGlob(filePath, CI_DEPLOY_PATTERNS),",
+    "replace": "      (filePath) => matchesAnyGlob(filePath, CI_DEPLOY_PATTERNS),",
     "intent": "count test and doc files as CI or deployment configuration",
     "author": "issue-84"
   }

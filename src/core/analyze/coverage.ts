@@ -6,10 +6,10 @@ import {
   type Unjudged,
 } from "../schemas/index.js";
 import {
+  DEFAULT_FILE_ROLES,
+  type FileRoles,
   isDataPath,
   isDocPath,
-  isTestCodePath,
-  isTestInputPath,
   splitFileName,
 } from "./file-roles.js";
 import { matchGlob } from "./glob.js";
@@ -20,27 +20,30 @@ const MANIFESTS = LANGUAGES.flatMap(({ name, manifests = [] }) =>
   manifests.map((manifest) => ({ ...manifest, language: name })),
 );
 
-const isProgram = (path: string, extension: string): boolean =>
+const isProgram = (path: string, extension: string, roles: FileRoles): boolean =>
   extension !== "" &&
   !NON_PROGRAM_EXTENSIONS.has(extension) &&
   !matchGlob(path, "Dockerfile.*") &&
   !isDocPath(path) &&
   !isDataPath(path) &&
-  !isTestInputPath(path);
+  !roles.isTestInputPath(path);
 
-function unjudgedItemsOf({ path, status }: FactFile): Array<[item: JudgedItem, language: string]> {
+function unjudgedItemsOf(
+  { path, status }: FactFile,
+  roles: FileRoles,
+): Array<[item: JudgedItem, language: string]> {
   const { extension } = splitFileName(path);
   const definition = languageOfExtension(extension);
   const manifest = MANIFESTS.find((candidate) => matchGlob(path, candidate.path));
   const items: Array<[JudgedItem, string]> = [];
 
   // `go.mod` or `App.csproj` is a known format, not a program in an unknown language.
-  if (isProgram(path, extension) && (definition !== undefined || manifest === undefined)) {
+  if (isProgram(path, extension, roles) && (definition !== undefined || manifest === undefined)) {
     const language = definition?.name ?? `.${extension}`;
     if (definition?.grammars?.[extension] === undefined) {
       items.push(["syntax", language]);
     }
-    if (status !== "deleted" && isTestCodePath(path)) {
+    if (status !== "deleted" && roles.isTestCodePath(path)) {
       if (definition?.disablingMarkers === undefined) items.push(["disabling", language]);
       if (definition?.assertions === undefined) items.push(["assertions", language]);
     }
@@ -52,13 +55,16 @@ function unjudgedItemsOf({ path, status }: FactFile): Array<[item: JudgedItem, l
 }
 
 /** The items that apply to the changed files but that no definition covers for their language. */
-export function findUnjudged(files: ReadonlyArray<FactFile>): Array<Unjudged> {
+export function findUnjudged(
+  files: ReadonlyArray<FactFile>,
+  roles: FileRoles = DEFAULT_FILE_ROLES,
+): Array<Unjudged> {
   const byItem = new Map(
     JudgedItemSchema.options.map((item) => [item, new Map<string, Array<string>>()]),
   );
   for (const file of files) {
     if (file.classification === "noise") continue;
-    for (const [item, language] of unjudgedItemsOf(file)) {
+    for (const [item, language] of unjudgedItemsOf(file, roles)) {
       const byLanguage = byItem.get(item) as Map<string, Array<string>>;
       byLanguage.set(language, [...(byLanguage.get(language) ?? []), file.path]);
     }

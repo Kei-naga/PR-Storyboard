@@ -1,4 +1,4 @@
-import type { Facts, PrData } from "../schemas/index.js";
+import type { FactFile, Facts, PrData } from "../schemas/index.js";
 import { type AnalyzePrOptions, analyzePr } from "./analyze-pr.js";
 import { detectSettingsChanges, resolveAnalysisSettings } from "./base-settings.js";
 import {
@@ -6,8 +6,11 @@ import {
   createRegexCodeParser,
   createTreeSitterCodeParser,
 } from "./code-parser.js";
+import { DEFAULT_STORYBOARD_CONFIG } from "./config.js";
 import { measureRepositoryCoverage } from "./coverage.js";
 import { buildDependencyGraph, type RepoFileSnapshot } from "./dependency-graph.js";
+import { createFileRoles } from "./file-roles.js";
+import { createLastMatch } from "./glob.js";
 import { detectModuleDependencyRisks } from "./module-dependencies.js";
 import { detectOverEngineeringSignals } from "./over-engineering.js";
 import { detectExportChanges, detectPublicApiChanges, type FileContentPair } from "./public-api.js";
@@ -57,6 +60,16 @@ function buildPatchOnlyFallback(
   return { repoFiles, changedFilePairs };
 }
 
+/** A changed file is judged with both of its paths, so its own exclusion wins over the list. */
+function createIgnoreCheck(
+  files: ReadonlyArray<FactFile>,
+  ignore: ReadonlyArray<string>,
+): (filePath: string) => boolean {
+  const changed = new Map(files.map((file) => [file.path, file.exclusion?.source === "config"]));
+  const lastMatch = createLastMatch(ignore);
+  return (filePath) => changed.get(filePath) ?? lastMatch(filePath)?.negated === false;
+}
+
 export async function resolveCodeParser(
   explicitParser?: CodeParser,
   loadDefaultParser: () => Promise<CodeParser> = createTreeSitterCodeParser,
@@ -76,6 +89,8 @@ export async function analyzePrDeep(
   options: AnalyzePrDeepOptions = {},
 ): Promise<Facts> {
   const settings = resolveAnalysisSettings(pr, options);
+  const config = settings.config ?? DEFAULT_STORYBOARD_CONFIG;
+  const roles = createFileRoles(config.tests);
   const baseFacts = analyzePr(pr, settings);
   const settingsRisks = detectSettingsChanges(pr.files);
   const includedPathsList = baseFacts.files
@@ -92,7 +107,12 @@ export async function analyzePrDeep(
   let snapshot: RepoAnalysisSnapshot | undefined = options.repoSnapshot;
   if (snapshot === undefined && options.repoDir !== undefined) {
     try {
-      snapshot = await tryLoadRepoAnalysisSnapshotFromGit(options.repoDir, pr, includedPathsSet);
+      snapshot = await tryLoadRepoAnalysisSnapshotFromGit(
+        options.repoDir,
+        pr,
+        includedPathsSet,
+        createIgnoreCheck(baseFacts.files, config.ignore),
+      );
     } catch {
       snapshot = undefined;
     }
@@ -116,16 +136,17 @@ export async function analyzePrDeep(
   }
 
   const dependencyGraph = buildDependencyGraph(repoFiles, includedPathsList, parser);
-  const exportChanges = detectExportChanges(changedFilePairs, parser);
+  const exportChanges = detectExportChanges(changedFilePairs, parser, roles);
   const publicApiRisks = detectPublicApiChanges(
     changedFilePairs,
     exportChanges,
-    settings.config?.risk.publicApiPaths,
+    config.risk.publicApiPaths,
+    roles,
   );
   const overEngineeringRisks = hasFullRepoSnapshot
-    ? detectOverEngineeringSignals(repoFiles, changedFilePairs, parser)
+    ? detectOverEngineeringSignals(repoFiles, changedFilePairs, parser, roles)
     : [];
-  const moduleRisks = detectModuleDependencyRisks(pr, baseFacts, snapshot, parser, settings.config);
+  const moduleRisks = detectModuleDependencyRisks(pr, baseFacts, snapshot, parser, config, roles);
 
   const mergedRisks = orderRisks([
     ...baseFacts.risks,

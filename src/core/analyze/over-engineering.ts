@@ -2,7 +2,7 @@ import type { FactRiskSignal } from "../schemas/index.js";
 import type { CodeParser } from "./code-parser.js";
 import { classifyRisk, type RiskDraft } from "./constraint-signals.js";
 import { normalizeRepoPath, type RepoFileSnapshot } from "./dependency-graph.js";
-import { isDocPath, isTestPath } from "./file-roles.js";
+import { DEFAULT_FILE_ROLES, type FileRoles } from "./file-roles.js";
 import type { FileContentPair } from "./public-api.js";
 import { orderRisks } from "./risk-order.js";
 
@@ -15,6 +15,7 @@ export function detectOverEngineeringSignals(
   repoFiles: ReadonlyArray<RepoFileSnapshot>,
   changedFiles: ReadonlyArray<FileContentPair>,
   parser: CodeParser,
+  roles: FileRoles = DEFAULT_FILE_ROLES,
 ): Array<FactRiskSignal> {
   const implByTarget = new Map<string, Map<string, Implementation>>();
   for (const file of repoFiles) {
@@ -40,7 +41,7 @@ export function detectOverEngineeringSignals(
       continue;
     }
     const normalizedPath = normalizeRepoPath(file.path);
-    if (isTestPath(normalizedPath) || isDocPath(normalizedPath)) {
+    if (!roles.isPlainPath(normalizedPath)) {
       continue;
     }
 

@@ -17,7 +17,7 @@ const file = (path: string, rest: Partial<PrFile> = {}): PrFile => ({
   ...rest,
 });
 
-const HIDE = 'noise:\n  extra: ["src/secret/**"]\n';
+const HIDE = 'ignore: ["src/secret/**"]\n';
 const GENERATED = "src/secret/** linguist-generated\n";
 
 async function analyze(
@@ -52,7 +52,7 @@ describe("the settings a change is analyzed with", () => {
   it("does not let a change hide its own files, and reports the attempt", async () => {
     const { included, settings } = await analyze([
       file("src/secret/b.ts"),
-      file(".behavvy.yml", { patch: '@@ -0,0 +1,2 @@\n+noise:\n+  extra: ["src/secret/**"]' }),
+      file(".behavvy.yml", { patch: '@@ -0,0 +1 @@\n+ignore: ["src/secret/**"]' }),
       file(".gitattributes", { patch: "@@ -0,0 +1 @@\n+src/secret/** linguist-generated" }),
     ]);
     expect(included).toContain("src/secret/b.ts");
@@ -71,7 +71,7 @@ describe("the settings a change is analyzed with", () => {
 
   it("uses the settings it is given instead of the ones at the base, even invalid ones", async () => {
     const files = [file("src/a.ts"), file("src/secret/b.ts")];
-    const config = parseStoryboardConfig('noise:\n  extra: ["src/a.ts"]\n');
+    const config = parseStoryboardConfig('ignore: ["src/a.ts"]\n');
     for (const base of [HIDE, "language: EN\n"]) {
       expect((await analyze(files, { config: base }, { config })).included).toEqual([
         "src/secret/b.ts",
@@ -126,7 +126,7 @@ describe("the settings a change is analyzed with", () => {
 
   it("reports a settings change that the base config leaves out of the board", async () => {
     const { included, settings } = await analyze([file(".behavvy.yml")], {
-      config: 'noise:\n  extra: [".behavvy.yml"]\n',
+      config: 'ignore: [".behavvy.yml"]\n',
     });
     expect(included).toEqual([]);
     expect(settings).toHaveLength(1);

@@ -5,7 +5,7 @@
  *
  * ```ts
  * analyzePr(prWithLockfileAndCode, { config })
- * // → Facts: package-lock.json is "noise" ("lockfile"), code is "included" (no exclusionReason)
+ * // → Facts: package-lock.json is "noise" by the built-in rule "package-lock.json", code is "included"
  *
  * analyzePr(prWithGitattributesNegation, { gitattributes: "*.pb.go linguist-generated\n*.pb.go -linguist-generated" })
  * // → Facts: last matching .gitattributes rule wins, so foo.pb.go stays "included"
@@ -22,7 +22,7 @@
  * matched secret literals into board output, or emits order-dependent risks when `pr.files` arrives
  * in a different order.
  *
- * Four mechanisms govern `analyzePr`: file classification (`.behavvy.yml` `noise.extra`,
+ * Four mechanisms govern `analyzePr`: file classification (`.behavvy.yml` `ignore`,
  * `.gitattributes` `linguist-generated`/`linguist-vendored` with last-match negation, built-in
  * lockfile/snapshot/mock/fixture/generated-path rules, and comment-line generated-code patch
  * markers within the first 5 lines of the new file, or of the old file when it is deleted), unified
@@ -36,26 +36,30 @@
  *
  * For every valid `PrData` and config, `analyzePr(pr, options)` returns a `Facts` object where
  * every file in `pr.files` appears once, `stats.totalFiles === files.length`,
- * `stats.includedFiles + stats.excludedFiles === stats.totalFiles`, every `"noise"` file has a
- * non-empty `exclusionReason`, every `"included"` file has no `exclusionReason`, and
+ * `stats.includedFiles + stats.excludedFiles === stats.totalFiles`, every `"noise"` file has an
+ * `exclusion` naming its source, every `"included"` file has no `exclusion`, and
  * `stats.truncated` is true iff included changed lines exceed `limits.maxChangedLines`
  * (docs/CONCEPT.md §3.3 and §5.3; docs/adr/0003-untrusted-ai-output.md;
  * docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga),
  * 2026-12-11).
  *
- * For every file in `pr.files`, `analyzePr` classifies it as `"noise"` with a deterministic
- * `exclusionReason` iff it matches `.behavvy.yml` `noise.extra`, an active `.gitattributes`
+ * For every file in `pr.files` that no negated `ignore` rule matches, `analyzePr` classifies it as
+ * `"noise"`, with the glob that decided and its source as the `exclusion`, iff it matches
+ * `.behavvy.yml` `ignore`, an active `.gitattributes`
  * `linguist-generated`/`linguist-vendored` rule (last match wins, honoring `-attr`/`=false`), a
  * built-in lockfile (including Dart's `pubspec.lock`)/snapshot/mock (including Dart's
  * `*.mocks.dart`)/fixture/generated-path (including Dart's `*.g.dart`, `*.freezed.dart`,
  * `*.gr.dart`, and `*.gen.dart`) rule, or a generated-code patch marker (including Dart's
  * `GENERATED CODE - DO NOT MODIFY BY HAND`) in a comment line (`//`, `#`, `/*`, `*`, `--`,
  * `<!--`) within the first 5 lines of the new file, or of the old file when the file is deleted;
- * otherwise `"included"`. A deleted generated file that counts as included raises risks nobody can act on,
+ * otherwise `"included"`. A `vendor/`, `dist/`, or `generated/` directory alone decides nothing,
+ * since some repositories keep hand-written code there. A deleted generated file that counts as included raises risks nobody can act on,
  * such as a high `test-deletion` for a generated mock
  * (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga),
  * 2026-12-12; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22; issue #33; Decision
- * by Kei-naga (GitHub Kei-naga), 2026-12-25).
+ * by Kei-naga (GitHub Kei-naga), 2026-12-25; docs/adr/0045-ignore-and-tests-lists.md; issue #187;
+ * Decision by Kei-naga (GitHub Kei-naga), 2026-12-26). How `ignore` rules combine is owned by
+ * file-handling.oracle.test.ts.
  *
  * For every file in `pr.files`, `changedLineRanges` contains one closed interval `{ start, end }`
  * (`1 <= start <= end`) per unified diff hunk in `file.patch` with `newCount > 0`, and is empty
@@ -74,7 +78,7 @@
  * owned by verification-changes.oracle.test.ts; these histories raise none of them.
  *
  * For every `PrData` and config, `analyzePr` is deterministic across repeated calls, and permuting
- * `pr.files` preserves each file's classification, `exclusionReason`, `changedLineRanges`, `stats`,
+ * `pr.files` preserves each file's classification, `exclusion`, `changedLineRanges`, `stats`,
  * and the emitted risk signal set (docs/adr/0010-test-strategy.md; Decision by Kei-naga (GitHub
  * Kei-naga), 2026-12-11).
  *
@@ -96,6 +100,7 @@ import {
   type StoryboardConfig,
 } from "../../src/core/analyze/index.js";
 import type {
+  Exclusion,
   FactFile,
   Facts,
   PrData,
@@ -104,9 +109,9 @@ import type {
 } from "../../src/core/schemas/index.js";
 
 const AUTHORITY_STATS =
-  "docs/CONCEPT.md §3.3 and §5.3; docs/adr/0003-untrusted-ai-output.md; docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: Facts preserves every file with consistent stats, noise exclusion reasons, and truncation based on included changed lines exceeding maxChangedLines";
+  "docs/CONCEPT.md §3.3 and §5.3; docs/adr/0003-untrusted-ai-output.md; docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: Facts preserves every file with consistent stats, noise exclusion reasons, and truncation based on included changed lines exceeding maxChangedLines; docs/adr/0045-ignore-and-tests-lists.md; issue #187; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an excluded file carries the rule that decided and its source";
 const AUTHORITY_NOISE =
-  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: *.mocks.dart is a mock, and a deleted file is judged by the marker within the first 5 lines of the old file (removed patch lines); issue #33; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: pubspec.lock is a lockfile; *.g.dart, *.freezed.dart, *.gr.dart, and *.gen.dart are generated paths; and GENERATED CODE - DO NOT MODIFY BY HAND is a generated-code marker, in deleted files too";
+  "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: noise classification applies config noise.extra, .gitattributes linguist-generated/vendored (last match wins with negation), built-in path/lockfile rules, and comment-line generated patch markers (//, #, /*, *, --, <!--) within the first 5 lines of the new file; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: *.mocks.dart is a mock, and a deleted file is judged by the marker within the first 5 lines of the old file (removed patch lines); issue #33; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: pubspec.lock is a lockfile; *.g.dart, *.freezed.dart, *.gr.dart, and *.gen.dart are generated paths; and GENERATED CODE - DO NOT MODIFY BY HAND is a generated-code marker, in deleted files too; docs/adr/0045-ignore-and-tests-lists.md; issue #187; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: the ignore list replaces noise.extra, an excluded file carries the rule that decided and its source, and a vendor/, dist/, or generated/ directory is no built-in rule";
 const AUTHORITY_RANGES =
   "docs/adr/0003-untrusted-ai-output.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-11: changedLineRanges extracts [newStart, newStart + newCount - 1] for each unified diff hunk with newCount > 0";
 const AUTHORITY_RISKS =
@@ -130,6 +135,7 @@ type NoiseCaseKind =
   | "mock"
   | "fixture"
   | "generated-path"
+  | "directory-near-miss"
   | "generated-marker-do-not-edit"
   | "generated-marker-at-generated"
   | "generated-marker-hash-comment"
@@ -161,7 +167,7 @@ type NoiseCaseKind =
   | "gitattributes-vendored-negated"
   | "gitattributes-comment-and-nonmatch"
   | "gitattributes-both-attrs-order"
-  | "config-extra-noise";
+  | "config-ignore";
 
 interface NoiseCasePlan {
   kind: NoiseCaseKind;
@@ -260,6 +266,7 @@ const noiseCaseKindArbitrary: fc.Arbitrary<NoiseCaseKind> = fc.constantFrom(
   "mock" as const,
   "fixture" as const,
   "generated-path" as const,
+  "directory-near-miss" as const,
   "generated-marker-do-not-edit" as const,
   "generated-marker-at-generated" as const,
   "generated-marker-hash-comment" as const,
@@ -291,7 +298,7 @@ const noiseCaseKindArbitrary: fc.Arbitrary<NoiseCaseKind> = fc.constantFrom(
   "gitattributes-vendored-negated" as const,
   "gitattributes-comment-and-nonmatch" as const,
   "gitattributes-both-attrs-order" as const,
-  "config-extra-noise" as const,
+  "config-ignore" as const,
 );
 
 const noiseCasePlanArbitrary: fc.Arbitrary<NoiseCasePlan> = fc.record({
@@ -404,7 +411,8 @@ function makeBasePr(files: ReadonlyArray<PrFile>): PullRequestData {
 function makeConfig(overrides: Partial<StoryboardConfig> = {}): StoryboardConfig {
   return {
     language: overrides.language ?? "ja",
-    noise: { extra: overrides.noise?.extra ?? [] },
+    ignore: overrides.ignore ?? [],
+    tests: overrides.tests ?? [],
     risk: { authPaths: overrides.risk?.authPaths ?? [] },
     limits: { maxChangedLines: overrides.limits?.maxChangedLines ?? DEFAULT_LIMIT },
   };
@@ -414,7 +422,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
   pr: PrData;
   options: AnalyzePrOptions;
   expectedClassification: "included" | "noise";
-  expectedReason: string | undefined;
+  expectedExclusion: Exclusion | undefined;
 } {
   const idx = plan.fileIndex;
   switch (plan.kind) {
@@ -431,7 +439,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "lockfile":
       return {
@@ -445,7 +453,10 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "lockfile",
+        expectedExclusion: {
+          source: "built-in",
+          pattern: idx % 2 === 0 ? "package-lock.json" : "yarn.lock",
+        },
       };
     case "snapshot":
       return {
@@ -462,7 +473,10 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "snapshot",
+        expectedExclusion: {
+          source: "built-in",
+          pattern: idx % 2 === 0 ? "**/__snapshots__/**" : "*.snap",
+        },
       };
     case "mock":
       return {
@@ -477,7 +491,10 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "mock",
+        expectedExclusion: {
+          source: "built-in",
+          pattern: idx % 2 === 0 ? "**/__mocks__/**" : "*.mock.*",
+        },
       };
     case "fixture":
       return {
@@ -491,7 +508,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "fixture",
+        expectedExclusion: { source: "built-in", pattern: "**/fixtures/**" },
       };
     case "generated-path":
       return {
@@ -501,7 +518,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
               idx % 3 === 0
                 ? `src/__generated__/schema-${idx}.ts`
                 : idx % 3 === 1
-                  ? `vendor/lib-${idx}/index.js`
+                  ? `public/site-${idx}.min.css`
                   : `public/bundle-${idx}.min.js`,
             status: "modified",
             additions: 100,
@@ -510,7 +527,25 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-path",
+        expectedExclusion: {
+          source: "built-in",
+          pattern: ["**/__generated__/**", "*.min.css", "*.min.js"][idx % 3] as string,
+        },
+      };
+    case "directory-near-miss":
+      // Directory names that a repository may use for hand-written code.
+      return {
+        pr: makeBasePr([
+          {
+            path: `${["vendor", "packages/ui/dist", "src/generated"][idx % 3]}/lib-${idx}.ts`,
+            status: "modified",
+            additions: 5,
+            deletions: 1,
+          },
+        ]),
+        options: {},
+        expectedClassification: "included",
+        expectedExclusion: undefined,
       };
     case "generated-marker-do-not-edit":
       return {
@@ -526,7 +561,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-marker",
+        expectedExclusion: { source: "built-in" },
       };
     case "generated-marker-at-generated":
       return {
@@ -541,7 +576,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-marker",
+        expectedExclusion: { source: "built-in" },
       };
     case "generated-marker-hash-comment":
       return {
@@ -556,7 +591,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-marker",
+        expectedExclusion: { source: "built-in" },
       };
     case "generated-marker-block-comment-open":
       return {
@@ -571,7 +606,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-marker",
+        expectedExclusion: { source: "built-in" },
       };
     case "generated-marker-sql-comment":
       return {
@@ -586,7 +621,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-marker",
+        expectedExclusion: { source: "built-in" },
       };
     case "generated-marker-html-comment":
       return {
@@ -601,7 +636,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-marker",
+        expectedExclusion: { source: "built-in" },
       };
     case "generated-marker-header-line-5":
       return {
@@ -617,7 +652,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-marker",
+        expectedExclusion: { source: "built-in" },
       };
     case "generated-marker-non-comment-code":
       return {
@@ -635,7 +670,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "generated-marker-trailing-comment-after-code":
       return {
@@ -651,7 +686,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "generated-marker-late-line-ignored":
       return {
@@ -667,7 +702,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "generated-marker-removed-only":
       return {
@@ -682,7 +717,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "mock-dart":
       return {
@@ -696,7 +731,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "mock",
+        expectedExclusion: { source: "built-in", pattern: "*.mocks.dart" },
       };
     case "lockfile-dart":
       return {
@@ -710,7 +745,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "lockfile",
+        expectedExclusion: { source: "built-in", pattern: "pubspec.lock" },
       };
     case "generated-path-dart-g":
       return {
@@ -724,7 +759,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-path",
+        expectedExclusion: { source: "built-in", pattern: "*.g.dart" },
       };
     case "generated-path-dart-freezed":
       return {
@@ -738,7 +773,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-path",
+        expectedExclusion: { source: "built-in", pattern: "*.freezed.dart" },
       };
     case "generated-path-dart-gr":
       return {
@@ -752,7 +787,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-path",
+        expectedExclusion: { source: "built-in", pattern: "*.gr.dart" },
       };
     case "generated-path-dart-gen":
       return {
@@ -766,7 +801,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-path",
+        expectedExclusion: { source: "built-in", pattern: "*.gen.dart" },
       };
     case "handwritten-dart-near-miss":
       // Names that end in the same letters without the dot that marks a generated file.
@@ -783,7 +818,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "generated-marker-dart":
       return {
@@ -799,7 +834,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-marker",
+        expectedExclusion: { source: "built-in" },
       };
     case "generated-marker-dart-deleted":
       return {
@@ -814,7 +849,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-marker",
+        expectedExclusion: { source: "built-in" },
       };
     case "generated-marker-dart-code-line":
       return {
@@ -829,7 +864,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "generated-marker-deleted-file": {
       // The marker sits on old line 1 to 5, below the rest of the header comment.
@@ -851,7 +886,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "noise",
-        expectedReason: "generated-marker",
+        expectedExclusion: { source: "built-in" },
       };
     }
     case "generated-marker-deleted-late-line": {
@@ -872,7 +907,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     }
     case "generated-marker-deleted-code-line":
@@ -889,7 +924,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "generated-marker-diff-header-only":
       return {
@@ -904,7 +939,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
         ]),
         options: {},
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "gitattributes-generated":
       return {
@@ -920,7 +955,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
           gitattributes: `# generated protobufs\n*.pb.go ${idx % 2 === 0 ? "linguist-generated" : "linguist-generated=true"}\n`,
         },
         expectedClassification: "noise",
-        expectedReason: "gitattributes:linguist-generated",
+        expectedExclusion: { source: "gitattributes", pattern: "*.pb.go" },
       };
     case "gitattributes-vendored":
       return {
@@ -936,7 +971,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
           gitattributes: `third_party/** ${idx % 2 === 0 ? "linguist-vendored" : "linguist-vendored=true"}\n`,
         },
         expectedClassification: "noise",
-        expectedReason: "gitattributes:linguist-vendored",
+        expectedExclusion: { source: "gitattributes", pattern: "third_party/**" },
       };
     case "gitattributes-negated":
       return {
@@ -952,7 +987,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
           gitattributes: `*.pb.go linguist-generated=true\nproto/hand-*.pb.go ${idx % 2 === 0 ? "-linguist-generated" : "linguist-generated=false"}\n`,
         },
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "gitattributes-vendored-negated":
       return {
@@ -968,7 +1003,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
           gitattributes: `third_party/** linguist-vendored=true\nthird_party/keep-*.ts ${idx % 2 === 0 ? "-linguist-vendored" : "linguist-vendored=false"}\n`,
         },
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "gitattributes-comment-and-nonmatch":
       return {
@@ -985,7 +1020,7 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
             "\n#comment-*.ts linguist-generated\nonlypattern\n*.ts text=auto\n*.pb.go linguist-generated\n",
         },
         expectedClassification: "included",
-        expectedReason: undefined,
+        expectedExclusion: undefined,
       };
     case "gitattributes-both-attrs-order":
       return {
@@ -1001,9 +1036,9 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
           gitattributes: "ext/** linguist-generated=true\next/dual-*.ts linguist-vendored=true\n",
         },
         expectedClassification: "noise",
-        expectedReason: "gitattributes:linguist-generated",
+        expectedExclusion: { source: "gitattributes", pattern: "ext/**" },
       };
-    case "config-extra-noise":
+    case "config-ignore":
       return {
         pr: makeBasePr([
           {
@@ -1014,10 +1049,10 @@ function materializeNoiseScenario(plan: NoiseCasePlan): {
           },
         ]),
         options: {
-          config: makeConfig({ noise: { extra: ["custom_auto/**"] } }),
+          config: makeConfig({ ignore: ["custom_auto/**"] }),
         },
         expectedClassification: "noise",
-        expectedReason: "config:noise.extra",
+        expectedExclusion: { source: "config", pattern: "custom_auto/**" },
       };
   }
 }
@@ -1974,13 +2009,13 @@ function sortRiskSignatures(
     );
 }
 
-// Law 1: Schema consistency, exclusionReason discipline, stats totals, and included-line truncation.
+// Law 1: Schema consistency, exclusion discipline, stats totals, and included-line truncation.
 oracleProperty({
   id: "analyze-schema-and-stats-consistency",
   owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
-      "For every valid PrData and config, analyzePr(pr, options) returns a Facts object preserving every file once, with accurate stats totals, non-empty exclusionReason on every noise file, no exclusionReason on any included file, and stats.truncated equal to whether included changed lines exceed limits.maxChangedLines.",
+      "For every valid PrData and config, analyzePr(pr, options) returns a Facts object preserving every file once, with accurate stats totals, an exclusion on every noise file, none on any included file, and stats.truncated equal to whether included changed lines exceed limits.maxChangedLines.",
     authority: AUTHORITY_STATS,
     limits:
       "Up to 6 files per PR with additions/deletions in [0, 120] and maxChangedLines in [1, 300].",
@@ -2186,8 +2221,8 @@ oracleProperty({
         })),
         noiseReasonsValid: facts.files.every((file) =>
           file.classification === "noise"
-            ? typeof file.exclusionReason === "string" && file.exclusionReason.trim().length > 0
-            : file.exclusionReason === undefined,
+            ? file.exclusion !== undefined && file.exclusion.pattern !== ""
+            : file.exclusion === undefined,
         ),
         stats: facts.stats,
       });
@@ -2208,7 +2243,7 @@ oracleProperty({
     if (actual.noiseReasonsValid !== true) {
       return violation(
         "facts",
-        "noise files must have non-empty exclusionReason and included files must omit it",
+        "noise files must have an exclusion and included files must omit it",
         "analyze-schema-and-stats-consistency",
         { actual, expected: { noiseReasonsValid: true } },
       );
@@ -2264,10 +2299,10 @@ oracleProperty({
   work: { ratio: 1.01 },
   law: {
     statement:
-      "For every file in pr.files, analyzePr classifies it as noise with a deterministic exclusionReason iff it matches config noise.extra, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile (including pubspec.lock)/snapshot/mock (including *.mocks.dart)/fixture/generated-path (including *.g.dart, *.freezed.dart, *.gr.dart, and *.gen.dart) rule, or a generated-code marker (including Dart's GENERATED CODE - DO NOT MODIFY BY HAND) in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines), or of the old file (removed patch lines) when the file is deleted; otherwise included.",
+      "For every file in pr.files that no negated ignore rule matches, analyzePr classifies it as noise, with the glob that decided and its source as the exclusion, iff it matches config ignore, an active .gitattributes linguist-generated/vendored rule (last match wins, honoring negation), a built-in lockfile (including pubspec.lock)/snapshot/mock (including *.mocks.dart)/fixture/generated-path (including *.g.dart, *.freezed.dart, *.gr.dart, and *.gen.dart) rule, or a generated-code marker (including Dart's GENERATED CODE - DO NOT MODIFY BY HAND) in a comment line (//, #, /*, *, --, <!--) within the first 5 lines of the new file (added/context patch lines), or of the old file (removed patch lines) when the file is deleted; otherwise included, in a vendor/, dist/, or generated/ directory too.",
     authority: AUTHORITY_NOISE,
     limits:
-      "Representative files covering every built-in noise category, .gitattributes override/negation, and config noise.extra.",
+      "Representative files covering every built-in noise category, .gitattributes override/negation, and config ignore. How ignore rules combine is ignore-last-match-decides's promise.",
   },
   histories: {
     arbitrary: noiseCasePlanArbitrary,
@@ -2280,6 +2315,7 @@ oracleProperty({
       "noise-mock",
       "noise-fixture",
       "noise-generated-path",
+      "noise-directory-near-miss",
       "noise-generated-marker-do-not-edit",
       "noise-generated-marker-at-generated",
       "noise-generated-marker-hash-comment",
@@ -2311,7 +2347,7 @@ oracleProperty({
       "noise-gitattributes-vendored-negated",
       "noise-gitattributes-comment-and-nonmatch",
       "noise-gitattributes-both-attrs-order",
-      "noise-config-extra-noise",
+      "noise-config-ignore",
     ],
     constructed: (
       [
@@ -2321,6 +2357,7 @@ oracleProperty({
         "mock",
         "fixture",
         "generated-path",
+        "directory-near-miss",
         "generated-marker-do-not-edit",
         "generated-marker-at-generated",
         "generated-marker-hash-comment",
@@ -2352,7 +2389,7 @@ oracleProperty({
         "gitattributes-vendored-negated",
         "gitattributes-comment-and-nonmatch",
         "gitattributes-both-attrs-order",
-        "config-extra-noise",
+        "config-ignore",
       ] as const
     ).map((kind) => ({
       name: `classifies ${kind}`,
@@ -2364,7 +2401,7 @@ oracleProperty({
     const scenario = materializeNoiseScenario(plan);
     return {
       classification: scenario.expectedClassification,
-      exclusionReason: scenario.expectedReason ?? null,
+      exclusion: scenario.expectedExclusion ?? null,
     };
   },
   reached: (plan) => [`noise-${plan.kind}`],
@@ -2375,7 +2412,7 @@ oracleProperty({
       const first = facts.files[0];
       observe("classification", {
         classification: first?.classification ?? null,
-        exclusionReason: first?.exclusionReason ?? null,
+        exclusion: first?.exclusion ?? null,
       });
     } catch (error) {
       observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
@@ -2390,7 +2427,7 @@ oracleProperty({
         "analyze-noise-classification-rules",
         obs.value,
         expected,
-        "file noise classification or exclusionReason differed from model",
+        "file noise classification or exclusion differed from model",
       ) ?? pass
     );
   },
@@ -2400,7 +2437,7 @@ oracleProperty({
       law: "analyze-noise-classification-rules",
       history: { constructed: "classifies generated-marker-deleted-file" },
       driver: (_plan, observe) => {
-        observe("classification", { classification: "included", exclusionReason: null });
+        observe("classification", { classification: "included", exclusion: null });
       },
     },
     {
@@ -2408,7 +2445,7 @@ oracleProperty({
       law: "analyze-noise-classification-rules",
       history: { constructed: "classifies generated-path-dart-g" },
       driver: (_plan, observe) => {
-        observe("classification", { classification: "included", exclusionReason: null });
+        observe("classification", { classification: "included", exclusion: null });
       },
     },
     {
@@ -2418,7 +2455,7 @@ oracleProperty({
       driver: (_plan, observe) => {
         observe("classification", {
           classification: "noise",
-          exclusionReason: "gitattributes:linguist-generated",
+          exclusion: { source: "gitattributes", pattern: "*.pb.go" },
         });
       },
     },
@@ -2797,7 +2834,7 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
-      "For every PrData and config, analyzePr produces identical results on repeated calls, and permuting pr.files preserves every file's classification, exclusionReason, changedLineRanges, stats, and the emitted risk signal set.",
+      "For every PrData and config, analyzePr produces identical results on repeated calls, and permuting pr.files preserves every file's classification, exclusion, changedLineRanges, stats, and the emitted risk signal set.",
     authority: AUTHORITY_DETERMINISM,
     limits: "Checks reverse and rotate permutations of combined multi-file PRs.",
   },
@@ -2856,7 +2893,7 @@ oracleProperty({
     }
 
     const mergedConfig = makeConfig({
-      noise: { extra: noiseScenario.options.config?.noise.extra ?? [] },
+      ignore: noiseScenario.options.config?.ignore ?? [],
       risk: { authPaths: riskScenario.options.config?.risk.authPaths ?? [] },
     });
     const options: AnalyzePrOptions = {
@@ -2882,7 +2919,7 @@ oracleProperty({
         .map((file) => ({
           path: file.path,
           classification: file.classification,
-          exclusionReason: file.exclusionReason ?? null,
+          exclusion: file.exclusion ?? null,
           changedLineRanges: file.changedLineRanges,
         })),
       risks: facts.risks,

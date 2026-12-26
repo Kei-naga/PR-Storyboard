@@ -23,15 +23,15 @@ import {
 } from "../../../oracles/analyze/file-roles-model.js";
 import { analyzePr } from "./analyze-pr.js";
 import {
-  fileSubject,
-  isCodePath,
-  isCollectedTestPath,
+  createFileRoles,
+  DEFAULT_FILE_ROLES,
   isCommentOnlyPatch,
   isDocPath,
   isDotenvPath,
-  isTestCodePath,
-  isTestPath,
 } from "./file-roles.js";
+
+const { fileSubject, isCodePath, isCollectedTestPath, isTestCodePath, isTestPath } =
+  DEFAULT_FILE_ROLES;
 
 // The approved role conventions, every one of them, checked against the model that
 // oracles/analyze/risk-file-roles.oracle.test.ts uses with a few representative paths.
@@ -175,7 +175,8 @@ describe("analyzePr follows the role under every convention", () => {
       {
         config: {
           language: "ja",
-          noise: { extra: [] },
+          ignore: [],
+          tests: [],
           risk: { authPaths: [...GUARDED_AUTH_PATHS] },
           limits: { maxChangedLines: 20_000 },
         },
@@ -222,6 +223,32 @@ describe("analyzePr follows the role under every convention", () => {
       expect(mismatches(files, signals)).toEqual([]);
     },
   );
+});
+
+describe("the tests a repository lists", () => {
+  it("decide a file's roles after the built-in conventions, and the last match wins", () => {
+    const roles = createFileRoles(["qa/", "!qa/helpers/**", "!tests/**", "tests/kept.ts"]);
+    const paths = ["qa/login.ts", "qa/helpers/page.ts", "tests/a.test.ts", "tests/kept.ts"];
+    expect(paths.map(roles.isTestPath)).toEqual([true, false, false, true]);
+    expect(paths.map(roles.isTestCodePath)).toEqual([true, false, false, true]);
+    expect(paths.map(roles.isCollectedTestPath)).toEqual([true, false, false, true]);
+    expect(paths.map(roles.isCodePath)).toEqual([false, true, true, false]);
+  });
+
+  it("never make a doc, a data file, or a snapshot evidence that a behavior is verified", () => {
+    const roles = createFileRoles(["qa/**"]);
+    for (const path of ["qa/plan.md", "qa/cases.json", "qa/__snapshots__/a.snap"]) {
+      expect(roles.isTestPath(path), path).toBe(true);
+      expect(roles.isCollectedTestPath(path), path).toBe(false);
+    }
+  });
+
+  it("can take a test input directory back", () => {
+    const roles = createFileRoles(["!testdata/**"]);
+    expect(DEFAULT_FILE_ROLES.isTestInputPath("testdata/a.go")).toBe(true);
+    expect(roles.isTestInputPath("testdata/a.go")).toBe(false);
+    expect(roles.isCodePath("testdata/a.go")).toBe(true);
+  });
 });
 
 // Names and diffs the model does not render, at the edges of the same rules.

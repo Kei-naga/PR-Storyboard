@@ -33,7 +33,7 @@ export interface ReadOnlyWorktreeHandle {
 }
 
 export interface RepoAnalysisSnapshot {
-  /** Every file tracked at head, whether or not it was read. */
+  /** Every file tracked at head that the repository does not ignore, whether or not it was read. */
   trackedFiles: ReadonlyArray<string>;
   repoFiles: ReadonlyArray<RepoFileSnapshot>;
   changedFilePairs: ReadonlyArray<FileContentPair>;
@@ -240,6 +240,7 @@ export async function tryLoadRepoAnalysisSnapshotFromGit(
   repoDir: string,
   pr: PrData,
   includedChangedPaths: ReadonlySet<string>,
+  isIgnored: (filePath: string) => boolean,
 ): Promise<RepoAnalysisSnapshot | undefined> {
   if (!(await hasGitCommit(repoDir, pr.headSha))) {
     return undefined;
@@ -248,7 +249,7 @@ export async function tryLoadRepoAnalysisSnapshotFromGit(
 
   try {
     return await withReadOnlyWorktree(repoDir, pr.headSha, async (wt) => {
-      const trackedFiles = await wt.listFiles();
+      const trackedFiles = (await wt.listFiles()).filter((filePath) => !isIgnored(filePath));
       const candidateFiles = selectCandidateRepoFiles(trackedFiles, includedChangedPaths);
 
       const repoFiles: Array<RepoFileSnapshot> = [];

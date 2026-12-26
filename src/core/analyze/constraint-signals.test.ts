@@ -100,7 +100,7 @@ describe("detectSchemaDefinitionChange", () => {
     // tests
     "tests/api/openapi.yaml",
     "src/__tests__/m.proto",
-    "e2e/m.graphql",
+    "src/test/m.graphql",
     "src/m.test.schema.json",
     // look-alikes
     "api/openapi.yaml.bak",

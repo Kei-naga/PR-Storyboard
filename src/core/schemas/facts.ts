@@ -19,6 +19,15 @@ export const ExportChangesSchema = z
   })
   .strict();
 
+/** The rule that left a file out of the analysis. */
+export const ExclusionSchema = z
+  .object({
+    source: z.enum(["built-in", "gitattributes", "config"]),
+    /** The glob that matched, as its source writes it; a generated-code marker has none. */
+    pattern: NonEmptyStringSchema.optional(),
+  })
+  .strict();
+
 export const FactFileSchema = z
   .object({
     path: NonEmptyStringSchema,
@@ -27,11 +36,15 @@ export const FactFileSchema = z
     additions: z.number().int().min(0),
     deletions: z.number().int().min(0),
     classification: FileClassificationSchema,
-    exclusionReason: NonEmptyStringSchema.optional(),
+    exclusion: ExclusionSchema.optional(),
     changedLineRanges: z.array(LineRangeSchema),
     exportChanges: ExportChangesSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((file) => (file.classification === "noise") === (file.exclusion !== undefined), {
+    message: "a noise file, and no other, must have an exclusion",
+    path: ["exclusion"],
+  });
 
 export const DeterministicRiskKindSchema = z.enum([
   "dependency-new",
@@ -217,6 +230,7 @@ export const FactsSchema = z
 
 export type FileClassification = z.infer<typeof FileClassificationSchema>;
 export type ExportChanges = z.infer<typeof ExportChangesSchema>;
+export type Exclusion = z.infer<typeof ExclusionSchema>;
 export type FactFile = z.infer<typeof FactFileSchema>;
 export type DeterministicRiskKind = z.infer<typeof DeterministicRiskKindSchema>;
 export type ConstraintArea = z.infer<typeof ConstraintAreaSchema>;

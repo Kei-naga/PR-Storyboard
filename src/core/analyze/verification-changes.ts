@@ -1,11 +1,11 @@
-import type { PrFile } from "../schemas/index.js";
+import type { Exclusion, PrFile } from "../schemas/index.js";
 import type { RiskDraft } from "./constraint-signals.js";
-import { isDocPath, isSnapshotPath, isTestCodePath } from "./file-roles.js";
+import { DEFAULT_FILE_ROLES, type FileRoles, isDocPath, isSnapshotPath } from "./file-roles.js";
 import { patternOf } from "./languages.js";
 
 interface ClassifiedPrFile {
   file: PrFile;
-  exclusionReason: string | undefined;
+  exclusion: Exclusion | undefined;
 }
 
 export const SNAPSHOT_BULK_UPDATE_LINES = 20;
@@ -126,9 +126,14 @@ function hasRewrittenAssertion(removed: ReadonlyArray<string>, added: ReadonlyAr
   });
 }
 
-function detectFileChanges(file: PrFile, sides: Sides, risks: Array<RiskDraft>): void {
+function detectFileChanges(
+  file: PrFile,
+  sides: Sides,
+  roles: FileRoles,
+  risks: Array<RiskDraft>,
+): void {
   const evidence = [{ path: file.path }];
-  if (isTestCodePath(file.path) && file.status !== "deleted") {
+  if (roles.isTestCodePath(file.path) && file.status !== "deleted") {
     const disabledAdded = matching(sides.added, isDisabling).length;
     const disabledRemoved = matching(sides.removed, isDisabling).length;
     if (disabledAdded > disabledRemoved) {
@@ -184,14 +189,18 @@ function detectFileChanges(file: PrFile, sides: Sides, risks: Array<RiskDraft>):
  */
 export function detectVerificationChanges(
   files: ReadonlyArray<ClassifiedPrFile>,
+  roles: FileRoles = DEFAULT_FILE_ROLES,
 ): Array<RiskDraft> {
   const risks: Array<RiskDraft> = [];
   const snapshotPaths: Array<string> = [];
   let snapshotLines = 0;
-  for (const { file, exclusionReason } of files) {
+  for (const { file, exclusion } of files) {
+    if (exclusion?.source === "config") {
+      continue;
+    }
     const sides = sidesOf(file.patch);
-    if (exclusionReason === undefined) {
-      detectFileChanges(file, sides, risks);
+    if (exclusion === undefined) {
+      detectFileChanges(file, sides, roles, risks);
     }
     // A file can come without its patch and still have its lines counted.
     const lost = file.patch === undefined ? file.deletions : sides.removed.length;

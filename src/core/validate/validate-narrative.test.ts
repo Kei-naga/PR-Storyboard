@@ -30,7 +30,7 @@ function makeFacts(): Facts {
         additions: 50,
         deletions: 10,
         classification: "noise",
-        exclusionReason: "lockfile",
+        exclusion: { source: "built-in", pattern: "package-lock.json" },
         changedLineRanges: [{ start: 1, end: 50 }],
       },
     ],

@@ -192,7 +192,7 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(saved.html).not.toContain('<pre class="mermaid">');
     expect(saved.html).toContain('data-jump-file="src/auth/session.ts"');
     expect(saved.html).toContain("package-lock.json");
-    expect(saved.html).toContain("lockfile");
+    expect(saved.html).toContain("組み込みの規則: <code>package-lock.json</code>");
   });
 
   it("shows each behavior's verification, the changes to verification, and the specification and constraint changes apart from risks", async () => {
