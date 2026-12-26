@@ -401,9 +401,10 @@ export async function runCli(
               repo: board.facts.change.repo,
             });
             if (mismatch !== undefined) throw new Error(mismatch.message);
-            const refusal = await refusePrivatePages(resolveScm(), board.facts.change.repo, config);
+            const scm = resolveScm();
+            const refusal = await refusePrivatePages(scm, board.facts.change.repo, config);
             if (refusal !== undefined) throw new Error(refusal.message);
-            const moved = await refuseMovedHead(resolveScm(), board);
+            const moved = await refuseMovedHead(scm, board);
             if (moved !== undefined) throw new Error(moved.message);
             const pushed = await pushToGitHubPages({
               board,
