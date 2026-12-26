@@ -47,13 +47,14 @@ export const PrDataSchema = z
   .object({
     schemaVersion: SchemaVersionSchema,
     repo: NonEmptyStringSchema,
+    /** The commit the change starts from, which the tip of the base branch can be ahead of. */
     baseSha: NonEmptyStringSchema,
     headSha: NonEmptyStringSchema,
     /** Absent when the change is not a pull request. */
     pullRequest: PullRequestMetaSchema.optional(),
     commits: z.array(PrCommitSchema),
     files: z.array(PrFileSchema),
-    /** Every file path at `headSha`, when the SCM could list them; possibly truncated. */
+    /** Every file path at `headSha`; absent when they were not listed. */
     headFiles: z.array(NonEmptyStringSchema).optional(),
     baseSettings: BaseSettingsSchema.optional(),
   })

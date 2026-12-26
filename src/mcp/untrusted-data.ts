@@ -127,7 +127,7 @@ export interface ReadData<T> {
 
 export interface FilePatch {
   path: string;
-  /** Absent when the host gave none, as for a binary file. */
+  /** Absent when there is no text to show, as for a binary file. */
   patch?: string;
 }
 

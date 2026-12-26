@@ -135,7 +135,7 @@
     "id": "facts-list-unjudged-items",
     "statement": "For every pull request, coverage.unjudged lists exactly the items (syntax, disabling, assertions, new dependencies) that apply to its changed files and that the analysis cannot judge for their language, each with the language and the files.",
     "authority": "docs/adr/0026-language-support-tiers.md; issue #127; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: what a language's definition leaves out is reported as not judged, apart from nothing detected; Rust syntax, read by regular expressions, counts as not judged",
-    "limits": "Tests a path cannot show, manifests of languages without a definition, extensionless scripts, omitted patches, and a parser that fails to load are not reported."
+    "limits": "Tests a path cannot show, manifests of languages without a definition, extensionless scripts, and a parser that fails to load are not reported."
   },
   {
     "id": "facts-state-analysis-depth",

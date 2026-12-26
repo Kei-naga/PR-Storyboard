@@ -60,7 +60,7 @@ export interface CliRuntimeDeps {
 const HELP_TEXT = `behavvy - See at a glance how a pull request changes behavior
 
 Usage:
-  behavvy collect  --pr <number> [--repo <owner/name>] [--out <dir>]
+  behavvy collect  --pr <number> [--repo <owner/name>] [--out <dir>]  (run it in a clone of the repository: the diffs come from git)
   behavvy analyze  <pr.json> [--config <file>] [--gitattributes <file>] [--repo-dir <dir>] [--out <facts.json>]
   behavvy validate <narrative.json> --facts <facts.json>
   behavvy render   --facts <facts.json> [--narrative <narrative.json>] [--out <dir>] [--lang ja|en] [--mode auto|manual|facts-only] [--generator <name>] [--model <name>] [--config <file>]
@@ -90,10 +90,10 @@ function defaultDetectRepo(cwd: string): string | undefined {
   }
 }
 
-function createLazyGitHubScm(): ScmClient {
+function createLazyGitHubScm(repoDir: string): ScmClient {
   let client: GitHubScmClient | undefined;
   const resolve = (): GitHubScmClient => {
-    client ??= new GitHubScmClient();
+    client ??= new GitHubScmClient({ repoDir });
     return client;
   };
   return {
@@ -197,7 +197,7 @@ export async function runCli(
   const stderr = deps.stderr ?? ((text: string) => process.stderr.write(`${text}\n`));
   const clock = deps.clock ?? new SystemClock();
   const detectRepo = deps.detectRepo ?? defaultDetectRepo;
-  const resolveScm = (): ScmClient => deps.scm ?? deps.createScm?.() ?? createLazyGitHubScm();
+  const resolveScm = (): ScmClient => deps.scm ?? deps.createScm?.() ?? createLazyGitHubScm(cwd);
   const resolveIssueComments = (): IssueCommentsPort =>
     deps.createIssueComments?.() ?? new GitHubIssueComments();
   const resolveBoardStore = (outDir: string): BoardStore =>

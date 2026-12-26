@@ -193,7 +193,7 @@ export function detectVerificationChanges(
     if (exclusionReason === undefined) {
       detectFileChanges(file, sides, risks);
     }
-    // GitHub omits the patch of a large diff but still counts its lines.
+    // A file can come without its patch and still have its lines counted.
     const lost = file.patch === undefined ? file.deletions : sides.removed.length;
     if (isSnapshotPath(file.path) && lost > 0) {
       snapshotLines += lost;

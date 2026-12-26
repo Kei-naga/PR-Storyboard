@@ -104,7 +104,7 @@ export class PinnedChanges {
     const pr = await this.scm.getPullRequest(ref);
     if (expected !== undefined && pr.headSha !== expected.headSha) throw moved(ref, "head");
     if (expected !== undefined && pr.baseSha !== expected.baseSha) throw moved(ref, "base");
-    // The files are listed after the head is read, so a push in between mixes two heads.
+    // Fetching takes a while, and a push in the meantime would make this change out of date.
     await this.requireHead(ref, pr.headSha);
     const { repo, baseSha, headSha, pullRequest } = pr;
     const change = {

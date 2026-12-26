@@ -94,7 +94,7 @@ function toolFailure(error: unknown, fallbackCode: string) {
           JSON.stringify({
             error: "INVALID_CONFIG",
             message:
-              "The Behavvy config at the base of this change is invalid, for the reason below. Tell the user to fix it on the base branch, or to start this server with `--config <file>` to use another one.",
+              "The Behavvy config at the base of this change is invalid, for the reason below. Tell the user to fix it on the base branch and merge that into the pull request, or to start this server with `--config <file>` to use another one.",
           }),
         ],
         { reason: error.message },

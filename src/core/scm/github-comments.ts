@@ -7,7 +7,7 @@ import {
 } from "../ports/index.js";
 import { type GitHubScmClientOptions, resolveGitHubToken } from "./github.js";
 
-type GitHubIssueCommentsOptions = Omit<GitHubScmClientOptions, "onWarning">;
+type GitHubIssueCommentsOptions = Omit<GitHubScmClientOptions, "repoDir">;
 
 interface RestIssueComment {
   id: number;

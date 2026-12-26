@@ -67,7 +67,8 @@ export function assertSafeRelativePath(rawPath: string): string {
   return normalized;
 }
 
-const SAFE_GIT_CONFIG_ARGS: ReadonlyArray<string> = [
+// Disable git hooks, fsmonitor, and recursive submodules when inspecting untrusted PR refs.
+export const SAFE_GIT_CONFIG_ARGS: ReadonlyArray<string> = [
   "-c",
   "core.hooksPath=",
   "-c",
@@ -77,7 +78,6 @@ const SAFE_GIT_CONFIG_ARGS: ReadonlyArray<string> = [
 ];
 
 async function runGit(args: ReadonlyArray<string>, cwd: string): Promise<string> {
-  // Disable git hooks, fsmonitor, and recursive submodules when inspecting untrusted PR refs.
   const { stdout } = await execFileAsync("git", [...SAFE_GIT_CONFIG_ARGS, ...args], {
     cwd,
     encoding: "utf8",
