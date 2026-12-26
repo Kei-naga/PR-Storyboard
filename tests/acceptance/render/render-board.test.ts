@@ -137,7 +137,7 @@ describe("renderAndSaveBoard acceptance flow", () => {
       language: "ja",
     });
 
-    const key = { repo: "example/app", prNumber: 55, sha: "2222bbb" };
+    const key = { repo: "example/app", baseSha: "1111aaa", sha: "2222bbb" };
     const loadedBoard = await world.boardStore.loadBoard(key);
     const loadedHtml = await world.boardStore.loadBoardHtml(key);
 
@@ -354,21 +354,27 @@ describe("renderAndSaveBoard acceptance flow", () => {
     expect(saved.board.degraded).toBe(true);
     expect(saved.board.narrative).toBeNull();
     expect(saved.board.generation.mode).toBe("facts-only");
-    expect(saved.boardPath).toBe(path.join(baseDir, "example", "app", "88-bbb9999", "board.json"));
-    expect(saved.htmlPath).toBe(path.join(baseDir, "example", "app", "88-bbb9999", "board.html"));
+    expect(saved.boardPath).toBe(
+      path.join(baseDir, "example", "app", "aaa0000..bbb9999", "board.json"),
+    );
+    expect(saved.htmlPath).toBe(
+      path.join(baseDir, "example", "app", "aaa0000..bbb9999", "board.html"),
+    );
 
     const diskBoard = BoardSchema.parse(JSON.parse(readFileSync(saved.boardPath, "utf8")));
     expect(diskBoard).toEqual(saved.board);
-    expect(await store.loadBoard({ repo: "example/app", prNumber: 88, sha: "bbb9999" })).toEqual(
-      saved.board,
-    );
-    expect(await store.loadBoard({ repo: "Example/App", prNumber: 88, sha: "bbb9999" })).toEqual(
-      saved.board,
-    );
-    expect(await store.loadBoard({ repo: "other/repo", prNumber: 88, sha: "bbb9999" })).toBeNull();
-    expect(await store.loadBoardHtml({ repo: "example/app", prNumber: 88, sha: "bbb9999" })).toBe(
-      saved.html,
-    );
+    expect(
+      await store.loadBoard({ repo: "example/app", baseSha: "aaa0000", sha: "bbb9999" }),
+    ).toEqual(saved.board);
+    expect(
+      await store.loadBoard({ repo: "Example/App", baseSha: "aaa0000", sha: "bbb9999" }),
+    ).toEqual(saved.board);
+    expect(
+      await store.loadBoard({ repo: "other/repo", baseSha: "aaa0000", sha: "bbb9999" }),
+    ).toBeNull();
+    expect(
+      await store.loadBoardHtml({ repo: "example/app", baseSha: "aaa0000", sha: "bbb9999" }),
+    ).toBe(saved.html);
     expect(saved.html).toContain("Facts-only");
     expect(saved.html).toContain("Fact");
   });

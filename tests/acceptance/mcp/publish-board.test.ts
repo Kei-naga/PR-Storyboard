@@ -101,6 +101,8 @@ function textOf(result: unknown): string {
 
 const REF = { repo: "Example/App", prNumber: 42 };
 const CHANGE = "Example/App#42@aaa1111..bbb2222";
+const SAVED = { repo: "Example/App", baseSha: "aaa1111", sha: "bbb2222" };
+const BOARD_URL = "https://example.github.io/App/changes/aaa1111..bbb2222/";
 
 describe("publish_board", () => {
   it("is offered only when the server is given a way to publish, and declares that it writes outside", async () => {
@@ -133,17 +135,23 @@ describe("publish_board", () => {
       repo: "Example/App",
       pr: 42,
       headSha: "bbb2222",
-      url: "https://example.github.io/App/pr-42/",
+      url: BOARD_URL,
       comment: { action: "created" },
     });
     expect(payload.pagesCommit).toMatch(/^[0-9a-f]{40}$/);
     expect(git(origin, "rev-parse", "refs/heads/gh-pages").trim()).toBe(payload.pagesCommit);
     const published = git(origin, "ls-tree", "-r", "--name-only", "gh-pages").split("\n");
-    expect(published).toEqual(expect.arrayContaining(["pr-42/index.html", "pr-42/board.json"]));
+    expect(published).toEqual(
+      expect.arrayContaining([
+        "changes/aaa1111..bbb2222/index.html",
+        "changes/aaa1111..bbb2222/board.json",
+        "pr-42/index.html",
+      ]),
+    );
     const thread = comments.comments(REF);
     expect(thread).toHaveLength(1);
     expect(thread[0]?.body.startsWith(STICKY_COMMENT_MARKER)).toBe(true);
-    expect(thread[0]?.body).toContain("https://example.github.io/App/pr-42/");
+    expect(thread[0]?.body).toContain(`(${BOARD_URL})`);
 
     const again = JSON.parse(
       textOf(await client.callTool({ name: "publish_board", arguments: { change: CHANGE } })),
@@ -167,9 +175,12 @@ describe("publish_board", () => {
     await client.callTool({ name: "render_board", arguments: { change: CHANGE, narrative: null } });
     await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
 
-    const saved = await world.boardStore.loadBoardHtml({ ...REF, sha: "bbb2222" });
+    const saved = await world.boardStore.loadBoardHtml(SAVED);
     expect(saved).toContain(`<html lang="${lang}"`);
-    expect(git(origin, "show", "gh-pages:pr-42/index.html")).toContain(`<html lang="${lang}"`);
+    const page = git(origin, "show", "gh-pages:changes/aaa1111..bbb2222/index.html");
+    expect(page).toContain(`<html lang="${lang}"`);
+    expect(page).toContain('href="../../pr-42/"');
+    expect(saved).not.toContain("pr-42/");
     expect(comments.comments(REF)[0]?.body).toContain(commentText);
   });
 
@@ -235,11 +246,10 @@ describe("publish_board", () => {
       name: "render_board",
       arguments: { change: CHANGE, narrative: null },
     });
-    const key = { ...REF, sha: "bbb2222" };
-    const saved = await world.boardStore.loadBoard(key);
+    const saved = await world.boardStore.loadBoard(SAVED);
     if (saved === null) throw new Error("render_board saved no board");
     saved.facts.change.baseSha = "ddd4444";
-    await world.boardStore.saveBoard(key, saved, "");
+    await world.boardStore.saveBoard(SAVED, saved, "");
 
     const result = await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
 
@@ -326,22 +336,25 @@ describe("publish_board", () => {
     expect(comments.comments(REF)).toHaveLength(1);
   });
 
-  it("publishes nothing when the saved board describes another pull request", async () => {
+  it.each([
+    ["describes another pull request", { number: 7, title: "Another", body: "" }],
+    ["was made without a pull request", undefined],
+  ])("asks for a new board when the saved one %s", async (_name, pullRequest) => {
     const { world, origin, comments, server } = setup({ publish: true });
     const client = await connect(server);
     await client.callTool({ name: "render_board", arguments: { change: CHANGE, narrative: null } });
-    const key = { repo: "Example/App", prNumber: 42, sha: "bbb2222" };
-    const saved = await world.boardStore.loadBoard(key);
+    const saved = await world.boardStore.loadBoard(SAVED);
     if (saved === null) throw new Error("render_board saved no board");
-    const { pullRequest } = saved.facts.change;
-    if (pullRequest === undefined) throw new Error("the saved board has no pull request");
-    pullRequest.number = 7;
-    await world.boardStore.saveBoard(key, saved, "");
+    const { pullRequest: _, ...change } = saved.facts.change;
+    saved.facts.change = pullRequest === undefined ? change : { ...change, pullRequest };
+    await world.boardStore.saveBoard(SAVED, saved, "");
 
     const result = await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
 
     expect(result.isError).toBe(true);
-    expect(JSON.parse(textOf(result)).error).toBe("BOARD_MISMATCH");
+    const error = JSON.parse(textOf(result));
+    expect(error.error).toBe("BOARD_MISMATCH");
+    expect(error.message).toContain("render_board");
     expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).toBe("");
     expect(comments.comments({ ...REF, prNumber: 7 })).toEqual([]);
     expect(comments.comments(REF)).toEqual([]);

@@ -53,9 +53,9 @@ describe("collectPr acceptance flow", () => {
     });
 
     expect(world.scm.requestedPullRequests).toEqual([{ repo: "example/app", prNumber: 123 }]);
-    expect(result.outputDir).toBe(path.join(outputBaseDir, "example", "app", "123-bbb2222"));
+    expect(result.outputDir).toBe(path.join(outputBaseDir, "example", "app", "aaa1111..bbb2222"));
     expect(result.outputPath).toBe(
-      path.join(outputBaseDir, "example", "app", "123-bbb2222", "pr.json"),
+      path.join(outputBaseDir, "example", "app", "aaa1111..bbb2222", "pr.json"),
     );
     expect(result.pr).toEqual(expectedPr);
 
@@ -139,8 +139,10 @@ describe("collectPr acceptance flow", () => {
       outputBaseDir,
     });
     expect(result.pr.repo).toBe("Example/App");
-    expect(result.outputDir).toBe(path.join(outputBaseDir, "example", "app", "5-222"));
-    expect(result.outputPath).toBe(path.join(outputBaseDir, "example", "app", "5-222", "pr.json"));
+    expect(result.outputDir).toBe(path.join(outputBaseDir, "example", "app", "111..222"));
+    expect(result.outputPath).toBe(
+      path.join(outputBaseDir, "example", "app", "111..222", "pr.json"),
+    );
   });
 
   it("isolates collected PRs from different repositories sharing the same PR number and SHA", async () => {
@@ -174,8 +176,8 @@ describe("collectPr acceptance flow", () => {
       outputBaseDir,
     });
 
-    expect(resA.outputDir).toBe(path.join(outputBaseDir, "org-a", "service", "10-sharedsha"));
-    expect(resB.outputDir).toBe(path.join(outputBaseDir, "org-b", "service", "10-sharedsha"));
+    expect(resA.outputDir).toBe(path.join(outputBaseDir, "org-a", "service", "aaa1111..sharedsha"));
+    expect(resB.outputDir).toBe(path.join(outputBaseDir, "org-b", "service", "aaa1111..sharedsha"));
     expect(
       PrDataSchema.parse(JSON.parse(readFileSync(resA.outputPath, "utf8"))).pullRequest?.title,
     ).toBe("Service A change");

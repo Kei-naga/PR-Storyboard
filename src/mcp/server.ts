@@ -20,7 +20,6 @@ import {
   refuseOtherRepository,
   refusePrivatePages,
   renderAndSaveBoard,
-  renderBoardHtml,
   runGit,
   type ScmClient,
   type StoryboardConfig,
@@ -415,7 +414,7 @@ export function createStoryboardMcpServer(
           const id = await changes.requireCurrent(changeId);
           const saved = await deps.boardStore.loadBoard({
             repo: id.repo,
-            prNumber: id.prNumber,
+            baseSha: id.baseSha,
             sha: id.headSha,
           });
           if (saved === null) {
@@ -424,19 +423,21 @@ export function createStoryboardMcpServer(
               `No saved board for ${changeId}. Call render_board first.`,
             );
           }
-          const board = verifyPublishableBoard(saved);
-          const { change } = board.facts;
+          // The same change can have a board made without a pull request or for another one.
+          const found = saved.facts.change;
           if (
-            change.repo.toLowerCase() !== id.repo.toLowerCase() ||
-            change.pullRequest.number !== id.prNumber ||
-            change.baseSha !== id.baseSha ||
-            change.headSha !== id.headSha
+            found.repo.toLowerCase() !== id.repo.toLowerCase() ||
+            found.pullRequest?.number !== id.prNumber ||
+            found.baseSha !== id.baseSha ||
+            found.headSha !== id.headSha
           ) {
             return toolError(
               "BOARD_MISMATCH",
-              `The board saved for ${changeId} describes ${change.repo}#${change.pullRequest.number} from ${change.baseSha} to ${change.headSha}. Call render_board again.`,
+              `The board saved at ${changeId} was not made for that pull request and change. Call render_board again.`,
             );
           }
+          const board = verifyPublishableBoard(saved);
+          const { change } = board.facts;
           const git = publish.git ?? runGit;
           const mismatch = await refuseOtherRepository({
             git,
@@ -457,11 +458,9 @@ export function createStoryboardMcpServer(
             deps.language ??
             deps.config?.language ??
             DEFAULT_STORYBOARD_CONFIG.language;
-          // Rendering again from the validated board means the published HTML never depends on
-          // a board.html that something else could have changed.
           const pushed = await pushToGitHubPages({
             board,
-            html: renderBoardHtml(board, { language: effectiveLang }),
+            language: effectiveLang,
             repoDir: publish.repoDir,
             git,
           });

@@ -27,7 +27,6 @@ export {
   type GitHubPagesInput,
   type PublishableBoard,
   type PublishedBoard,
-  type PublishInput,
   type PublishTarget,
   publishToGitHubPages,
   stageActionsArtifact,

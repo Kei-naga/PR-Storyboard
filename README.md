@@ -58,12 +58,13 @@ You get an HTML file to open in your browser. Nothing is posted to GitHub.
 
 > Publish the board for PR 123.
 
-The board goes to GitHub Pages, and the pull request gets a comment with a link to it. After you push more commits, ask your agent to make and publish the board again.
+The board goes to GitHub Pages, and the pull request gets a comment with a link to it. After you push more commits, ask your agent to make and publish the board again. The comment then links to the new board, and earlier boards stay at their own URLs.
 
 After the first time you publish, turn on GitHub Pages: in **Settings → Pages**, choose **Deploy from a branch**, then `gh-pages` and `/ (root)`.
 
 - **Private repositories:** the published page may be visible to anyone, so Behavvy does not publish unless you [allow it](#configuration).
 - **Repositories that already use GitHub Pages:** boards appear only if the site is served from `gh-pages`. Publishing turns off Jekyll for the whole site.
+- **To remove a published board:** delete its directory, `changes/<base SHA>..<head SHA>/`, from the `gh-pages` branch and push. If `pr-<number>/` opens that board, delete it too. The board stays in the branch's Git history.
 
 ### 3. Make boards automatically (optional)
 

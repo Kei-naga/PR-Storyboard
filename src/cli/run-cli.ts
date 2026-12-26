@@ -386,9 +386,9 @@ export async function runCli(
         const board = await readBoard(cwd, values.board);
         const config = await loadOptionalConfig(values.config, cwd);
         const language = resolveLanguage(values.lang, config);
-        // Rendering again from the validated board.json means the published HTML never depends on
-        // files the generating job (where the AI ran) could have left behind.
-        const html = renderBoardHtml(board, language !== undefined ? { language } : {});
+        // Every target renders again from the validated board.json, so the published HTML never
+        // depends on files the generating job (where the AI ran) could have left behind.
+        const languageOption = language !== undefined ? { language } : {};
         if (values.target === "github-pages") {
           const baseUrl = values["base-url"] ?? defaultGitHubPagesUrl(board.facts.change.repo);
           if (values.push === true) {
@@ -409,7 +409,7 @@ export async function runCli(
             if (moved !== undefined) throw new Error(moved.message);
             const pushed = await pushToGitHubPages({
               board,
-              html,
+              ...languageOption,
               repoDir: cwd,
               baseUrl,
               ...(values.remote !== undefined ? { remote: values.remote } : {}),
@@ -425,7 +425,7 @@ export async function runCli(
           }
           const published = await publishToGitHubPages({
             board,
-            html,
+            ...languageOption,
             siteDir: path.resolve(cwd, values["site-dir"]),
             baseUrl,
           });
@@ -438,7 +438,7 @@ export async function runCli(
           }
           const published = await stageActionsArtifact({
             board,
-            html,
+            html: renderBoardHtml(board, languageOption),
             outDir: path.resolve(cwd, values.out),
           });
           stdout(JSON.stringify(published));

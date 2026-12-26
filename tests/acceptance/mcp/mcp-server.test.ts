@@ -211,7 +211,7 @@ describe("Behavvy MCP server (in-process Streamable HTTP)", () => {
     expect(renderPayload.headSha).toBe("bbb2222");
     expect(renderPayload.degraded).toBe(false);
 
-    const key = { repo: "example/app", prNumber: 42, sha: "bbb2222" };
+    const key = { repo: "example/app", baseSha: "aaa1111", sha: "bbb2222" };
     const savedBoard = await world.boardStore.loadBoard(key);
     const savedHtml = await world.boardStore.loadBoardHtml(key);
     expect(savedBoard?.narrative).toEqual(validNarrative);
@@ -345,7 +345,7 @@ describe("Behavvy MCP server (in-process Streamable HTTP)", () => {
 
     const savedBoard = await world.boardStore.loadBoard({
       repo: "example/app",
-      prNumber: 99,
+      baseSha: "111",
       sha: "222",
     });
     expect(savedBoard?.degraded).toBe(true);

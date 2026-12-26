@@ -1,7 +1,16 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { renderBoardHtml } from "../render/index.js";
 import { type Board, BoardSchema } from "../schemas/index.js";
 import { publishToGitHubPages, stageActionsArtifact, verifyPublishableBoard } from "./targets.js";
 
@@ -63,46 +72,87 @@ function boardFor(prNumber: number, headSha: string): Board {
 }
 
 describe("publishToGitHubPages", () => {
-  it("places the board at pr-<number>/ and returns its Pages URL", async () => {
+  /** Follows the entry page of a pull request to the page it opens. */
+  function openPullRequestPage(siteDir: string, prNumber: number): string {
+    const entryDir = path.join(siteDir, `pr-${prNumber}`);
+    const entry = readFileSync(path.join(entryDir, "index.html"), "utf8");
+    const target = /http-equiv="refresh" content="0; url=([^"]+)"/.exec(entry)?.[1] ?? "";
+    expect(entry).toContain(`<a href="${target}">`);
+    return readFileSync(path.join(entryDir, target, "index.html"), "utf8");
+  }
+
+  it("places the board at changes/<base>..<head>/ and returns its Pages URL", async () => {
     const siteDir = tempDir();
     const board = boardFor(83, "bbbb2222");
 
     const published = await publishToGitHubPages({
       board,
-      html: "<!doctype html><p>board</p>",
+      language: "en",
       siteDir,
       baseUrl: "https://example.github.io/App",
     });
 
     expect(published.target).toBe("github-pages");
-    expect(published.url).toBe("https://example.github.io/App/pr-83/");
-    expect(readFileSync(path.join(siteDir, "pr-83", "index.html"), "utf8")).toBe(
-      "<!doctype html><p>board</p>",
-    );
+    expect(published.url).toBe("https://example.github.io/App/changes/aaaa1111..bbbb2222/");
+    const boardDir = path.join(siteDir, "changes", "aaaa1111..bbbb2222");
+    expect(readFileSync(path.join(boardDir, "index.html"), "utf8")).toContain('<html lang="en"');
     expect(
-      BoardSchema.parse(
-        JSON.parse(readFileSync(path.join(siteDir, "pr-83", "board.json"), "utf8")),
-      ),
+      BoardSchema.parse(JSON.parse(readFileSync(path.join(boardDir, "board.json"), "utf8"))),
     ).toEqual(board);
-    expect(readdirSync(siteDir).sort()).toEqual([".nojekyll", "pr-83"]);
+    expect(readdirSync(siteDir).sort()).toEqual([".nojekyll", "changes", "pr-83"]);
+    expect(published.files.every((file) => existsSync(file))).toBe(true);
   });
 
-  it("replaces the board of an older push and leaves other pull requests alone", async () => {
+  it("links the published board to the newest one through the page of its pull request", async () => {
     const siteDir = tempDir();
     const baseUrl = "https://example.github.io/App/";
-    await publishToGitHubPages({ board: boardFor(7, "old1"), html: "seven", siteDir, baseUrl });
-    await publishToGitHubPages({ board: boardFor(83, "old2"), html: "old", siteDir, baseUrl });
-    await publishToGitHubPages({ board: boardFor(83, "new3"), html: "new", siteDir, baseUrl });
+    await publishToGitHubPages({ board: boardFor(83, "old2"), language: "en", siteDir, baseUrl });
+    const boardDir = path.join(siteDir, "changes", "aaaa1111..old2");
+    const html = readFileSync(path.join(boardDir, "index.html"), "utf8");
 
-    expect(readFileSync(path.join(siteDir, "pr-83", "index.html"), "utf8")).toBe("new");
-    expect(readFileSync(path.join(siteDir, "pr-7", "index.html"), "utf8")).toBe("seven");
+    const link = /<a href="([^"]+)">Open the latest board<\/a>/.exec(html)?.[1] ?? "";
+
+    expect(path.join(boardDir, link)).toBe(path.join(siteDir, "pr-83", path.sep));
+    expect(renderBoardHtml(boardFor(83, "old2"), { language: "en" })).not.toContain(
+      "Open the latest board",
+    );
+  });
+
+  it("turns the board an older version left at pr-<number>/ into the page that opens the newest", async () => {
+    const siteDir = tempDir();
+    const entryDir = path.join(siteDir, "pr-83");
+    mkdirSync(entryDir);
+    writeFileSync(path.join(entryDir, "index.html"), "old board");
+    writeFileSync(path.join(entryDir, "board.json"), "{}");
+
+    const baseUrl = "https://example.github.io/App/";
+    await publishToGitHubPages({ board: boardFor(83, "new3"), siteDir, baseUrl });
+
+    expect(readdirSync(entryDir)).toEqual(["index.html"]);
+    expect(openPullRequestPage(siteDir, 83)).toContain("aaaa1111…new3");
+  });
+
+  it("keeps the board of an older push and opens the newest for each pull request", async () => {
+    const siteDir = tempDir();
+    const baseUrl = "https://example.github.io/App/";
+    await publishToGitHubPages({ board: boardFor(7, "old1"), siteDir, baseUrl });
+    await publishToGitHubPages({ board: boardFor(83, "old2"), siteDir, baseUrl });
+    const oldPage = path.join(siteDir, "changes", "aaaa1111..old2", "index.html");
+    const before = readFileSync(oldPage, "utf8");
+    expect(openPullRequestPage(siteDir, 83)).toBe(before);
+
+    await publishToGitHubPages({ board: boardFor(83, "new3"), siteDir, baseUrl });
+
+    expect(readFileSync(oldPage, "utf8")).toBe(before);
+    expect(openPullRequestPage(siteDir, 83)).toContain("aaaa1111…new3");
+    expect(openPullRequestPage(siteDir, 7)).toContain("aaaa1111…old1");
   });
 
   it.each(["http://example.github.io/App/", "javascript:alert(1)", "not a url"])(
     "refuses the base URL %s",
     async (baseUrl) => {
       await expect(
-        publishToGitHubPages({ board: boardFor(1, "abc"), html: "", siteDir: tempDir(), baseUrl }),
+        publishToGitHubPages({ board: boardFor(1, "abc"), siteDir: tempDir(), baseUrl }),
       ).rejects.toThrow(/https URL/);
     },
   );
@@ -111,7 +161,6 @@ describe("publishToGitHubPages", () => {
     await expect(
       publishToGitHubPages({
         board: boardFor(1, "../../etc"),
-        html: "",
         siteDir: tempDir(),
         baseUrl: "https://example.github.io/App/",
       }),

@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { parseRepoSlug, resolveArtifactDir } from "../../core/index.js";
+import { BoardSchema, parseRepoSlug, resolveRepoDir } from "../../core/index.js";
 import { runsGhPrCreate } from "./gh-pr-create.js";
 
 /** Runs a program in `cwd` and returns its stdout; throws when it cannot run or fails. */
@@ -63,8 +63,34 @@ function boardHomes({ cwd, projectDir }: FinishedCommand, run: RunProgram): Set<
 }
 
 /**
+ * Whether `home` holds a board of the pull request at its current head. A board of the same change
+ * made without the pull request, or for another one, does not count: it cannot be published there.
+ */
+function hasBoard(home: string, pr: { repo: string; number: number; headRefOid: string }): boolean {
+  const repoDir = resolveRepoDir(path.join(home, ".behavvy"), pr.repo);
+  let changes: Array<string>;
+  try {
+    changes = readdirSync(repoDir);
+  } catch {
+    return false;
+  }
+  return changes
+    .filter((change) => change.endsWith(`..${pr.headRefOid}`))
+    .some((change) => {
+      try {
+        const saved = readFileSync(path.join(repoDir, change, "board.json"), "utf8");
+        const { pullRequest } = BoardSchema.parse(JSON.parse(saved)).facts.change;
+        return pullRequest?.number === pr.number;
+      } catch {
+        // A directory without a readable board, such as one that was only collected, has none.
+        return false;
+      }
+    });
+}
+
+/**
  * What to ask of an agent whose command has just opened a pull request, or undefined when there
- * is no open pull request or its head already has a board.
+ * is no open pull request or it already has a board of its current head.
  */
 export function suggestBoard(
   finished: FinishedCommand,
@@ -74,10 +100,8 @@ export function suggestBoard(
   const pr = openPullRequest(finished.cwd, run);
   if (pr === undefined) return undefined;
 
-  const key = { repo: pr.repo, prNumber: pr.number, sha: pr.headRefOid };
   for (const home of boardHomes(finished, run)) {
-    const boardDir = resolveArtifactDir(path.join(home, ".behavvy"), key);
-    if (existsSync(path.join(boardDir, "board.json"))) return undefined;
+    if (hasBoard(home, pr)) return undefined;
   }
 
   return [

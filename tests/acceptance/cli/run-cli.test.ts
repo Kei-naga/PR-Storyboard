@@ -147,7 +147,7 @@ describe("behavvy CLI acceptance flow", () => {
     expect(unknownRes.code).toBe(1);
     expect(unknownRes.stderr).toContain("Unknown command");
 
-    const expectedArtifactDir = path.join(outDir, "example", "app", "12-222bbb");
+    const expectedArtifactDir = path.join(outDir, "example", "app", "111aaa..222bbb");
     const collectRes = await run([
       "collect",
       "--pr",
