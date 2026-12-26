@@ -1,13 +1,13 @@
-# Behavvy エージェント向けガイド
+# Behavvy agent guide
 
-Behavvy は、PR で入れた変更の振る舞いが目的に沿っているかを確かめるためのボードを作るツール。
+Behavvy makes a board for checking whether the behavior a pull request changes serves its purpose.
 
-## 情報の正本（ADR-0001）
+## Where information lives (ADR-0001)
 
-- 実現したいこと・原則: `docs/CONCEPT.md`
-- 設計判断とその理由: `docs/adr/`（Accepted の本文は書き換えず、新しい ADR で置き換える）
-- 現在の振る舞い: コード・スキーマ・`oracles/`・`tests/`。説明文書を書き足さない
-- 未実装・残作業・未決事項: GitHub Issues（`gh issue list`）。リポジトリ内に計画を書かない
+- Goals and principles: `docs/CONCEPT.md`
+- Design decisions and their reasons: `docs/adr/`. Never rewrite an accepted ADR; supersede it with a new one. Every design decision needs an ADR (ADR-0013)
+- Current behavior: code, schemas, `oracles/` and `tests/`. Do not add prose that describes it
+- Remaining work and open questions: GitHub Issues. Do not write plans in the repository
 
 <!-- BEGIN @tanstack/oracles (template 4) -->
 
@@ -83,24 +83,15 @@ optimization project.
 
 <!-- END @tanstack/oracles -->
 
-## コマンド
+## Commands
 
-- `npm run check` — 共通の入口。Stop フックでも実行される
-- `npm run test:gaps -- --source <所有コード>` — オラクルか所有コードを変えたとき、関わる所有コードだけを回す（未解消ギャップ 0）。全件は CI に任せる（ADR-0031）
-- `npm run review:agy` — PR を出す前に、skill `agy-review` の手順で回す（ADR-0014）
-- その他のスクリプトは `package.json`
+- `npm run check`: the shared entry point; the Stop hook runs it too
+- `npm run test:gaps -- --source <owned file>`: after changing an oracle or owned code, run it for the owned files involved, down to 0 open gaps. Leave the full run to CI (ADR-0031)
 
-## 守ること
+## Rules
 
-- 承認済みの `oracles/**` の Law を、人の承認なしに変えない・緩めない（ADR-0011）
-- テストを `skip` / `only` / `test.fails` にしない。lint を無効化しない
-- 通常のチェックから GitHub・AI・ネットワークにつながない。フェイクとフィクスチャを使う（ADR-0010）
-- ハーネス・テスト／lint 設定・CI の編集は人に確認する（`.claude/settings.json`）
-- シークレットや非公開コードをコミットしない
-- 依存の追加・`src/` 直下の新しい領域・ハーネス方針の変更では `docs/adr/` に ADR を足す（ADR-0013。Stop フックが止める）
-- 書き分け: コード＝How、テスト・オラクル＝What、コミット＝Why（英語・命令形）、コメント＝Why not
-
-## 言語とブランチ
-
-- `docs/` と本ガイドの独自部分は日本語。コード・コメント・オラクル・テスト・コミット・`CONTRIBUTING.md` は英語
-- ブランチは `feat/` `fix/` `spec/` `docs/` `chore/`。PR は `.github/pull_request_template.md` に沿い、マージコミットで取り込む
+- Never use `skip`, `only` or `test.fails` in any test, and never disable a lint rule
+- Never commit secrets or private code
+- Code says how, tests and oracles say what, commit messages say why, comments say why not
+- Write `docs/` in Japanese; code, comments, tests, commit messages and the agent guides in English
+- Name branches `feat/`, `fix/`, `spec/`, `docs/` or `chore/`
