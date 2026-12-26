@@ -30,8 +30,10 @@ export function isSafeHttpUrl(url: string | undefined): url is string {
   }
 }
 
-/** Whether a link, which may be relative to the page, stays on http(s) as a browser resolves it. */
+/**
+ * Whether a link is an http(s) URL or a path that starts with "./" or "../". Other relative links
+ * are refused because browsers read some of them as another host ("//host") or as a scheme.
+ */
 export function isSafeLink(link: string): boolean {
-  const page = "https://page.invalid/";
-  return URL.canParse(link, page) && isSafeHttpUrl(new URL(link, page).href);
+  return link.startsWith("./") || link.startsWith("../") || isSafeHttpUrl(link);
 }

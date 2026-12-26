@@ -408,6 +408,11 @@ describe("the link to the latest board", () => {
     "java\nscript:alert(1)",
     "data:text/html,x",
     "https://",
+    "https:evil.example",
+    "//evil.example/",
+    "/\\evil.example/",
+    "",
+    " ",
   ])("is left out for the unsafe address %j", (url) => {
     expect(renderWithLatest(url)).not.toContain("Open the latest board");
   });
