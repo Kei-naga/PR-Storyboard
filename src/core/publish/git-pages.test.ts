@@ -82,69 +82,80 @@ function pagesTree(origin: string): Array<string> {
   return git(origin, "ls-tree", "-r", "--name-only", "gh-pages").trim().split("\n").sort();
 }
 
+function page(origin: string, dir: string): string {
+  return git(origin, "show", `gh-pages:${dir}/index.html`);
+}
+
 describe("pushToGitHubPages", () => {
   it("starts the Pages branch without the source tree and leaves no branch or worktree behind", async () => {
     const { origin, clone } = repos();
 
     const pushed = await pushToGitHubPages({
       board: boardFor(83, "b2"),
-      html: "<p>83</p>",
       repoDir: clone,
     });
 
-    expect(pushed.url).toBe("https://example.github.io/App/pr-83/");
+    expect(pushed.url).toBe("https://example.github.io/App/changes/a1..b2/");
     expect(pushed.commit).toBe(git(origin, "rev-parse", "gh-pages").trim());
-    expect(pagesTree(origin)).toEqual([".nojekyll", "pr-83/board.json", "pr-83/index.html"]);
-    expect(git(origin, "show", "gh-pages:pr-83/index.html")).toBe("<p>83</p>");
+    expect(pagesTree(origin)).toEqual([
+      ".nojekyll",
+      "changes/a1..b2/board.json",
+      "changes/a1..b2/index.html",
+      "pr-83/index.html",
+    ]);
+    expect(page(origin, "changes/a1..b2")).toContain("a1…b2");
     expect(git(origin, "rev-list", "--count", "gh-pages").trim()).toBe("1");
     expect(git(clone, "branch", "--list").trim()).toBe("* main");
     expect(git(clone, "worktree", "list").trim().split("\n")).toHaveLength(1);
   });
 
-  it("adds boards of other pull requests, replaces an older push, and skips an unchanged board", async () => {
+  it("adds boards of other changes, keeps an older push, and skips an unchanged board", async () => {
     const { origin, clone } = repos();
-    await pushToGitHubPages({ board: boardFor(7, "s1"), html: "seven", repoDir: clone });
-    await pushToGitHubPages({ board: boardFor(83, "old"), html: "old", repoDir: clone });
-    await pushToGitHubPages({ board: boardFor(83, "new"), html: "new", repoDir: clone });
+    await pushToGitHubPages({ board: boardFor(7, "s1"), repoDir: clone });
+    await pushToGitHubPages({ board: boardFor(83, "old"), repoDir: clone });
+    await pushToGitHubPages({ board: boardFor(83, "new"), repoDir: clone });
 
     const again = await pushToGitHubPages({
       board: boardFor(83, "new"),
-      html: "new",
       repoDir: clone,
     });
 
     expect(again.commit).toBeUndefined();
-    expect(git(origin, "show", "gh-pages:pr-83/index.html")).toBe("new");
-    expect(git(origin, "show", "gh-pages:pr-7/index.html")).toBe("seven");
+    expect(page(origin, "pr-83")).toContain("../changes/a1..new/");
+    expect(page(origin, "pr-7")).toContain("../changes/a1..s1/");
+    expect(page(origin, "changes/a1..old")).toContain("a1…old");
+    expect(page(origin, "changes/a1..new")).toContain("a1…new");
     expect(git(origin, "rev-list", "--count", "gh-pages").trim()).toBe("3");
   });
 
   it("starts again from the new tip when another push lands first", async () => {
     const { origin, clone } = repos();
-    await pushToGitHubPages({ board: boardFor(7, "s1"), html: "seven", repoDir: clone });
+    await pushToGitHubPages({ board: boardFor(7, "s1"), repoDir: clone });
     let raced = false;
     const racingGit: GitRunner = async (args, cwd) => {
       if (args[0] === "push" && !raced) {
         raced = true;
-        await pushToGitHubPages({ board: boardFor(9, "s9"), html: "nine", repoDir: clone });
+        await pushToGitHubPages({ board: boardFor(9, "s9"), repoDir: clone });
       }
       return runGit(args, cwd);
     };
 
     await pushToGitHubPages({
       board: boardFor(83, "b2"),
-      html: "83",
       repoDir: clone,
       git: racingGit,
     });
 
     expect(pagesTree(origin)).toEqual([
       ".nojekyll",
-      "pr-7/board.json",
+      "changes/a1..b2/board.json",
+      "changes/a1..b2/index.html",
+      "changes/a1..s1/board.json",
+      "changes/a1..s1/index.html",
+      "changes/a1..s9/board.json",
+      "changes/a1..s9/index.html",
       "pr-7/index.html",
-      "pr-83/board.json",
       "pr-83/index.html",
-      "pr-9/board.json",
       "pr-9/index.html",
     ]);
   });
@@ -172,13 +183,17 @@ describe("pushToGitHubPages, when git gets in the way", () => {
 
     await pushToGitHubPages({
       board: boardFor(83, "b2"),
-      html: "83",
       repoDir: clone,
       git: flakyGit,
     });
 
     expect(failed).toBe(true);
-    expect(pagesTree(origin)).toEqual([".nojekyll", "pr-83/board.json", "pr-83/index.html"]);
+    expect(pagesTree(origin)).toEqual([
+      ".nojekyll",
+      "changes/a1..b2/board.json",
+      "changes/a1..b2/index.html",
+      "pr-83/index.html",
+    ]);
     expect(git(clone, "branch", "--list").trim()).toBe("* main");
   });
 
@@ -189,9 +204,9 @@ describe("pushToGitHubPages, when git gets in the way", () => {
       writeFileSync(path.join(hooks, hook), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
     }
 
-    await pushToGitHubPages({ board: boardFor(83, "b2"), html: "83", repoDir: clone });
+    await pushToGitHubPages({ board: boardFor(83, "b2"), repoDir: clone });
 
-    expect(git(origin, "show", "gh-pages:pr-83/index.html")).toBe("83");
+    expect(page(origin, "changes/a1..b2")).toContain("a1…b2");
   });
 
   it.each([
@@ -209,7 +224,6 @@ describe("pushToGitHubPages, when git gets in the way", () => {
     await expect(
       pushToGitHubPages({
         board: boardFor(1, "a"),
-        html: "",
         repoDir: ".",
         git: recording,
         ...option,

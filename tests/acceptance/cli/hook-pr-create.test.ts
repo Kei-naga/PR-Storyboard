@@ -1,9 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runCli } from "../../../src/cli/index.js";
+import { analyzePr, LocalFileBoardStore, renderAndSaveBoard } from "../../../src/core/index.js";
+import { buildPr } from "../../support/builders/index.js";
+import { createTestWorld } from "../../support/world.js";
 
 const dirs: Array<string> = [];
 
@@ -73,10 +76,21 @@ function contextOf(stdout: string): string {
   return output.hookSpecificOutput.additionalContext;
 }
 
-function saveBoard(home: string): void {
-  const boardDir = path.join(home, ".behavvy", "kei-naga", "pr-storyboard", "83-abc123");
-  mkdirSync(boardDir, { recursive: true });
-  writeFileSync(path.join(boardDir, "board.json"), "{}");
+/** Saves a board of the change at the PR's head, made for `prNumber` or for no pull request. */
+async function saveBoard(home: string, prNumber: number | null = OPEN_PR.number): Promise<string> {
+  const { pullRequest, ...change } = buildPr()
+    .withRepo("Kei-naga/PR-Storyboard")
+    .withNumber(prNumber ?? OPEN_PR.number)
+    .withShas("fff000", OPEN_PR.headRefOid)
+    .build();
+  const { boardPath } = await renderAndSaveBoard({
+    facts: analyzePr(prNumber === null ? change : { ...change, pullRequest }),
+    narrative: null,
+    clock: createTestWorld().clock,
+    generation: { mode: "manual", generator: "test" },
+    store: new LocalFileBoardStore(path.join(home, ".behavvy")),
+  });
+  return boardPath;
 }
 
 describe("behavvy hook pr-create", () => {
@@ -137,16 +151,36 @@ describe("behavvy hook pr-create", () => {
 
   it("stays silent only while the PR's current head has a board", async () => {
     const cwd = tempDir();
-    saveBoard(cwd);
+    await saveBoard(cwd);
 
     expect(await runHook("gh pr create --fill", { pr: OPEN_PR, cwd })).toBe("");
     const moved = { ...OPEN_PR, headRefOid: "def456" };
     expect(contextOf(await runHook("gh pr create --fill", { pr: moved, cwd }))).toContain("def456");
   });
 
+  it.each([
+    ["without a pull request", null],
+    ["for another pull request", 7],
+  ])("asks for a new board when the one at the head was made %s", async (_name, prNumber) => {
+    const cwd = tempDir();
+    await saveBoard(cwd, prNumber);
+    expect(contextOf(await runHook("gh pr create", { pr: OPEN_PR, cwd }))).toContain("PR #83");
+
+    await saveBoard(cwd);
+
+    expect(await runHook("gh pr create", { pr: OPEN_PR, cwd })).toBe("");
+  });
+
+  it.each(["{}", "not json"])("asks for a new board when the saved one is %j", async (text) => {
+    const cwd = tempDir();
+    writeFileSync(await saveBoard(cwd), text);
+
+    expect(contextOf(await runHook("gh pr create", { pr: OPEN_PR, cwd }))).toContain("PR #83");
+  });
+
   it("finds a board saved where the session started", async () => {
     const projectDir = tempDir();
-    saveBoard(projectDir);
+    await saveBoard(projectDir);
 
     expect(await runHook("gh pr create --fill", { pr: OPEN_PR, projectDir })).toBe("");
   });
@@ -164,7 +198,7 @@ describe("behavvy hook pr-create", () => {
       "PR #83",
     );
 
-    saveBoard(main);
+    await saveBoard(main);
 
     expect(await runHook("gh pr create", { pr: OPEN_PR, cwd: worktree })).toBe("");
   });

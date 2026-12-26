@@ -25,6 +25,7 @@ import {
   parseStoryboardConfig,
   publishToGitHubPages,
   pushToGitHubPages,
+  refuseMovedHead,
   refuseOtherRepository,
   refusePrivatePages,
   renderAndSaveBoard,
@@ -110,6 +111,7 @@ function createLazyIssueComments(create: () => IssueCommentsPort): IssueComments
     return port;
   };
   return {
+    currentUser: async () => resolve().currentUser(),
     list: (ref) => resolve().list(ref),
     create: (ref, body) => resolve().create(ref, body),
     update: (ref, commentId, body) => resolve().update(ref, commentId, body),
@@ -384,9 +386,9 @@ export async function runCli(
         const board = await readBoard(cwd, values.board);
         const config = await loadOptionalConfig(values.config, cwd);
         const language = resolveLanguage(values.lang, config);
-        // Rendering again from the validated board.json means the published HTML never depends on
-        // files the generating job (where the AI ran) could have left behind.
-        const html = renderBoardHtml(board, language !== undefined ? { language } : {});
+        // Every target renders again from the validated board.json, so the published HTML never
+        // depends on files the generating job (where the AI ran) could have left behind.
+        const languageOption = language !== undefined ? { language } : {};
         if (values.target === "github-pages") {
           const baseUrl = values["base-url"] ?? defaultGitHubPagesUrl(board.facts.change.repo);
           if (values.push === true) {
@@ -400,11 +402,14 @@ export async function runCli(
               repo: board.facts.change.repo,
             });
             if (mismatch !== undefined) throw new Error(mismatch.message);
-            const refusal = await refusePrivatePages(resolveScm(), board.facts.change.repo, config);
+            const scm = resolveScm();
+            const refusal = await refusePrivatePages(scm, board.facts.change.repo, config);
             if (refusal !== undefined) throw new Error(refusal.message);
+            const moved = await refuseMovedHead(scm, board);
+            if (moved !== undefined) throw new Error(moved.message);
             const pushed = await pushToGitHubPages({
               board,
-              html,
+              ...languageOption,
               repoDir: cwd,
               baseUrl,
               ...(values.remote !== undefined ? { remote: values.remote } : {}),
@@ -420,7 +425,7 @@ export async function runCli(
           }
           const published = await publishToGitHubPages({
             board,
-            html,
+            ...languageOption,
             siteDir: path.resolve(cwd, values["site-dir"]),
             baseUrl,
           });
@@ -433,7 +438,7 @@ export async function runCli(
           }
           const published = await stageActionsArtifact({
             board,
-            html,
+            html: renderBoardHtml(board, languageOption),
             outDir: path.resolve(cwd, values.out),
           });
           stdout(JSON.stringify(published));
@@ -465,6 +470,8 @@ export async function runCli(
           ...(values["artifact-url"] !== undefined ? { artifactUrl: values["artifact-url"] } : {}),
           ...(language !== undefined ? { language } : {}),
         });
+        const moved = await refuseMovedHead(resolveScm(), board);
+        if (moved !== undefined) throw new Error(moved.message);
         const comments = resolveIssueComments();
         const { change } = board.facts;
         const result = await upsertStickyComment(

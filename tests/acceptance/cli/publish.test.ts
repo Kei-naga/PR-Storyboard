@@ -37,6 +37,8 @@ function addOrigin(workDir: string, originUrl = "https://github.com/example/app.
   return origin;
 }
 
+const BOARD_URL = "https://example.github.io/App/changes/111aaa..222bbb/";
+
 async function setup() {
   const workDir = mkdtempSync(path.join(os.tmpdir(), "pr-storyboard-publish-cli-"));
   tempDirs.push(workDir);
@@ -101,7 +103,7 @@ async function expectLanguage(
   expect(results.map((result) => result.stderr)).toEqual(["", "", "", ""]);
   const htmlPaths = [
     JSON.parse(results[0]?.stdout ?? "").htmlPath,
-    path.join(workDir, "site", "pr-83", "index.html"),
+    path.join(workDir, "site", "changes", "111aaa..222bbb", "index.html"),
     path.join(workDir, "artifact", "index.html"),
   ];
   for (const htmlPath of htmlPaths) {
@@ -139,13 +141,20 @@ describe("behavvy publish and comment", () => {
     ]);
 
     expect(pages.code).toBe(0);
-    expect(JSON.parse(pages.stdout).url).toBe("https://example.github.io/App/pr-83/");
-    const pagesHtml = readFileSync(path.join(workDir, "site", "pr-83", "index.html"), "utf8");
+    expect(JSON.parse(pages.stdout).url).toBe(BOARD_URL);
+    const pagesHtml = readFileSync(
+      path.join(workDir, "site", "changes", "111aaa..222bbb", "index.html"),
+      "utf8",
+    );
     expect(pagesHtml).toContain("<!DOCTYPE html>");
     expect(pagesHtml).toContain('lang="en"');
     expect(pagesHtml).not.toContain("<script>alert(1)</script>");
-    expect(readFileSync(path.join(workDir, "site", "pr-83", "board.json"), "utf8")).toBe(
-      readFileSync(boardPath, "utf8"),
+    expect(
+      readFileSync(path.join(workDir, "site", "changes", "111aaa..222bbb", "board.json"), "utf8"),
+    ).toBe(readFileSync(boardPath, "utf8"));
+    expect(pagesHtml).toContain('href="../../pr-83/"');
+    expect(readFileSync(path.join(workDir, "site", "pr-83", "index.html"), "utf8")).toContain(
+      "../changes/111aaa..222bbb/",
     );
     expect(artifact.code).toBe(0);
     expect(JSON.parse(artifact.stdout).target).toBe("actions-artifact");
@@ -246,7 +255,7 @@ describe("behavvy publish and comment", () => {
     const pushed = await run(["publish", "--board", boardPath, ...push]);
 
     expect(pushed.code).toBe(0);
-    expect(JSON.parse(pushed.stdout).url).toBe("https://example.github.io/App/pr-83/");
+    expect(JSON.parse(pushed.stdout).url).toBe(BOARD_URL);
     expect(git(origin, "for-each-ref")).toContain("refs/heads/gh-pages");
   });
 
@@ -330,7 +339,7 @@ describe("behavvy publish and comment", () => {
       "--board",
       boardPath,
       "--board-url",
-      "https://example.github.io/App/pr-83/",
+      BOARD_URL,
       "--author",
       "github-actions[bot]",
     ]);
@@ -355,7 +364,66 @@ describe("behavvy publish and comment", () => {
     expect(body).toContain("Degraded board");
     expect(body).toContain("`222bbb`");
     expect(body).toContain("(https://github.com/Example/App/actions/runs/1/artifacts/2)");
-    expect(body).not.toContain("pr-83");
+    expect(body).not.toContain("changes/");
+  });
+
+  it("writes nothing to GitHub once the head of the pull request has moved", async () => {
+    const { workDir, run, comments, boardPath, scm } = await setup();
+    const origin = addOrigin(workDir);
+    scm.register(
+      buildPr().withRepo("Example/App").withNumber(83).withShas("111aaa", "333ccc").build(),
+    );
+
+    const results = [
+      await run(["publish", "--board", boardPath, ...push]),
+      await run(["comment", "--board", boardPath]),
+    ];
+
+    for (const result of results) {
+      expect(result.code).toBe(1);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toContain("Example/App#83");
+      expect(result.stderr).toContain("222bbb");
+      expect(result.stderr).toContain("333ccc");
+      expect(result.stderr).toContain("Make the board again");
+    }
+    expect(git(origin, "for-each-ref").trim()).toBe("");
+    expect(comments.comments({ repo: "Example/App", prNumber: 83 })).toEqual([]);
+  });
+
+  it("still lays out files that do not go to GitHub once the head has moved", async () => {
+    const { run, boardPath, scm } = await setup();
+    scm.register(
+      buildPr().withRepo("Example/App").withNumber(83).withShas("111aaa", "333ccc").build(),
+    );
+    const publish = ["publish", "--board", boardPath, "--target"];
+
+    const results = [
+      await run([...publish, "github-pages", "--site-dir", "site"]),
+      await run([...publish, "actions-artifact", "--out", "artifact"]),
+    ];
+
+    expect(results.map(({ code, stderr }) => ({ code, stderr }))).toEqual([
+      { code: 0, stderr: "" },
+      { code: 0, stderr: "" },
+    ]);
+  });
+
+  it("comments past a marked comment by someone the repository does not trust", async () => {
+    const { run, comments, boardPath } = await setup();
+    const ref = { repo: "Example/App", prNumber: 83 };
+    const planted = comments.seed(ref, {
+      body: `${STICKY_COMMENT_MARKER}\nplanted\n`,
+      author: "stranger",
+      trustedAuthor: false,
+    });
+
+    const result = await run(["comment", "--board", boardPath]);
+
+    expect(result.code).toBe(0);
+    expect(JSON.parse(result.stdout).action).toBe("created");
+    expect(comments.comments(ref)).toHaveLength(2);
+    expect(comments.comments(ref)[0]).toEqual(planted);
   });
 
   it("refuses comment without a board", async () => {

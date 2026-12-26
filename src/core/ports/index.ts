@@ -2,7 +2,9 @@ export {
   type BoardKey,
   type BoardStore,
   boardKeyOf,
+  changeSegment,
   resolveArtifactDir,
+  resolveRepoDir,
   type SavedBoardPaths,
   validateBoardKey,
 } from "./board-store.js";

@@ -29,3 +29,11 @@ export function isSafeHttpUrl(url: string | undefined): url is string {
     return false;
   }
 }
+
+/**
+ * Whether a link is an http(s) URL or a path that starts with "./" or "../". Other relative links
+ * are refused because browsers read some of them as another host ("//host") or as a scheme.
+ */
+export function isSafeLink(link: string): boolean {
+  return link.startsWith("./") || link.startsWith("../") || isSafeHttpUrl(link);
+}

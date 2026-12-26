@@ -1,7 +1,7 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { boardKeyOf, validateBoardKey } from "../ports/index.js";
-import { isSafeHttpUrl } from "../render/index.js";
+import { boardKeyOf, changeSegment, validateBoardKey } from "../ports/index.js";
+import { type BoardLanguage, escapeHtml, isSafeHttpUrl, renderBoardHtml } from "../render/index.js";
 import {
   type Board,
   BoardSchema,
@@ -20,19 +20,18 @@ export interface PublishedBoard {
   files: Array<string>;
 }
 
-export interface PublishInput {
+export interface GitHubPagesInput {
   board: Board;
-  html: string;
-}
-
-export interface GitHubPagesInput extends PublishInput {
+  language?: BoardLanguage;
   /** A checkout of the branch GitHub Pages serves. */
   siteDir: string;
   /** The Pages site root, e.g. `https://owner.github.io/repo/`. */
   baseUrl: string;
 }
 
-export interface ActionsArtifactInput extends PublishInput {
+export interface ActionsArtifactInput {
+  board: Board;
+  html: string;
   outDir: string;
 }
 
@@ -87,22 +86,56 @@ async function writeBoardFiles(dir: string, board: Board, html: string): Promise
   return [htmlPath, boardPath];
 }
 
-/** Places the board at `pr-<number>/` of a Pages checkout, replacing the board of an older push. */
+/** The page of a pull request, which opens the board published last for it. */
+function renderEntryPage(change: PublishableBoard["facts"]["change"], to: string): string {
+  const title = escapeHtml(`${change.repo}#${change.pullRequest.number}`);
+  const href = escapeHtml(to);
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="refresh" content="0; url=${href}">
+  <title>Behavvy: ${title}</title>
+</head>
+<body>
+  <p><a href="${href}">${title}</a></p>
+</body>
+</html>
+`;
+}
+
+/**
+ * Places the board at `changes/<base>..<head>/` of a Pages checkout, where boards of other changes
+ * leave it alone, and points `pr-<number>/` at it (ADR-0047).
+ */
 export async function publishToGitHubPages(input: GitHubPagesInput): Promise<PublishedBoard> {
   const board = verifyPublishableBoard(input.board);
   if (!isSafeHttpUrl(input.baseUrl) || new URL(input.baseUrl).protocol !== "https:") {
     throw new RangeError(`GitHub Pages base URL must be an https URL: "${input.baseUrl}".`);
   }
   const base = input.baseUrl.endsWith("/") ? input.baseUrl : `${input.baseUrl}/`;
-  const segment = `pr-${board.facts.change.pullRequest.number}`;
-  const files = await writeBoardFiles(path.join(input.siteDir, segment), board, input.html);
+  const { change } = board.facts;
+  const boardSegment = `changes/${changeSegment(boardKeyOf(change))}/`;
+  const entrySegment = `pr-${change.pullRequest.number}/`;
+  // Relative links keep working when the site is served from another domain or path.
+  const html = renderBoardHtml(board, {
+    latestUrl: `../../${entrySegment}`,
+    ...(input.language !== undefined ? { language: input.language } : {}),
+  });
+  const files = await writeBoardFiles(path.join(input.siteDir, boardSegment), board, html);
+  const entryDir = path.join(input.siteDir, entrySegment);
+  const entryPath = path.join(entryDir, "index.html");
+  await mkdir(entryDir, { recursive: true });
+  await writeFile(entryPath, renderEntryPage(change, `../${boardSegment}`), "utf8");
+  // Before ADR-0047 the board itself was here, and its data would now contradict the page.
+  await rm(path.join(entryDir, "board.json"), { force: true });
   // Without it Pages runs Jekyll, which drops files and delays the deploy for nothing.
   const noJekyll = path.join(input.siteDir, ".nojekyll");
   await writeFile(noJekyll, "", "utf8");
   return {
     target: "github-pages",
-    url: new URL(`${segment}/`, base).href,
-    files: [...files, noJekyll],
+    url: new URL(boardSegment, base).href,
+    files: [...files, entryPath, noJekyll],
   };
 }
 

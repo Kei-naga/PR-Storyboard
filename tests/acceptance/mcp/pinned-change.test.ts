@@ -81,7 +81,7 @@ function register(
 }
 
 const CHANGE = "example/app#42@aaa1111..bbb2222";
-const SAVED = { repo: "example/app", prNumber: 42, sha: "bbb2222" };
+const SAVED = { repo: "example/app", baseSha: "aaa1111", sha: "bbb2222" };
 
 function errorOf(result: Awaited<ReturnType<Client["callTool"]>>) {
   expect(result.isError).toBe(true);

@@ -89,6 +89,7 @@ function render(
   risks: ReadonlyArray<FactRiskSignal> = [],
   language: BoardLanguage = "en",
   coverage: Facts["coverage"] = everythingJudged,
+  latestUrl?: string,
 ): string {
   const board: Board = {
     schemaVersion: 3,
@@ -98,7 +99,7 @@ function render(
     facts: { ...facts, risks: [...risks], coverage },
     narrative,
   };
-  return renderBoardHtml(board, { language });
+  return renderBoardHtml(board, { language, latestUrl });
 }
 
 /** The open items the overview leads with, as `[view it links to, count]`. */
@@ -390,5 +391,29 @@ describe("the wording of deterministic signals", () => {
     const en = render(buildNarrative(), signals, "en");
     expect(en).toContain("Test file deleted: src/cache.test.ts");
     expect(en).not.toContain("テストファイルを削除");
+  });
+});
+
+describe("the link to the latest board", () => {
+  const renderWithLatest = (latestUrl: string) =>
+    render(buildNarrative(), [], "en", everythingJudged, latestUrl);
+
+  it.each(["../../pr-7/", "https://example.github.io/app/pr-7/"])("leads to %s", (url) => {
+    expect(renderWithLatest(url)).toContain(`<a href="${url}">Open the latest board</a>`);
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    " JavaScript:alert(1)",
+    "java\nscript:alert(1)",
+    "data:text/html,x",
+    "https://",
+    "https:evil.example",
+    "//evil.example/",
+    "/\\evil.example/",
+    "",
+    " ",
+  ])("is left out for the unsafe address %j", (url) => {
+    expect(renderWithLatest(url)).not.toContain("Open the latest board");
   });
 });

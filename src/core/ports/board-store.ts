@@ -4,14 +4,15 @@ import { parseRepoSlug } from "./scm.js";
 
 const SAFE_SHA_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-/** A pull request's board is found by its number and head; any other change's, by both ends. */
-export type BoardKey = { repo: string; sha: string } & ({ prNumber: number } | { baseSha: string });
+/** A change has one board, whether or not a pull request carries it (ADR-0047). */
+export interface BoardKey {
+  repo: string;
+  baseSha: string;
+  sha: string;
+}
 
-export function boardKeyOf(change: FactsChange): BoardKey {
-  const { repo, headSha: sha, baseSha, pullRequest } = change;
-  return pullRequest === undefined
-    ? { repo, sha, baseSha }
-    : { repo, sha, prNumber: pullRequest.number };
+export function boardKeyOf({ repo, baseSha, headSha }: FactsChange): BoardKey {
+  return { repo, baseSha, sha: headSha };
 }
 
 export interface SavedBoardPaths {
@@ -27,22 +28,27 @@ export interface BoardStore {
 
 export function validateBoardKey(key: BoardKey): void {
   parseRepoSlug(key.repo);
-  if ("prNumber" in key && (!Number.isInteger(key.prNumber) || key.prNumber < 1)) {
-    throw new RangeError(`Invalid pull request number: ${String(key.prNumber)}`);
-  }
-  for (const sha of "prNumber" in key ? [key.sha] : [key.baseSha, key.sha]) {
+  for (const sha of [key.baseSha, key.sha]) {
     if (!SAFE_SHA_PATTERN.test(sha)) {
       throw new RangeError(`Unsafe commit SHA "${sha}" cannot be used in storage keys or paths.`);
     }
   }
 }
 
-export function resolveArtifactDir(baseDir: string, key: BoardKey): string {
+/** The directory name of a change. A safe SHA has no dot, so two ranges never share a name. */
+export function changeSegment(key: BoardKey): string {
   validateBoardKey(key);
-  const { owner, name } = parseRepoSlug(key.repo);
+  return `${key.baseSha}..${key.sha}`;
+}
+
+/** Where the changes of a repository are saved, one directory for each. */
+export function resolveRepoDir(baseDir: string, repo: string): string {
+  const { owner, name } = parseRepoSlug(repo);
   // Normalize repo segments to lowercase so on-disk paths match InMemoryBoardStore
   // and GitHub's case-insensitive repository slugs even on case-sensitive filesystems.
-  // A safe SHA has no dot, so a range never meets another range or a pull request's directory.
-  const change = "prNumber" in key ? `${key.prNumber}-${key.sha}` : `${key.baseSha}..${key.sha}`;
-  return path.join(baseDir, owner.toLowerCase(), name.toLowerCase(), change);
+  return path.join(baseDir, owner.toLowerCase(), name.toLowerCase());
+}
+
+export function resolveArtifactDir(baseDir: string, key: BoardKey): string {
+  return path.join(resolveRepoDir(baseDir, key.repo), changeSegment(key));
 }

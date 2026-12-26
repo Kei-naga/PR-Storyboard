@@ -21,16 +21,20 @@ import { type CoverageLabels, isFullyJudged, renderCoverage } from "./coverage.j
 import { type ExclusionLabels, renderExclusion } from "./exclusion.js";
 import { type ExportChangeLabels, renderExportChanges } from "./export-changes.js";
 import { renderBehaviorFlowSvg, renderDependencyGraphSvg } from "./render-flow-svg.js";
-import { escapeHtml, isSafeHttpUrl, renderInlineCode } from "./sanitize.js";
+import { escapeHtml, isSafeHttpUrl, isSafeLink, renderInlineCode } from "./sanitize.js";
 import { describeSignal } from "./signal-text.js";
 
 export type BoardLanguage = "ja" | "en";
 
 export interface RenderBoardHtmlOptions {
   language?: BoardLanguage;
+  /** Where readers of a published board find the newest one; a board on disk has no such place. */
+  latestUrl?: string;
 }
 
-export interface RenderAndSaveBoardOptions extends BuildBoardOptions, RenderBoardHtmlOptions {
+export interface RenderAndSaveBoardOptions
+  extends BuildBoardOptions,
+    Omit<RenderBoardHtmlOptions, "latestUrl"> {
   store: BoardStore;
 }
 
@@ -44,6 +48,7 @@ interface Labels {
   aiBadge: string;
   degradedBannerTitle: string;
   generatedAt: string;
+  latestBoard: string;
   generation: string;
   commitsRange: string;
   themeToggle: string;
@@ -149,6 +154,7 @@ const LABELS: Record<BoardLanguage, Labels> = {
     aiBadge: "AI 推定",
     degradedBannerTitle: "縮退版（事実のみ）",
     generatedAt: "生成日時",
+    latestBoard: "最新のボードを開く",
     generation: "生成手段",
     commitsRange: "対象範囲",
     themeToggle: "テーマ切替",
@@ -304,6 +310,7 @@ const LABELS: Record<BoardLanguage, Labels> = {
     aiBadge: "AI Inference",
     degradedBannerTitle: "Facts-only (Degraded)",
     generatedAt: "Generated",
+    latestBoard: "Open the latest board",
     generation: "Generator",
     commitsRange: "Range",
     themeToggle: "Toggle theme",
@@ -949,6 +956,12 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
     pullRequest?.title ??
     `${change.baseSha.slice(0, SHORT_SHA_LENGTH)}…${change.headSha.slice(0, SHORT_SHA_LENGTH)}`;
   const pullRequestUrl = pullRequest?.url;
+  const { latestUrl } = options;
+  const latestHtml =
+    latestUrl !== undefined && isSafeLink(latestUrl)
+      ? `
+        <a href="${escapeHtml(latestUrl)}">${escapeHtml(labels.latestBoard)}</a>`
+      : "";
   const titleHtml = isSafeHttpUrl(pullRequestUrl)
     ? `<a href="${escapeHtml(pullRequestUrl)}" rel="noopener noreferrer">${escapeHtml(changeTitle)}</a>`
     : escapeHtml(changeTitle);
@@ -1962,7 +1975,7 @@ export function renderBoardHtml(board: Board, options: RenderBoardHtmlOptions = 
         <span>${escapeHtml(labels.commitsRange)}: <code>${escapeHtml(change.baseSha)}…${escapeHtml(change.headSha)}</code></span>
         <span>${escapeHtml(labels.generatedAt)}: <code>${escapeHtml(board.generatedAt)}</code></span>
         <span>${escapeHtml(labels.generation)}: <code>${escapeHtml(generationText)}</code></span>
-        <span>+${facts.stats.totalAdditions} / -${facts.stats.totalDeletions} (${facts.stats.includedFiles}/${facts.stats.totalFiles})</span>
+        <span>+${facts.stats.totalAdditions} / -${facts.stats.totalDeletions} (${facts.stats.includedFiles}/${facts.stats.totalFiles})</span>${latestHtml}
       </div>
       ${triageBarHtml}
     </header>
