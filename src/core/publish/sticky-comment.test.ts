@@ -278,16 +278,75 @@ describe("upsertStickyComment", () => {
     expect(updated).toEqual({ action: "updated", commentId: created.commentId });
     expect(unchanged).toEqual({ action: "unchanged", commentId: created.commentId });
     expect(comments.comments(ref)).toEqual([
-      { id: created.commentId, body: body("second"), author: "github-actions[bot]" },
+      {
+        id: created.commentId,
+        body: body("second"),
+        author: "github-actions[bot]",
+        trustedAuthor: true,
+      },
     ]);
+  });
+
+  it("leaves the marker of someone the repository does not trust alone, and keeps its own", async () => {
+    const comments = new InMemoryIssueComments("github-actions[bot]", { knowsCurrentUser: false });
+    const planted = comments.seed(ref, {
+      body: body("planted"),
+      author: "stranger",
+      trustedAuthor: false,
+    });
+
+    const first = await upsertStickyComment(comments, ref, body("first"));
+    const second = await upsertStickyComment(comments, ref, body("second"));
+
+    expect(first.action).toBe("created");
+    expect(second).toEqual({ action: "updated", commentId: first.commentId });
+    expect(comments.comments(ref)[0]).toEqual(planted);
+    expect(comments.comments(ref)).toHaveLength(2);
+  });
+
+  it("overwrites the comment another trusted author published", async () => {
+    const comments = new InMemoryIssueComments("me");
+    const teammate = comments.seed(ref, {
+      body: body("theirs"),
+      author: "teammate",
+      trustedAuthor: true,
+    });
+
+    const result = await upsertStickyComment(comments, ref, body("mine"));
+
+    expect(result).toEqual({ action: "updated", commentId: teammate.id });
+    expect(comments.comments(ref)).toHaveLength(1);
+  });
+
+  it("overwrites its own comment even when the repository does not trust its author", async () => {
+    const comments = new InMemoryIssueComments("contributor", { trustedAuthor: false });
+    comments.seed(ref, { body: body("planted"), author: "stranger", trustedAuthor: false });
+
+    const first = await upsertStickyComment(comments, ref, body("first"));
+    const second = await upsertStickyComment(comments, ref, body("second"));
+
+    expect(first.action).toBe("created");
+    expect(second).toEqual({ action: "updated", commentId: first.commentId });
+  });
+
+  it("does not take a deleted user's comment for its own when the token has no known user", async () => {
+    const comments = new InMemoryIssueComments("github-actions[bot]", { knowsCurrentUser: false });
+    comments.seed(ref, { body: body("orphan"), trustedAuthor: false });
+
+    expect((await upsertStickyComment(comments, ref, body("ours"))).action).toBe("created");
   });
 
   it("does not take over a comment by someone else or one that only quotes the marker", async () => {
     const comments = new InMemoryIssueComments();
-    const pasted = comments.seed(ref, { body: body("pasted"), author: "someone" });
+    const pasted = comments.seed(ref, {
+      body: body("pasted"),
+      author: "someone",
+      trustedAuthor: true,
+    });
     const quoted = comments.seed(ref, {
       body: `see ${STICKY_COMMENT_MARKER}`,
       author: "github-actions[bot]",
+      trustedAuthor: true,
     });
 
     const result = await upsertStickyComment(comments, ref, body("ours"), {
