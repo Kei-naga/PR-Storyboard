@@ -6,6 +6,7 @@ export {
   pushToGitHubPages,
   runGit,
 } from "./git-pages.js";
+export { type MovedHeadRefusal, refuseMovedHead } from "./moved-head.js";
 export {
   type PushRepositoryInput,
   type PushRepositoryRefusal,

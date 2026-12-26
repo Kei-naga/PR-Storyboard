@@ -25,6 +25,7 @@ import {
   parseStoryboardConfig,
   publishToGitHubPages,
   pushToGitHubPages,
+  refuseMovedHead,
   refuseOtherRepository,
   refusePrivatePages,
   renderAndSaveBoard,
@@ -402,6 +403,8 @@ export async function runCli(
             if (mismatch !== undefined) throw new Error(mismatch.message);
             const refusal = await refusePrivatePages(resolveScm(), board.facts.change.repo, config);
             if (refusal !== undefined) throw new Error(refusal.message);
+            const moved = await refuseMovedHead(resolveScm(), board);
+            if (moved !== undefined) throw new Error(moved.message);
             const pushed = await pushToGitHubPages({
               board,
               html,
@@ -465,6 +468,8 @@ export async function runCli(
           ...(values["artifact-url"] !== undefined ? { artifactUrl: values["artifact-url"] } : {}),
           ...(language !== undefined ? { language } : {}),
         });
+        const moved = await refuseMovedHead(resolveScm(), board);
+        if (moved !== undefined) throw new Error(moved.message);
         const comments = resolveIssueComments();
         const { change } = board.facts;
         const result = await upsertStickyComment(
