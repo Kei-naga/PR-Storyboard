@@ -1,0 +1,1844 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-12-26T12:24:09.876Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "Claude"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 3,
+    "change": {
+      "repo": "Kei-naga/behavvy",
+      "baseSha": "6016fc8cb4cf63acc5ce0cb50176080782d6a6cf",
+      "headSha": "ea4fa6d84e83e7577b2201939a7794c012508d50",
+      "pullRequest": {
+        "number": 201,
+        "title": "Keep every published board at its own address",
+        "body": "## Summary\n\nEvery publish overwrote `pr-<number>/`, so a link shared in a review showed a different board after the next push, and nobody could compare the boards before and after it. A local board also moved to another directory once a pull request existed.\n\nA board now lives at the change it describes, both on disk and on Pages (`changes/<base>..<head>/`). `pr-<number>/` leads to the board published last for that pull request, and each board published to Pages links there, so a reader of an old board can move to the latest one.\n\nCloses #195\n\n## Behavior & Laws\n\n- Oracles / Laws: none involved\n- Acceptance tests: `tests/acceptance/mcp/publish-board.test.ts`, `tests/acceptance/mcp/mcp-server.test.ts`, `tests/acceptance/mcp/pinned-change.test.ts`, `tests/acceptance/cli/publish.test.ts`, `tests/acceptance/cli/hook-pr-create.test.ts`, `tests/acceptance/cli/run-cli.test.ts`, `tests/acceptance/render/render-board.test.ts`, `tests/acceptance/collect/collect-pr.test.ts`; unit tests next to `targets.ts`, `git-pages.ts`, `board-store.ts` and `render-html.ts`\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no owned source changed\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision (it implements ADR-0047)\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (both READMEs, including how to remove a published board by hand)\n\n## Notes for reviewers\n\n- **Merge #198 and #200 first.** This branch contains both, because it changes the same publishing code. Until then the diff shows their changes too; this change alone is `git diff f780d73..feat/board-per-change -- . \":!AGENTS.md\" \":!CLAUDE.md\"` (the two guides come from main).\n- An AI agent wrote this change.\n- Boards already saved on disk under the old `<number>-<head>` names are no longer found. Run `render_board` again before publishing one.\n- An old `pr-<number>/` page becomes the entry page at that pull request's next publish. Pages of other pull requests stay as they are.\n- A board made before the pull request existed is refused at publish, and the pull request hook asks for a new one, because the board does not carry the pull request's facts.\n- Checked by hand: with a real board published through `--site-dir` and served over HTTP, headless Chrome went from `pr-198/` to the board of the change.\n- Local AI review: 3 rounds. Rounds 1 and 2 each raised one medium finding about unsafe addresses in the new link, both fixed; round 3 raised none. One low finding was dismissed: the hook trusts board files that Behavvy itself wrote, and publishing still checks them.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+        "url": "https://github.com/Kei-naga/behavvy/pull/201",
+        "author": "Kei-naga"
+      }
+    },
+    "files": [
+      {
+        "path": "README.ja.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 58,
+            "end": 70
+          }
+        ]
+      },
+      {
+        "path": "README.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 58,
+            "end": 70
+          }
+        ]
+      },
+      {
+        "path": "src/cli/hooks/pr-create.ts",
+        "status": "modified",
+        "additions": 30,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 8
+          },
+          {
+            "start": 62,
+            "end": 96
+          },
+          {
+            "start": 100,
+            "end": 107
+          }
+        ]
+      },
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 14,
+        "deletions": 7,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 25,
+            "end": 31
+          },
+          {
+            "start": 111,
+            "end": 117
+          },
+          {
+            "start": 386,
+            "end": 394
+          },
+          {
+            "start": 402,
+            "end": 415
+          },
+          {
+            "start": 425,
+            "end": 431
+          },
+          {
+            "start": 438,
+            "end": 444
+          },
+          {
+            "start": 470,
+            "end": 477
+          }
+        ]
+      },
+      {
+        "path": "src/core/index.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 5,
+            "end": 11
+          },
+          {
+            "start": 14,
+            "end": 20
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "changeSegment",
+            "resolveRepoDir"
+          ]
+        }
+      },
+      {
+        "path": "src/core/ports/board-store.test.ts",
+        "status": "modified",
+        "additions": 23,
+        "deletions": 21,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 3,
+            "end": 25
+          },
+          {
+            "start": 31,
+            "end": 76
+          }
+        ]
+      },
+      {
+        "path": "src/core/ports/board-store.ts",
+        "status": "modified",
+        "additions": 22,
+        "deletions": 16,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 18
+          },
+          {
+            "start": 28,
+            "end": 54
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "BoardKey",
+            "boardKeyOf"
+          ],
+          "added": [
+            "changeSegment",
+            "resolveRepoDir"
+          ]
+        }
+      },
+      {
+        "path": "src/core/ports/index.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 10
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "changeSegment",
+            "resolveRepoDir"
+          ]
+        }
+      },
+      {
+        "path": "src/core/ports/issue-comments.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 17
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "IssueComment",
+            "IssueCommentsPort"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/publish/git-pages.test.ts",
+        "status": "modified",
+        "additions": 36,
+        "deletions": 22,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 82,
+            "end": 161
+          },
+          {
+            "start": 183,
+            "end": 199
+          },
+          {
+            "start": 204,
+            "end": 212
+          },
+          {
+            "start": 224,
+            "end": 229
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/index.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 6,
+            "end": 12
+          },
+          {
+            "start": 27,
+            "end": 32
+          }
+        ],
+        "exportChanges": {
+          "removed": [
+            "PublishInput"
+          ],
+          "changed": [],
+          "added": [
+            "MovedHeadRefusal",
+            "refuseMovedHead"
+          ]
+        }
+      },
+      {
+        "path": "src/core/publish/moved-head.ts",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 25
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "MovedHeadRefusal",
+            "refuseMovedHead"
+          ]
+        }
+      },
+      {
+        "path": "src/core/publish/sticky-comment.test.ts",
+        "status": "modified",
+        "additions": 61,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 278,
+            "end": 352
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/sticky-comment.ts",
+        "status": "modified",
+        "additions": 24,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 7
+          },
+          {
+            "start": 187,
+            "end": 193
+          },
+          {
+            "start": 196,
+            "end": 222
+          },
+          {
+            "start": 227,
+            "end": 233
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "UpsertStickyCommentOptions"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/publish/targets.test.ts",
+        "status": "modified",
+        "additions": 68,
+        "deletions": 19,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 16
+          },
+          {
+            "start": 72,
+            "end": 158
+          },
+          {
+            "start": 161,
+            "end": 166
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/targets.ts",
+        "status": "modified",
+        "additions": 47,
+        "deletions": 14,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 7
+          },
+          {
+            "start": 20,
+            "end": 37
+          },
+          {
+            "start": 86,
+            "end": 141
+          }
+        ],
+        "exportChanges": {
+          "removed": [
+            "PublishInput"
+          ],
+          "changed": [
+            "ActionsArtifactInput",
+            "GitHubPagesInput"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/render/render-html.test.ts",
+        "status": "modified",
+        "additions": 26,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 89,
+            "end": 95
+          },
+          {
+            "start": 99,
+            "end": 105
+          },
+          {
+            "start": 393,
+            "end": 419
+          }
+        ]
+      },
+      {
+        "path": "src/core/render/render-html.ts",
+        "status": "modified",
+        "additions": 16,
+        "deletions": 3,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 21,
+            "end": 40
+          },
+          {
+            "start": 48,
+            "end": 54
+          },
+          {
+            "start": 154,
+            "end": 160
+          },
+          {
+            "start": 310,
+            "end": 316
+          },
+          {
+            "start": 956,
+            "end": 967
+          },
+          {
+            "start": 1975,
+            "end": 1981
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "RenderAndSaveBoardOptions",
+            "RenderBoardHtmlOptions"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/render/sanitize.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 29,
+            "end": 39
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "isSafeLink"
+          ]
+        }
+      },
+      {
+        "path": "src/core/scm/github-comments.ts",
+        "status": "modified",
+        "additions": 26,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 12,
+            "end": 29
+          },
+          {
+            "start": 31,
+            "end": 37
+          },
+          {
+            "start": 53,
+            "end": 71
+          }
+        ]
+      },
+      {
+        "path": "src/mcp/server.ts",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 12,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 20,
+            "end": 25
+          },
+          {
+            "start": 414,
+            "end": 420
+          },
+          {
+            "start": 423,
+            "end": 443
+          },
+          {
+            "start": 458,
+            "end": 466
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/hook-pr-create.test.ts",
+        "status": "modified",
+        "additions": 42,
+        "deletions": 8,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 12
+          },
+          {
+            "start": 76,
+            "end": 96
+          },
+          {
+            "start": 151,
+            "end": 186
+          },
+          {
+            "start": 198,
+            "end": 204
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/publish.test.ts",
+        "status": "modified",
+        "additions": 76,
+        "deletions": 8,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 37,
+            "end": 44
+          },
+          {
+            "start": 103,
+            "end": 109
+          },
+          {
+            "start": 141,
+            "end": 160
+          },
+          {
+            "start": 255,
+            "end": 261
+          },
+          {
+            "start": 339,
+            "end": 345
+          },
+          {
+            "start": 364,
+            "end": 429
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/run-cli.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 147,
+            "end": 153
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/collect/collect-pr.test.ts",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 53,
+            "end": 61
+          },
+          {
+            "start": 139,
+            "end": 148
+          },
+          {
+            "start": 176,
+            "end": 183
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/mcp-server.test.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 211,
+            "end": 217
+          },
+          {
+            "start": 345,
+            "end": 351
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/pinned-change.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 81,
+            "end": 87
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/publish-board.test.ts",
+        "status": "modified",
+        "additions": 47,
+        "deletions": 16,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 101,
+            "end": 108
+          },
+          {
+            "start": 135,
+            "end": 157
+          },
+          {
+            "start": 175,
+            "end": 207
+          },
+          {
+            "start": 246,
+            "end": 255
+          },
+          {
+            "start": 336,
+            "end": 360
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/render/render-board.test.ts",
+        "status": "modified",
+        "additions": 19,
+        "deletions": 13,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 137,
+            "end": 143
+          },
+          {
+            "start": 354,
+            "end": 380
+          }
+        ]
+      },
+      {
+        "path": "tests/contract/github-issue-comments.contract.test.ts",
+        "status": "modified",
+        "additions": 52,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 47,
+            "end": 56
+          },
+          {
+            "start": 70,
+            "end": 83
+          },
+          {
+            "start": 94,
+            "end": 105
+          },
+          {
+            "start": 117,
+            "end": 161
+          }
+        ]
+      },
+      {
+        "path": "tests/fixtures/github/issue-comments-page-1.json",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "noise",
+        "exclusion": {
+          "source": "built-in",
+          "pattern": "**/fixtures/**"
+        },
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 15
+          }
+        ]
+      },
+      {
+        "path": "tests/support/fakes/in-memory-board-store.ts",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 8,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 8
+          },
+          {
+            "start": 10,
+            "end": 23
+          }
+        ]
+      },
+      {
+        "path": "tests/support/fakes/in-memory-issue-comments.ts",
+        "status": "modified",
+        "additions": 17,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 25
+          },
+          {
+            "start": 31,
+            "end": 47
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/file-handling.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/exclusion.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/risk-order.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text.test.ts",
+      "src/core/scm/git-change.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/analyze/base-settings.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/pinned-change.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "assertion-removed",
+        "severity": "medium",
+        "path": "src/core/ports/board-store.test.ts",
+        "added": 3,
+        "removed": 5,
+        "evidence": [
+          {
+            "path": "src/core/ports/board-store.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "path": "src/core/publish/git-pages.test.ts",
+        "added": 9,
+        "removed": 7,
+        "evidence": [
+          {
+            "path": "src/core/publish/git-pages.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "path": "src/core/publish/targets.test.ts",
+        "added": 13,
+        "removed": 5,
+        "evidence": [
+          {
+            "path": "src/core/publish/targets.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "path": "tests/acceptance/cli/publish.test.ts",
+        "added": 19,
+        "removed": 4,
+        "evidence": [
+          {
+            "path": "tests/acceptance/cli/publish.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "path": "tests/acceptance/collect/collect-pr.test.ts",
+        "added": 5,
+        "removed": 5,
+        "evidence": [
+          {
+            "path": "tests/acceptance/collect/collect-pr.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "path": "tests/acceptance/mcp/publish-board.test.ts",
+        "added": 11,
+        "removed": 4,
+        "evidence": [
+          {
+            "path": "tests/acceptance/mcp/publish-board.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "path": "tests/acceptance/render/render-board.test.ts",
+        "added": 6,
+        "removed": 6,
+        "evidence": [
+          {
+            "path": "tests/acceptance/render/render-board.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      },
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "path": "tests/contract/github-issue-comments.contract.test.ts",
+        "added": 5,
+        "removed": 1,
+        "evidence": [
+          {
+            "path": "tests/contract/github-issue-comments.contract.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 176,
+        "sourcesTotal": 176
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        },
+        {
+          "id": "oracles/render",
+          "changed": false
+        },
+        {
+          "id": "oracles/validate",
+          "changed": false
+        },
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/cli/hooks",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": true
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core/collect",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": true
+        },
+        {
+          "id": "src/core/render",
+          "changed": true
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "src/core/scm",
+          "changed": true
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/collect",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": true
+        },
+        {
+          "id": "tests/contract",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/render",
+          "to": "src/core/render"
+        },
+        {
+          "from": "oracles/validate",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/cli/hooks"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/cli/hooks",
+          "to": "src/core"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/collect"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/publish"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/scm"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/collect",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/collect",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/collect",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 33,
+      "includedFiles": 32,
+      "excludedFiles": 1,
+      "totalAdditions": 720,
+      "totalDeletions": 202,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "公開したボードが変更ごとの URL に残り続け、PR の URL は最後に公開したボードを開くようになった。",
+      "why": "これまでは公開のたびに `pr-<番号>/` のボードが上書きされていた。レビューで共有したリンクの中身が次の公開で変わり、push の前後のボードを見比べることもできなかった。手元のボードも、PR の有無で保存先が変わっていた。Issue #195 と ADR-0047 に基づき、共有したリンクの中身が変わらず、古いボードからも最新へ移れるようにすることが目的である。",
+      "approach": "ボードの置き場所を、PR 番号ではなく変更の範囲 `<base>..<head>` で決める。Pages では本体を `changes/<base>..<head>/` に置き、`pr-<番号>/` は最新のボードを開くだけのページにする。このブランチは未マージの #198 と #200 を含むため、古いボードの公開拒否と、コメントの持ち主の判定も差分に入っている。",
+      "what": "新しいコミットのボードを公開しても、前のボードは同じ URL で開ける。`pr-<番号>/` を開くと最後に公開したボードへ移り、公開したボードには「最新のボードを開く」が付く。手元の保存先は PR の有無によらず同じになる。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "PR のコメントと公開結果の URL が `changes/<base>..<head>/` に変わる。旧形式の名前で手元に保存したボードは見つからなくなり、公開の前に作り直しが要る。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/publish/targets.ts",
+          "startLine": 86,
+          "endLine": 141
+        },
+        {
+          "path": "src/core/ports/board-store.ts",
+          "startLine": 4,
+          "endLine": 54
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "公開したボードの URL",
+        "actor": "共有されたリンクを開く人",
+        "asIs": "ボードは `pr-<番号>/` に置かれ、次の公開で中身が入れ替わった。",
+        "toBe": "ボードは `changes/<base>..<head>/` に置かれ、新しい head を公開しても前のボードの内容は変わらない。「共有したリンクの中身が変わる」「前後を見比べられない」という問題に応える。",
+        "evidence": [
+          {
+            "path": "src/core/publish/targets.ts",
+            "startLine": 107,
+            "endLine": 141
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/targets.test.ts",
+              "startLine": 72,
+              "endLine": 158
+            },
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 141,
+              "endLine": 160
+            }
+          ]
+        }
+      },
+      {
+        "topic": "最新のボードへの移動",
+        "actor": "古いボードを開いた人",
+        "asIs": "公開したボードに、最新のボードへ移るリンクはなかった。",
+        "toBe": "`pr-<番号>/` が最後に公開したボードへ移し、公開したボードの見出しには「最新のボードを開く」が出る。手元のボードには出ない。「古いボードから最新へ移れるようにする」という目的に応える。",
+        "evidence": [
+          {
+            "path": "src/core/publish/targets.ts",
+            "startLine": 89,
+            "endLine": 141
+          },
+          {
+            "path": "src/core/render/render-html.ts",
+            "startLine": 956,
+            "endLine": 967
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/targets.test.ts",
+              "startLine": 72,
+              "endLine": 158
+            },
+            {
+              "path": "src/core/render/render-html.test.ts",
+              "startLine": 393,
+              "endLine": 419
+            },
+            {
+              "path": "tests/acceptance/mcp/publish-board.test.ts",
+              "startLine": 175,
+              "endLine": 207
+            }
+          ]
+        }
+      },
+      {
+        "topic": "手元の保存先",
+        "actor": "ボードを作る人とエージェント",
+        "asIs": "PR があると `<番号>-<head>`、なければ `<base>..<head>` に保存され、同じ変更でも場所が分かれた。",
+        "toBe": "PR の有無によらず `<base>..<head>` に保存される。「PR の有無で保存先が変わる」という問題に応える。",
+        "evidence": [
+          {
+            "path": "src/core/ports/board-store.ts",
+            "startLine": 4,
+            "endLine": 54
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/ports/board-store.test.ts",
+              "startLine": 31,
+              "endLine": 76
+            },
+            {
+              "path": "tests/acceptance/collect/collect-pr.test.ts"
+            }
+          ]
+        }
+      },
+      {
+        "topic": "PR より前に作ったボードの扱い",
+        "actor": "PR を作ったエージェント",
+        "asIs": "PR なしのボードは別の場所にあったため、フックにも公開にも見つからなかった。フックは PR 用の場所に `board.json` があるかだけを見ていた。",
+        "toBe": "フックは head が同じボードを読み、その PR のものでなければ作成を促す。`publish_board` も `BOARD_MISMATCH` で止め、`render_board` のやり直しを求める。保存先を統一したことで、別の PR や PR なしのボードを誤って公開しないための変更である。",
+        "evidence": [
+          {
+            "path": "src/cli/hooks/pr-create.ts",
+            "startLine": 62,
+            "endLine": 107
+          },
+          {
+            "path": "src/mcp/server.ts",
+            "startLine": 423,
+            "endLine": 443
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/hook-pr-create.test.ts",
+              "startLine": 151,
+              "endLine": 186
+            },
+            {
+              "path": "tests/acceptance/mcp/publish-board.test.ts",
+              "startLine": 336,
+              "endLine": 360
+            }
+          ]
+        }
+      },
+      {
+        "topic": "PR が進んだ後の CLI からの公開（#198）",
+        "actor": "CLI で公開する人と CI",
+        "asIs": "CLI は、PR に新しいコミットが入った後でも古いボードを push し、コメントを書けた。",
+        "toBe": "`publish --push` と `comment` は、ボードの head が PR の現在の head と違うと書き込まずに失敗する。手元へ出力するだけの公開は続けられる。古いボードが最新として扱われるのを防ぐ点で、目的の前提になる。",
+        "evidence": [
+          {
+            "path": "src/core/publish/moved-head.ts",
+            "startLine": 1,
+            "endLine": 25
+          },
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 402,
+            "endLine": 415
+          },
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 470,
+            "endLine": 477
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 364,
+              "endLine": 429
+            }
+          ]
+        }
+      },
+      {
+        "topic": "上書きするコメントの判定（#200）",
+        "actor": "ボードを公開する人",
+        "asIs": "目印の付いた最初のコメントを、誰が書いたものでも Behavvy のコメントとみなして上書きした。",
+        "toBe": "リポジトリでの役割を持つ人かアプリのコメント、または公開者本人のコメントだけを上書きし、なければ新しく作る。ボードの URL を残すという目的には直接関わらず、取り込んだ #200 の変更である。",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts",
+            "startLine": 196,
+            "endLine": 222
+          },
+          {
+            "path": "src/core/scm/github-comments.ts",
+            "startLine": 12,
+            "endLine": 71
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.test.ts",
+              "startLine": 278,
+              "endLine": 352
+            },
+            {
+              "path": "tests/contract/github-issue-comments.contract.test.ts",
+              "startLine": 117,
+              "endLine": 161
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/publish/targets.ts",
+          "reason": "Pages での置き場所、PR の入口ページ、返す URL がここで決まる。"
+        },
+        {
+          "path": "src/core/ports/board-store.ts",
+          "reason": "手元と Pages の両方で使う、変更ごとの名前の決め方がある。"
+        },
+        {
+          "path": "src/core/publish/targets.test.ts",
+          "reason": "前のボードが残ることと、PR ごとに最新が開くことを通しで確かめている。"
+        },
+        {
+          "path": "src/cli/hooks/pr-create.ts",
+          "reason": "PR より前に作ったボードを見分け、作り直しを促す条件が分かる。"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "reason": "公開時に、保存済みのボードがその PR のものかを確かめている。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "README.ja.md",
+          "summary": "前のボードが元の URL に残ることと、公開したボードを手で消す手順を説明する。"
+        },
+        {
+          "path": "README.md",
+          "summary": "README.ja.md と同じ内容を英語で説明する。"
+        },
+        {
+          "path": "src/cli/hooks/pr-create.ts",
+          "summary": "同じ head のボードを読み、その PR のものがあるときだけ催促をやめる。"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "新しい置き方で公開し、head が進んでいれば push とコメントを拒否する。"
+        },
+        {
+          "path": "src/core/index.ts",
+          "summary": "変更ごとの名前とリポジトリの保存先を求める関数を公開する。"
+        },
+        {
+          "path": "src/core/ports/board-store.test.ts",
+          "summary": "PR の有無で保存先が変わらず、別の範囲とは重ならないことを確かめる。"
+        },
+        {
+          "path": "src/core/ports/board-store.ts",
+          "summary": "ボードを base と head の範囲だけで特定し、保存先を 1 つにする。"
+        },
+        {
+          "path": "src/core/ports/index.ts",
+          "summary": "追加した保存先の関数を再公開する。"
+        },
+        {
+          "path": "src/core/ports/issue-comments.ts",
+          "summary": "コメントの作者を信頼できるかと、現在のユーザーを扱えるようにする（#200）。"
+        },
+        {
+          "path": "src/core/publish/git-pages.test.ts",
+          "summary": "Pages のブランチへの push を、新しい置き場所で確かめる。"
+        },
+        {
+          "path": "src/core/publish/index.ts",
+          "summary": "head の確認を公開し、使わなくなった入力の型を外す。"
+        },
+        {
+          "path": "src/core/publish/moved-head.ts",
+          "summary": "PR の head が進んでいれば、書き込みを拒否する理由を返す（#198）。"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.test.ts",
+          "summary": "他人の目印付きコメントを上書きしないことを確かめる（#200）。"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "summary": "信頼できる作者か公開者本人のコメントだけを上書きする（#200）。"
+        },
+        {
+          "path": "src/core/publish/targets.test.ts",
+          "summary": "前のボードの保持、最新への移動、旧形式からの移行を確かめる。"
+        },
+        {
+          "path": "src/core/publish/targets.ts",
+          "summary": "ボードを変更ごとの場所に置き、PR の URL を最新への入口にする。"
+        },
+        {
+          "path": "src/core/render/render-html.test.ts",
+          "summary": "最新へのリンクの表示と、危険な URL では表示しないことを確かめる。"
+        },
+        {
+          "path": "src/core/render/render-html.ts",
+          "summary": "公開したボードの見出しに、最新のボードへのリンクを出す。"
+        },
+        {
+          "path": "src/core/render/sanitize.ts",
+          "summary": "リンクを http(s) の URL か、`./`・`../` で始まるパスに限る。"
+        },
+        {
+          "path": "src/core/scm/github-comments.ts",
+          "summary": "GitHub の応答から、コメントの作者の役割と現在のユーザーを読む（#200）。"
+        },
+        {
+          "path": "src/mcp/server.ts",
+          "summary": "変更の範囲でボードを探し、その PR のものでなければ作り直しを求める。"
+        },
+        {
+          "path": "tests/acceptance/cli/hook-pr-create.test.ts",
+          "summary": "PR なし・別の PR・壊れたボードで、作成を促すことを確かめる。"
+        },
+        {
+          "path": "tests/acceptance/cli/publish.test.ts",
+          "summary": "CLI の新しい URL と、head が進んだ後の拒否を確かめる。"
+        },
+        {
+          "path": "tests/acceptance/cli/run-cli.test.ts",
+          "summary": "CLI が新しい保存先に書くことを確かめる。"
+        },
+        {
+          "path": "tests/acceptance/collect/collect-pr.test.ts",
+          "summary": "収集した結果が新しい保存先に入ることを確かめる。"
+        },
+        {
+          "path": "tests/acceptance/mcp/mcp-server.test.ts",
+          "summary": "MCP で作ったボードを新しいキーで読めることを確かめる。"
+        },
+        {
+          "path": "tests/acceptance/mcp/pinned-change.test.ts",
+          "summary": "固定した変更のボードを新しいキーで読めることを確かめる。"
+        },
+        {
+          "path": "tests/acceptance/mcp/publish-board.test.ts",
+          "summary": "MCP での公開先、最新へのリンク、別の PR のボードの拒否を確かめる。"
+        },
+        {
+          "path": "tests/acceptance/render/render-board.test.ts",
+          "summary": "描画したボードの保存先と読み込みを新しいキーで確かめる。"
+        },
+        {
+          "path": "tests/contract/github-issue-comments.contract.test.ts",
+          "summary": "コメントの作者の役割と現在のユーザーの読み取りを確かめる（#200）。"
+        },
+        {
+          "path": "tests/support/fakes/in-memory-board-store.ts",
+          "summary": "テスト用の保存先を、変更の範囲をキーにする形に合わせる。"
+        },
+        {
+          "path": "tests/support/fakes/in-memory-issue-comments.ts",
+          "summary": "テスト用のコメントに、作者の信頼と現在のユーザーを加える（#200）。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "旧形式の名前で保存したボードを読まない",
+        "detail": "手元の `<番号>-<head>` に保存済みのボードは見つからず、公開の前に作り直しが要る。コアの公開 API でも `BoardKey` から PR 番号がなくなり、`publishToGitHubPages` は HTML を受け取らなくなった。",
+        "evidence": [
+          {
+            "path": "src/core/ports/board-store.ts",
+            "startLine": 4,
+            "endLine": 18
+          },
+          {
+            "path": "src/core/publish/targets.ts",
+            "startLine": 20,
+            "endLine": 37
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "base と head が同じ 2 つの PR は、同じボードの URL を共有する",
+        "detail": "同じ範囲の PR が 2 つあると、後から公開したほうが `changes/<base>..<head>/` を上書きする。先の PR の入口からも、後の PR のボードが開く。この場合を確かめるテストはない。",
+        "evidence": [
+          {
+            "path": "src/core/publish/targets.ts",
+            "startLine": 107,
+            "endLine": 141
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "公開したボードは自動では消えない",
+        "detail": "ボードは公開のたびに増え、消すには `gh-pages` ブランチを手で編集する。消しても Git の履歴には残る。README に手順がある。",
+        "evidence": [
+          {
+            "path": "README.ja.md",
+            "startLine": 58,
+            "endLine": 70
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "公開したボードと最新への移動",
+      "nodes": [
+        {
+          "id": "publish",
+          "label": "ボードを公開する",
+          "status": "unchanged"
+        },
+        {
+          "id": "head",
+          "label": "PR の head と一致するか確かめる",
+          "detail": "CLI の push とコメントでも確かめる（#198）",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/publish/moved-head.ts",
+              "startLine": 1,
+              "endLine": 25
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "label": "書き込まずに失敗する",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/cli/run-cli.ts",
+              "startLine": 402,
+              "endLine": 415
+            }
+          ]
+        },
+        {
+          "id": "board",
+          "label": "`changes/<base>..<head>/` に置く",
+          "detail": "他の変更のボードには触れない",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/publish/targets.ts",
+              "startLine": 107,
+              "endLine": 141
+            }
+          ]
+        },
+        {
+          "id": "entry",
+          "label": "`pr-<番号>/` の行き先を更新する",
+          "detail": "以前はボード本体を上書きしていた",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/publish/targets.ts",
+              "startLine": 89,
+              "endLine": 105
+            }
+          ]
+        },
+        {
+          "id": "comment",
+          "label": "PR のコメントを新しい URL に更新する",
+          "status": "changed",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.ts",
+              "startLine": 196,
+              "endLine": 222
+            }
+          ]
+        },
+        {
+          "id": "old",
+          "label": "前のボードを開いた人",
+          "detail": "「最新のボードを開く」から移れる",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/render/render-html.ts",
+              "startLine": 956,
+              "endLine": 967
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "publish",
+          "to": "head"
+        },
+        {
+          "from": "head",
+          "to": "refuse",
+          "label": "違う",
+          "status": "changed"
+        },
+        {
+          "from": "head",
+          "to": "board",
+          "label": "同じ",
+          "status": "added"
+        },
+        {
+          "from": "board",
+          "to": "entry"
+        },
+        {
+          "from": "entry",
+          "to": "comment"
+        },
+        {
+          "from": "old",
+          "to": "entry",
+          "label": "リンクを押す",
+          "status": "added"
+        },
+        {
+          "from": "entry",
+          "to": "board",
+          "label": "最新へ移る",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}
