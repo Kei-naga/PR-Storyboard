@@ -10,7 +10,7 @@
  * analyzePr(prTouching("tests/auth/engine.ts")) // → no auth-permission signal
  * analyzePr(prEditingOnlyComments("auth/engine.py")) // → no auth-permission signal
  * analyzePr(prMixingCommentAndCode("auth/engine.ts")) // → auth-permission: not comment-only
- * analyzePr(prDeleting("core/engine.ts", "core/engine.test.ts")) // → test-deletion "low", detail names core/engine.ts
+ * analyzePr(prDeleting("core/engine.ts", "core/engine.test.ts")) // → test-deletion "low", deletedImplementations: ["core/engine.ts"]
  * analyzePrDeep(prAddingAnExportTo("docs/core/engine.ts")) // → no exportChanges on the file
  * analyzePr({ ...pr, headFiles: ["tests/a.test.ts", "tests/fakes/a.ts", "__tests__/b.ts"] })
  *   .verificationFiles // → ["__tests__/b.ts", "tests/a.test.ts", ...the PR's surviving tests]
@@ -37,8 +37,8 @@
  * ordinary code. `db-migration` is raised only for files that are neither tests nor docs, and a
  * comment-only diff still raises it. For every PR, `test-insufficient` counts only included code
  * files (not tests, docs, data, `.github/**`, noise, or Rust), fires at 50 such lines when no
- * included test-code file changed, and cites only the files it counts. For every deleted test-code file, `test-deletion` is `low` and names the
- * implementations when an included code file with the same subject is deleted in the same PR, and
+ * included test-code file changed, and cites only the files it counts. For every deleted test-code file, `test-deletion` is `low` and carries the
+ * paths of the implementations when an included code file with the same subject is deleted in the same PR, and
  * `high` otherwise; a noise file (a snapshot, mock, or fixture) raises none. For every changed
  * file, a test or doc file carries no export change and `detectOverEngineeringSignals` emits nothing
  * for it, and a new export that nothing references is no over-engineering signal in any file. For every PR and head listing, `verificationFiles` lists once each, in UTF-16 order, the
@@ -58,7 +58,7 @@
  * `//`, `#`, and `--` comment syntaxes, a hunk with no changed line, a diff without a patch, noise
  * areas, backslash paths, and the deletion pairings; each is merged with the generated history
  * when the merge keeps it in its state. The driver records every signal of the law's kind with its
- * severity, title, detail, and evidence, and the check compares them exactly.
+ * severity, evidence, and every value the kind carries, and the check compares them exactly.
  *
  * Limits: each role comes from a few representative paths (see above); roles come from paths and
  * diff lines only, so Rust inline `#[cfg(test)]` modules are not seen, and `test-insufficient`
@@ -130,7 +130,7 @@ const AUTHORITY_AUTH = `${DECISION}: the built-in auth keyword rule skips test f
 const AUTHORITY_CONFIG = `${DECISION}: config-env from added environment references skips test and doc files; .env files always raise config-env; ${NOISE_DECISION}: a config/ directory alone never raises config-env`;
 const AUTHORITY_DB = `${DECISION}: db-migration skips test and doc files and still fires on comment-only edits`;
 const AUTHORITY_INSUFFICIENT = `${DECISION}: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it; ${NOISE_DECISION}: Rust files are neither counted nor cited, since a path cannot show their inline tests`;
-const AUTHORITY_DELETION = `${DECISION}: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion`;
+const AUTHORITY_DELETION = `${DECISION}: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences: the deleted implementations are a list of paths`;
 const AUTHORITY_API = `${DECISION}: the export diff skips test and doc files for every kind of change; docs/adr/0027-export-changes-as-facts.md; ${NOISE_DECISION}: an export change is reported as a fact on the changed file`;
 const AUTHORITY_OVER = `${DECISION}: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr; ${NOISE_DECISION}: a new export that nothing references is not an over-engineering signal`;
 const ROLE_LIMITS =
@@ -145,28 +145,17 @@ const TEST_FLAVORS = ORACLE_FLAVORS.filter(isTestFlavor);
 const DOC_EXTS = ["md"] as const;
 const DATA_EXTS = ["json", "dotenv"] as const;
 
-interface ObservedRisk {
-  kind: string;
-  severity: string;
-  title: string;
-  detail: string | null;
-  evidence: Array<string>;
-}
-
-function toObserved(risks: ReadonlyArray<FactRiskSignal>): Array<ObservedRisk> {
-  return risks.map((risk) => ({
-    kind: String(risk.kind),
-    severity: String(risk.severity),
-    title: String(risk.title),
-    detail: risk.detail === undefined ? null : String(risk.detail),
-    evidence: risk.evidence.map((ref) => String(ref.path)),
+function toObserved(risks: ReadonlyArray<FactRiskSignal>): Array<ExpectedRisk> {
+  return risks.map(({ constraint: _area, hardToReverse: _hard, evidence, ...values }) => ({
+    ...values,
+    evidence: evidence.map((ref) => ref.path),
   }));
 }
 
 function getRisks(
   observations: ReadonlyArray<Observation>,
   law: string,
-): { ok: true; value: Array<ObservedRisk> } | { ok: false; result: ReturnType<typeof violation> } {
+): { ok: true; value: Array<ExpectedRisk> } | { ok: false; result: ReturnType<typeof violation> } {
   const threw = observations.find((obs) => obs.checkpoint === "threw");
   if (threw !== undefined) {
     return {
@@ -187,7 +176,7 @@ function getRisks(
       }),
     };
   }
-  return { ok: true, value: found.value as Array<ObservedRisk> };
+  return { ok: true, value: found.value as Array<ExpectedRisk> };
 }
 
 function toPr(plan: RolePlan): PrData {
@@ -474,8 +463,7 @@ oracleProperty({
           {
             kind: "auth-permission",
             severity: "high",
-            title: `Authentication or permission path changed: ${path}`,
-            detail: null,
+            path,
             evidence: [path],
           },
         ]);
@@ -491,8 +479,7 @@ oracleProperty({
           {
             kind: "auth-permission",
             severity: "high",
-            title: `Authentication or permission path changed: ${path}`,
-            detail: null,
+            path,
             evidence: [path],
           },
         ]);
@@ -637,8 +624,8 @@ oracleProperty({
           {
             kind: "config-env",
             severity: "medium",
-            title: `Environment or configuration changed: ${path}`,
-            detail: null,
+            path,
+            subject: "environment",
             evidence: [path],
           },
         ]);
@@ -654,8 +641,8 @@ oracleProperty({
           {
             kind: "config-env",
             severity: "medium",
-            title: `Environment or configuration changed: ${path}`,
-            detail: null,
+            path,
+            subject: "environment",
             evidence: [path],
           },
         ]);
@@ -741,8 +728,7 @@ oracleProperty({
           {
             kind: "db-migration",
             severity: "high",
-            title: `Database migration or schema changed: ${path}`,
-            detail: null,
+            path,
             evidence: [path],
           },
         ]);
@@ -900,8 +886,7 @@ oracleProperty({
           {
             kind: "test-insufficient",
             severity: "medium",
-            title: "Large code change (60 lines) without test updates",
-            detail: null,
+            changedLines: 60,
             evidence: plan.files.map(renderPath).sort(),
           },
         ]);
@@ -916,8 +901,7 @@ oracleProperty({
           {
             kind: "test-insufficient",
             severity: "medium",
-            title: "Large code change (80 lines) without test updates",
-            detail: null,
+            changedLines: 80,
             evidence: plan.files.map(renderPath).sort(),
           },
         ]);
@@ -1088,7 +1072,7 @@ oracleProperty({
   owns: ["src/core/analyze/analyze-pr.ts"],
   law: {
     statement:
-      "For every deleted, included test file holding test code (not a doc, a data file, or under testdata/), test-deletion is low and names the deleted implementations when an included code file with the same subject is deleted in the same PR, and high without detail otherwise.",
+      "For every deleted, included test file holding test code (not a doc, a data file, or under testdata/), test-deletion is low and carries the paths of the deleted implementations when an included code file with the same subject is deleted in the same PR, and high without any otherwise.",
     authority: AUTHORITY_DELETION,
     limits: `${ROLE_LIMITS} Pairing is by file name only.`,
   },
@@ -1115,8 +1099,8 @@ oracleProperty({
           {
             kind: "test-deletion",
             severity: "high",
-            title: `Test file deleted: ${path}`,
-            detail: null,
+            path,
+            deletedImplementations: [],
             evidence: [path],
           },
         ]);
@@ -1252,8 +1236,10 @@ function overSignals(plan: ExportPlan): Array<ExpectedRisk> {
     {
       kind: "over-engineering",
       severity: "low",
-      title: `Single-implementation abstraction "${name}" in ${path}`,
-      detail: `New interface "${name}" has only 1 implementation (${path}:${capitalized(plan.file.stem)}Impl).`,
+      path,
+      name,
+      abstraction: "interface",
+      implementation: { path, name: `${capitalized(plan.file.stem)}Impl` },
       evidence: [path],
     },
   ];
@@ -1431,12 +1417,15 @@ oracleProperty({
       history: { constructed: "unused export silent when added" },
       driver: (plan, observe) => {
         const path = renderPath(plan.file);
+        const { name } = renderExportSource(plan);
         observe("risks", [
           {
             kind: "over-engineering",
             severity: "low",
-            title: `Unused new export in ${path}`,
-            detail: `Unused exports: ${renderExportSource(plan).name}`,
+            path,
+            name,
+            abstraction: "interface",
+            implementation: { path, name },
             evidence: [path],
           },
         ]);

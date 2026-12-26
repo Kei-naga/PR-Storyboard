@@ -12,7 +12,11 @@ import { analyzePr } from "./analyze-pr.js";
 import { analyzePrDeep } from "./analyze-pr-deep.js";
 import { type CodeParser, createTreeSitterCodeParser } from "./code-parser.js";
 import { DEFAULT_STORYBOARD_CONFIG, parseStoryboardConfig } from "./config.js";
-import { classifyRisk, detectSchemaDefinitionChange } from "./constraint-signals.js";
+import {
+  classifyRisk,
+  detectSchemaDefinitionChange,
+  type RiskDraft,
+} from "./constraint-signals.js";
 
 // ADR-0002 lists the specification and constraint areas; a kind about code or verification has none.
 const AREA: Readonly<Partial<Record<DeterministicRiskKind, ConstraintArea>>> = {
@@ -36,9 +40,9 @@ const SEVERITIES: ReadonlyArray<RiskSeverity> = ["high", "medium", "low"];
 
 function expectClassified(risk: FactRiskSignal): void {
   const area = AREA[risk.kind];
-  expect(Object.hasOwn(risk, "constraint"), risk.title).toBe(area !== undefined);
-  expect(risk.constraint, risk.title).toBe(area);
-  expect(risk.hardToReverse, risk.title).toBe(hardToReverse(risk.kind, risk.severity));
+  expect(Object.hasOwn(risk, "constraint"), risk.kind).toBe(area !== undefined);
+  expect(risk.constraint, risk.kind).toBe(area);
+  expect(risk.hardToReverse, risk.kind).toBe(hardToReverse(risk.kind, risk.severity));
 }
 
 describe("classifyRisk", () => {
@@ -47,7 +51,8 @@ describe("classifyRisk", () => {
   );
 
   it.each(cases)("names the area and the mark of %s (%s)", (kind, severity) => {
-    const draft = { kind, severity, title: `t ${kind}`, detail: "d", evidence: [{ path: "a.ts" }] };
+    // Only the kind and the severity place a signal, so its other values are left out here.
+    const draft = { kind, severity, evidence: [{ path: "a.ts" }] } as RiskDraft;
     const risk = classifyRisk(draft);
     expectClassified(risk);
     expect(risk).toMatchObject(draft);
@@ -82,7 +87,7 @@ describe("detectSchemaDefinitionChange", () => {
     expect(detectSchemaDefinitionChange(file(path, 1))).toEqual({
       kind: "schema-definition",
       severity: "high",
-      title: `Schema definition changed: ${path}`,
+      path,
       evidence: [{ path }],
     });
     expect(detectSchemaDefinitionChange(file(path, 0))?.severity).toBe("medium");
@@ -188,12 +193,12 @@ describe("analyzePr", () => {
       risks.filter((risk) => risk.kind === "schema-definition").map((r) => r.severity),
     ).toEqual(["high", "medium"]);
     for (const risk of risks) expectClassified(risk);
-    const hard = risks.filter((risk) => risk.hardToReverse).map((risk) => risk.title);
-    expect(hard.sort()).toEqual(
-      risks
-        .filter((r) => r.kind === "db-migration" || r.title.endsWith("api/openapi.yaml"))
-        .map((r) => r.title)
-        .sort(),
+    expect(risks.filter((risk) => risk.hardToReverse)).toEqual(
+      risks.filter(
+        (risk) =>
+          risk.kind === "db-migration" ||
+          (risk.kind === "schema-definition" && risk.path === "api/openapi.yaml"),
+      ),
     );
   });
 });

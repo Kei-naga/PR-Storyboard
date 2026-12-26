@@ -168,12 +168,12 @@ export interface RolePlan {
   files: ReadonlyArray<RoleFile>;
 }
 
+/** One signal; the fields past these three are the values its kind carries. */
 export interface ExpectedRisk {
   kind: string;
   severity: string;
-  title: string;
-  detail: string | null;
   evidence: ReadonlyArray<string>;
+  [value: string]: unknown;
 }
 
 /** The glob in `risk.authPaths` that every history configures; it names the `guarded` area. */
@@ -840,52 +840,43 @@ function compareUtf16(a: string, b: string): number {
 }
 
 export function expectedRisks(plan: RolePlan): Array<ExpectedRisk> {
-  const risks: Array<ExpectedRisk> = [];
-  const signal = (
-    kind: string,
-    severity: string,
-    title: string,
-    evidence: ReadonlyArray<string>,
-    detail: string | null = null,
-  ): void => {
-    risks.push({ kind, severity, title, detail, evidence });
-  };
+  const risks: Array<ExpectedRisk & { path?: string }> = [];
 
   for (const file of plan.files) {
     const path = renderPath(file);
     const plainRole = !isTestFile(file) && !isDocFile(file);
 
     if (plainRole && isMigration(file)) {
-      signal("db-migration", "high", `Database migration or schema changed: ${path}`, [path]);
+      risks.push({ kind: "db-migration", severity: "high", path, evidence: [path] });
     }
     if (isDotenvFile(file) || (plainRole && addsEnvReference(file))) {
-      signal("config-env", "medium", `Environment or configuration changed: ${path}`, [path]);
+      risks.push({
+        kind: "config-env",
+        severity: "medium",
+        path,
+        subject: "environment",
+        evidence: [path],
+      });
     }
     if (file.area === "guarded" || (plainRole && hasAuthKeyword(file) && !isCommentOnly(file))) {
-      signal("auth-permission", "high", `Authentication or permission path changed: ${path}`, [
-        path,
-      ]);
+      risks.push({ kind: "auth-permission", severity: "high", path, evidence: [path] });
     }
     if (isTestCodeFile(file) && !isNoiseFile(file) && file.status === "deleted") {
       const subject = subjectOf(file);
-      const implementations = plan.files
+      const deletedImplementations = plan.files
         .filter(
           (other) =>
             other.status === "deleted" && isCodeFile(other) && subjectOf(other) === subject,
         )
         .map(renderPath)
         .sort(compareUtf16);
-      if (implementations.length > 0) {
-        signal(
-          "test-deletion",
-          "low",
-          `Test file deleted: ${path}`,
-          [path],
-          `Implementation also deleted: ${implementations.join(", ")}`,
-        );
-      } else {
-        signal("test-deletion", "high", `Test file deleted: ${path}`, [path]);
-      }
+      risks.push({
+        kind: "test-deletion",
+        severity: deletedImplementations.length > 0 ? "low" : "high",
+        path,
+        deletedImplementations,
+        evidence: [path],
+      });
     }
   }
 
@@ -893,15 +884,17 @@ export function expectedRisks(plan: RolePlan): Array<ExpectedRisk> {
   const codeLines = codeFiles.reduce((sum, file) => sum + file.additions + file.deletions, 0);
   const testChanged = plan.files.some((file) => isTestCodeFile(file) && !isNoiseFile(file));
   if (codeLines >= 50 && !testChanged) {
-    signal(
-      "test-insufficient",
-      "medium",
-      `Large code change (${codeLines} lines) without test updates`,
-      codeFiles.map(renderPath).sort(compareUtf16),
-    );
+    risks.push({
+      kind: "test-insufficient",
+      severity: "medium",
+      changedLines: codeLines,
+      evidence: codeFiles.map(renderPath).sort(compareUtf16),
+    });
   }
 
-  return risks.sort((a, b) => compareUtf16(a.title, b.title));
+  return risks.sort(
+    (a, b) => compareUtf16(a.kind, b.kind) || compareUtf16(a.path ?? "", b.path ?? ""),
+  );
 }
 
 // ---------------------------------------------------------------------------------------------

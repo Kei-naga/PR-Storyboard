@@ -1,5 +1,6 @@
 import {
   type FactFile,
+  type FactRiskSignal,
   type Facts,
   type LineRange,
   type PrData,
@@ -29,6 +30,7 @@ import {
 } from "./file-roles.js";
 import { matchGlob } from "./glob.js";
 import { collect, patternOf } from "./languages.js";
+import { orderRisks } from "./risk-order.js";
 import { detectVerificationChanges } from "./verification-changes.js";
 
 export interface AnalyzePrOptions {
@@ -112,18 +114,20 @@ const CARGO_DEP_SECTION_PATTERN = /(?:^|\.)(?:dev-|build-)?dependencies$/;
 const CARGO_DEP_LINE_PATTERN = /^([+-])\s*([A-Za-z0-9_-]+)\s*=\s*(?:"|\{)/;
 const MANIFESTS = collect((language) => language.manifests);
 
-const SECRET_DETECTORS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
-  { label: "Possible AWS access key detected", pattern: /\bAKIA[0-9A-Z]{16}\b/ },
+type SuspectedSecret = Extract<FactRiskSignal, { kind: "secret-suspect" }>["secret"];
+
+const SECRET_DETECTORS: ReadonlyArray<{ secret: SuspectedSecret; pattern: RegExp }> = [
+  { secret: "aws-access-key", pattern: /\bAKIA[0-9A-Z]{16}\b/ },
   {
-    label: "Possible GitHub token detected",
+    secret: "github-token",
     pattern: /\b(?:ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20,})\b/,
   },
   {
-    label: "Private key header detected",
+    secret: "private-key-header",
     pattern: /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/,
   },
   {
-    label: "Possible hardcoded secret literal detected",
+    secret: "hardcoded-literal",
     pattern:
       /(?:api[_-]?key|secret[_-]?key|access[_-]?token|private[_-]?key)\s*[:=]\s*["'][A-Za-z0-9/+=_-]{16,}["']/i,
   },
@@ -343,8 +347,8 @@ function pushNewDependencyRisk(
     risks.push({
       kind: "dependency-new",
       severity: "medium",
-      title: `New dependency added in ${filePath}`,
-      detail: `Added: ${newPackages.join(", ")}`,
+      path: filePath,
+      packages: newPackages,
       evidence: [{ path: filePath }],
     });
   }
@@ -410,8 +414,8 @@ function detectDependencyRisks(file: PrFile, risks: Array<RiskDraft>): void {
       risks.push({
         kind: "dependency-new",
         severity: "medium",
-        title: `New dependency added in ${file.path}`,
-        detail: `Added: ${newPackages.sort().join(", ")}`,
+        path: file.path,
+        packages: newPackages.sort(),
         evidence: [{ path: file.path }],
       });
     }
@@ -419,8 +423,8 @@ function detectDependencyRisks(file: PrFile, risks: Array<RiskDraft>): void {
       risks.push({
         kind: "dependency-major",
         severity: "high",
-        title: `Major dependency upgrade in ${file.path}`,
-        detail: `Upgraded: ${majorBumps.sort().join(", ")}`,
+        path: file.path,
+        packages: majorBumps.sort(),
         evidence: [{ path: file.path }],
       });
     }
@@ -457,7 +461,7 @@ function detectFileRisks(
     risks.push({
       kind: "db-migration",
       severity: "high",
-      title: `Database migration or schema changed: ${file.path}`,
+      path: file.path,
       evidence: [{ path: file.path }],
     });
   }
@@ -470,7 +474,8 @@ function detectFileRisks(
     risks.push({
       kind: "config-env",
       severity: "medium",
-      title: `Environment or configuration changed: ${file.path}`,
+      path: file.path,
+      subject: "environment",
       evidence: [{ path: file.path }],
     });
   }
@@ -489,7 +494,7 @@ function detectFileRisks(
     risks.push({
       kind: "auth-permission",
       severity: "high",
-      title: `Authentication or permission path changed: ${file.path}`,
+      path: file.path,
       evidence: [{ path: file.path }],
     });
   }
@@ -499,23 +504,21 @@ function detectFileRisks(
     risks.push({
       kind: "test-deletion",
       severity: implementations === undefined ? "high" : "low",
-      title: `Test file deleted: ${file.path}`,
-      ...(implementations === undefined
-        ? {}
-        : { detail: `Implementation also deleted: ${implementations.join(", ")}` }),
+      path: file.path,
+      deletedImplementations: [...(implementations ?? [])],
       evidence: [{ path: file.path }],
     });
   }
 
-  const secretLabel = SECRET_DETECTORS.find((detector) =>
+  const secret = SECRET_DETECTORS.find((detector) =>
     addedLines.some((line) => detector.pattern.test(line)),
-  )?.label;
-  if (secretLabel !== undefined) {
+  )?.secret;
+  if (secret !== undefined) {
     risks.push({
       kind: "secret-suspect",
       severity: "high",
-      title: `${secretLabel} in ${file.path}`,
-      detail: secretLabel,
+      path: file.path,
+      secret,
       evidence: [{ path: file.path }],
     });
   }
@@ -623,7 +626,7 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     risks.push({
       kind: "test-insufficient",
       severity: "medium",
-      title: `Large code change (${includedCodeLines} lines) without test updates`,
+      changedLines: includedCodeLines,
       evidence: includedCodePaths.sort().map((filePath) => ({ path: filePath })),
     });
   }
@@ -633,23 +636,16 @@ export function analyzePr(pr: PrData, options: AnalyzePrOptions = {}): Facts {
     .filter((filePath) => isPlainPath(filePath) && matchesAnyGlob(filePath, CI_DEPLOY_PATTERNS))
     .sort();
   if (ciDeployPaths.length > 0) {
-    const count = ciDeployPaths.length === 1 ? "1 file" : `${ciDeployPaths.length} files`;
     risks.push({
       kind: "ci-deploy",
       severity: "high",
-      title: `CI or deployment configuration changed (${count})`,
       evidence: ciDeployPaths.map((filePath) => ({ path: filePath })),
     });
   }
 
-  // Use default Array.prototype.sort() on titles (ECMAScript UTF-16 code-unit order)
-  // rather than localeCompare so risk ordering is identical across ICU builds.
-  const riskByTitle = new Map(
-    risks.concat(detectVerificationChanges(classified)).map((risk) => [risk.title, risk]),
+  const sortedRisks = orderRisks(risks.concat(detectVerificationChanges(classified))).map(
+    classifyRisk,
   );
-  const sortedRisks = [...riskByTitle.keys()]
-    .sort()
-    .map((title) => classifyRisk(riskByTitle.get(title) as RiskDraft));
 
   // The head listing may be missing or truncated, so the PR's own surviving files are added to it.
   const pathsAtHead = new Set(pr.headFiles);

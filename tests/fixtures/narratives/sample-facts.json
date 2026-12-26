@@ -59,8 +59,7 @@
     {
       "kind": "auth-permission",
       "severity": "high",
-      "title": "Authentication path modified",
-      "detail": "Changes touch src/auth/session.ts",
+      "path": "src/auth/session.ts",
       "evidence": [
         {
           "path": "src/auth/session.ts",

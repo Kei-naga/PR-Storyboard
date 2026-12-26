@@ -3,6 +3,7 @@ import type { CodeParser, ParsedExport } from "./code-parser.js";
 import { classifyRisk, type RiskDraft } from "./constraint-signals.js";
 import { isDocPath, isTestPath } from "./file-roles.js";
 import { createGlobMatcher } from "./glob.js";
+import { orderRisks } from "./risk-order.js";
 
 export interface FileContentPair {
   path: string;
@@ -109,7 +110,7 @@ export function detectPublicApiChanges(
   publicApiPaths: ReadonlyArray<string> = [],
 ): Array<FactRiskSignal> {
   const isPublicApiPath = createGlobMatcher(publicApiPaths);
-  const byTitle = new Map<string, RiskDraft>();
+  const risks: Array<RiskDraft> = [];
 
   for (const file of changedFiles) {
     if (isTestPath(file.path) || isDocPath(file.path)) {
@@ -122,24 +123,19 @@ export function detectPublicApiChanges(
       continue;
     }
     const changes = exportChanges.get(file.path);
-    const details: Array<string> = [];
     // Callers import a module by its path, so moving a surface file changes the contract by itself.
-    if (file.previousPath !== undefined) details.push(`Renamed from ${file.previousPath}`);
-    if (changes?.removed.length) details.push(`Removed: ${changes.removed.join(", ")}`);
-    if (changes?.changed.length) details.push(`Changed: ${changes.changed.join(", ")}`);
-    if (changes?.added.length) details.push(`Added: ${changes.added.join(", ")}`);
-    if (details.length === 0) {
+    if (file.previousPath === undefined && changes === undefined) {
       continue;
     }
-    const title = `Public API changed in ${file.path}`;
-    byTitle.set(title, {
+    risks.push({
       kind: "public-api",
       severity: "high",
-      title,
-      detail: details.join("; "),
+      path: file.path,
+      ...(file.previousPath !== undefined ? { previousPath: file.previousPath } : {}),
+      ...(changes ?? { removed: [], changed: [], added: [] }),
       evidence: [{ path: file.path }],
     });
   }
 
-  return [...byTitle.keys()].sort().map((title) => classifyRisk(byTitle.get(title) as RiskDraft));
+  return orderRisks(risks).map(classifyRisk);
 }

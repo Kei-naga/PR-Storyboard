@@ -24,3 +24,4 @@ export {
   renderBoardHtml,
 } from "./render-html.js";
 export { escapeHtml, isSafeHttpUrl } from "./sanitize.js";
+export { describeSignal, type SignalText } from "./signal-text.js";

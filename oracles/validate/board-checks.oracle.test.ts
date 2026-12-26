@@ -43,7 +43,8 @@
  *
  * The model reads the plan: which tests each behavior names, which pool paths the PR changed,
  * and each signal's kind, area flag, mark and evidence. It never calls production. Each signal is
- * named by a unique title, so the driver records titles, statuses and origins as plain data.
+ * named by its place in the facts, so two signals that carry equal values are still told apart, and
+ * the driver records names, statuses and origins as plain data.
  * Constructed histories reach every weakening kind, the overlap missed on an unnamed file, an
  * uncovered claim beside a weakening signal, expectation-changed on a named test, tests changed
  * as included and as noise, a verification kind that names an area, and a hard-to-reverse signal
@@ -168,7 +169,41 @@ const planArbitrary: fc.Arbitrary<Plan> = fc.record({
   behaviors: fc.array(behaviorArbitrary, { minLength: 1, maxLength: 4 }),
 });
 
-const titleOf = (index: number): string => `s${index}`;
+const nameOf = (index: number): string => `s${index}`;
+
+// The values each kind carries; no law here reads them.
+type SharedField = "severity" | "evidence" | "constraint" | "hardToReverse";
+type SignalValues = {
+  [K in DeterministicRiskKind]: Omit<Extract<FactRiskSignal, { kind: K }>, SharedField>;
+};
+const PATH = "src/a.ts";
+const COUNTS = { added: 1, removed: 2 };
+const VALUES: SignalValues = {
+  "dependency-new": { kind: "dependency-new", path: PATH, packages: ["p"] },
+  "dependency-major": { kind: "dependency-major", path: PATH, packages: ["p"] },
+  "db-migration": { kind: "db-migration", path: PATH },
+  "config-env": { kind: "config-env", path: PATH, subject: "environment" },
+  "ci-deploy": { kind: "ci-deploy" },
+  "auth-permission": { kind: "auth-permission", path: PATH },
+  "public-api": { kind: "public-api", path: PATH, removed: ["x"], changed: [], added: [] },
+  "test-deletion": { kind: "test-deletion", path: PATH, deletedImplementations: [] },
+  "test-insufficient": { kind: "test-insufficient", changedLines: 60 },
+  "secret-suspect": { kind: "secret-suspect", path: PATH, secret: "github-token" },
+  "over-engineering": {
+    kind: "over-engineering",
+    path: PATH,
+    name: "Port",
+    abstraction: "interface",
+    implementation: { path: PATH, name: "Adapter" },
+  },
+  "test-disabled": { kind: "test-disabled", path: PATH, ...COUNTS },
+  "assertion-removed": { kind: "assertion-removed", path: PATH, ...COUNTS },
+  "expectation-changed": { kind: "expectation-changed", path: PATH, ...COUNTS },
+  "snapshot-bulk-update": { kind: "snapshot-bulk-update", removedLines: 20 },
+  "check-suppressed": { kind: "check-suppressed", path: PATH, ...COUNTS },
+  "schema-definition": { kind: "schema-definition", path: PATH },
+  "module-dependency-new": { kind: "module-dependency-new", from: "src/a", to: "src/b" },
+};
 const AREA: ConstraintArea = "architecture";
 
 function materialize(plan: Plan): { facts: Facts; narrative: Narrative } {
@@ -186,10 +221,9 @@ function materialize(plan: Plan): { facts: Facts; narrative: Narrative } {
       });
     }
   });
-  const risks: Array<FactRiskSignal> = plan.signals.map((signal, index) => ({
-    kind: signal.kind,
+  const risks: Array<FactRiskSignal> = plan.signals.map((signal) => ({
+    ...VALUES[signal.kind],
     severity: "medium",
-    title: titleOf(index),
     evidence: signal.evidence.map((at) => ({ path: POOL[at] as string })),
     ...(signal.hasConstraint ? { constraint: AREA } : {}),
     hardToReverse: signal.hard,
@@ -277,7 +311,7 @@ function model(plan: Plan): Expected {
       ? plan.signals.flatMap((signal, index) =>
           WEAKENING_KINDS.has(signal.kind) &&
           signal.evidence.some((at) => behavior.cited.includes(at))
-            ? [titleOf(index)]
+            ? [nameOf(index)]
             : [],
         )
       : [];
@@ -295,8 +329,8 @@ function model(plan: Plan): Expected {
       weakenedBy,
     };
   });
-  const titled = plan.signals.map((signal, index) => ({ signal, title: titleOf(index) }));
-  const constraint = titled.filter(({ signal }) => signal.hasConstraint);
+  const named = plan.signals.map((signal, index) => ({ signal, name: nameOf(index) }));
+  const constraint = named.filter(({ signal }) => signal.hasConstraint);
   return {
     behaviors,
     uncovered: behaviors.filter((behavior) => behavior.status === "uncovered").length,
@@ -305,13 +339,13 @@ function model(plan: Plan): Expected {
       constraint: [
         ...constraint.filter(({ signal }) => signal.hard),
         ...constraint.filter(({ signal }) => !signal.hard),
-      ].map(({ title }) => title),
-      verification: titled
+      ].map(({ name }) => name),
+      verification: named
         .filter(({ signal }) => !signal.hasConstraint && VERIFICATION_KINDS.has(signal.kind))
-        .map(({ title }) => title),
-      risk: titled
+        .map(({ name }) => name),
+      risk: named
         .filter(({ signal }) => !signal.hasConstraint && !VERIFICATION_KINDS.has(signal.kind))
-        .map(({ title }) => title),
+        .map(({ name }) => name),
     },
   };
 }
@@ -328,8 +362,8 @@ function reached(plan: Plan): Array<string> {
   expected.behaviors.forEach((behavior, index) => {
     const named = plan.behaviors[index]?.cited ?? [];
     states.add(`behavior-${behavior.status}`);
-    for (const title of behavior.weakenedBy) {
-      const signal = plan.signals[Number(title.slice(1))];
+    for (const name of behavior.weakenedBy) {
+      const signal = plan.signals[Number(name.slice(1))];
       if (signal !== undefined) states.add(`weakened-by-${signal.kind}`);
     }
     const overlaps = (signal: SignalPlan) => signal.evidence.some((at) => named.includes(at));
@@ -506,6 +540,7 @@ const histories = {
 
 function driver(plan: Plan, observe: (checkpoint: string, value: unknown) => void): void {
   const { facts, narrative } = materialize(plan);
+  const nameIn = (signal: FactRiskSignal): string => nameOf(facts.risks.indexOf(signal));
   try {
     const summary = assessVerification(narrative, facts);
     observe("verification", {
@@ -515,16 +550,16 @@ function driver(plan: Plan, observe: (checkpoint: string, value: unknown) => voi
           path: cited.ref.path,
           changedInPr: cited.changedInPr,
         })),
-        weakenedBy: behavior.weakenedBy.map((weakening) => weakening.title),
+        weakenedBy: behavior.weakenedBy.map(nameIn),
       })),
       uncovered: summary.uncovered,
       weakened: summary.weakened,
     });
     const groups = groupSignals(facts.risks);
     observe("groups", {
-      constraint: groups.constraint.map((risk) => risk.title),
-      verification: groups.verification.map((risk) => risk.title),
-      risk: groups.risk.map((risk) => risk.title),
+      constraint: groups.constraint.map(nameIn),
+      verification: groups.verification.map(nameIn),
+      risk: groups.risk.map(nameIn),
     });
   } catch (error) {
     observe("threw", error instanceof Error ? `${error.name}: ${error.message}` : String(error));

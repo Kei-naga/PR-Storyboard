@@ -8,6 +8,7 @@ import {
 import {
   assessVerification,
   type BoardLanguage,
+  describeSignal,
   groupSignals,
   isSafeHttpUrl,
 } from "../render/index.js";
@@ -122,7 +123,8 @@ export function buildStickyComment(
 ): string {
   // The SHA goes into a code span unescaped, so it must be one that cannot leave it.
   validateBoardKey(boardKeyOf(board.facts.change));
-  const labels = LABELS[options.language ?? DEFAULT_STORYBOARD_CONFIG.language];
+  const language = options.language ?? DEFAULT_STORYBOARD_CONFIG.language;
+  const labels = LABELS[language];
   const { facts, narrative } = board;
   const groups = groupSignals(facts.risks);
   const lines: Array<string> = [STICKY_COMMENT_MARKER, "### Behavvy", ""];
@@ -155,7 +157,8 @@ export function buildStickyComment(
   if (high.length > 0) {
     lines.push(`- ${labels.highRisk}:`);
     for (const signal of high.slice(0, MAX_LISTED_SIGNALS)) {
-      lines.push(`  - ${escapeMarkdownText(signal.title, MAX_SIGNAL_TITLE_CHARS)}`);
+      const { title } = describeSignal(signal, language);
+      lines.push(`  - ${escapeMarkdownText(title, MAX_SIGNAL_TITLE_CHARS)}`);
     }
     if (high.length > MAX_LISTED_SIGNALS) {
       lines.push(`  - … +${high.length - MAX_LISTED_SIGNALS}`);

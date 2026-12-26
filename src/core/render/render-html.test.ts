@@ -51,18 +51,32 @@ const uncovered = buildNarrative({
   ],
 });
 
-function signal(overrides: Partial<FactRiskSignal>): FactRiskSignal {
+type AbstractionSignal = Extract<FactRiskSignal, { kind: "over-engineering" }>;
+
+/** A signal that belongs to no group of the checks view. */
+function signal(overrides: Partial<AbstractionSignal>): FactRiskSignal {
   return {
     kind: "over-engineering",
     severity: "medium",
-    title: "A signal",
+    path: "src/cache.ts",
+    name: "Port",
+    abstraction: "interface",
+    implementation: { path: "src/cache.ts", name: "Adapter" },
     evidence,
     hardToReverse: false,
     ...overrides,
   };
 }
 
-const constraintSignal = signal({ kind: "config-env", constraint: "config" });
+const constraintSignal: FactRiskSignal = {
+  kind: "config-env",
+  severity: "medium",
+  path: ".env",
+  subject: "environment",
+  evidence,
+  constraint: "config",
+  hardToReverse: false,
+};
 
 /** Coverage that leaves nothing out, so a test of another rule is not decided by it. */
 const everythingJudged: Facts["coverage"] = {
@@ -116,11 +130,15 @@ describe("the lead of the overview", () => {
 
   it("counts a behavior change whose verification weakened as open", () => {
     const html = render(buildNarrative(), [
-      signal({
+      {
         kind: "test-disabled",
         severity: "low",
+        path: "src/cache.test.ts",
+        added: 1,
+        removed: 0,
         evidence: [{ path: "src/cache.test.ts" }],
-      }),
+        hardToReverse: false,
+      },
     ]);
     expect(html).not.toContain(ALL_CLEAR);
     expect(openItems(html)).toEqual([["checks", 1]]);
@@ -343,21 +361,22 @@ describe("inline code in the AI's text", () => {
   });
 
   it("leaves a backtick in a fact as it is", () => {
-    const html = render(buildNarrative(), [signal({ severity: "high", title: "In src/`a`.ts" })]);
-    expect(html).toContain("<strong>In src/`a`.ts</strong>");
+    const html = render(buildNarrative(), [signal({ severity: "high", path: "src/`a`.ts" })]);
+    expect(html).toContain("in src/`a`.ts</strong>");
   });
 });
 
 describe("the wording of deterministic signals", () => {
-  const signals = [
-    signal({
+  const signals: Array<FactRiskSignal> = [
+    {
       kind: "test-deletion",
       severity: "high",
-      title: "Test file deleted: src/cache.test.ts",
-      detail: "Implementation also deleted: src/cache.ts",
+      path: "src/cache.test.ts",
+      deletedImplementations: ["src/cache.ts"],
       evidence: [{ path: "src/cache.test.ts" }],
-    }),
-    signal({ title: 'Single-implementation abstraction "Port" in src/cache.ts' }),
+      hardToReverse: false,
+    },
+    signal({}),
   ];
 
   it("follows the language of the board everywhere a signal is shown", () => {

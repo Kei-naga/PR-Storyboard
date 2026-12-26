@@ -7,7 +7,7 @@
  * ```ts
  * const config = parseStoryboardConfig("risk:\n  module_dependencies: true\n");
  * analyzePrDeep(pr("src/a/m0.ts", '+import { v } from "../b/m0";'), { config, repoSnapshot })
- * // → module-dependency-new (medium) "src/a -> src/b", citing src/a/m0.ts
+ * // → module-dependency-new (medium) from src/a to src/b, citing src/a/m0.ts
  * analyzePrDeep(pr("src/a/m0.ts", '+import { v } from "../b/m0";'), { repoSnapshot })
  * // → nothing: the repository did not ask for it
  * analyzePrDeep(pr("src/a/m0.test.ts", '+import { v } from "../b/m0";'), { config, repoSnapshot })
@@ -201,7 +201,8 @@ const CHANGED: ReadonlySet<Status> = new Set(["modified", "added", "deleted", "r
 interface ExpectedSignal {
   kind: string;
   severity: string;
-  title: string;
+  from: string;
+  to: string;
   evidence: Array<string>;
 }
 
@@ -215,8 +216,14 @@ function counts(plan: Plan, i: number, path: string): boolean {
   return !path.startsWith("docs/") && !path.includes(".test.") && !noise;
 }
 
-function pairsOn(plan: Plan, side: Side): Map<string, Set<string>> {
-  const pairs = new Map<string, Set<string>>();
+interface Pair {
+  from: string;
+  to: string;
+  importers: Set<string>;
+}
+
+function pairsOn(plan: Plan, side: Side): Map<string, Pair> {
+  const pairs = new Map<string, Pair>();
   for (let i = 0; i < SLOTS; i += 1) {
     const path = pathOn(plan, i, side);
     if (!readable(plan, i, side) || !counts(plan, i, path)) continue;
@@ -225,8 +232,10 @@ function pairsOn(plan: Plan, side: Side): Map<string, Set<string>> {
       const from = posix.dirname(path);
       const to = posix.dirname(headPath(j));
       if (from === to) continue;
-      const key = `${from} -> ${to}`;
-      pairs.set(key, (pairs.get(key) ?? new Set()).add(path));
+      const key = JSON.stringify([from, to]);
+      const pair = pairs.get(key) ?? { from, to, importers: new Set() };
+      pair.importers.add(path);
+      pairs.set(key, pair);
     }
   }
   return pairs;
@@ -241,13 +250,14 @@ function model(plan: Plan): Array<ExpectedSignal> {
   const base = pairsOn(plan, "base");
   return [...pairsOn(plan, "head")]
     .filter(([key]) => !base.has(key))
-    .map(([key, importers]) => ({
+    .map(([, { from, to, importers }]) => ({
       kind: "module-dependency-new",
       severity: "medium",
-      title: `New module dependency: ${key}`,
+      from,
+      to,
       evidence: [...importers].sort(compareUtf16),
     }))
-    .sort((a, b) => compareUtf16(a.title, b.title));
+    .sort((a, b) => compareUtf16(a.from, b.from) || compareUtf16(a.to, b.to));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -333,12 +343,10 @@ function toInputs(plan: Plan): { pr: PrData; repoSnapshot: RepoAnalysisSnapshot 
 
 const toObserved = (risks: ReadonlyArray<FactRiskSignal>): Array<ExpectedSignal> =>
   risks
-    .filter((risk) => String(risk.kind) === "module-dependency-new")
-    .map((risk) => ({
-      kind: String(risk.kind),
-      severity: String(risk.severity),
-      title: String(risk.title),
-      evidence: risk.evidence.map((ref) => String(ref.path)),
+    .filter((risk) => risk.kind === "module-dependency-new")
+    .map(({ constraint: _area, hardToReverse: _hard, evidence, ...values }) => ({
+      ...values,
+      evidence: evidence.map((ref) => ref.path),
     }));
 
 async function drive(

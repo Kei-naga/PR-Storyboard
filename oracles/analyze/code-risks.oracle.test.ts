@@ -7,7 +7,7 @@
  *
  * ```ts
  * analyzePrDeep(prAddingAnExportTo("src/index.ts")) // with risk.public_api_paths: ["src/index.ts"]
- * // → risks: [{ kind: "public-api", severity: "high", title: "Public API changed in src/index.ts", detail: "Added: ...", evidence: [{ path }] }]
+ * // → risks: [{ kind: "public-api", severity: "high", path: "src/index.ts", removed: [], changed: [], added: ["..."], evidence: [{ path }] }]
  *
  * analyzePrDeep(prRemovingAnExportFrom("src/internal.ts")) // with the same paths, or with none
  * // → no risk signal
@@ -16,7 +16,7 @@
  * // → no risk signal
  *
  * detectOverEngineeringSignals(repoWithNewInterfaceAndOneClass, changedPairs, parser)
- * // → [{ kind: "over-engineering", severity: "low", title: 'Single-implementation abstraction "..." in ...', evidence: [{ path }] }]
+ * // → [{ kind: "over-engineering", severity: "low", path, name: "...", abstraction: "interface", implementation: { path, name }, evidence: [{ path }] }]
  * ```
  *
  * Why is adding an optional member to an exported interface, or one more `export * from` line in a
@@ -24,7 +24,7 @@
  * changed signature text breaking, so these compatible edits in files no package publishes become
  * hard-to-reverse API breaks, and every `export *` line shares the one name `*`, so adding one
  * looks like changing all of them. A naive public-API detector also fires on internal refactoring
- * or formatting changes, omits sorted symbol breakdowns in `detail`, or ignores patch-only
+ * or formatting changes, omits which symbols changed or leaves them unsorted, or ignores patch-only
  * fallback when full file snapshots are absent. A naive over-engineering detector flags plain DTO
  * interfaces with zero implementations, or flags ports that have one production adapter plus one
  * test fake.
@@ -46,9 +46,9 @@
  * (docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  * How an export changed never sets the severity, since telling a compatible change from a breaking
  * one needs each language's type system. Callers import a module by its path, so a surface file that
- * is only renamed still raises `public-api`, its detail starting with `Renamed from <previous path>`.
- * `detail` lists sorted removed/changed/added symbols, and `evidence` cites only the changed file
- * path (docs/adr/0025-public-api-surface-from-config.md; Decision by Kei-naga (GitHub Kei-naga),
+ * is only renamed still raises `public-api`, carrying its previous path. The signal carries the
+ * sorted removed, changed, and added symbols apart, and `evidence` cites only the changed file path
+ * (docs/adr/0025-public-api-surface-from-config.md; Decision by Kei-naga (GitHub Kei-naga),
  * 2026-12-20). An export change off the surface, or while no surface is configured, raises no risk
  * signal: it is a fact on the file, export-changes.oracle.test.ts's promise
  * (docs/adr/0027-export-changes-as-facts.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22). A
@@ -65,8 +65,8 @@
  * identical UTF-16 sorted risk signals regardless of input file order (docs/adr/0010-test-strategy.md;
  * Decision by Kei-naga (GitHub Kei-naga), 2026-12-12).
  *
- * The model predicts expected risk signals (kind, severity, title, detail, evidence paths) directly
- * from scenario descriptors without calling either detector or the parser: each public-api
+ * The model predicts expected risk signals (kind, severity, evidence paths, and every value of the
+ * kind) directly from scenario descriptors without calling either detector or the parser: each public-api
  * scenario states which exports it removed, changed, and added and whether it was renamed, and the
  * configured surface (unset, an empty list, a near-miss path, the file's own path, or its previous
  * path) decides whether there is a signal at all. The driver runs the whole deep analysis and
@@ -101,7 +101,7 @@ const parser = await createTreeSitterCodeParser();
 const AUTHORITY_PUBLIC_API =
   "docs/adr/0005-deterministic-shallow-analysis.md; Decision by Kei-naga (GitHub Kei-naga), 2026-12-12: for files that are neither tests nor docs (issue #32), an export change is an export added, removed, or changed in signature/kind; body-only and non-exported edits emit nothing";
 const AUTHORITY_PUBLIC_API_SEVERITY =
-  'docs/adr/0025-public-api-surface-from-config.md; issue #112; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: severity comes from the configured public API surface (risk.public_api_paths), never from how an export changed: an export change in a file on it is public-api high; a renamed file is on the surface when its path or previous path matches, and a rename alone of such a file is public-api high whose detail starts with "Renamed from <previous path>"; each export-star source is its own export; detail lists sorted symbol changes and evidence cites only the changed file path';
+  "docs/adr/0025-public-api-surface-from-config.md; issue #112; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: severity comes from the configured public API surface (risk.public_api_paths), never from how an export changed: an export change in a file on it is public-api high; a renamed file is on the surface when its path or previous path matches, and a rename alone of such a file is public-api high that carries the previous path; each export-star source is its own export; evidence cites only the changed file path; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences: the previous path and the sorted removed, changed, and added exports are separate values";
 const AUTHORITY_NO_SIGNAL_OFF_SURFACE =
   "docs/adr/0027-export-changes-as-facts.md; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: an export change off the configured surface, or while no surface is configured, is a fact on the changed file and raises no risk signal";
 const AUTHORITY_SINGLE_IMPL =
@@ -112,8 +112,8 @@ const AUTHORITY_DETERMINISM =
 interface ExpectedRisk {
   kind: string;
   severity: string;
-  title: string;
-  detail: string;
+  /** Every value the kind carries, by name. */
+  values: Readonly<Record<string, unknown>>;
   evidencePaths: ReadonlyArray<string>;
 }
 
@@ -249,15 +249,14 @@ const determinismPlanArb: fc.Arbitrary<DeterminismPlan> = fc.record({
 });
 
 function toRiskSignatures(risks: ReadonlyArray<FactRiskSignal>): Array<ExpectedRisk> {
-  return [...risks]
-    .map((r) => ({
-      kind: r.kind,
-      severity: r.severity,
-      title: r.title,
-      detail: r.detail ?? "",
-      evidencePaths: r.evidence.map((e) => e.path),
-    }))
-    .sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
+  return risks.map(
+    ({ kind, severity, evidence, constraint: _area, hardToReverse: _hard, ...values }) => ({
+      kind,
+      severity,
+      values,
+      evidencePaths: evidence.map((e) => e.path),
+    }),
+  );
 }
 
 function getObs(
@@ -777,8 +776,9 @@ function publicApiPathsFor(
   }
 }
 
-const sortedUtf16 = (names: ReadonlyArray<string>): Array<string> =>
-  [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+const compareUtf16 = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+const sortedUtf16 = (names: ReadonlyArray<string>): Array<string> => [...names].sort(compareUtf16);
 
 /**
  * The signal each file's change raises. A file whose path or previous path is on the configured
@@ -792,23 +792,20 @@ function expectedApiSignals(
   surface: PublicApiSurface,
 ): Array<ExpectedRisk> {
   if (surface !== "this-file" && surface !== "previous-path") return [];
-  return changes
-    .map(({ path, previousPath, removed, changed, added }): ExpectedRisk => {
-      const parts = [
-        ...(previousPath !== undefined ? [`Renamed from ${previousPath}`] : []),
-        ...(removed.length > 0 ? [`Removed: ${sortedUtf16(removed).join(", ")}`] : []),
-        ...(changed.length > 0 ? [`Changed: ${sortedUtf16(changed).join(", ")}`] : []),
-        ...(added.length > 0 ? [`Added: ${sortedUtf16(added).join(", ")}`] : []),
-      ];
-      return {
-        kind: "public-api",
-        severity: "high",
-        title: `Public API changed in ${path}`,
-        detail: parts.join("; "),
-        evidencePaths: [path],
-      };
-    })
-    .sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
+  return [...changes]
+    .sort((a, b) => compareUtf16(a.path, b.path))
+    .map(({ path, previousPath, removed, changed, added }) => ({
+      kind: "public-api",
+      severity: "high",
+      values: {
+        path,
+        ...(previousPath !== undefined ? { previousPath } : {}),
+        removed: sortedUtf16(removed),
+        changed: sortedUtf16(changed),
+        added: sortedUtf16(added),
+      },
+      evidencePaths: [path],
+    }));
 }
 
 // The risks that the deep analysis of a PR changing these files adds to those of the plain one.
@@ -843,13 +840,13 @@ async function risksAddedByExportDiff(
       ...(publicApiPaths !== undefined ? { publicApiPaths: [...publicApiPaths] } : {}),
     },
   };
-  const plainTitles = new Set(analyzePr(pr, { config }).risks.map((risk) => risk.title));
+  const plain = new Set(analyzePr(pr, { config }).risks.map((risk) => JSON.stringify(risk)));
   const deep = await analyzePrDeep(pr, {
     parser,
     config,
     repoSnapshot: { trackedFiles: [], repoFiles: [], changedFilePairs: [...files] },
   });
-  return deep.risks.filter((risk) => !plainTitles.has(risk.title));
+  return deep.risks.filter((risk) => !plain.has(JSON.stringify(risk)));
 }
 
 function materializeSingleImplScenario(plan: SingleImplPlan): {
@@ -880,8 +877,12 @@ function materializeSingleImplScenario(plan: SingleImplPlan): {
           {
             kind: "over-engineering",
             severity: "low",
-            title: `Single-implementation abstraction "CacheStore${s}" in ${absPath}`,
-            detail: `New interface "CacheStore${s}" has only 1 implementation (${implPath}:MemoryCache${s}).`,
+            values: {
+              path: absPath,
+              name: `CacheStore${s}`,
+              abstraction: "interface",
+              implementation: { path: implPath, name: `MemoryCache${s}` },
+            },
             evidencePaths: [absPath],
           },
         ],
@@ -908,8 +909,12 @@ function materializeSingleImplScenario(plan: SingleImplPlan): {
           {
             kind: "over-engineering",
             severity: "low",
-            title: `Single-implementation abstraction "BaseRunner${s}" in ${absPath}`,
-            detail: `New abstract-class "BaseRunner${s}" has only 1 implementation (${implPath}:ConcreteRunner${s}).`,
+            values: {
+              path: absPath,
+              name: `BaseRunner${s}`,
+              abstraction: "abstract-class",
+              implementation: { path: implPath, name: `ConcreteRunner${s}` },
+            },
             evidencePaths: [absPath],
           },
         ],
@@ -1008,8 +1013,12 @@ function materializeSingleImplScenario(plan: SingleImplPlan): {
           {
             kind: "over-engineering",
             severity: "low",
-            title: `Single-implementation abstraction "Storage${s}" in ${traitPath}`,
-            detail: `New trait "Storage${s}" has only 1 implementation (${traitPath}:MemStorage${s}).`,
+            values: {
+              path: traitPath,
+              name: `Storage${s}`,
+              abstraction: "trait",
+              implementation: { path: traitPath, name: `MemStorage${s}` },
+            },
             evidencePaths: [traitPath],
           },
         ],
@@ -1038,7 +1047,7 @@ const PUBLIC_API_CASES: ReadonlyArray<readonly [PublicApiCaseKind, string]> = [
   ["ts-export-signature-changed", "detects a TS signature change"],
   ["ts-export-kind-changed", "detects a TS export kind change"],
   ["ts-overload-signature-changed", "detects a TS overloaded function signature change"],
-  ["ts-multi-change-sorted-detail", "formats sorted removed, changed, and added symbols in detail"],
+  ["ts-multi-change-sorted-detail", "carries sorted removed, changed, and added symbols"],
   ["ts-head-only-added-file", "handles added file with headContent only"],
   ["ts-base-only-deleted-file", "handles deleted file with baseContent only"],
   [
@@ -1084,7 +1093,7 @@ oracleProperty({
   owns: ["src/core/analyze/public-api.ts"],
   law: {
     statement:
-      "For every changed source file that is neither a test nor a doc file, public-api with severity high fires iff its path or previous path matches a configured public API path and its exports changed (an export added or removed, or its kind or normalized signature changed, each `export * from` source counting as its own export) or it was renamed; an export change anywhere else raises no risk signal; detail lists a rename's previous path and the sorted removed, changed, and added exports; evidence cites only the changed file.",
+      "For every changed source file that is neither a test nor a doc file, public-api with severity high fires iff its path or previous path matches a configured public API path and its exports changed (an export added or removed, or its kind or normalized signature changed, each `export * from` source counting as its own export) or it was renamed; an export change anywhere else raises no risk signal; the signal carries a rename's previous path and the sorted removed, changed, and added exports as separate values; evidence cites only the changed file.",
     authority: `${AUTHORITY_PUBLIC_API}; ${AUTHORITY_PUBLIC_API_SEVERITY}; ${AUTHORITY_NO_SIGNAL_OFF_SURFACE}`,
     limits:
       "Shallow syntactic export extraction without type-checker resolution, so compatibility is never judged; one changed file per history; configured paths are the file's own path, its previous path, or a near miss, and glob matching itself is checked by src/core/analyze/glob.test.ts.",
@@ -1237,8 +1246,7 @@ oracleProperty({
             {
               kind: "public-api",
               severity: "high",
-              title: `Public API changed in ${path}`,
-              detail: "Changed: compute",
+              values: { path, removed: [], changed: ["compute"], added: [] },
               evidencePaths: [path],
             },
           ],
@@ -1257,8 +1265,7 @@ oracleProperty({
             {
               kind: "public-api",
               severity: "high",
-              title: `Public API changed in ${path}`,
-              detail: "Changed: *",
+              values: { path, removed: [], changed: ["*"], added: [] },
               evidencePaths: [path],
             },
           ],
@@ -1277,8 +1284,7 @@ oracleProperty({
             {
               kind: "public-api",
               severity: "low",
-              title: `Public API changed in ${path}`,
-              detail: "Added: added",
+              values: { path, removed: [], changed: [], added: ["added"] },
               evidencePaths: [path],
             },
           ],
@@ -1297,8 +1303,7 @@ oracleProperty({
             {
               kind: "public-api",
               severity: "high",
-              title: `Public API changed in ${path}`,
-              detail: "Removed: legacy",
+              values: { path, removed: ["legacy"], changed: [], added: [] },
               evidencePaths: [path],
             },
           ],
@@ -1317,8 +1322,7 @@ oracleProperty({
             {
               kind: "export-change",
               severity: "low",
-              title: `Exports changed in ${path}`,
-              detail: "Added: * from ./added.js",
+              values: { path, removed: [], changed: [], added: ["* from ./added.js"] },
               evidencePaths: [path],
             },
           ],
@@ -1450,8 +1454,12 @@ oracleProperty({
           {
             kind: "over-engineering",
             severity: "low",
-            title: 'Single-implementation abstraction "ApiClientV1" in src/ports/client_V1.ts',
-            detail: 'New interface "ApiClientV1" has only 1 implementation.',
+            values: {
+              path: "src/ports/client_V1.ts",
+              name: "ApiClientV1",
+              abstraction: "interface",
+              implementation: { path: "src/adapters/http_V1.ts", name: "HttpClientV1" },
+            },
             evidencePaths: ["src/ports/client_V1.ts"],
           },
         ]);
@@ -1561,8 +1569,17 @@ oracleProperty({
       const oeSecond = detectOverEngineeringSignals(repoFiles, changedFiles, parser);
       const oePerm = detectOverEngineeringSignals(perm(repoFiles), perm(changedFiles), parser);
 
-      const isSorted = (list: ReadonlyArray<FactRiskSignal>) =>
-        list.every((r, idx) => idx === 0 || (list[idx - 1]?.title ?? "") <= r.title);
+      // Each detector raises one kind, so its order is by path, then by abstraction name.
+      const targetOf = (risk: object | undefined): [string, string] => {
+        const { path = "", name = "" } = (risk ?? {}) as { path?: string; name?: string };
+        return [path, name];
+      };
+      const isSorted = (list: ReadonlyArray<object>) =>
+        list.every((risk, idx) => {
+          const [path, name] = targetOf(risk);
+          const [previousPath, previousName] = targetOf(list[idx - 1]);
+          return previousPath < path || (previousPath === path && previousName <= name);
+        });
 
       observe("comparison", {
         apiFirst,
@@ -1598,7 +1615,7 @@ oracleProperty({
         "comparison",
         "code risk signals were not sorted in UTF-16 code-unit order",
         "code-risks-deterministic-order-independent-no-throw",
-        { actual, expected: "UTF-16 sorted risk titles" },
+        { actual, expected: "risks in UTF-16 order of path, then of name" },
       );
     }
     const apiRepeat = differs(
@@ -1648,13 +1665,28 @@ oracleProperty({
           apiSecond: [],
           apiPerm: [],
           oeFirst: [
-            { kind: "over-engineering", severity: "low", title: "A", evidence: [{ path: "a.ts" }] },
+            {
+              kind: "over-engineering",
+              severity: "low",
+              path: "a.ts",
+              evidence: [{ path: "a.ts" }],
+            },
           ],
           oeSecond: [
-            { kind: "over-engineering", severity: "low", title: "A", evidence: [{ path: "a.ts" }] },
+            {
+              kind: "over-engineering",
+              severity: "low",
+              path: "a.ts",
+              evidence: [{ path: "a.ts" }],
+            },
           ],
           oePerm: [
-            { kind: "over-engineering", severity: "low", title: "B", evidence: [{ path: "b.ts" }] },
+            {
+              kind: "over-engineering",
+              severity: "low",
+              path: "b.ts",
+              evidence: [{ path: "b.ts" }],
+            },
           ],
           sorted: true,
         });

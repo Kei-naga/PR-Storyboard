@@ -1,4 +1,4 @@
-import type { FactRiskSignal, Facts, PrData } from "../schemas/index.js";
+import type { Facts, PrData } from "../schemas/index.js";
 import { type AnalyzePrOptions, analyzePr } from "./analyze-pr.js";
 import { detectSettingsChanges, resolveAnalysisSettings } from "./base-settings.js";
 import {
@@ -11,6 +11,7 @@ import { buildDependencyGraph, type RepoFileSnapshot } from "./dependency-graph.
 import { detectModuleDependencyRisks } from "./module-dependencies.js";
 import { detectOverEngineeringSignals } from "./over-engineering.js";
 import { detectExportChanges, detectPublicApiChanges, type FileContentPair } from "./public-api.js";
+import { orderRisks } from "./risk-order.js";
 import { type RepoAnalysisSnapshot, tryLoadRepoAnalysisSnapshotFromGit } from "./worktree.js";
 
 export interface AnalyzePrDeepOptions extends AnalyzePrOptions {
@@ -20,10 +21,6 @@ export interface AnalyzePrDeepOptions extends AnalyzePrOptions {
   repoSnapshot?: RepoAnalysisSnapshot;
   /** Custom code parser (defaults to the singleton tree-sitter WASM parser with regex fallback). */
   parser?: CodeParser;
-}
-
-function compareUtf16(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 function extractPatchHeadContent(patch: string): string {
@@ -60,20 +57,6 @@ function buildPatchOnlyFallback(
   return { repoFiles, changedFilePairs };
 }
 
-function mergeRisks(
-  baseRisks: ReadonlyArray<FactRiskSignal>,
-  extraRisks: ReadonlyArray<FactRiskSignal>,
-): Array<FactRiskSignal> {
-  const byTitle = new Map<string, FactRiskSignal>();
-  for (const risk of baseRisks) {
-    byTitle.set(risk.title, risk);
-  }
-  for (const risk of extraRisks) {
-    byTitle.set(risk.title, risk);
-  }
-  return [...byTitle.values()].sort((a, b) => compareUtf16(a.title, b.title));
-}
-
 export async function resolveCodeParser(
   explicitParser?: CodeParser,
   loadDefaultParser: () => Promise<CodeParser> = createTreeSitterCodeParser,
@@ -101,7 +84,7 @@ export async function analyzePrDeep(
   const includedPathsSet = new Set(includedPathsList);
 
   if (includedPathsList.length === 0) {
-    return { ...baseFacts, risks: mergeRisks(baseFacts.risks, settingsRisks) };
+    return { ...baseFacts, risks: orderRisks([...baseFacts.risks, ...settingsRisks]) };
   }
 
   const parser = await resolveCodeParser(options.parser);
@@ -144,7 +127,8 @@ export async function analyzePrDeep(
     : [];
   const moduleRisks = detectModuleDependencyRisks(pr, baseFacts, snapshot, parser, settings.config);
 
-  const mergedRisks = mergeRisks(baseFacts.risks, [
+  const mergedRisks = orderRisks([
+    ...baseFacts.risks,
     ...settingsRisks,
     ...publicApiRisks,
     ...overEngineeringRisks,

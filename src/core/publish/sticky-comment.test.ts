@@ -52,16 +52,7 @@ const narrative: Narrative = {
   risks: [],
 };
 
-function signal(overrides: Partial<FactRiskSignal>): FactRiskSignal {
-  return {
-    kind: "over-engineering",
-    severity: "medium",
-    title: "Unused abstraction",
-    evidence: [],
-    hardToReverse: false,
-    ...overrides,
-  };
-}
+const common = { evidence: [], hardToReverse: false };
 
 function boardOf(options: {
   narrative: Narrative | null;
@@ -125,20 +116,22 @@ describe("buildStickyComment", () => {
       boardOf({
         narrative,
         risks: [
-          signal({
-            kind: "ci-deploy",
-            severity: "high",
-            title: "CI workflow changed",
-            constraint: "ci-deploy",
-          }),
-          signal({
+          { ...common, kind: "ci-deploy", severity: "high", constraint: "ci-deploy" },
+          {
+            ...common,
             kind: "db-migration",
             severity: "high",
-            title: "Migration added",
+            path: "db/1.sql",
             constraint: "data-structure",
             hardToReverse: true,
-          }),
-          signal({ kind: "test-deletion", title: "Test deleted" }),
+          },
+          {
+            ...common,
+            kind: "test-deletion",
+            severity: "medium",
+            path: "a.test.ts",
+            deletedImplementations: [],
+          },
         ],
       }),
       { boardUrl: "https://example.github.io/app/pr-83/", language: "en" },
@@ -151,12 +144,23 @@ describe("buildStickyComment", () => {
     expect(body).toContain("- Described changes not implemented: 2");
     expect(body).toContain("- Specification and constraint changes: 2 (1 hard to reverse)");
     expect(body).toContain("- Changes to verification itself: 1");
-    expect(body).toContain("  - CI workflow changed");
-    expect(body).toContain("  - Migration added");
-    expect(body).not.toContain("  - Test deleted");
+    expect(body).toContain("  - CI or deployment configuration changed");
+    expect(body).toContain("  - Database migration or schema changed");
+    expect(body).not.toContain("  - Test file deleted");
     expect(body).toContain("[Open the board](https://example.github.io/app/pr-83/)");
     expect(body).toContain("`0123456`");
     expect(body).toContain("claude\\-test");
+  });
+
+  it("words the signals in the language of the comment", () => {
+    const risks: Array<FactRiskSignal> = [
+      { ...common, kind: "auth-permission", severity: "high", path: "src/auth" },
+    ];
+    const listed = (language?: "en" | "ja") =>
+      buildStickyComment(boardOf({ narrative, risks }), language ? { language } : {});
+    expect(listed("en")).toContain("Authentication or permission path changed");
+    expect(listed("ja")).toContain("認証または権限に関わるファイルを変更");
+    expect(listed("ja")).not.toContain("Authentication");
   });
 
   it("says the board is facts only and drops the narrative counts when there is no narrative", () => {
@@ -183,13 +187,19 @@ describe("buildStickyComment", () => {
   });
 
   it("lists at most five high-severity signals and counts the rest", () => {
-    const risks = Array.from({ length: 7 }, (_, index) =>
-      signal({ severity: "high", title: `Signal ${index}` }),
+    const risks = Array.from(
+      { length: 7 },
+      (_, index): FactRiskSignal => ({
+        ...common,
+        kind: "auth-permission",
+        severity: "high",
+        path: `src/auth${index}`,
+      }),
     );
     const body = buildStickyComment(boardOf({ narrative, risks }), { language: "en" });
 
-    expect(body).toContain("  - Signal 4");
-    expect(body).not.toContain("  - Signal 5");
+    expect(body).toContain("src/auth4");
+    expect(body).not.toContain("src/auth5");
     expect(body).toContain("  - … +2");
   });
 });
