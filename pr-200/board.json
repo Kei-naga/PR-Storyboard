@@ -1,0 +1,870 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-12-26T11:58:49.613Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "Claude"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 3,
+    "change": {
+      "repo": "Kei-naga/behavvy",
+      "baseSha": "9207f6d030b603f76644ce55bb2b86d1511e5f02",
+      "headSha": "5be75352169c6d16edd3875a12311d5e567c4d4a",
+      "pullRequest": {
+        "number": 200,
+        "title": "Keep a stranger's comment from standing in for the board's",
+        "body": "## Summary\n\nAnyone who can comment on a pull request can write Behavvy's comment marker, and we took the first marked comment for ours. Publishing then overwrote a comment that its author could edit again, or failed after the push to Pages when the publisher could not edit it.\n\nA marked comment now counts as the board's only when its author has a role in the repository (owner, member, collaborator) or is an app, or else when it is the publisher's own. Anything else is left alone, and Behavvy creates its own comment.\n\nCloses #190\n\n## Behavior & Laws\n\n- Oracles / Laws: none involved\n- Acceptance tests: `tests/acceptance/mcp/publish-board.test.ts`, `tests/acceptance/cli/publish.test.ts`; unit tests in `src/core/publish/sticky-comment.test.ts`; contract tests in `tests/contract/github-issue-comments.contract.test.ts`\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no owned source changed\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision (it keeps the one-comment rule of ADR-0002)\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none needed)\n\n## Notes for reviewers\n\n- An AI agent wrote this change.\n- Apps are recognized by `user.type`, because GitHub reports `github-actions[bot]` as a CONTRIBUTOR or NONE.\n- Known limit: a member whose organization membership is private looks like a CONTRIBUTOR to `GITHUB_TOKEN`. If that person publishes first and Actions publishes later, the pull request can end up with two comments.\n- `--author` still narrows the search to one author, as before.\n- Local AI review: 2 rounds. Round 1 raised one medium finding (any 403 was read as an installation token), now fixed; round 2 raised none.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+        "url": "https://github.com/Kei-naga/behavvy/pull/200",
+        "author": "Kei-naga"
+      }
+    },
+    "files": [
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 110,
+            "end": 116
+          }
+        ]
+      },
+      {
+        "path": "src/core/ports/issue-comments.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 17
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "IssueComment",
+            "IssueCommentsPort"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/publish/sticky-comment.test.ts",
+        "status": "modified",
+        "additions": 61,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 278,
+            "end": 352
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/sticky-comment.ts",
+        "status": "modified",
+        "additions": 24,
+        "deletions": 6,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 7
+          },
+          {
+            "start": 187,
+            "end": 193
+          },
+          {
+            "start": 196,
+            "end": 222
+          },
+          {
+            "start": 227,
+            "end": 233
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [
+            "UpsertStickyCommentOptions"
+          ],
+          "added": []
+        }
+      },
+      {
+        "path": "src/core/scm/github-comments.ts",
+        "status": "modified",
+        "additions": 26,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 12,
+            "end": 29
+          },
+          {
+            "start": 31,
+            "end": 37
+          },
+          {
+            "start": 53,
+            "end": 71
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/cli/publish.test.ts",
+        "status": "modified",
+        "additions": 17,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 358,
+            "end": 380
+          }
+        ]
+      },
+      {
+        "path": "tests/acceptance/mcp/publish-board.test.ts",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 173,
+            "end": 196
+          }
+        ]
+      },
+      {
+        "path": "tests/contract/github-issue-comments.contract.test.ts",
+        "status": "modified",
+        "additions": 52,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 47,
+            "end": 56
+          },
+          {
+            "start": 70,
+            "end": 83
+          },
+          {
+            "start": 94,
+            "end": 105
+          },
+          {
+            "start": 117,
+            "end": 161
+          }
+        ]
+      },
+      {
+        "path": "tests/fixtures/github/issue-comments-page-1.json",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "classification": "noise",
+        "exclusion": {
+          "source": "built-in",
+          "pattern": "**/fixtures/**"
+        },
+        "changedLineRanges": [
+          {
+            "start": 2,
+            "end": 15
+          }
+        ]
+      },
+      {
+        "path": "tests/support/fakes/in-memory-issue-comments.ts",
+        "status": "modified",
+        "additions": 17,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 25
+          },
+          {
+            "start": 31,
+            "end": 47
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/file-handling.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/exclusion.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/risk-order.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text.test.ts",
+      "src/core/scm/git-change.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/analyze/base-settings.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/pinned-change.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [
+      {
+        "kind": "expectation-changed",
+        "severity": "low",
+        "path": "tests/contract/github-issue-comments.contract.test.ts",
+        "added": 5,
+        "removed": 1,
+        "evidence": [
+          {
+            "path": "tests/contract/github-issue-comments.contract.test.ts"
+          }
+        ],
+        "hardToReverse": false
+      }
+    ],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 175,
+        "sourcesTotal": 175
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/cli/hooks",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core/collect",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": true
+        },
+        {
+          "id": "src/core/render",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "src/core/scm",
+          "changed": true
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/analyze",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/mcp",
+          "changed": true
+        },
+        {
+          "id": "tests/acceptance/render",
+          "changed": false
+        },
+        {
+          "id": "tests/contract",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "src/cli",
+          "to": "src/cli/hooks"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/publish"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/scm"
+        },
+        {
+          "from": "src/core/collect",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/ports",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/acceptance/analyze",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "src/mcp"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/mcp",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/render",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/contract",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "tests/support",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "tests/support/fakes",
+          "to": "src/core/schemas"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 10,
+      "includedFiles": 9,
+      "excludedFiles": 1,
+      "totalAdditions": 222,
+      "totalDeletions": 15,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "他人が書いた目印付きコメントを、Behavvy のコメントと取り違えて上書きしなくなる",
+      "why": "PR にコメントできる人なら誰でも Behavvy の目印を書ける。これまでは目印で始まる最初のコメントを自分のものとみなしていたため、その人が後から編集できるコメントにボードの案内を書き込んだり、編集権限がなくて Pages への push の後に公開が失敗したりした。目印だけに頼らず、公開が妨げられず、コメントが 1 件に保たれるようにするのが目的（Issue #190）。",
+      "approach": "目印に加えて作者を見る。リポジトリが役割を与えた人（OWNER・MEMBER・COLLABORATOR）かアプリのコメントを優先し、なければ公開している本人のコメントを探す。本人だけに絞らないのは、同僚が公開し直したときにコメントが 2 件になるのを避けるため（ADR-0002）。",
+      "what": "信頼できない人の目印付きコメントは手を付けずに残し、Behavvy は自分のコメントを新しく作る。2 回目以降の公開はその 1 件を上書きする。MCP の publish_board と CLI の comment・publish の両方に効く。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "公開リポジトリで第三者が目印を書いても、公開は成功し、案内は編集されない自分たちのコメントに載る。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "startLine": 199,
+          "endLine": 218
+        },
+        {
+          "path": "src/core/scm/github-comments.ts",
+          "startLine": 22,
+          "endLine": 27
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "第三者が目印を書いた PR での公開",
+        "actor": "ボードを公開する人",
+        "asIs": "第三者のコメントを自分のものとみなして上書きした。編集権限がなければ、Pages への push の後に失敗した。",
+        "toBe": "第三者のコメントは変えず、新しいコメントを作って公開が成功する。上書きと失敗の両方を防ぐという目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts",
+            "startLine": 204,
+            "endLine": 218
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/mcp/publish-board.test.ts",
+              "startLine": 176,
+              "endLine": 192
+            },
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 361,
+              "endLine": 376
+            },
+            {
+              "path": "src/core/publish/sticky-comment.test.ts",
+              "startLine": 290,
+              "endLine": 306
+            }
+          ]
+        }
+      },
+      {
+        "topic": "同僚が公開した PR での再公開",
+        "actor": "チームのメンバー",
+        "asIs": "目印付きの最初のコメントを上書きし、1 件に保たれていた。",
+        "toBe": "役割を持つ作者のコメントなら、別の人のものでも上書きして 1 件に保つ。コメントを増やさないという目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts",
+            "startLine": 213,
+            "endLine": 214
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.test.ts",
+              "startLine": 308,
+              "endLine": 320
+            }
+          ]
+        }
+      },
+      {
+        "topic": "役割を持たない人自身の再公開",
+        "actor": "外部のコントリビューター",
+        "asIs": "目印だけで探すので、先に第三者のコメントがあるとそちらを上書きした。",
+        "toBe": "認証中のユーザーを GitHub に尋ね、本人のコメントを上書きする。1 件に保つという目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/publish/sticky-comment.ts",
+            "startLine": 215,
+            "endLine": 217
+          },
+          {
+            "path": "src/core/scm/github-comments.ts",
+            "startLine": 56,
+            "endLine": 67
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.test.ts",
+              "startLine": 322,
+              "endLine": 331
+            }
+          ]
+        }
+      },
+      {
+        "topic": "認証中のユーザーを確かめられないとき",
+        "actor": "GitHub Actions や、レート制限を受けた人",
+        "asIs": "ユーザーを尋ねることはなかった。",
+        "toBe": "Actions のようなトークンは「ユーザーなし」として続行し、レート制限や SAML の拒否はエラーで止まる。取り違えて 2 件目を作らないという目的に対応する。",
+        "evidence": [
+          {
+            "path": "src/core/scm/github-comments.ts",
+            "startLine": 56,
+            "endLine": 67
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/contract/github-issue-comments.contract.test.ts",
+              "startLine": 138,
+              "endLine": 158
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "reason": "どのコメントを自分たちのものとみなすかの判断がここにまとまっている。"
+        },
+        {
+          "path": "src/core/scm/github-comments.ts",
+          "reason": "誰を信頼できる作者とみなすか、本人をどう確かめるかを決めている。"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.test.ts",
+          "reason": "第三者・同僚・本人・削除済みユーザーの場合分けが読める。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "CLI からも認証中のユーザーを尋ねられるようにする。"
+        },
+        {
+          "path": "src/core/ports/issue-comments.ts",
+          "summary": "コメントに作者を信頼できるかの情報を、ポートに認証中のユーザーの問い合わせを足す。"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.test.ts",
+          "summary": "第三者・同僚・本人・削除済みユーザーのコメントがある場合の選び方を確かめる。"
+        },
+        {
+          "path": "src/core/publish/sticky-comment.ts",
+          "summary": "上書きするコメントを、目印だけでなく作者でも選ぶ。"
+        },
+        {
+          "path": "src/core/scm/github-comments.ts",
+          "summary": "GitHub の役割とアプリかどうかから信頼を判断し、トークンの持ち主を尋ねる。"
+        },
+        {
+          "path": "tests/acceptance/cli/publish.test.ts",
+          "summary": "第三者の目印があっても、CLI の comment が新しいコメントを作ることを確かめる。"
+        },
+        {
+          "path": "tests/acceptance/mcp/publish-board.test.ts",
+          "summary": "第三者の目印があっても、publish_board が成功することを確かめる。"
+        },
+        {
+          "path": "tests/contract/github-issue-comments.contract.test.ts",
+          "summary": "GitHub の応答から信頼と本人を読み取ること、エラーの見分け方を確かめる。"
+        },
+        {
+          "path": "tests/support/fakes/in-memory-issue-comments.ts",
+          "summary": "フェイクで作者の信頼と、持ち主の分からないトークンを表せるようにする。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "所属が非公開のメンバーの後に Actions で公開すると、コメントが 2 件になりうる",
+        "detail": "GITHUB_TOKEN からは、組織の所属を非公開にしたメンバーが CONTRIBUTOR に見える。その人が先に公開し、後から Actions で公開すると、先のコメントを自分たちのものと判断できず、新しく作る。PR の説明にも既知の制限として書かれている。",
+        "evidence": [
+          {
+            "path": "src/core/scm/github-comments.ts",
+            "startLine": 19,
+            "endLine": 27
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "どのアプリのコメントも信頼する",
+        "detail": "作者が Bot なら、Behavvy を動かすアプリでなくても目印付きコメントを自分たちのものとみなす。入力をそのまま投稿するアプリが入っていると、第三者がそれを通じて目印を書ける余地がある。",
+        "evidence": [
+          {
+            "path": "src/core/scm/github-comments.ts",
+            "startLine": 22,
+            "endLine": 27
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "上書きするコメントの選び方",
+      "nodes": [
+        {
+          "id": "list",
+          "label": "目印で始まるコメントを集める",
+          "status": "unchanged"
+        },
+        {
+          "id": "author",
+          "label": "--author の指定があるか",
+          "status": "unchanged"
+        },
+        {
+          "id": "trusted",
+          "label": "役割のある人かアプリのものがあるか",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.ts",
+              "startLine": 213,
+              "endLine": 214
+            }
+          ]
+        },
+        {
+          "id": "self",
+          "label": "公開している本人のものがあるか",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/publish/sticky-comment.ts",
+              "startLine": 215,
+              "endLine": 217
+            }
+          ]
+        },
+        {
+          "id": "update",
+          "label": "そのコメントを上書き",
+          "status": "unchanged"
+        },
+        {
+          "id": "create",
+          "label": "新しいコメントを作る",
+          "detail": "他人の目印だけがあるときも、ここに来る",
+          "status": "changed"
+        }
+      ],
+      "edges": [
+        {
+          "from": "list",
+          "to": "author"
+        },
+        {
+          "from": "author",
+          "to": "update",
+          "label": "指定した作者のものがある"
+        },
+        {
+          "from": "author",
+          "to": "create",
+          "label": "指定した作者のものがない"
+        },
+        {
+          "from": "author",
+          "to": "trusted",
+          "label": "指定なし",
+          "status": "added"
+        },
+        {
+          "from": "trusted",
+          "to": "update",
+          "label": "ある",
+          "status": "added"
+        },
+        {
+          "from": "trusted",
+          "to": "self",
+          "label": "ない",
+          "status": "added"
+        },
+        {
+          "from": "self",
+          "to": "update",
+          "label": "ある",
+          "status": "added"
+        },
+        {
+          "from": "self",
+          "to": "create",
+          "label": "ない",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}
