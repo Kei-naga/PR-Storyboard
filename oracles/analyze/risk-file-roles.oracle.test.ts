@@ -676,6 +676,10 @@ const DB_CASES: ReadonlyArray<Construction> = [
     state: "migration comment-only fires",
     plan: one({ area: "migrations", content: "comment", flavor: "sql:plain" }),
   },
+  {
+    state: "migration fires in docs dir",
+    plan: one({ prefix: "docs", area: "migrations", flavor: "sql:plain" }),
+  },
 ];
 
 const isMigrationCandidate = (f: RoleFile): boolean =>
@@ -701,6 +705,8 @@ const DB_PREDICATES: Predicates = {
     anyFile(plan, (f) => isMigrationCandidate(f) && !isTestFile(f) && isDocFile(f)),
   "migration comment-only fires": (plan) =>
     anyFile(plan, (f) => isMigrationCandidate(f) && plainRole(f) && isCommentOnly(f)),
+  "migration fires in docs dir": (plan) =>
+    anyFile(plan, (f) => isMigrationCandidate(f) && plainRole(f) && f.prefix === "docs"),
 };
 
 oracleProperty({
