@@ -1,5 +1,6 @@
 export { type AnalyzePrOptions, analyzePr } from "./analyze-pr.js";
 export { type AnalyzePrDeepOptions, analyzePrDeep } from "./analyze-pr-deep.js";
+export { GITATTRIBUTES_PATH } from "./base-settings.js";
 export {
   type CodeParser,
   createRegexCodeParser,
@@ -12,6 +13,8 @@ export {
   type ParsedImport,
 } from "./code-parser.js";
 export {
+  CONFIG_PATH,
+  ConfigError,
   DEFAULT_MAX_CHANGED_LINES,
   DEFAULT_STORYBOARD_CONFIG,
   parseStoryboardConfig,

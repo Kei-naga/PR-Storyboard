@@ -4,11 +4,13 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import {
+  type AnalyzePrOptions,
   analyzePrDeep,
   type BoardLanguage,
   type BoardStore,
   buildStickyComment,
   type Clock,
+  CONFIG_PATH,
   collectPr,
   defaultGitHubPagesUrl,
   FactsSchema,
@@ -129,27 +131,34 @@ async function readOptionalFile(filePath: string | undefined): Promise<string | 
   return readFile(filePath, "utf8");
 }
 
+async function loadConfig(explicitPath: string, cwd: string): Promise<StoryboardConfig> {
+  return parseStoryboardConfig(
+    await readFile(path.resolve(cwd, explicitPath), "utf8"),
+    explicitPath,
+  );
+}
+
+/** The config for what the person at this machine decides: the language, and publishing. */
 async function loadOptionalConfig(
   explicitPath: string | undefined,
   cwd: string,
 ): Promise<StoryboardConfig | undefined> {
-  if (explicitPath !== undefined) {
-    const content = await readFile(path.resolve(cwd, explicitPath), "utf8");
-    return parseStoryboardConfig(content);
-  }
-  const defaultPath = path.join(cwd, ".behavvy.yml");
-  const content = await readOptionalFile(defaultPath);
+  if (explicitPath !== undefined) return loadConfig(explicitPath, cwd);
+  const content = await readOptionalFile(path.join(cwd, CONFIG_PATH));
   return content !== undefined ? parseStoryboardConfig(content) : undefined;
 }
 
-async function loadOptionalGitattributes(
-  explicitPath: string | undefined,
+/** Only the files named by options: the rest comes from the base of the change (ADR-0042). */
+async function loadExplicitAnalysisSettings(
+  { config, gitattributes }: { config?: string | undefined; gitattributes?: string | undefined },
   cwd: string,
-): Promise<string | undefined> {
-  if (explicitPath !== undefined) {
-    return readFile(path.resolve(cwd, explicitPath), "utf8");
-  }
-  return readOptionalFile(path.join(cwd, ".gitattributes"));
+): Promise<AnalyzePrOptions> {
+  return {
+    ...(config !== undefined ? { config: await loadConfig(config, cwd) } : {}),
+    ...(gitattributes !== undefined
+      ? { gitattributes: await readFile(path.resolve(cwd, gitattributes), "utf8") }
+      : {}),
+  };
 }
 
 function parseLanguage(raw: string | undefined): BoardLanguage | undefined {
@@ -245,13 +254,10 @@ export async function runCli(
         }
         const prPath = path.resolve(cwd, prPathArg);
         const prData = PrDataSchema.parse(JSON.parse(await readFile(prPath, "utf8")));
-        const config = await loadOptionalConfig(values.config, cwd);
-        const gitattributes = await loadOptionalGitattributes(values.gitattributes, cwd);
         const repoDir =
           values["repo-dir"] !== undefined ? path.resolve(cwd, values["repo-dir"]) : cwd;
         const facts = await analyzePrDeep(prData, {
-          ...(config !== undefined ? { config } : {}),
-          ...(gitattributes !== undefined ? { gitattributes } : {}),
+          ...(await loadExplicitAnalysisSettings(values, cwd)),
           repoDir,
         });
         const outPath =
@@ -488,7 +494,6 @@ export async function runCli(
         const transport = values.transport ?? "stdio";
         const outDir = path.resolve(cwd, values.out ?? ".behavvy");
         const config = await loadOptionalConfig(values.config, cwd);
-        const gitattributes = await loadOptionalGitattributes(values.gitattributes, cwd);
         const language = parseLanguage(values.lang);
         const defaultRepo = values.repo ?? detectRepo(cwd);
         const mcpDeps = {
@@ -501,7 +506,7 @@ export async function runCli(
           publish: { repoDir: cwd, comments: createLazyIssueComments(resolveIssueComments) },
           ...(defaultRepo !== undefined ? { defaultRepo } : {}),
           ...(config !== undefined ? { config } : {}),
-          ...(gitattributes !== undefined ? { gitattributes } : {}),
+          analysis: await loadExplicitAnalysisSettings(values, cwd),
           ...(language !== undefined ? { language } : {}),
         };
 

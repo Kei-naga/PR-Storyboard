@@ -187,7 +187,9 @@ describe("behavvy publish and comment", () => {
 
     for (const result of results) {
       expect(result.code).toBe(1);
-      expect(result.stderr).toContain("language");
+      expect(result.stderr.trim()).toBe(
+        'Invalid config .behavvy.yml: language: expected "ja" or "en"',
+      );
     }
     for (const dir of ["again", "site", "artifact"]) {
       expect(existsSync(path.join(workDir, dir))).toBe(false);

@@ -16,6 +16,8 @@ function createRecordedFetch(
     commits?: number;
     changedFiles?: number;
     tree?: "complete" | "truncated" | "unavailable";
+    /** What the repository answers for a path at the base commit; 404 for the others. */
+    baseContents?: Record<string, () => Response>;
   } = {},
 ) {
   const requests: Array<{ url: string; authHeader: string | null }> = [];
@@ -98,6 +100,16 @@ function createRecordedFetch(
       });
     }
 
+    const contentPath = parsedUrl.pathname.replace("/repos/example/app/contents/", "");
+    const content = options.baseContents?.[contentPath];
+    if (
+      content !== undefined &&
+      parsedUrl.searchParams.get("ref") === "1111111111111111111111111111111111111111" &&
+      headers.get("accept")?.includes("raw") === true
+    ) {
+      return content();
+    }
+
     return new Response(JSON.stringify({ message: `Unexpected path ${parsedUrl.pathname}` }), {
       status: 404,
       headers: { "content-type": "application/json" },
@@ -146,8 +158,50 @@ describe("GitHubScmClient contract against recorded GitHub REST API fixtures", (
     expect(parsed.files[3]?.previousPath).toBe("src/auth/storage.ts");
     expect(parsed.headFiles).toEqual(["src/auth/cookie.ts", "src/auth/session.test.ts"]);
 
-    expect(requests.length).toBe(6);
+    expect(parsed.baseSettings).toEqual({});
+
+    expect(requests.length).toBe(8);
     expect(requests.every((req) => req.authHeader === "token test-token-value")).toBe(true);
+  });
+
+  const raw = (text: string) => () =>
+    new Response(text, {
+      status: 200,
+      headers: { "content-type": "application/vnd.github.raw+json; charset=utf-8" },
+    });
+
+  it("reads the settings files at the base commit, and takes a directory for no file", async () => {
+    const read = async (baseContents: Record<string, () => Response>) => {
+      const { recordedFetch } = createRecordedFetch({ baseContents });
+      const client = new GitHubScmClient({ token: "test-token-value", fetch: recordedFetch });
+      return (await client.getPullRequest({ repo: "example/app", prNumber: 42 })).baseSettings;
+    };
+
+    expect(
+      await read({
+        ".behavvy.yml": raw("language: ja\n"),
+        ".gitattributes": raw("gen/** linguist-generated\n"),
+      }),
+    ).toEqual({ config: "language: ja\n", gitattributes: "gen/** linguist-generated\n" });
+    expect(
+      await read({
+        ".behavvy.yml": () => Response.json([{ type: "file", path: ".behavvy.yml/a" }]),
+        ".gitattributes": raw(""),
+      }),
+    ).toEqual({ gitattributes: "" });
+  });
+
+  it("fails rather than going on without settings it could not read", async () => {
+    const { recordedFetch } = createRecordedFetch({
+      baseContents: {
+        ".behavvy.yml": () => Response.json({ message: "Forbidden by policy" }, { status: 403 }),
+      },
+    });
+    const client = new GitHubScmClient({ token: "test-token-value", fetch: recordedFetch });
+
+    await expect(client.getPullRequest({ repo: "example/app", prNumber: 42 })).rejects.toThrow(
+      /Forbidden by policy/,
+    );
   });
 
   it("reads the current head with a single request", async () => {

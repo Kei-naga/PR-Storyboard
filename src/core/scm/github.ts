@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { Octokit } from "@octokit/rest";
+import { CONFIG_PATH, GITATTRIBUTES_PATH } from "../analyze/index.js";
 import { type PullRequestRef, parseRepoSlug, type ScmClient } from "../ports/index.js";
 import {
+  type BaseSettings,
   type PrCommit,
   PrDataSchema,
   type PrFile,
@@ -100,7 +102,7 @@ export class GitHubScmClient implements ScmClient {
     // GitHub's REST API hard-caps listCommits at 250 and listFiles at 3000
     // without returning a rel="next" link; we warn below when counts indicate
     // truncation instead of silently hiding missing PR data.
-    const [rawCommits, rawFiles, headFiles] = await Promise.all([
+    const [rawCommits, rawFiles, headFiles, baseSettings] = await Promise.all([
       this.octokit.paginate(this.octokit.rest.pulls.listCommits, {
         owner,
         repo: name,
@@ -114,6 +116,7 @@ export class GitHubScmClient implements ScmClient {
         per_page: 100,
       }),
       this.listHeadFiles(owner, name, pr.head.sha),
+      this.readBaseSettings(owner, name, pr.base.sha),
     ]);
 
     if (
@@ -172,6 +175,7 @@ export class GitHubScmClient implements ScmClient {
       commits,
       files,
       ...(headFiles !== undefined ? { headFiles } : {}),
+      baseSettings,
     });
     return { ...change, pullRequest };
   }
@@ -198,6 +202,44 @@ export class GitHubScmClient implements ScmClient {
       pull_number: ref.prNumber,
     });
     return data;
+  }
+
+  private async readBaseSettings(
+    owner: string,
+    repo: string,
+    baseSha: string,
+  ): Promise<BaseSettings> {
+    const [config, gitattributes] = await Promise.all(
+      [CONFIG_PATH, GITATTRIBUTES_PATH].map((path) => this.readFile(owner, repo, path, baseSha)),
+    );
+    return {
+      ...(config !== undefined ? { config } : {}),
+      ...(gitattributes !== undefined ? { gitattributes } : {}),
+    };
+  }
+
+  /** The text of a file, or undefined when there is none. Any other failure rejects. */
+  private async readFile(
+    owner: string,
+    repo: string,
+    path: string,
+    ref: string,
+  ): Promise<string | undefined> {
+    try {
+      const { data } = await this.octokit.rest.repos.getContent({
+        owner,
+        repo,
+        path,
+        ref,
+        mediaType: { format: "raw" },
+      });
+      // The types describe the default format; a directory still comes as a list.
+      const content: unknown = data;
+      return typeof content === "string" ? content : undefined;
+    } catch (error) {
+      if (error instanceof Error && "status" in error && error.status === 404) return undefined;
+      throw error;
+    }
   }
 
   // The head listing only widens which unchanged tests may back a behavior change, so losing it

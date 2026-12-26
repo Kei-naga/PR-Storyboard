@@ -240,7 +240,7 @@ describe("analyzePrDeep acceptance flow (dependency graph, public API, over-engi
       boardStore: new InMemoryBoardStore(),
       clock: new FixedClock("2026-12-12T00:00:00Z"),
       defaultRepo: "example/app",
-      config: API_SURFACE_CONFIG,
+      analysis: { config: API_SURFACE_CONFIG },
       repoSnapshot: {
         trackedFiles: ["src/api/route.ts", "src/auth/index.ts"],
         repoFiles: [

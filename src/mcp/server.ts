@@ -2,11 +2,13 @@ import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
+  type AnalyzePrOptions,
   analyzePrDeep,
   type BoardLanguage,
   type BoardStore,
   buildStickyComment,
   type Clock,
+  ConfigError,
   DEFAULT_STORYBOARD_CONFIG,
   type GitRunner,
   getNarrativeJsonSchema,
@@ -46,8 +48,10 @@ export interface McpServerDependencies {
   boardStore: BoardStore;
   clock: Clock;
   defaultRepo?: string;
+  /** Decides the language and whether boards may be published, never the analysis. */
   config?: StoryboardConfig;
-  gitattributes?: string;
+  /** Replaces the settings at the base of every change. */
+  analysis?: AnalyzePrOptions;
   repoDir?: string;
   repoSnapshot?: RepoAnalysisSnapshot;
   language?: BoardLanguage;
@@ -81,6 +85,22 @@ function toolError(error: string, message: string) {
 }
 
 function toolFailure(error: unknown, fallbackCode: string) {
+  if (error instanceof ConfigError) {
+    // The message quotes the config of the repository.
+    return {
+      isError: true,
+      ...toolResponse(
+        [
+          JSON.stringify({
+            error: "INVALID_CONFIG",
+            message:
+              "The Behavvy config at the base of this change is invalid, for the reason below. Tell the user to fix it on the base branch, or to start this server with `--config <file>` to use another one.",
+          }),
+        ],
+        { reason: error.message },
+      ),
+    };
+  }
   return toolError(
     error instanceof ChangeError ? error.code : fallbackCode,
     error instanceof Error ? error.message : String(error),
@@ -98,8 +118,7 @@ function toolResponse(texts: ReadonlyArray<string>, untrusted: unknown) {
 export function createPinnedChanges(deps: McpServerDependencies): PinnedChanges {
   return new PinnedChanges(deps.scm, (pr) =>
     analyzePrDeep(pr, {
-      ...(deps.config !== undefined ? { config: deps.config } : {}),
-      ...(deps.gitattributes !== undefined ? { gitattributes: deps.gitattributes } : {}),
+      ...deps.analysis,
       ...(deps.repoDir !== undefined ? { repoDir: deps.repoDir } : {}),
       ...(deps.repoSnapshot !== undefined ? { repoSnapshot: deps.repoSnapshot } : {}),
     }),
