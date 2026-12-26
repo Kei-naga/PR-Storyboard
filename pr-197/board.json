@@ -1,0 +1,355 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-12-26T11:05:23.906Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "Claude"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 3,
+    "change": {
+      "repo": "Kei-naga/behavvy",
+      "baseSha": "87bad718548752bc48e91c1436ab51ba0bf73947",
+      "headSha": "891269435059087da247efb47a63cb3893f30724",
+      "pullRequest": {
+        "number": 197,
+        "title": "Keep pull requests and GitHub out of the core",
+        "body": "## Summary\n\nStates as a principle that the core of Behavvy does not depend on pull requests or GitHub, and decides where boards are kept to match it. Docs only; no code changes yet.\n\n- **ADR-0046**: the core (schemas, analysis, validation, rendering, board storage) works on a change (repository, base SHA, head SHA). Everything specific to pull requests and GitHub belongs to integrations, which depend on the core and never the other way round.\n- **ADR-0047**: one board per change. Pages keeps each board under `changes/<base>..<head>/`, and `pr-<number>/` leads to the latest one. Neither MCP nor the CLI writes to GitHub when the pull request's head has moved.\n- **CONCEPT.md §5.10**: the same principle for the product.\n\nThe implementation is tracked in #191, #195 and #196. Related: #169.\n\n## Behavior & Laws\n\n- Oracles / Laws: N/A\n- Acceptance tests: N/A\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [ ] This pull request makes no design decision\n- [x] ADRs added or superseded: adds ADR-0046 and ADR-0047, which update parts of ADR-0004, ADR-0022, ADR-0023, ADR-0034 and ADR-0040\n\n## Definition of Done\n\n- [ ] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A, docs only)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\nAn AI agent wrote this change from decisions made with the maintainer.\n\n- Please check the one place pull request data still passes through the core: as optional information, used for the purpose and for display (ADR-0046).\n- Added during review, not discussed beforehand: a board's pull request is told from its content rather than its path, because a board made before the pull request now shares the path (ADR-0047).\n- agy review: 2 rounds. Round 1 had 2 medium and 1 low findings, all fixed. Round 2 had none.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+        "url": "https://github.com/Kei-naga/behavvy/pull/197",
+        "author": "Kei-naga"
+      }
+    },
+    "files": [
+      {
+        "path": "docs/CONCEPT.md",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 117,
+            "end": 126
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0046-core-without-pull-requests-or-github.md",
+        "status": "added",
+        "additions": 28,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 28
+          }
+        ]
+      },
+      {
+        "path": "docs/adr/0047-one-board-per-change.md",
+        "status": "added",
+        "additions": 43,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 43
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/file-handling.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/exclusion.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/risk-order.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text.test.ts",
+      "src/core/scm/git-change.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/analyze/base-settings.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/pinned-change.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 175,
+        "sourcesTotal": 175
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "docs",
+          "changed": true
+        },
+        {
+          "id": "docs/adr",
+          "changed": true
+        }
+      ],
+      "edges": []
+    },
+    "stats": {
+      "totalFiles": 3,
+      "includedFiles": 3,
+      "excludedFiles": 0,
+      "totalAdditions": 75,
+      "totalDeletions": 0,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "コアを PR と GitHub に依存させない原則と、ボードを変更ごとに残す置き方を決めた。文書だけで、動作はまだ変わらない。",
+      "why": "v0.1.0 の公開前の整理で、Pages のボードが PR ごとに上書きされ、リンクの中身が変わることが問題になった。直し方を PR 番号と head SHA で決めようとしたところ、PR を前提にした設計をコアに入れたくないという方針が示された。保存先と URL は公開後に変えにくいので、実装より先に原則と置き方を決めることを目指している。",
+      "approach": "原則を ADR-0046 と CONCEPT.md に、それに沿ったボードの単位と置き場所を ADR-0047 に分けて書いた。実装は Issue #191・#195・#196 に分けている。",
+      "what": "コアは変更（リポジトリ・base SHA・head SHA）だけを単位とし、PR と GitHub に固有のことは連携に置くと決めた。ボードは変更ごとに残し、PR の URL は最新のボードへの入口にする。PR の head が動いていれば、MCP でも CLI でも GitHub に書かない。",
+      "userImpact": {
+        "hasImpact": false,
+        "description": "この PR だけでは利用者の動作は変わらない。実装されると、公開したボードの URL と手元の保存先が変わり、以前の保存先のボードは作り直しになる。"
+      },
+      "evidence": [
+        {
+          "path": "docs/adr/0046-core-without-pull-requests-or-github.md",
+          "startLine": 13,
+          "endLine": 22
+        },
+        {
+          "path": "docs/adr/0047-one-board-per-change.md",
+          "startLine": 17,
+          "endLine": 34
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "コアの前提（決定のみ）",
+        "actor": "Behavvy を開発する人",
+        "asIs": "ボードの対象は変更だと決めていたが、PR を前提にしないことは設計の原則として書かれていなかった。",
+        "toBe": "コアは PR も GitHub も知らずに動き、依存は連携からコアへの一方向とする。PR の情報は任意の情報としてだけ通す。PR 前提をコアに入れないという目的に当たる。",
+        "evidence": [
+          {
+            "path": "docs/adr/0046-core-without-pull-requests-or-github.md",
+            "startLine": 7,
+            "endLine": 19
+          },
+          {
+            "path": "docs/CONCEPT.md",
+            "startLine": 120,
+            "endLine": 122
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "公開したボードの URL（未実装）",
+        "actor": "PR からボードを開く人",
+        "asIs": "pr-<番号>/ に 1 つだけ置かれ、公開のたびに中身が変わる。",
+        "toBe": "ボードは changes/<base SHA>..<head SHA>/ に残り、pr-<番号>/ は最後に公開したボードへ移る。リンクの中身が変わる問題を直す目的に当たる。",
+        "evidence": [
+          {
+            "path": "docs/adr/0047-one-board-per-change.md",
+            "startLine": 24,
+            "endLine": 28
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "手元の保存先とフックの判定（未実装）",
+        "actor": "ボードを作るエージェント",
+        "asIs": "PR があれば <番号>-<head SHA> に保存し、フックはその場所にファイルがあるかで判定する。",
+        "toBe": "PR の有無によらず <base SHA>..<head SHA> に保存し、PR のボードかどうかは中の PR の情報で見分ける。PR を識別子に使わないという目的に当たる。",
+        "evidence": [
+          {
+            "path": "docs/adr/0047-one-board-per-change.md",
+            "startLine": 19,
+            "endLine": 23
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "古いボードの公開（CLI は未実装）",
+        "actor": "CLI で公開する人や CI",
+        "asIs": "CLI の publish と comment は PR の head を確かめず、新しいボードを古いもので置き換えることがある。",
+        "toBe": "PR の head がボードと違えば、MCP でも CLI でも GitHub に何も書かない。最新のボードを古いもので置き換えない目的に当たる。",
+        "evidence": [
+          {
+            "path": "docs/adr/0047-one-board-per-change.md",
+            "startLine": 15,
+            "endLine": 15
+          },
+          {
+            "path": "docs/adr/0047-one-board-per-change.md",
+            "startLine": 29,
+            "endLine": 29
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": [
+        {
+          "description": "保存先・公開先・head の確認は決定だけで、コードには入っていない。PR の説明にも、文書だけの変更で実装は別の Issue で扱うと書かれている。",
+          "evidence": [
+            {
+              "path": "docs/adr/0046-core-without-pull-requests-or-github.md",
+              "startLine": 28,
+              "endLine": 28
+            }
+          ]
+        }
+      ]
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "docs/adr/0046-core-without-pull-requests-or-github.md",
+          "reason": "コアの範囲と、PR の情報をどこまで通すかを決めている。"
+        },
+        {
+          "path": "docs/adr/0047-one-board-per-change.md",
+          "reason": "公開後に変えにくい URL と保存先の形、受け入れた制約を書いている。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "docs/CONCEPT.md",
+          "summary": "PR や GitHub を前提にしないことを、製品の原則として加えた。"
+        },
+        {
+          "path": "docs/adr/0046-core-without-pull-requests-or-github.md",
+          "summary": "コアと連携の範囲、変更という単位、依存の向きを決めた。"
+        },
+        {
+          "path": "docs/adr/0047-one-board-per-change.md",
+          "summary": "ボードを変更ごとに残し、PR からは最新のボードを指す置き方を決めた。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "breaking-change",
+        "severity": "medium",
+        "title": "実装すると以前の保存先のボードは使われなくなる",
+        "detail": "手元の保存先の形が変わるので、保存済みのボードは作り直しになる。v0.1.0 の前に入れる予定である。",
+        "evidence": [
+          {
+            "path": "docs/adr/0047-one-board-per-change.md",
+            "startLine": 39,
+            "endLine": 39
+          }
+        ]
+      },
+      {
+        "kind": "security",
+        "severity": "medium",
+        "title": "公開した内容が次の公開で消えなくなる",
+        "detail": "ボードは手で消すまで Pages に残り、ファイルを消しても git の履歴には残る。見せたくない内容を公開したときの影響が長くなる。",
+        "evidence": [
+          {
+            "path": "docs/adr/0047-one-board-per-change.md",
+            "startLine": 41,
+            "endLine": 41
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "原則への違反を自動で見つける仕組みはまだない",
+        "detail": "コアから連携への import を検出する仕組みは、この PR に含まれない。#196 で扱う予定である。",
+        "evidence": [
+          {
+            "path": "docs/adr/0046-core-without-pull-requests-or-github.md",
+            "startLine": 18,
+            "endLine": 28
+          }
+        ]
+      }
+    ]
+  }
+}
