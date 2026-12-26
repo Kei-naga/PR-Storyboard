@@ -173,6 +173,24 @@ describe("publish_board", () => {
     expect(comments.comments(REF)[0]?.body).toContain(commentText);
   });
 
+  it("publishes past a marked comment by someone the repository does not trust", async () => {
+    const { comments, server } = setup({ publish: true });
+    const planted = comments.seed(REF, {
+      body: `${STICKY_COMMENT_MARKER}\nplanted\n`,
+      author: "stranger",
+      trustedAuthor: false,
+    });
+    const client = await connect(server);
+    await client.callTool({ name: "render_board", arguments: { change: CHANGE, narrative: null } });
+
+    const result = await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
+
+    expect(result.isError).not.toBe(true);
+    expect(JSON.parse(textOf(result)).comment.action).toBe("created");
+    expect(comments.comments(REF)).toHaveLength(2);
+    expect(comments.comments(REF)[0]).toEqual(planted);
+  });
+
   it("publishes nothing once the head has moved", async () => {
     const { world, origin, comments, server } = setup({ publish: true });
     const client = await connect(server);

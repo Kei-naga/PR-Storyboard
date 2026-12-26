@@ -358,6 +358,23 @@ describe("behavvy publish and comment", () => {
     expect(body).not.toContain("pr-83");
   });
 
+  it("comments past a marked comment by someone the repository does not trust", async () => {
+    const { run, comments, boardPath } = await setup();
+    const ref = { repo: "Example/App", prNumber: 83 };
+    const planted = comments.seed(ref, {
+      body: `${STICKY_COMMENT_MARKER}\nplanted\n`,
+      author: "stranger",
+      trustedAuthor: false,
+    });
+
+    const result = await run(["comment", "--board", boardPath]);
+
+    expect(result.code).toBe(0);
+    expect(JSON.parse(result.stdout).action).toBe("created");
+    expect(comments.comments(ref)).toHaveLength(2);
+    expect(comments.comments(ref)[0]).toEqual(planted);
+  });
+
   it("refuses comment without a board", async () => {
     const { run } = await setup();
 
