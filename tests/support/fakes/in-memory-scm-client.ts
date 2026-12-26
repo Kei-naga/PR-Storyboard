@@ -19,11 +19,19 @@ export class InMemoryScmClient implements ScmClient {
 
   async getPullRequest(ref: PullRequestRef): Promise<PullRequestData> {
     this.requestedPullRequests.push({ repo: ref.repo, prNumber: ref.prNumber });
+    return structuredClone(this.find(ref));
+  }
+
+  async getHeadSha(ref: PullRequestRef): Promise<string> {
+    return this.find(ref).headSha;
+  }
+
+  private find(ref: PullRequestRef): PullRequestData {
     const found = this.pullRequests.get(this.key(ref.repo, ref.prNumber));
     if (found === undefined) {
       throw new Error(`Pull request ${ref.repo}#${ref.prNumber} not found in InMemoryScmClient.`);
     }
-    return structuredClone(found);
+    return found;
   }
 
   async isPublicRepository(_repo: string): Promise<boolean> {

@@ -5,7 +5,6 @@ import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { getNarrativeJsonSchema } from "../../../src/core/index.js";
 
 const REPO_ROOT = process.cwd();
 
@@ -65,7 +64,7 @@ describe("Behavvy MCP server over stdio", () => {
     ]);
   });
 
-  it("starts from the packed package and responds to listTools, listPrompts, getPrompt, and get_board_schema without network calls", async () => {
+  it("starts from the packed package and responds to listTools, listPrompts, and getPrompt without network calls", async () => {
     const binPath = path.join(packageDir, "dist", "cli", "bin.js");
     const transport = new StdioClientTransport({
       command: process.execPath,
@@ -86,14 +85,14 @@ describe("Behavvy MCP server over stdio", () => {
 
       const tools = await client.listTools();
       expect(tools.tools.map((t) => t.name).sort()).toEqual([
-        "get_board_schema",
-        "get_pr_facts",
         "publish_board",
+        "read_changes",
         "render_board",
+        "start_board",
       ]);
       expect(Object.fromEntries(tools.tools.map((t) => [t.name, t.annotations]))).toEqual({
-        get_pr_facts: { readOnlyHint: true, openWorldHint: true },
-        get_board_schema: { readOnlyHint: true, openWorldHint: false },
+        start_board: { readOnlyHint: true, openWorldHint: true },
+        read_changes: { readOnlyHint: true, openWorldHint: true },
         render_board: {
           readOnlyHint: false,
           destructiveHint: false,
@@ -120,15 +119,6 @@ describe("Behavvy MCP server over stdio", () => {
       if (firstMsg?.type === "text") {
         expect(firstMsg.text).toContain("pr=7");
       }
-
-      const schemaResult = await client.callTool({
-        name: "get_board_schema",
-        arguments: {},
-      });
-      expect(schemaResult.isError).not.toBe(true);
-      const items = schemaResult.content as Array<{ type: string; text?: string }>;
-      const payload = JSON.parse(items[0]?.text ?? "{}");
-      expect(payload.schema).toEqual(getNarrativeJsonSchema());
     } finally {
       await client.close();
     }

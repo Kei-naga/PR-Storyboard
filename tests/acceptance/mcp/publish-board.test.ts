@@ -100,6 +100,7 @@ function textOf(result: unknown): string {
 }
 
 const REF = { repo: "Example/App", prNumber: 42 };
+const CHANGE = "Example/App#42@aaa1111..bbb2222";
 
 describe("publish_board", () => {
   it("is offered only when the server is given a way to publish, and declares that it writes outside", async () => {
@@ -120,11 +121,11 @@ describe("publish_board", () => {
     const client = await connect(server);
     const rendered = await client.callTool({
       name: "render_board",
-      arguments: { pr: 42, narrative: null },
+      arguments: { change: CHANGE, narrative: null },
     });
     expect(rendered.isError).not.toBe(true);
 
-    const first = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+    const first = await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
 
     expect(first.isError).not.toBe(true);
     const payload = JSON.parse(textOf(first));
@@ -145,7 +146,7 @@ describe("publish_board", () => {
     expect(thread[0]?.body).toContain("https://example.github.io/App/pr-42/");
 
     const again = JSON.parse(
-      textOf(await client.callTool({ name: "publish_board", arguments: { pr: 42 } })),
+      textOf(await client.callTool({ name: "publish_board", arguments: { change: CHANGE } })),
     );
     expect(again.pagesCommit).toBeUndefined();
     expect(again.comment).toEqual({ action: "unchanged", commentId: thread[0]?.id });
@@ -163,8 +164,8 @@ describe("publish_board", () => {
     });
     const client = await connect(server);
 
-    await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
-    await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+    await client.callTool({ name: "render_board", arguments: { change: CHANGE, narrative: null } });
+    await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
 
     const saved = await world.boardStore.loadBoardHtml({ ...REF, sha: "bbb2222" });
     expect(saved).toContain(`<html lang="${lang}"`);
@@ -172,10 +173,10 @@ describe("publish_board", () => {
     expect(comments.comments(REF)[0]?.body).toContain(commentText);
   });
 
-  it("publishes nothing when the PR's current head has no saved board", async () => {
+  it("publishes nothing once the head has moved", async () => {
     const { world, origin, comments, server } = setup({ publish: true });
     const client = await connect(server);
-    await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
+    await client.callTool({ name: "render_board", arguments: { change: CHANGE, narrative: null } });
     world.scm.register(
       buildPr()
         .withRepo("Example/App")
@@ -185,13 +186,47 @@ describe("publish_board", () => {
         .build(),
     );
 
-    const result = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+    const result = await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
+
+    expect(result.isError).toBe(true);
+    const error = JSON.parse(textOf(result));
+    expect(error.error).toBe("CHANGE_MOVED");
+    expect(error.message).toContain("start_board");
+    expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).toBe("");
+    expect(comments.comments(REF)).toEqual([]);
+  });
+
+  it("publishes nothing when no board of the change was saved", async () => {
+    const { origin, comments, server } = setup({ publish: true });
+    const client = await connect(server);
+
+    const result = await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
 
     expect(result.isError).toBe(true);
     const error = JSON.parse(textOf(result));
     expect(error.error).toBe("BOARD_NOT_FOUND");
-    expect(error.message).toContain("ccc3333");
     expect(error.message).toContain("render_board");
+    expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).toBe("");
+    expect(comments.comments(REF)).toEqual([]);
+  });
+
+  it("publishes nothing when the saved board starts from another base", async () => {
+    const { world, origin, comments, server } = setup({ publish: true });
+    const client = await connect(server);
+    await client.callTool({
+      name: "render_board",
+      arguments: { change: CHANGE, narrative: null },
+    });
+    const key = { ...REF, sha: "bbb2222" };
+    const saved = await world.boardStore.loadBoard(key);
+    if (saved === null) throw new Error("render_board saved no board");
+    saved.facts.change.baseSha = "ddd4444";
+    await world.boardStore.saveBoard(key, saved, "");
+
+    const result = await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(textOf(result)).error).toBe("BOARD_MISMATCH");
     expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).toBe("");
     expect(comments.comments(REF)).toEqual([]);
   });
@@ -206,9 +241,9 @@ describe("publish_board", () => {
   ])("publishes nothing from a clone %s", async (_name, remote) => {
     const { origin, comments, server } = setup({ publish: true, ...remote });
     const client = await connect(server);
-    await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
+    await client.callTool({ name: "render_board", arguments: { change: CHANGE, narrative: null } });
 
-    const result = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+    const result = await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
 
     expect(result.isError).toBe(true);
     const error = JSON.parse(textOf(result));
@@ -233,9 +268,15 @@ describe("publish_board", () => {
       const { world, origin, comments, server } = setup({ publish: true, ...options });
       world.scm.publicAnswer = answer;
       const client = await connect(server);
-      await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
+      await client.callTool({
+        name: "render_board",
+        arguments: { change: CHANGE, narrative: null },
+      });
 
-      const result = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+      const result = await client.callTool({
+        name: "publish_board",
+        arguments: { change: CHANGE },
+      });
 
       expect(result.isError).toBe(true);
       const error = JSON.parse(textOf(result));
@@ -258,9 +299,9 @@ describe("publish_board", () => {
     });
     world.scm.publicAnswer = answer;
     const client = await connect(server);
-    await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
+    await client.callTool({ name: "render_board", arguments: { change: CHANGE, narrative: null } });
 
-    const result = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+    const result = await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
 
     expect(result.isError).not.toBe(true);
     expect(git(origin, "ls-remote", "--heads", origin, "gh-pages").trim()).not.toBe("");
@@ -270,7 +311,7 @@ describe("publish_board", () => {
   it("publishes nothing when the saved board describes another pull request", async () => {
     const { world, origin, comments, server } = setup({ publish: true });
     const client = await connect(server);
-    await client.callTool({ name: "render_board", arguments: { pr: 42, narrative: null } });
+    await client.callTool({ name: "render_board", arguments: { change: CHANGE, narrative: null } });
     const key = { repo: "Example/App", prNumber: 42, sha: "bbb2222" };
     const saved = await world.boardStore.loadBoard(key);
     if (saved === null) throw new Error("render_board saved no board");
@@ -279,7 +320,7 @@ describe("publish_board", () => {
     pullRequest.number = 7;
     await world.boardStore.saveBoard(key, saved, "");
 
-    const result = await client.callTool({ name: "publish_board", arguments: { pr: 42 } });
+    const result = await client.callTool({ name: "publish_board", arguments: { change: CHANGE } });
 
     expect(result.isError).toBe(true);
     expect(JSON.parse(textOf(result)).error).toBe("BOARD_MISMATCH");

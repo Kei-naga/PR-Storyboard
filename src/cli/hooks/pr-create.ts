@@ -83,8 +83,8 @@ export function suggestBoard(
   return [
     `PR #${pr.number} (${pr.url}) was just opened at ${pr.headRefOid}.`,
     "Before you report back, write and publish its Behavvy board with what you know of this work, using the tools of the `behavvy` MCP server:",
-    `1. get_pr_facts and get_board_schema for pr=${pr.number}, then render_board with the narrative and your model name.`,
-    `2. publish_board for pr=${pr.number}, then give the user the board URL it returns.`,
+    `1. start_board for pr=${pr.number}, then render_board with the change it returns, the narrative, and your model name.`,
+    "2. publish_board for the same change, then give the user the board URL it returns.",
     "If the user said not to, or the MCP server is not available, say so instead.",
   ].join("\n");
 }
