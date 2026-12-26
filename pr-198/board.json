@@ -1,0 +1,526 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-12-26T11:45:32.708Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "Claude"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 3,
+    "change": {
+      "repo": "Kei-naga/behavvy",
+      "baseSha": "9207f6d030b603f76644ce55bb2b86d1511e5f02",
+      "headSha": "3d50adc3f84e2ca4d95b325f3c0fabf2ae8a8ab6",
+      "pullRequest": {
+        "number": 198,
+        "title": "Refuse to publish a stale board from the CLI",
+        "body": "## Summary\n\nThe CLI published an old board over a newer one without a word. `publish --target github-pages --push` and `comment` now check the head of the pull request just before their first write. If the head has moved, they write nothing, exit with code 1, and ask for the board to be made again. `publish_board` already did this.\n\n`--site-dir` and `actions-artifact` do not write to GitHub, so they behave as before. There is no option to turn the check off.\n\nCloses #191\n\n## Behavior & Laws\n\n- Oracles / Laws: none changed\n- Acceptance tests: `tests/acceptance/cli/publish.test.ts` — \"writes nothing to GitHub once the head of the pull request has moved\" (failed before the fix) and \"still lays out files that do not go to GitHub once the head has moved\"\n- `oracle-gaps` result (source, seed, remaining gaps): N/A, no owned module changed\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\n- `publish --push` and `comment` now read the pull request, so the token they run with needs read access to pull requests. If the head cannot be read, they also write nothing.\n- A push that lands between the check and the write can still slip through.\n- `review:agy`: 1 round, 1 low finding (two GitHub clients per publish), fixed.\n- An AI agent wrote this change.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+        "url": "https://github.com/Kei-naga/behavvy/pull/198",
+        "author": "Kei-naga"
+      }
+    },
+    "files": [
+      {
+        "path": "src/cli/run-cli.ts",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 25,
+            "end": 31
+          },
+          {
+            "start": 401,
+            "end": 411
+          },
+          {
+            "start": 469,
+            "end": 476
+          }
+        ]
+      },
+      {
+        "path": "src/core/publish/index.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 6,
+            "end": 12
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "MovedHeadRefusal",
+            "refuseMovedHead"
+          ]
+        }
+      },
+      {
+        "path": "src/core/publish/moved-head.ts",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 25
+          }
+        ],
+        "exportChanges": {
+          "removed": [],
+          "changed": [],
+          "added": [
+            "MovedHeadRefusal",
+            "refuseMovedHead"
+          ]
+        }
+      },
+      {
+        "path": "tests/acceptance/cli/publish.test.ts",
+        "status": "modified",
+        "additions": 42,
+        "deletions": 0,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 358,
+            "end": 405
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/file-handling.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/exclusion.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/risk-order.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text.test.ts",
+      "src/core/scm/git-change.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/analyze/base-settings.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/pinned-change.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 176,
+        "sourcesTotal": 176
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "src/cli",
+          "changed": true
+        },
+        {
+          "id": "src/cli/hooks",
+          "changed": false
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": false
+        },
+        {
+          "id": "src/core/ports",
+          "changed": false
+        },
+        {
+          "id": "src/core/publish",
+          "changed": true
+        },
+        {
+          "id": "src/core/render",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "src/core/validate",
+          "changed": false
+        },
+        {
+          "id": "src/mcp",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/cli",
+          "changed": true
+        },
+        {
+          "id": "tests/support",
+          "changed": false
+        },
+        {
+          "id": "tests/support/builders",
+          "changed": false
+        },
+        {
+          "id": "tests/support/fakes",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "src/cli",
+          "to": "src/cli/hooks"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "src/cli",
+          "to": "src/mcp"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/publish"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/ports"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/render"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/validate"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "tests/support/fakes"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/cli"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "src/core"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/builders"
+        },
+        {
+          "from": "tests/acceptance/cli",
+          "to": "tests/support/fakes"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 4,
+      "includedFiles": 4,
+      "excludedFiles": 0,
+      "totalAdditions": 75,
+      "totalDeletions": 1,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "PR に新しいコミットが入った後の古いボードを、CLI からも GitHub に書き込めなくした。",
+      "why": "MCP の publish_board は、PR の head が変わったボードを拒否する。CLI の publish --push と comment にはこの確認がなく、古いボードが新しいボードを黙って上書きできた。どの経路でも、PR に載るボードが今の変更を説明している状態にする。",
+      "approach": "最初の書き込みの直前に PR の head を読み、ボードの head と違えばエラーで止める。警告だけでは CI のログに埋もれ、上書きも防げないため、止める形にした。",
+      "what": "publish --target github-pages --push と comment は、head が違えば何も書かず、終了コード 1 と作り直しの案内を返す。GitHub に書かない --site-dir と actions-artifact は変わらない。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "古いボードを CLI で公開しようとすると失敗し、作り直しが必要になる。確認を無効にするオプションはない。使うトークンには PR を読む権限が要る。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/publish/moved-head.ts",
+          "startLine": 12,
+          "endLine": 25
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "startLine": 404,
+          "endLine": 409
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "古いボードの Pages への公開",
+        "actor": "CLI や CI で公開する人",
+        "asIs": "publish --push は PR の head を確かめず、古いボードで公開済みのボードを上書きした。",
+        "toBe": "head が違えば push せずに終了コード 1 で止まり、今の head とボードの head を示して作り直しを促す。古いボードによる上書きを防ぐ目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 404,
+            "endLine": 409
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 361,
+              "endLine": 383
+            }
+          ]
+        }
+      },
+      {
+        "topic": "古いボードでの PR コメントの更新",
+        "actor": "CLI や CI で公開する人",
+        "asIs": "comment は古いボードの要旨で PR のコメントを作成・上書きした。",
+        "toBe": "head が違えばコメントに触れず、終了コード 1 で止まる。古いボードによる上書きを防ぐ目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 472,
+            "endLine": 473
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "tests/acceptance/cli/publish.test.ts",
+              "startLine": 361,
+              "endLine": 383
+            }
+          ]
+        }
+      },
+      {
+        "topic": "PR の head を読めないとき",
+        "actor": "CLI や CI で公開する人",
+        "asIs": "head を読まないので、PR を読めないトークンでも書き込みに進んだ。",
+        "toBe": "head の読み取りに失敗すると、何も書かずに失敗する。今の head と一致すると確かめられないボードを載せない目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/publish/moved-head.ts",
+            "startLine": 18,
+            "endLine": 19
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/publish/moved-head.ts",
+          "reason": "拒否する条件と、利用者に見せる文言"
+        },
+        {
+          "path": "src/cli/run-cli.ts",
+          "reason": "確認が最初の書き込みより前にあること"
+        },
+        {
+          "path": "tests/acceptance/cli/publish.test.ts",
+          "reason": "止まる場合と、従来どおり動く場合の例"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "src/cli/run-cli.ts",
+          "summary": "publish --push と comment の書き込み前に head の確認を入れた"
+        },
+        {
+          "path": "src/core/publish/index.ts",
+          "summary": "head の確認を CLI から使えるように公開した"
+        },
+        {
+          "path": "src/core/publish/moved-head.ts",
+          "summary": "ボードと PR の head を比べ、違えば拒否の理由を返す"
+        },
+        {
+          "path": "tests/acceptance/cli/publish.test.ts",
+          "summary": "head が変わると何も書かれないことと、GitHub に書かない公開先は変わらないことを確かめる"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "確認と書き込みの間の push は防げない",
+        "detail": "head を確かめた直後に新しいコミットが push されると、古いボードが書き込まれうる。",
+        "evidence": [
+          {
+            "path": "src/cli/run-cli.ts",
+            "startLine": 407,
+            "endLine": 409
+          }
+        ]
+      },
+      {
+        "kind": "breaking-change",
+        "severity": "low",
+        "title": "PR を読めないトークンでは公開が失敗する",
+        "detail": "gh-pages への push 権限やコメントの権限だけで動かしていた CI は、PR の読み取り権限を足す必要がありうる。",
+        "evidence": [
+          {
+            "path": "src/core/publish/moved-head.ts",
+            "startLine": 10,
+            "endLine": 19
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "CLI から GitHub に書き込むまで",
+      "nodes": [
+        {
+          "id": "start",
+          "label": "publish --push / comment",
+          "status": "unchanged"
+        },
+        {
+          "id": "check",
+          "label": "PR の今の head を読む",
+          "status": "added",
+          "evidence": [
+            {
+              "path": "src/core/publish/moved-head.ts",
+              "startLine": 18,
+              "endLine": 19
+            }
+          ]
+        },
+        {
+          "id": "write",
+          "label": "Pages またはコメントに書く",
+          "status": "unchanged"
+        },
+        {
+          "id": "stop",
+          "label": "何も書かず終了コード 1",
+          "detail": "作り直しを促す",
+          "status": "added"
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "to": "check",
+          "status": "added"
+        },
+        {
+          "from": "check",
+          "to": "write",
+          "label": "ボードの head と同じ",
+          "status": "changed"
+        },
+        {
+          "from": "check",
+          "to": "stop",
+          "label": "違う、または読めない",
+          "status": "added"
+        }
+      ]
+    }
+  }
+}
