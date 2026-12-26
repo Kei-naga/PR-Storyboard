@@ -15,7 +15,7 @@ const TEST_PATH_PATTERNS: ReadonlyArray<string> = [
   "**/testdata/**",
 ];
 
-const DOC_PATH_PATTERNS: ReadonlyArray<string> = ["*.md", "*.mdx", "*.rst", "*.adoc", "**/docs/**"];
+const DOC_PATH_PATTERNS: ReadonlyArray<string> = ["*.md", "*.mdx", "*.rst", "*.adoc"];
 
 const DOTENV_PATH_PATTERNS: ReadonlyArray<string> = [".env", ".env.*"];
 

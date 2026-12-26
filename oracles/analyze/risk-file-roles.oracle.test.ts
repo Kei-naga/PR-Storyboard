@@ -11,7 +11,8 @@
  * analyzePr(prEditingOnlyComments("auth/engine.py")) // → no auth-permission signal
  * analyzePr(prMixingCommentAndCode("auth/engine.ts")) // → auth-permission: not comment-only
  * analyzePr(prDeleting("core/engine.ts", "core/engine.test.ts")) // → test-deletion "low", deletedImplementations: ["core/engine.ts"]
- * analyzePrDeep(prAddingAnExportTo("docs/core/engine.ts")) // → no exportChanges on the file
+ * analyzePrDeep(prAddingAnExportTo("core/engine.md")) // → no exportChanges on the file
+ * analyzePr(prDeleting("docs/core/engine.test.ts")) // → test-deletion "high": docs/ is no role
  * analyzePr({ ...pr, headFiles: ["tests/a.test.ts", "tests/fakes/a.ts", "__tests__/b.ts"] })
  *   .verificationFiles // → ["__tests__/b.ts", "tests/a.test.ts", ...the PR's surviving tests]
  * ```
@@ -21,7 +22,8 @@
  * hold no test code; and `.env.test.engine`, though test-named, is a data file that raises
  * `config-env` whatever its role.
  *
- * Three roles decide every rule here: a test file, a doc file, and a data file, and a diff is
+ * Three roles decide every rule here: a test file, a doc file, and a data file. A file is a doc by
+ * its extension alone, so code and tests under `docs/` are judged like any other. A diff is
  * comment-only when every changed line is a whole comment in the file's own language, including the
  * `*` lines of a block comment that the diff shows only in part. Which paths
  * and diffs take each role, across every language's conventions, look-alikes, comment syntaxes,
@@ -126,13 +128,15 @@ const parser = await createTreeSitterCodeParser();
 const DECISION =
   "docs/adr/0005-deterministic-shallow-analysis.md; issue #32; Decision by Kei-naga (GitHub Kei-naga), 2026-12-13";
 const NOISE_DECISION = "issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22";
-const AUTHORITY_AUTH = `${DECISION}: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires; ${NOISE_DECISION}: in a language with /* */ comments, a run of consecutive lines starting with * is a comment when it reaches the comment's opening or closing line within the hunk or fills the whole hunk`;
-const AUTHORITY_CONFIG = `${DECISION}: config-env from added environment references skips test and doc files; .env files always raise config-env; ${NOISE_DECISION}: a config/ directory alone never raises config-env`;
-const AUTHORITY_DB = `${DECISION}: db-migration skips test and doc files and still fires on comment-only edits`;
-const AUTHORITY_INSUFFICIENT = `${DECISION}: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it; ${NOISE_DECISION}: Rust files are neither counted nor cited, since a path cannot show their inline tests`;
-const AUTHORITY_DELETION = `${DECISION}: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences: the deleted implementations are a list of paths`;
-const AUTHORITY_API = `${DECISION}: the export diff skips test and doc files for every kind of change; docs/adr/0027-export-changes-as-facts.md; ${NOISE_DECISION}: an export change is reported as a fact on the changed file`;
-const AUTHORITY_OVER = `${DECISION}: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr; ${NOISE_DECISION}: a new export that nothing references is not an over-engineering signal`;
+const DOC_DECISION =
+  "issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role";
+const AUTHORITY_AUTH = `${DECISION}: the built-in auth keyword rule skips test files, doc files, and comment-only diffs (whole comments in the file's own language, blocks balanced within changed lines, headers only before the first hunk); an explicit risk.authPaths match always fires; ${NOISE_DECISION}: in a language with /* */ comments, a run of consecutive lines starting with * is a comment when it reaches the comment's opening or closing line within the hunk or fills the whole hunk; ${DOC_DECISION}`;
+const AUTHORITY_CONFIG = `${DECISION}: config-env from added environment references skips test and doc files; .env files always raise config-env; ${NOISE_DECISION}: a config/ directory alone never raises config-env; ${DOC_DECISION}`;
+const AUTHORITY_DB = `${DECISION}: db-migration skips test and doc files and still fires on comment-only edits; ${DOC_DECISION}`;
+const AUTHORITY_INSUFFICIENT = `${DECISION}: test-insufficient counts and cites only included code files (not tests, docs, data files including .env, .github/**, or noise), and only included test files holding test code (not docs, data, or testdata/) silence it; ${NOISE_DECISION}: Rust files are neither counted nor cited, since a path cannot show their inline tests; ${DOC_DECISION}`;
+const AUTHORITY_DELETION = `${DECISION}: a deleted test-code file whose implementation (an included code file with the same subject) is deleted in the same PR is downgraded to low and names it; docs, data files, testdata/, and noise files raise no test-deletion; issue #172; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: a signal carries values, not sentences: the deleted implementations are a list of paths; ${DOC_DECISION}`;
+const AUTHORITY_API = `${DECISION}: the export diff skips test and doc files for every kind of change; docs/adr/0027-export-changes-as-facts.md; ${NOISE_DECISION}: an export change is reported as a fact on the changed file; ${DOC_DECISION}`;
+const AUTHORITY_OVER = `${DECISION}: detectOverEngineeringSignals skips test and doc files, under the same role conventions as analyzePr; ${NOISE_DECISION}: a new export that nothing references is not an over-engineering signal; ${DOC_DECISION}`;
 const ROLE_LIMITS =
   "Paths come from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names; ts, py, rs, md, json, .env, sql); which paths and diffs take each role is checked by src/core/analyze/file-roles.test.ts; up to 5 files per PR.";
 
@@ -303,10 +307,7 @@ const AUTH_CASES: ReadonlyArray<Construction> = [
     state: `auth skipped for doc ext ${ext}`,
     plan: one({ area: "auth", flavor: `${ext}:plain` }),
   })),
-  ...(["docs"] as const).map((prefix) => ({
-    state: `auth skipped in docs dir ${prefix}`,
-    plan: one({ prefix, area: "auth" }),
-  })),
+  { state: "auth fires in docs dir", plan: one({ prefix: "docs", area: "auth" }) },
   { state: "auth fires for backslash path", plan: one({ area: "auth", sep: "\\" }) },
   {
     state: "auth skipped in backslash test dir",
@@ -370,12 +371,7 @@ const AUTH_PREDICATES: Predicates = {
       (plan: RolePlan) => anyFile(plan, (f) => keywordFile(f) && flavorOf(f).ext === ext),
     ]),
   ),
-  ...Object.fromEntries(
-    (["docs"] as const).map((prefix) => [
-      `auth skipped in docs dir ${prefix}`,
-      (plan: RolePlan) => anyFile(plan, (f) => keywordFile(f) && f.prefix === prefix),
-    ]),
-  ),
+  "auth fires in docs dir": (plan) => anyFile(plan, (f) => firingKeyword(f) && f.prefix === "docs"),
   "auth fires for backslash path": (plan) =>
     anyFile(plan, (f) => firingKeyword(f) && f.sep === "\\"),
   "auth skipped in backslash test dir": (plan) =>
@@ -525,7 +521,8 @@ const CONFIG_CASES: ReadonlyArray<Construction> = [
     state: "env reference skipped for test",
     plan: one({ content: "env", flavor: "ts:dot-test" }),
   },
-  { state: "env reference skipped for doc", plan: one({ prefix: "docs", content: "env" }) },
+  { state: "env reference skipped for doc", plan: one({ content: "env", flavor: "md:plain" }) },
+  { state: "env reference fires in docs dir", plan: one({ prefix: "docs", content: "env" }) },
   { state: "env reference removed only", plan: one({ content: "env", status: "deleted" }) },
   { state: "dotenv fires for code role", plan: one({ flavor: "dotenv:plain" }) },
   { state: "dotenv fires in test dir", plan: one({ prefix: "tests", flavor: "dotenv:plain" }) },
@@ -579,6 +576,16 @@ const CONFIG_PREDICATES: Predicates = {
         isDocFile(f) &&
         !isDotenv(f),
     ),
+  "env reference fires in docs dir": (plan) =>
+    anyFile(
+      plan,
+      (f) =>
+        f.content === "env" &&
+        f.status !== "deleted" &&
+        plainRole(f) &&
+        !isDotenv(f) &&
+        f.prefix === "docs",
+    ),
   "env reference removed only": (plan) =>
     anyFile(
       plan,
@@ -589,7 +596,7 @@ const CONFIG_PREDICATES: Predicates = {
     anyFile(plan, (f) => isDotenv(f) && TEST_PREFIXES.includes(f.prefix)),
   "dotenv fires with test name": (plan) =>
     anyFile(plan, (f) => isDotenv(f) && flavorOf(f).naming === "dot-test"),
-  "dotenv fires in docs dir": (plan) => anyFile(plan, (f) => isDotenv(f) && isDocFile(f)),
+  "dotenv fires in docs dir": (plan) => anyFile(plan, (f) => isDotenv(f) && f.prefix === "docs"),
 };
 
 oracleProperty({
@@ -669,6 +676,10 @@ const DB_CASES: ReadonlyArray<Construction> = [
     state: "migration comment-only fires",
     plan: one({ area: "migrations", content: "comment", flavor: "sql:plain" }),
   },
+  {
+    state: "migration fires in docs dir",
+    plan: one({ prefix: "docs", area: "migrations", flavor: "sql:plain" }),
+  },
 ];
 
 const isMigrationCandidate = (f: RoleFile): boolean =>
@@ -694,6 +705,8 @@ const DB_PREDICATES: Predicates = {
     anyFile(plan, (f) => isMigrationCandidate(f) && !isTestFile(f) && isDocFile(f)),
   "migration comment-only fires": (plan) =>
     anyFile(plan, (f) => isMigrationCandidate(f) && plainRole(f) && isCommentOnly(f)),
+  "migration fires in docs dir": (plan) =>
+    anyFile(plan, (f) => isMigrationCandidate(f) && plainRole(f) && f.prefix === "docs"),
 };
 
 oracleProperty({
@@ -767,10 +780,15 @@ const INSUFFICIENT_CASES: ReadonlyArray<Construction> = [
     state: "rust not cited",
     plan: many({ ...code25 }, { ...code25, stem: "latest" }, { flavor: "rs:plain" }),
   },
-  ...(["docs"] as const).map((prefix) => ({
-    state: `docs dir ${prefix} not counted`,
-    plan: many({ ...code40 }, { ...code40, prefix }),
-  })),
+  { state: "code in docs dir counted", plan: many({ ...code25 }, { ...code25, prefix: "docs" }) },
+  {
+    state: "test in docs dir silences",
+    plan: many(
+      { ...code25 },
+      { ...code25, stem: "latest" },
+      { prefix: "docs", flavor: "ts:dot-test" },
+    ),
+  },
   {
     state: "github dir not counted",
     plan: many({ ...code40 }, { ...code40, area: "github-scripts" }),
@@ -829,12 +847,13 @@ const INSUFFICIENT_PREDICATES: Predicates = {
   "rust not counted": (plan) => codeLines(plan) > 0 && nonCodeTipsOver(plan, isRustCode),
   "rust alone silent": (plan) => codeLines(plan) === 0 && nonCodeTipsOver(plan, isRustCode),
   "rust not cited": (plan) => firesWith(plan, isRustCode),
-  ...Object.fromEntries(
-    (["docs"] as const).map((prefix) => [
-      `docs dir ${prefix} not counted`,
-      (plan: RolePlan) => nonCodeTipsOver(plan, (f) => f.prefix === prefix),
-    ]),
-  ),
+  "code in docs dir counted": (plan) =>
+    noTests(plan) &&
+    codeLines(plan) >= 50 &&
+    codeLines({ ...plan, files: plan.files.filter((f) => f.prefix !== "docs") }) < 50,
+  "test in docs dir silences": (plan) =>
+    codeLines(plan) >= 50 &&
+    plan.files.some((f) => isTestCodeFile(f) && !isNoiseFile(f) && f.prefix === "docs"),
   "github dir not counted": (plan) => nonCodeTipsOver(plan, (f) => f.area.startsWith("github-")),
   ...Object.fromEntries(
     (["fixtures", "mocks"] as const).map((area) => [
@@ -938,6 +957,14 @@ const DELETION_CASES: ReadonlyArray<Construction> = [
     ),
   },
   {
+    state: "test in docs dir deletion high",
+    plan: one({ prefix: "docs", flavor: "ts:dot-test", ...gone }),
+  },
+  {
+    state: "paired implementation in docs dir low",
+    plan: many({ flavor: "ts:dot-test", ...gone }, { prefix: "docs", ...gone }),
+  },
+  {
     state: "two implementations listed",
     plan: many(
       { flavor: "ts:dot-test", ...gone },
@@ -1033,6 +1060,9 @@ const DELETION_PREDICATES: Predicates = {
         t.prefix !== "" &&
         pairedImpls(plan, t).some((f) => f.sep === "\\" && f.prefix !== t.prefix),
     ),
+  "test in docs dir deletion high": (plan) => unpaired(plan, (t) => t.prefix === "docs"),
+  "paired implementation in docs dir low": (plan) =>
+    deletedTests(plan).some((t) => pairedImpls(plan, t).some((f) => f.prefix === "docs")),
   "two implementations listed": (plan) =>
     deletedTests(plan).some((t) => pairedImpls(plan, t).length >= 2),
   "doc namesake keeps high": (plan) =>
@@ -1106,11 +1136,19 @@ oracleProperty({
         ]);
       },
     },
+    {
+      name: "rejects silence for a deleted test under docs/",
+      law: "test-deletion-pairs-implementation",
+      history: { constructed: "test in docs dir deletion high" },
+      driver: (_plan, observe) => {
+        observe("risks", []);
+      },
+    },
   ],
 });
 
 // ---------------------------------------------------------------------------------------------
-// Laws: export changes and over-engineering skip test files.
+// Laws: export changes and over-engineering skip test and doc files.
 // ---------------------------------------------------------------------------------------------
 
 interface ExportCase {
@@ -1148,10 +1186,11 @@ const EXPORT_CASES: ReadonlyArray<ExportCase> = [
     set: { prefix: "", flavor: "ts:plain", change: "added", shape: "abstraction" },
   },
   { state: "export flagged in plain file", set: { prefix: "", flavor: "py:plain", ...JUDGED } },
-  ...(["docs"] as const).map((prefix) => ({
-    state: `export skipped in docs dir ${prefix}`,
-    set: { prefix, flavor: "ts:plain", ...JUDGED },
+  ...CHANGES.map((change) => ({
+    state: `doc skipped when ${change}`,
+    set: { prefix: "" as const, flavor: "md:plain", change, shape: "export" as const },
   })),
+  { state: "export judged in docs dir", set: { prefix: "docs", flavor: "ts:plain", ...JUDGED } },
 ];
 
 // Over-engineering judges an abstraction in a file with head content, so only there does the role
@@ -1161,13 +1200,21 @@ const OVER_CASES: ReadonlyArray<ExportCase> = [
     state: "abstraction skipped for test naming",
     set: { prefix: "", flavor: "ts:dot-test", change: "added", shape: "abstraction" },
   },
-  ...[...TEST_PREFIXES, "docs" as const].map((prefix) => ({
+  ...TEST_PREFIXES.map((prefix) => ({
     state: `abstraction skipped in ${prefix}`,
     set: { prefix, flavor: "ts:plain", change: "added", shape: "abstraction" } as const,
   })),
   {
     state: "modified abstraction skipped in test file",
     set: { prefix: "tests", flavor: "ts:plain", change: "modified", shape: "abstraction" },
+  },
+  {
+    state: "abstraction skipped for doc",
+    set: { prefix: "", flavor: "md:plain", change: "added", shape: "abstraction" },
+  },
+  {
+    state: "abstraction judged in docs dir",
+    set: { prefix: "docs", flavor: "ts:plain", change: "added", shape: "abstraction" },
   },
   ...CHANGES.map((change) => ({
     state: `plain abstraction judged when ${change}`,
@@ -1181,16 +1228,25 @@ const OVER_CASES: ReadonlyArray<ExportCase> = [
 
 function overReached(plan: ExportPlan): Array<string> {
   const { file, change } = plan;
-  const skipped = isTestFile(file) || isDocFile(file);
+  const test = isTestFile(file);
+  const doc = isDocFile(file);
+  const skipped = test || doc;
   const hasHead = change === "added" || change === "modified";
   if (!declaresAbstraction(plan)) {
     return !skipped && hasHead ? [`unused export silent when ${change}`] : [];
   }
-  if (!skipped) return [`plain abstraction judged when ${change}`];
+  if (!skipped) {
+    return [
+      `plain abstraction judged when ${change}`,
+      ...(hasHead && file.prefix === "docs" ? ["abstraction judged in docs dir"] : []),
+    ];
+  }
   if (!hasHead) return [];
+  // A doc in a test directory is silent for two reasons, so it shows neither.
+  if (doc) return test ? [] : ["abstraction skipped for doc"];
   return [
     ...(isTestFlavor(file.flavor) ? ["abstraction skipped for test naming"] : []),
-    ...(file.prefix === "" ? [] : [`abstraction skipped in ${file.prefix}`]),
+    ...(TEST_PREFIXES.includes(file.prefix) ? [`abstraction skipped in ${file.prefix}`] : []),
     ...(change === "modified" && file.prefix === "tests"
       ? ["modified abstraction skipped in test file"]
       : []),
@@ -1199,7 +1255,11 @@ function overReached(plan: ExportPlan): Array<string> {
 
 function exportReached(plan: ExportPlan): Array<string> {
   const { file, change } = plan;
-  const test = isTestFile(file) || isDocFile(file);
+  const test = isTestFile(file);
+  // A doc in a test directory is silent for two reasons, so it shows neither.
+  if (isDocFile(file)) {
+    return test || declaresAbstraction(plan) ? [] : [`doc skipped when ${change}`];
+  }
   const states: Array<string> = [];
   // Role states count only where the role decides: the export diff sees plain exports only.
   const judged = !declaresAbstraction(plan) && (change === "added" || change === "modified");
@@ -1209,23 +1269,21 @@ function exportReached(plan: ExportPlan): Array<string> {
   if (judged && TEST_PREFIXES.includes(file.prefix)) {
     states.push(`export skipped in test dir ${file.prefix}`);
   }
-  if (judged && file.prefix === "docs") {
-    states.push(`export skipped in docs dir ${file.prefix}`);
-  }
   states.push(test ? `test file skipped when ${change}` : `plain file judged when ${change}`);
   if (declaresAbstraction(plan) && (change === "added" || change === "modified")) {
     states.push(test ? "abstraction skipped in test file" : "abstraction judged in plain file");
   }
   if (judged && !test) {
     if (file.prefix === "") states.push("export flagged in plain file");
+    if (file.prefix === "docs") states.push("export judged in docs dir");
   }
   return states;
 }
 
 const capitalized = (stem: string): string => `${stem.charAt(0).toUpperCase()}${stem.slice(1)}`;
 
-// What over-engineering emits for a file that is not a test: only a file with its head content is
-// judged, and only for an abstraction.
+// What over-engineering emits for a file that is neither a test nor a doc: only a file with its head
+// content is judged, and only for an abstraction.
 function overSignals(plan: ExportPlan): Array<ExpectedRisk> {
   if (plan.change === "deleted" || plan.change === "patch-only" || !declaresAbstraction(plan)) {
     return [];
@@ -1340,7 +1398,7 @@ const exportHistories = (cases: ReadonlyArray<ExportCase>) => ({
   })),
 });
 const EXPORT_LIMITS =
-  "One changed TS or Python file per history (added, modified, deleted, or patch-only) from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names); which paths take each role is checked by src/core/analyze/file-roles.test.ts; abstractions are TypeScript only.";
+  "One changed TS, Python, or Markdown file per history (added, modified, deleted, or patch-only) from representative roles (no root, tests/, testdata/, docs/; plain or *.test.* names); which paths take each role is checked by src/core/analyze/file-roles.test.ts; abstractions are TypeScript only, and Markdown files hold the same TypeScript.";
 
 oracleProperty({
   id: "public-api-skips-test-files",
@@ -1388,6 +1446,14 @@ oracleProperty({
       name: "rejects silence for a deleted plain file",
       law: "public-api-skips-test-files",
       history: { constructed: "plain file judged when deleted" },
+      driver: (_plan, observe) => {
+        observe("exportChanges", [null]);
+      },
+    },
+    {
+      name: "rejects silence for an export under docs/",
+      law: "public-api-skips-test-files",
+      history: { constructed: "export judged in docs dir" },
       driver: (_plan, observe) => {
         observe("exportChanges", [null]);
       },
@@ -1460,6 +1526,10 @@ const listed = (headOnly: Array<Partial<RoleFile>>, ...files: Array<Partial<Role
 
 const VERIFICATION_CASES: ReadonlyArray<VerificationConstruction> = [
   { state: "untouched test at head listed", plan: listed([{ flavor: "ts:dot-test" }]) },
+  {
+    state: "test in docs dir listed",
+    plan: listed([{ prefix: "docs", flavor: "ts:dot-test" }]),
+  },
   { state: "untouched production file not listed", plan: listed([{ stem: "widget" }]) },
   {
     state: "changed test listed without a head listing",
@@ -1559,6 +1629,8 @@ const uncollectedTestCode = (f: RoleFile): boolean =>
 
 const VERIFICATION_PREDICATES: Record<string, (plan: VerificationPlan) => boolean> = {
   "untouched test at head listed": (plan) => headOnlyListed(plan, isCollectedTestFile),
+  "test in docs dir listed": (plan) =>
+    atHead(plan).some((f) => f.prefix === "docs" && isCollectedTestFile(f)),
   "untouched production file not listed": (plan) => headOnlyListed(plan, isCodeFile),
   "changed test listed without a head listing": (plan) =>
     !plan.hasListing && survivingChanged(plan, isCollectedTestFile),
@@ -1627,8 +1699,7 @@ oracleProperty({
   law: {
     statement:
       "For every PR and head file listing, facts.verificationFiles lists once each, in UTF-16 order, every path in pr.headFiles or among the PR's files that are not deleted that its ecosystem's default test runner would collect: its file name carries a test marker (*.test.*, *_test.*, test_*.py, *Test.java, ...), or it is a JavaScript or TypeScript file under __tests__/, or a .rs file directly in a tests/ directory. It never lists a snapshot, a doc, a data file, a file under testdata/, or conftest.py.",
-    authority:
-      "docs/adr/0016-mapping-behavior-to-verification.md; Issue #45; Decision by Kei-naga (GitHub Kei-naga), 2026-12-17: a file the PR keeps counts even when the head listing is missing or truncated, and a deleted one does not; Issue #90; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: facts.verificationFiles holds only the files a default test runner collects, so test support code, placeholders, and snapshots in test directories are not verification evidence",
+    authority: `docs/adr/0016-mapping-behavior-to-verification.md; Issue #45; Decision by Kei-naga (GitHub Kei-naga), 2026-12-17: a file the PR keeps counts even when the head listing is missing or truncated, and a deleted one does not; Issue #90; Decision by Kei-naga (GitHub Kei-naga), 2026-12-20: facts.verificationFiles holds only the files a default test runner collects, so test support code, placeholders, and snapshots in test directories are not verification evidence; ${DOC_DECISION}`,
     limits: `${ROLE_LIMITS} Collection follows each runner's default; a repository's own runner configuration (Jest testMatch, Cargo [[test]] targets, tests/<dir>/main.rs) is not read. Also drawn: __tests__/, files directly in a directory, __snapshots__/, .rs, .js, conftest.py, .gitkeep-style dotfiles, and .snap. Up to ${MAX_HEAD_ONLY_FILES} files at head besides the PR's own.`,
   },
   histories: {
@@ -1727,6 +1798,14 @@ oracleProperty({
       name: "rejects dropping a file Jest collects from __tests__",
       law: "verification-files-follow-file-role",
       history: { constructed: "jest __tests__ file listed" },
+      driver: (_plan, observe) => {
+        observe("verificationFiles", []);
+      },
+    },
+    {
+      name: "rejects dropping a test under docs/",
+      law: "verification-files-follow-file-role",
+      history: { constructed: "test in docs dir listed" },
       driver: (_plan, observe) => {
         observe("verificationFiles", []);
       },

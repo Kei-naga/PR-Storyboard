@@ -50,9 +50,10 @@ export type Ext =
   | "snap";
 
 /**
- * How a file is named: `plain`, a TypeScript declaration file, an extensionless file named `test`
- * or `docs` after a test or doc directory (`bare-*`), or a test convention from the approved list. A convention is a test only where the list allows it, so `camel-test` on `ts`
- * (`engineTest.ts`) and `test-prefix` on `ts` (`test_engine.ts`) are production look-alikes.
+ * How a file is named: `plain`, a TypeScript declaration file, an extensionless file named like a
+ * directory, `test` or `docs` (`bare-*`), or a test convention from the approved list. A convention
+ * is a test only where the list allows it, so `camel-test` on `ts` (`engineTest.ts`) and
+ * `test-prefix` on `ts` (`test_engine.ts`) are production look-alikes.
  */
 export type Naming =
   | "plain"
@@ -74,7 +75,7 @@ export type Naming =
   | "camel-suite"
   | "conftest";
 
-/** Root directory of a file. Test directories, docs directories, or a look-alike that is neither. */
+/** Root directory of a file: a test directory, or one that decides no role, as `docs/` does. */
 export type Prefix =
   | ""
   | "tests"
@@ -746,11 +747,7 @@ export function isTestFile(file: RoleFile): boolean {
 }
 
 export function isDocFile(file: RoleFile): boolean {
-  return (
-    DOC_EXTS.has(splitFlavor(file.flavor).ext.toLowerCase()) ||
-    file.prefix === "docs" ||
-    file.prefix === "Docs"
-  );
+  return DOC_EXTS.has(splitFlavor(file.flavor).ext.toLowerCase());
 }
 
 export function isDataFile(file: RoleFile): boolean {
@@ -1163,7 +1160,8 @@ export function expectedVerificationFiles(plan: VerificationPlan): Array<string>
 /**
  * How the file changed: added, modified with both snapshots, deleted, or modified with only a
  * patch. The `abstraction` shape declares a TypeScript interface and its one implementation
- * instead of an export; other languages render the export.
+ * instead of an export; Python renders the export. A Markdown file holds the same TypeScript, and
+ * the parser reads it, so only its role keeps it silent.
  */
 export type ExportChange = "added" | "modified" | "deleted" | "patch-only";
 export type ExportShape = "export" | "abstraction";
@@ -1174,7 +1172,12 @@ export interface ExportPlan {
   shape: ExportShape;
 }
 
-export const EXPORT_FLAVORS: ReadonlyArray<string> = ["ts:plain", "ts:dot-test", "py:plain"];
+export const EXPORT_FLAVORS: ReadonlyArray<string> = [
+  "ts:plain",
+  "ts:dot-test",
+  "py:plain",
+  "md:plain",
+];
 
 export const exportPlanArbitrary: fc.Arbitrary<ExportPlan> = fc.record({
   file: fc.record({
@@ -1194,10 +1197,10 @@ export const exportPlanArbitrary: fc.Arbitrary<ExportPlan> = fc.record({
 
 const capitalized = (stem: string): string => `${stem.charAt(0).toUpperCase()}${stem.slice(1)}`;
 
-/** Whether the file declares an abstraction: only the TypeScript extensions render one. */
+/** Whether the file declares an abstraction: only TypeScript, in its own file or a doc, does. */
 export function declaresAbstraction(plan: ExportPlan): boolean {
   const { ext } = splitFlavor(plan.file.flavor);
-  return plan.shape === "abstraction" && (ext === "ts" || ext === "tsx");
+  return plan.shape === "abstraction" && (ext === "ts" || ext === "tsx" || ext === "md");
 }
 
 /** The source of a file that declares one exported symbol (or one abstraction), and its name. */

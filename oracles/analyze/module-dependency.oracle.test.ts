@@ -27,7 +27,7 @@
  * renamed file at its previous path). The head is the repository snapshot. A file the snapshot
  * could not read on a side (binary or too large) is not there on that side. On each side, a
  * directory depends on another when a file in it that is neither a test (`*.test.*`), a doc
- * (under `docs/`), nor a changed file classified as noise (`*.mock.*`) imports a file that exists
+ * (`*.md`), nor a changed file classified as noise (`*.mock.*`) imports a file that exists
  * on that side in the other directory. A changed noise file still counts as a target.
  *
  * The setting comes before all of that. A pull request that builds a new area adds a dependency
@@ -42,16 +42,16 @@
  * decision in the law's authority. A break shows up as a new dependency the board does not show,
  * or as one it shows although the module already had it.
  *
- * The model reads each history's construction: sixteen path slots over three source directories
- * and a docs directory, each slot's status, where it lived when renamed (in some directory, or at
+ * The model reads each history's construction: twenty path slots over three source directories
+ * and a docs directory, which is a directory like any other (issue #168), each slot's status, where it lived when renamed (in some directory, or at
  * the head path of a slot that is new at head), the side it cannot be read on, and the slots it
  * imports on each side, together with the setting. It decides which imports resolve by whether a readable file lives at the
- * imported path on that side; it never parses the rendered code. The driver renders the files as TypeScript with relative imports, builds a snapshot the
+ * imported path on that side; it never parses the rendered code. The driver renders every file, docs included, as TypeScript with relative imports, builds a snapshot the
  * way the git loader does (base content for every changed file it can read, none at all without
  * the base commit), reads the setting from YAML text, runs `analyzePrDeep` with and without it, and records the
  * module-dependency-new signals of both runs.
  *
- * Limits: TypeScript files with relative imports only (resolution across languages is owned by
+ * Limits: TypeScript, in Markdown files too, with relative imports only (resolution across languages is owned by
  * dependency-graph.oracle.test.ts); a snapshot without its base commit, and a run without a
  * snapshot, raise nothing; a PR that changes only noise files raises nothing, since
  * `analyzePrDeep` skips deep analysis for it; unchanged files are not classified as noise, so an
@@ -73,12 +73,12 @@ import type { FactRiskSignal, PrData } from "../../src/core/schemas/index.js";
 
 const LAW = "module-dependency-new-on-new-edge";
 const AUTHORITY =
-  "docs/adr/0002-board-checks-behavior-against-purpose.md (architecture boundaries are a specification and constraint change); issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: module-dependency-new (medium) fires for each new directory pair whose importer is neither a test, a doc, nor a changed noise file, only with the base commit; a file the snapshot cannot read is absent on that side; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: it fires only when risk.module_dependencies is true";
+  "docs/adr/0002-board-checks-behavior-against-purpose.md (architecture boundaries are a specification and constraint change); issue #47; Decision by Kei-naga (GitHub Kei-naga), 2026-12-18: module-dependency-new (medium) fires for each new directory pair whose importer is neither a test, a doc, nor a changed noise file, only with the base commit; a file the snapshot cannot read is absent on that side; issue #84; Decision by Kei-naga (GitHub Kei-naga), 2026-12-22: it fires only when risk.module_dependencies is true; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role";
 const LIMITS =
-  "TypeScript files with relative imports only; three source directories, a docs directory and four names per directory; a snapshot without its base commit, or a run without a snapshot, raises nothing; a PR that changes only noise files raises nothing, since deep analysis is skipped for it; unchanged files are not classified as noise.";
+  "TypeScript, in Markdown files too, with relative imports only; three source directories, a docs directory and five names per directory; a snapshot without its base commit, or a run without a snapshot, raises nothing; a PR that changes only noise files raises nothing, since deep analysis is skipped for it; unchanged files are not classified as noise.";
 
 const DIRS = ["src/a", "src/b", "src/c", "docs/d"] as const;
-const NAMES = ["m0", "m1", "m0.test", "m0.mock"] as const;
+const NAMES = ["m0.ts", "m1.ts", "m0.test.ts", "m0.mock.ts", "m0.md"] as const;
 const SLOTS = DIRS.length * NAMES.length;
 
 // ---------------------------------------------------------------------------------------------
@@ -138,7 +138,8 @@ const planArb: fc.Arbitrary<Plan> = fc.record({
 // ---------------------------------------------------------------------------------------------
 
 const nameOf = (i: number): string => NAMES[i % NAMES.length] as string;
-const headPath = (i: number): string => `${DIRS[Math.floor(i / NAMES.length)]}/${nameOf(i)}.ts`;
+const headPath = (i: number): string => `${DIRS[Math.floor(i / NAMES.length)]}/${nameOf(i)}`;
+const isMock = (i: number): boolean => nameOf(i).endsWith(".mock.ts");
 
 // A renamed file lived under a name no other slot uses, unless it claims the head path of a slot
 // that is not there at base; the first renamed slot to claim a path takes it.
@@ -186,7 +187,7 @@ const resolves = (plan: Plan, j: number, side: Side): boolean =>
 function contentOn(plan: Plan, i: number, side: Side): string {
   const from = posix.dirname(pathOn(plan, i, side));
   const lines = importsOn(plan, i, side).map((j) => {
-    const spec = posix.relative(from, headPath(j).slice(0, -".ts".length));
+    const spec = posix.relative(from, headPath(j).replace(/\.ts$/, ""));
     return `import { v } from "${spec.startsWith(".") ? spec : `./${spec}`}";`;
   });
   return [...lines, `export const v${i} = 1;`].join("\n");
@@ -208,12 +209,12 @@ interface ExpectedSignal {
 
 const compareUtf16 = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-// Rule: tests (`*.test.*`), docs (under `docs/`), and changed noise files (`*.mock.*`) do not count
+// Rule: tests (`*.test.*`), docs (`*.md`), and changed noise files (`*.mock.*`) do not count
 // as importers. Noise is the PR's classification of its own files, so it follows the slot to its
 // previous path; an unchanged mock is not classified.
 function counts(plan: Plan, i: number, path: string): boolean {
-  const noise = CHANGED.has((plan.slots[i] as SlotPlan).status) && nameOf(i).endsWith(".mock");
-  return !path.startsWith("docs/") && !path.includes(".test.") && !noise;
+  const noise = CHANGED.has((plan.slots[i] as SlotPlan).status) && isMock(i);
+  return !path.endsWith(".md") && !path.includes(".test.") && !noise;
 }
 
 interface Pair {
@@ -243,7 +244,7 @@ function pairsOn(plan: Plan, side: Side): Map<string, Pair> {
 
 // Limit: a PR whose changed files are all noise gets no deep analysis.
 const onlyNoise = (plan: Plan): boolean =>
-  plan.slots.every((slot, i) => !CHANGED.has(slot.status) || nameOf(i).endsWith(".mock"));
+  plan.slots.every((slot, i) => !CHANGED.has(slot.status) || isMock(i));
 
 function model(plan: Plan): Array<ExpectedSignal> {
   if (plan.setting !== "on" || !plan.baseKnown || onlyNoise(plan)) return [];
@@ -304,7 +305,7 @@ function toInputs(plan: Plan): { pr: PrData; repoSnapshot: RepoAnalysisSnapshot 
     const baseRead = readable(plan, i, "base");
     if (baseRead) baseFiles.push({ path: pathOn(plan, i, "base"), content: base });
     // The loader pairs only the files the PR does not classify as noise.
-    if (nameOf(i).endsWith(".mock")) return;
+    if (isMock(i)) return;
     changedFilePairs.push({
       path: headPath(i),
       status,
@@ -395,12 +396,13 @@ const A0 = 0;
 const A1 = 1;
 const A0_TEST = 2;
 const A0_MOCK = 3;
-const B0 = 4;
-const B1 = 5;
-const B0_TEST = 6;
-const B0_MOCK = 7;
-const C0 = 8;
-const D0 = 12;
+const A0_DOC = 4;
+const B0 = 5;
+const B1 = 6;
+const B0_TEST = 7;
+const B0_MOCK = 8;
+const C0 = 10;
+const D0 = 15;
 
 const empty = (): SlotPlan => ({
   status: "absent",
@@ -635,8 +637,16 @@ const CASES: ReadonlyArray<Construction> = [
   },
   {
     state: "doc importer silent",
-    plan: repo({ [D0]: { status: "modified", headImports: [A0] }, [A0]: { status: "unchanged" } }),
+    plan: repo({
+      [A0_DOC]: { status: "modified", headImports: [B0] },
+      [B0]: { status: "unchanged" },
+    }),
     holds: silent,
+  },
+  {
+    state: "docs directory importer fires",
+    plan: repo({ [D0]: { status: "modified", headImports: [A0] }, [A0]: { status: "unchanged" } }),
+    holds: (plan) => model(plan).some((s) => s.from === "docs/d"),
   },
   {
     state: "same module silent",
