@@ -358,6 +358,48 @@ describe("behavvy publish and comment", () => {
     expect(body).not.toContain("pr-83");
   });
 
+  it("writes nothing to GitHub once the head of the pull request has moved", async () => {
+    const { workDir, run, comments, boardPath, scm } = await setup();
+    const origin = addOrigin(workDir);
+    scm.register(
+      buildPr().withRepo("Example/App").withNumber(83).withShas("111aaa", "333ccc").build(),
+    );
+
+    const results = [
+      await run(["publish", "--board", boardPath, ...push]),
+      await run(["comment", "--board", boardPath]),
+    ];
+
+    for (const result of results) {
+      expect(result.code).toBe(1);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toContain("Example/App#83");
+      expect(result.stderr).toContain("222bbb");
+      expect(result.stderr).toContain("333ccc");
+      expect(result.stderr).toContain("Make the board again");
+    }
+    expect(git(origin, "for-each-ref").trim()).toBe("");
+    expect(comments.comments({ repo: "Example/App", prNumber: 83 })).toEqual([]);
+  });
+
+  it("still lays out files that do not go to GitHub once the head has moved", async () => {
+    const { run, boardPath, scm } = await setup();
+    scm.register(
+      buildPr().withRepo("Example/App").withNumber(83).withShas("111aaa", "333ccc").build(),
+    );
+    const publish = ["publish", "--board", boardPath, "--target"];
+
+    const results = [
+      await run([...publish, "github-pages", "--site-dir", "site"]),
+      await run([...publish, "actions-artifact", "--out", "artifact"]),
+    ];
+
+    expect(results.map(({ code, stderr }) => ({ code, stderr }))).toEqual([
+      { code: 0, stderr: "" },
+      { code: 0, stderr: "" },
+    ]);
+  });
+
   it("refuses comment without a board", async () => {
     const { run } = await setup();
 
