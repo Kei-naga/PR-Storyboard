@@ -17,6 +17,7 @@ interface RestIssueComment {
 }
 
 const TRUSTED_ASSOCIATIONS: ReadonlySet<string> = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+const INSTALLATION_TOKEN_REFUSAL = "Resource not accessible by integration";
 
 function hasTrustedAuthor({ user, author_association }: RestIssueComment): boolean {
   if (!user) return false;
@@ -56,8 +57,11 @@ export class GitHubIssueComments implements IssueCommentsPort {
     try {
       return (await this.octokit.rest.users.getAuthenticated()).data.login;
     } catch (error) {
-      // An installation token, such as the GITHUB_TOKEN of Actions, belongs to no user.
-      if (error instanceof Error && "status" in error && error.status === 403) return undefined;
+      // An installation token, such as the GITHUB_TOKEN of Actions, belongs to no user. The status
+      // alone would not tell: rate limits and SSO answer 403 too, for a user we must not miss.
+      if (error instanceof Error && error.message.includes(INSTALLATION_TOKEN_REFUSAL)) {
+        return undefined;
+      }
       throw error;
     }
   }

@@ -145,9 +145,15 @@ describe("GitHubIssueComments contract", () => {
         json({ message: "Resource not accessible by integration" }, 403),
       ).currentUser(),
     ).toBeUndefined();
-    await expect(
-      answering(() => json({ message: "Bad credentials" }, 401)).currentUser(),
-    ).rejects.toThrow(/Bad credentials/);
+    for (const [message, status] of [
+      ["Bad credentials", 401],
+      ["API rate limit exceeded for user ID 1.", 403],
+      ["Resource protected by organization SAML enforcement.", 403],
+    ] as const) {
+      await expect(answering(() => json({ message }, status)).currentUser()).rejects.toThrow(
+        message,
+      );
+    }
   });
 
   it.each([
