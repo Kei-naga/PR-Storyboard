@@ -1,0 +1,945 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-12-26T05:19:07.731Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "claude-code",
+    "model": "Claude"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 3,
+    "change": {
+      "repo": "Kei-naga/behavvy",
+      "baseSha": "81db06777cc9ae10c7454a290d58a4ee75fd8178",
+      "headSha": "8751c2d7192856485cc4d141add7daca7c524db1",
+      "pullRequest": {
+        "number": 186,
+        "title": "Judge a doc by its extension, not its directory",
+        "body": "## Summary\n\nEvery file under a `docs/` directory counted as a document, so deleting or skipping a test there, or changing the code of a documentation site, raised nothing and the board looked clear.\n\nA file is now a doc only by its extension (`.md`, `.mdx`, `.rst`, `.adoc`). The directory name decides no role, and there is no exception for tests under `docs/`.\n\nCloses #168\n\n## Behavior & Laws\n\n- Oracles / Laws: no law statement changes. 13 laws record the decision of 2026-12-26 in their authority, and 5 of them also update their limits, because the oracles now draw Markdown files and code under `docs/`. On the unchanged code, 5 oracle files failed (`risk-file-roles`, `schema-definition`, `ci-deploy`, `coverage`, `module-dependency`).\n- Acceptance tests: none added; the existing ones pass.\n- `oracle-gaps` result (source, seed, remaining gaps): `analyze-pr.ts`, `public-api.ts`, `over-engineering.ts`, `coverage.ts`, `module-dependencies.ts` in `src/core/analyze/`; seed 42; 823 of 823 mutants killed, 0 gaps\n\n- [x] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [ ] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [ ] The behavior and laws are approved and covered by oracles and/or acceptance tests\n- [ ] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated (none describes the old rule)\n\nThe first box is left for the maintainer. The second is open because the gap check has 0 gaps, but the `oracles-review` skill was not run.\n\n## Notes for reviewers\n\nAn AI agent wrote this pull request. Please check these effects first:\n\n- Support files in a test directory under `docs/`, such as `docs/tests/helper.ts`, now count as test code, as they do elsewhere.\n- The code of a documentation site in a top-level `docs/` raises signals too, such as `auth-permission` and `test-insufficient`.\n- `docs/*.proto` and `docs/api/openapi.yaml` raise `schema-definition`. Files under `docs/` that match a deployment path raise `ci-deploy`.\n- Languages used under `docs/` can appear in \"Not judged\".\n- `noise.extra: [\"docs/**\"]` silences only part of this: `test-disabled` goes away and the files leave the `test-insufficient` count, but `auth-permission` and `schema-definition` still fire, and tests stay in `verificationFiles`. Noise files already behaved this way, and this pull request does not change it.\n\n`detectSchemaDefinitionChange` no longer checks for docs, because no interface definition has a doc's extension.\n\nCross-model review (agy): 2 rounds, 0 findings; the second ran after merging `main`.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+        "url": "https://github.com/Kei-naga/behavvy/pull/186",
+        "author": "Kei-naga"
+      }
+    },
+    "files": [
+      {
+        "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 8,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 18,
+            "end": 31
+          },
+          {
+            "start": 43,
+            "end": 49
+          },
+          {
+            "start": 81,
+            "end": 95
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/coverage.oracle.test.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 21,
+            "end": 28
+          },
+          {
+            "start": 167,
+            "end": 173
+          },
+          {
+            "start": 208,
+            "end": 214
+          },
+          {
+            "start": 227,
+            "end": 233
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/export-changes.oracle.test.ts",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 5,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 14,
+            "end": 20
+          },
+          {
+            "start": 27,
+            "end": 33
+          },
+          {
+            "start": 43,
+            "end": 51
+          },
+          {
+            "start": 98,
+            "end": 104
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/file-roles-model.ts",
+        "status": "modified",
+        "additions": 16,
+        "deletions": 13,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 50,
+            "end": 59
+          },
+          {
+            "start": 75,
+            "end": 81
+          },
+          {
+            "start": 747,
+            "end": 753
+          },
+          {
+            "start": 1160,
+            "end": 1167
+          },
+          {
+            "start": 1172,
+            "end": 1183
+          },
+          {
+            "start": 1197,
+            "end": 1206
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/module-dependency.oracle.test.ts",
+        "status": "modified",
+        "additions": 32,
+        "deletions": 22,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 27,
+            "end": 33
+          },
+          {
+            "start": 42,
+            "end": 57
+          },
+          {
+            "start": 73,
+            "end": 84
+          },
+          {
+            "start": 138,
+            "end": 145
+          },
+          {
+            "start": 187,
+            "end": 193
+          },
+          {
+            "start": 209,
+            "end": 220
+          },
+          {
+            "start": 244,
+            "end": 250
+          },
+          {
+            "start": 305,
+            "end": 311
+          },
+          {
+            "start": 396,
+            "end": 408
+          },
+          {
+            "start": 637,
+            "end": 653
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+        "status": "modified",
+        "additions": 121,
+        "deletions": 48,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 11,
+            "end": 18
+          },
+          {
+            "start": 22,
+            "end": 29
+          },
+          {
+            "start": 128,
+            "end": 142
+          },
+          {
+            "start": 307,
+            "end": 313
+          },
+          {
+            "start": 371,
+            "end": 377
+          },
+          {
+            "start": 521,
+            "end": 528
+          },
+          {
+            "start": 576,
+            "end": 591
+          },
+          {
+            "start": 596,
+            "end": 602
+          },
+          {
+            "start": 774,
+            "end": 788
+          },
+          {
+            "start": 841,
+            "end": 853
+          },
+          {
+            "start": 950,
+            "end": 963
+          },
+          {
+            "start": 1054,
+            "end": 1062
+          },
+          {
+            "start": 1130,
+            "end": 1148
+          },
+          {
+            "start": 1180,
+            "end": 1190
+          },
+          {
+            "start": 1194,
+            "end": 1215
+          },
+          {
+            "start": 1222,
+            "end": 1246
+          },
+          {
+            "start": 1249,
+            "end": 1259
+          },
+          {
+            "start": 1263,
+            "end": 1283
+          },
+          {
+            "start": 1392,
+            "end": 1398
+          },
+          {
+            "start": 1444,
+            "end": 1457
+          },
+          {
+            "start": 1520,
+            "end": 1529
+          },
+          {
+            "start": 1623,
+            "end": 1630
+          },
+          {
+            "start": 1693,
+            "end": 1699
+          },
+          {
+            "start": 1796,
+            "end": 1809
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/schema-definition.oracle.test.ts",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 24,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 16,
+            "end": 23
+          },
+          {
+            "start": 43,
+            "end": 59
+          },
+          {
+            "start": 67,
+            "end": 76
+          },
+          {
+            "start": 84,
+            "end": 92
+          },
+          {
+            "start": 96,
+            "end": 101
+          },
+          {
+            "start": 139,
+            "end": 144
+          },
+          {
+            "start": 329,
+            "end": 334
+          }
+        ]
+      },
+      {
+        "path": "oracles/analyze/verification-changes.oracle.test.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 321,
+            "end": 327
+          }
+        ]
+      },
+      {
+        "path": "oracles/laws.lock.json",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 18,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 38,
+            "end": 44
+          },
+          {
+            "start": 80,
+            "end": 86
+          },
+          {
+            "start": 92,
+            "end": 104
+          },
+          {
+            "start": 128,
+            "end": 140
+          },
+          {
+            "start": 146,
+            "end": 153
+          },
+          {
+            "start": 158,
+            "end": 165
+          },
+          {
+            "start": 170,
+            "end": 183
+          },
+          {
+            "start": 188,
+            "end": 194
+          },
+          {
+            "start": 200,
+            "end": 206
+          },
+          {
+            "start": 242,
+            "end": 248
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/constraint-signals.test.ts",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 81,
+            "end": 89
+          },
+          {
+            "start": 97,
+            "end": 107
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/constraint-signals.ts",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 4,
+            "end": 10
+          },
+          {
+            "start": 56,
+            "end": 62
+          }
+        ]
+      },
+      {
+        "path": "src/core/analyze/file-roles.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 15,
+            "end": 21
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/risk-order.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text.test.ts",
+      "src/core/scm/git-change.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/analyze/base-settings.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/pinned-change.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 172,
+        "sourcesTotal": 172
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": "oracles",
+          "changed": true
+        },
+        {
+          "id": "oracles/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core",
+          "changed": false
+        },
+        {
+          "id": "src/core/analyze",
+          "changed": true
+        },
+        {
+          "id": "src/core/publish",
+          "changed": false
+        },
+        {
+          "id": "src/core/render",
+          "changed": false
+        },
+        {
+          "id": "src/core/schemas",
+          "changed": false
+        },
+        {
+          "id": "src/core/scm",
+          "changed": false
+        },
+        {
+          "id": "tests/acceptance/harness",
+          "changed": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "oracles/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "oracles/analyze"
+        },
+        {
+          "from": "src/core/analyze",
+          "to": "src/core/schemas"
+        },
+        {
+          "from": "src/core/publish",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/render",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "src/core/scm",
+          "to": "src/core/analyze"
+        },
+        {
+          "from": "tests/acceptance/harness",
+          "to": "src/core/analyze"
+        }
+      ]
+    },
+    "stats": {
+      "totalFiles": 12,
+      "includedFiles": 12,
+      "excludedFiles": 0,
+      "totalAdditions": 222,
+      "totalDeletions": 150,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "docs/ 配下のテストとコードも、ほかの場所と同じようにリスクの判定対象になる",
+      "why": "docs/ 配下のファイルはすべて文書扱いだった。そのため、そこでテストを削除・無効化したり、ドキュメントサイトのコードを変えたりしてもシグナルが出ず、ボードは問題がないように見えた（Issue #168）。この見落としをなくし、ディレクトリ名による推測もやめるのが目的。",
+      "approach": "文書の判定から docs/ ディレクトリの条件を外し、拡張子（.md / .mdx / .rst / .adoc）だけで決める。docs/ 配下のテストだけを例外にする案は、名前による推測が増えるため採っていない。",
+      "what": "文書の判定（isDocPath のパターン）が変わり、それを使うリスク判定、検証ファイルの一覧、エクスポートの変更、未判定の一覧の結果が docs/ 配下のファイルで変わる。拡張子が文書のファイルは、これまでどおり文書として扱う。",
+      "userImpact": {
+        "hasImpact": true,
+        "description": "docs/ にテストやコード、API 定義、デプロイ用ファイルを置くリポジトリでは、これまで出なかったシグナルがボードに出る。docs/ に Markdown だけを置くリポジトリでは、この判定の変更による違いはない。"
+      },
+      "evidence": [
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "startLine": 15,
+          "endLine": 21
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.ts",
+          "startLine": 56,
+          "endLine": 62
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "docs/ 配下のテストの削除",
+        "actor": "ボードを読むレビュアー",
+        "asIs": "docs/core/engine.test.ts のようなテストを削除しても、文書の削除とみなされてシグナルが出なかった。",
+        "toBe": "対応する実装が同じ PR で消えていなければ test-deletion（高）が出る。見落としをなくす目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 15,
+            "endLine": 21
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+              "startLine": 950,
+              "endLine": 963
+            }
+          ]
+        }
+      },
+      {
+        "topic": "検証ファイルの一覧",
+        "actor": "ボードを書く AI",
+        "asIs": "docs/ 配下のテストは検証ファイルの一覧に載らず、振る舞いの検証の根拠に使えなかった。",
+        "toBe": "テストランナーが集める名前のテストなら、docs/ 配下でも一覧に載る。テストを文書扱いしない目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 15,
+            "endLine": 21
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+              "startLine": 1520,
+              "endLine": 1529
+            }
+          ]
+        }
+      },
+      {
+        "topic": "docs/ 配下のコードの変更",
+        "actor": "ボードを読むレビュアー",
+        "asIs": "docs/ 配下の認証関連のコードや環境変数の参照はシグナルにならず、変更行数もテスト不足の判定に数えなかった。",
+        "toBe": "auth-permission、config-env、test-insufficient、エクスポートの変更が、ほかのコードと同じ条件で出る。サイトのコードの変更を見落とさない目的に当たる。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 15,
+            "endLine": 21
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+              "startLine": 307,
+              "endLine": 313
+            },
+            {
+              "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+              "startLine": 774,
+              "endLine": 788
+            }
+          ]
+        }
+      },
+      {
+        "topic": "docs/ 配下の API 定義とデプロイ用ファイル",
+        "actor": "ボードを読むレビュアー",
+        "asIs": "docs/api/openapi.yaml、docs/*.proto、docs/deploy/ のファイルは文書とみなされ、シグナルが出なかった。",
+        "toBe": "API 定義の変更は schema-definition、デプロイのパスに当たるファイルは ci-deploy になる。ディレクトリ名で判定しない目的から生じる変化。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/constraint-signals.ts",
+            "startLine": 56,
+            "endLine": 62
+          },
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 15,
+            "endLine": 21
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "src/core/analyze/constraint-signals.test.ts",
+              "startLine": 81,
+              "endLine": 89
+            },
+            {
+              "path": "oracles/analyze/schema-definition.oracle.test.ts",
+              "startLine": 84,
+              "endLine": 92
+            },
+            {
+              "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+              "startLine": 81,
+              "endLine": 95
+            }
+          ]
+        }
+      },
+      {
+        "topic": "docs/ 配下からの新しい依存と未判定の言語",
+        "actor": "ボードを読むレビュアー",
+        "asIs": "docs/ 配下のファイルは、ディレクトリ間の新しい依存の import 元に数えず、解析できない言語でも未判定に載らなかった。",
+        "toBe": "設定を有効にすると docs/ からの新しい依存が module-dependency-new になり、解析できない言語は未判定に載る。ディレクトリ名で判定しない目的から生じる変化。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 15,
+            "endLine": 21
+          }
+        ],
+        "verification": {
+          "status": "covered",
+          "evidence": [
+            {
+              "path": "oracles/analyze/module-dependency.oracle.test.ts",
+              "startLine": 637,
+              "endLine": 653
+            },
+            {
+              "path": "oracles/analyze/coverage.oracle.test.ts",
+              "startLine": 167,
+              "endLine": 173
+            }
+          ]
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "reason": "振る舞いの変化はすべて、この文書判定のパターン1行から生じる。"
+        },
+        {
+          "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+          "reason": "docs/ 配下のテストとコードがどう判定されるかを、シグナルごとの例で確かめられる。"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.ts",
+          "reason": "API 定義の判定から文書の条件を外した箇所。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "reason": "根拠に追記した決定が、メンテナーの判断と合っているかを確かめる箇所。"
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "src/core/analyze/file-roles.ts",
+          "summary": "文書の判定から docs/ ディレクトリを外し、拡張子だけにする。"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.ts",
+          "summary": "API 定義の判定から文書の条件を外す。定義の拡張子は文書の拡張子と重ならない。"
+        },
+        {
+          "path": "src/core/analyze/constraint-signals.test.ts",
+          "summary": "docs/ 配下の API 定義3件を、無視する例からシグナルが出る例へ移す。"
+        },
+        {
+          "path": "oracles/analyze/file-roles-model.ts",
+          "summary": "期待値を決めるモデルの文書判定を拡張子だけにし、Markdown のファイルを履歴に加える。"
+        },
+        {
+          "path": "oracles/analyze/risk-file-roles.oracle.test.ts",
+          "summary": "docs/ 配下のテストの削除、認証、環境変数、エクスポートなどが判定されることと、誤った無反応を拒むことを確かめる。"
+        },
+        {
+          "path": "oracles/analyze/schema-definition.oracle.test.ts",
+          "summary": "docs/ 配下の API 定義を、シグナルが出る定義として確かめる。"
+        },
+        {
+          "path": "oracles/analyze/ci-deploy.oracle.test.ts",
+          "summary": "docs/deploy/ のファイルを、デプロイの変更として数えることを確かめる。"
+        },
+        {
+          "path": "oracles/analyze/coverage.oracle.test.ts",
+          "summary": "docs/ 配下のプログラムも、未判定の一覧の対象になることを確かめる。"
+        },
+        {
+          "path": "oracles/analyze/module-dependency.oracle.test.ts",
+          "summary": "docs/ 配下からの依存は数え、.md からの依存は数えないことを確かめる。"
+        },
+        {
+          "path": "oracles/analyze/export-changes.oracle.test.ts",
+          "summary": "文書の例を docs/ 配下の .ts から .md に替える。"
+        },
+        {
+          "path": "oracles/analyze/verification-changes.oracle.test.ts",
+          "summary": "文書の規約を説明するコメントを新しい判定に合わせる。"
+        },
+        {
+          "path": "oracles/laws.lock.json",
+          "summary": "Law 13件の根拠に決定を追記し、うち5件は適用範囲も更新する。Law の本文は変わらない。"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "medium",
+        "title": "ドキュメントサイトを持つリポジトリではシグナルが増える",
+        "detail": "docs/ にサイトの実装やサンプルの API 定義を置くリポジトリでは、auth-permission や schema-definition などが新しく出る。PR の説明によると、noise.extra に docs/** を指定しても auth-permission と schema-definition は残る。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 15,
+            "endLine": 21
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "docs/ 配下のテスト用補助ファイルもテストコードになる",
+        "detail": "docs/tests/helper.ts のような補助ファイルもテストコードに数えるため、削除すると test-deletion が出る。変更すると test-insufficient が出なくなる。ほかの場所の補助ファイルと同じ扱い。",
+        "evidence": [
+          {
+            "path": "src/core/analyze/file-roles.ts",
+            "startLine": 15,
+            "endLine": 21
+          }
+        ]
+      }
+    ],
+    "behaviorFlow": {
+      "kind": "flow",
+      "title": "ファイルが文書かどうかの判定",
+      "nodes": [
+        {
+          "id": "file",
+          "label": "変更ファイル",
+          "status": "unchanged"
+        },
+        {
+          "id": "ext",
+          "label": "文書の拡張子か",
+          "detail": ".md / .mdx / .rst / .adoc",
+          "status": "unchanged",
+          "evidence": [
+            {
+              "path": "src/core/analyze/file-roles.ts",
+              "startLine": 15,
+              "endLine": 21
+            }
+          ]
+        },
+        {
+          "id": "dir",
+          "label": "docs/ 配下か",
+          "detail": "この条件を廃止",
+          "status": "removed",
+          "evidence": [
+            {
+              "path": "src/core/analyze/file-roles.ts",
+              "startLine": 15,
+              "endLine": 21
+            }
+          ]
+        },
+        {
+          "id": "doc",
+          "label": "文書として扱う",
+          "status": "unchanged"
+        },
+        {
+          "id": "judge",
+          "label": "テストやコードとして判定する",
+          "status": "changed"
+        }
+      ],
+      "edges": [
+        {
+          "from": "file",
+          "to": "ext"
+        },
+        {
+          "from": "ext",
+          "to": "doc",
+          "label": "はい"
+        },
+        {
+          "from": "ext",
+          "to": "judge",
+          "label": "いいえ",
+          "status": "changed"
+        },
+        {
+          "from": "ext",
+          "to": "dir",
+          "label": "いいえ（変更前）",
+          "status": "removed"
+        },
+        {
+          "from": "dir",
+          "to": "doc",
+          "label": "はい（変更前）",
+          "status": "removed"
+        }
+      ]
+    }
+  }
+}
