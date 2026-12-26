@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-12-26T11:51:34.883Z",
+  "generation": {
+    "mode": "manual",
+    "generator": "mcp-client",
+    "model": "claude-opus-5-6"
+  },
+  "degraded": false,
+  "facts": {
+    "schemaVersion": 3,
+    "change": {
+      "repo": "Kei-naga/behavvy",
+      "baseSha": "9207f6d030b603f76644ce55bb2b86d1511e5f02",
+      "headSha": "2315f31bb37457bf8b203c024854344a4c2141a7",
+      "pullRequest": {
+        "number": 199,
+        "title": "Shorten the agent guide and write it in English",
+        "body": "## Summary\n\nAgents read `AGENTS.md` in every session. This writes our own part of it in English and drops the lines that a hook, a lint rule or a skill already enforces (ADR-0019). `CLAUDE.md` now only imports it.\n\nThe `@tanstack/oracles` block is unchanged, so an upgrade can still replace it.\n\n| Removed | Still covered by |\n|---|---|\n| Ask before editing the harness, configs or CI | `ask` list in `.claude/settings.json`, safety-gate hook |\n| Run `review:agy` before a pull request | `agy-review` skill, push gate |\n| No network from the regular checks | `eslint.oracle.config.mjs` |\n| Do not change or weaken approved laws | the oracle block |\n| Pull request template, merge commits | `CONTRIBUTING.md` |\n| Pointer to the settings and hooks in `CLAUDE.md` | ADR-0012 |\n\nThe ADR line now says that every design decision needs an ADR, instead of listing the conditions the Stop hook detects. ADR-0019 warns that agents read those conditions as the whole rule.\n\n## Behavior & Laws\n\n- Oracles / Laws: none\n- Acceptance tests: none changed\n- `oracle-gaps` result (source, seed, remaining gaps): N/A\n\n- [ ] This pull request changes `oracles/laws.lock.json` (law/behavior change — needs spec approval)\n- [x] This pull request does not change behavior (refactoring, docs, chore)\n\n## Design decisions\n\n- [x] This pull request makes no design decision\n- [ ] ADRs added or superseded:\n\n## Definition of Done\n\n- [x] The behavior and laws are approved and covered by oracles and/or acceptance tests (N/A: docs only)\n- [x] `oracle-gaps` completed with 0 unresolved gaps on owned modules and passes `oracles-review` checks (or N/A)\n- [x] `npm run check` passes (including `lint:oracles` and `typecheck`)\n- [x] No `skip` / `only` / `test.fails` or disabled oracle lint rules remain\n- [x] Related documentation is updated\n\n## Notes for reviewers\n\nWritten by an AI agent. `review:agy` was not run: only `.md` files change, which the push gate exempts.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+        "url": "https://github.com/Kei-naga/behavvy/pull/199",
+        "author": "Kei-naga"
+      }
+    },
+    "files": [
+      {
+        "path": "AGENTS.md",
+        "status": "modified",
+        "additions": 16,
+        "deletions": 25,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 13
+          },
+          {
+            "start": 83,
+            "end": 97
+          }
+        ]
+      },
+      {
+        "path": "CLAUDE.md",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 4,
+        "classification": "included",
+        "changedLineRanges": [
+          {
+            "start": 1,
+            "end": 1
+          }
+        ]
+      }
+    ],
+    "verificationFiles": [
+      "oracles/analyze/analyze-pr.oracle.test.ts",
+      "oracles/analyze/ci-deploy.oracle.test.ts",
+      "oracles/analyze/code-risks.oracle.test.ts",
+      "oracles/analyze/coverage.oracle.test.ts",
+      "oracles/analyze/dependency-graph.oracle.test.ts",
+      "oracles/analyze/export-changes.oracle.test.ts",
+      "oracles/analyze/file-handling.oracle.test.ts",
+      "oracles/analyze/module-dependency.oracle.test.ts",
+      "oracles/analyze/risk-file-roles.oracle.test.ts",
+      "oracles/analyze/schema-definition.oracle.test.ts",
+      "oracles/analyze/verification-changes.oracle.test.ts",
+      "oracles/render/coverage.oracle.test.ts",
+      "oracles/render/exclusion.oracle.test.ts",
+      "oracles/render/export-changes.oracle.test.ts",
+      "oracles/validate/board-checks.oracle.test.ts",
+      "oracles/validate/validate-narrative.oracle.test.ts",
+      "src/cli/hooks/gh-pr-create.test.ts",
+      "src/cli/run-cli.test.ts",
+      "src/core/analyze/code-parser.test.ts",
+      "src/core/analyze/config.test.ts",
+      "src/core/analyze/constraint-signals.test.ts",
+      "src/core/analyze/file-roles.test.ts",
+      "src/core/analyze/glob.test.ts",
+      "src/core/analyze/languages.test.ts",
+      "src/core/analyze/risk-order.test.ts",
+      "src/core/analyze/verification-changes.test.ts",
+      "src/core/analyze/worktree.test.ts",
+      "src/core/ports/board-store.test.ts",
+      "src/core/ports/clock.test.ts",
+      "src/core/ports/id-generator.test.ts",
+      "src/core/ports/scm.test.ts",
+      "src/core/publish/git-pages.test.ts",
+      "src/core/publish/sticky-comment.test.ts",
+      "src/core/publish/targets.test.ts",
+      "src/core/render/build-board.test.ts",
+      "src/core/render/render-flow-svg.test.ts",
+      "src/core/render/render-html.test.ts",
+      "src/core/render/sanitize.test.ts",
+      "src/core/render/signal-text.test.ts",
+      "src/core/scm/git-change.test.ts",
+      "src/core/scm/github.test.ts",
+      "src/core/validate/validate-narrative.test.ts",
+      "tests/acceptance/analyze/analyze-pr-deep.test.ts",
+      "tests/acceptance/analyze/analyze-pr.test.ts",
+      "tests/acceptance/analyze/base-settings.test.ts",
+      "tests/acceptance/cli/hook-pr-create.test.ts",
+      "tests/acceptance/cli/publish.test.ts",
+      "tests/acceptance/cli/run-cli.test.ts",
+      "tests/acceptance/collect/collect-pr.test.ts",
+      "tests/acceptance/harness/adr-lint-rules.test.ts",
+      "tests/acceptance/harness/adr-on-stop.test.ts",
+      "tests/acceptance/harness/agy-review-gate.test.ts",
+      "tests/acceptance/harness/antigravity-hooks.test.ts",
+      "tests/acceptance/harness/deterministic-execution.test.ts",
+      "tests/acceptance/harness/doc-references.test.ts",
+      "tests/acceptance/harness/oracle-gaps-report.test.ts",
+      "tests/acceptance/harness/oracle-gaps-scope.test.ts",
+      "tests/acceptance/harness/oracle-laws.test.ts",
+      "tests/acceptance/harness/readme.test.ts",
+      "tests/acceptance/harness/safety-gate.test.ts",
+      "tests/acceptance/harness/session-start.test.ts",
+      "tests/acceptance/mcp/mcp-server.test.ts",
+      "tests/acceptance/mcp/mcp-stdio.test.ts",
+      "tests/acceptance/mcp/pinned-change.test.ts",
+      "tests/acceptance/mcp/publish-board.test.ts",
+      "tests/acceptance/render/render-board.snapshot.test.ts",
+      "tests/acceptance/render/render-board.test.ts",
+      "tests/contract/github-issue-comments.contract.test.ts",
+      "tests/contract/github-scm-client.contract.test.ts",
+      "tests/contract/schemas.contract.test.ts",
+      "tests/contract/validate-narrative.contract.test.ts",
+      "tests/support/builders/pr-builder.test.ts",
+      "tests/support/fakes/fixed-clock.test.ts",
+      "tests/support/world.test.ts"
+    ],
+    "risks": [],
+    "coverage": {
+      "unjudged": [],
+      "repository": {
+        "depth": "head-and-base",
+        "sourcesRead": 175,
+        "sourcesTotal": 175
+      }
+    },
+    "dependencyGraph": {
+      "modules": [
+        {
+          "id": ".",
+          "changed": true
+        }
+      ],
+      "edges": []
+    },
+    "stats": {
+      "totalFiles": 2,
+      "includedFiles": 2,
+      "excludedFiles": 0,
+      "totalAdditions": 16,
+      "totalDeletions": 29,
+      "truncated": false
+    }
+  },
+  "narrative": {
+    "schemaVersion": 2,
+    "summary": {
+      "headline": "エージェントが毎回読む案内の独自部分が英語になり、フック・lint・スキルが担う規則は案内に出なくなる",
+      "why": "AGENTS.md は全セッションで読まれるのに長く、全部必要なのかという疑問が出発点。メンテナーは、案内を英語にすること、オラクルの節は変えないこと、ほかは縮められるところを削ることを求めた。間違いを防がない行を毎回読ませないことが狙い（ADR-0019）。",
+      "approach": "仕組みやほかの文書が担う行を削り、残りを英語で短く書き直した。@tanstack/oracles のブロックは変えていない。",
+      "what": "AGENTS.md の独自部分を英語にして短縮し、CLAUDE.md は AGENTS.md の取り込みだけにした。",
+      "userImpact": {
+        "hasImpact": false,
+        "description": "Behavvy の利用者には影響しない。このリポジトリで作業するエージェントと開発者が読む案内だけが変わる。"
+      },
+      "evidence": [
+        {
+          "path": "AGENTS.md",
+          "startLine": 1,
+          "endLine": 13
+        },
+        {
+          "path": "AGENTS.md",
+          "startLine": 83,
+          "endLine": 97
+        },
+        {
+          "path": "CLAUDE.md",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    "asIsToBe": [
+      {
+        "topic": "案内の言語",
+        "actor": "エージェント",
+        "asIs": "独自部分は日本語、オラクルのブロックは英語だった。",
+        "toBe": "案内の全体が英語になる。docs/ は日本語のまま。案内を英語にするという目的に対応する。",
+        "evidence": [
+          {
+            "path": "AGENTS.md",
+            "startLine": 1,
+            "endLine": 13
+          },
+          {
+            "path": "AGENTS.md",
+            "startLine": 83,
+            "endLine": 97
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "仕組みが担う規則",
+        "actor": "エージェント",
+        "asIs": "ハーネス編集の確認、review:agy の実行、ネットワーク接続の禁止などを、毎回の案内で読んでいた。",
+        "toBe": "これらは案内に出ず、権限設定・フック・lint・スキルから知る。毎回読む量を減らす目的に対応する。",
+        "evidence": [
+          {
+            "path": "AGENTS.md",
+            "startLine": 83,
+            "endLine": 97
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "ADR が要る変更の説明",
+        "actor": "エージェント",
+        "asIs": "依存の追加、src/ 直下の新しい領域、ハーネス方針の変更という条件を挙げていた。",
+        "toBe": "設計判断にはすべて ADR が要ると書く。短縮に加え、検出条件を規則の全部と読ませない ADR-0019 の方針に対応する。",
+        "evidence": [
+          {
+            "path": "AGENTS.md",
+            "startLine": 1,
+            "endLine": 13
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      },
+      {
+        "topic": "Claude Code 固有の案内",
+        "actor": "Claude Code",
+        "asIs": "CLAUDE.md が権限とフックの場所と ADR-0012 を示していた。",
+        "toBe": "CLAUDE.md は AGENTS.md を取り込むだけになる。毎回読む量を減らす目的に対応する。",
+        "evidence": [
+          {
+            "path": "CLAUDE.md",
+            "startLine": 1,
+            "endLine": 1
+          }
+        ],
+        "verification": {
+          "status": "uncovered"
+        }
+      }
+    ],
+    "discrepancies": {
+      "unexplainedChanges": [],
+      "unimplementedClaims": []
+    },
+    "readingGuide": {
+      "startingPoints": [
+        {
+          "path": "AGENTS.md",
+          "reason": "残した規則と削った規則を見比べられる",
+          "evidence": [
+            {
+              "path": "AGENTS.md",
+              "startLine": 83,
+              "endLine": 97
+            }
+          ]
+        }
+      ],
+      "fileSummaries": [
+        {
+          "path": "AGENTS.md",
+          "summary": "独自部分を英語で短くし、仕組みが担う規則を削った"
+        },
+        {
+          "path": "CLAUDE.md",
+          "summary": "AGENTS.md の取り込みだけを残した"
+        }
+      ]
+    },
+    "risks": [
+      {
+        "kind": "other",
+        "severity": "low",
+        "title": "文書だけの PR では agy レビューの案内が弱くなる",
+        "detail": "push のゲートは .md だけの変更を通す。その場合に agy-review を促すのは、スキルの説明だけになる。",
+        "evidence": [
+          {
+            "path": "AGENTS.md",
+            "startLine": 83,
+            "endLine": 97
+          }
+        ]
+      }
+    ]
+  }
+}
