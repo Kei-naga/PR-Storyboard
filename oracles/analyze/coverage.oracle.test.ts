@@ -32,10 +32,9 @@
  * never reads production's definitions, so raising a language's support has to change this table.
  *
  * Limits: tests that a path cannot show (Rust's inline tests, Django's `tests.py`), manifests of
- * languages without a definition, extensionless scripts, and patches that GitHub omits are not
- * reported as unjudged. A parser that fails to load is not reflected. A pull request with only noise
- * files is not analyzed against the repository, so it is patch-only. Reading the snapshot from git
- * is checked by unit tests.
+ * languages without a definition, and extensionless scripts are not reported as unjudged. A parser
+ * that fails to load is not reflected. A pull request with only noise files is not analyzed against
+ * the repository, so it is patch-only. Reading the snapshot from git is checked by unit tests.
  */
 
 import { differs, type Observation, oracleProperty, pass, violation } from "@tanstack/oracles";
@@ -230,7 +229,7 @@ oracleProperty({
     authority:
       "docs/adr/0026-language-support-tiers.md; issue #127; Decision by Kei-naga (GitHub Kei-naga), 2026-12-25: what a language's definition leaves out is reported as not judged, apart from nothing detected; Rust syntax, read by regular expressions, counts as not judged; issue #168; Decision by Kei-naga (GitHub Kei-naga), 2026-12-26: an extension (.md, .mdx, .rst, .adoc) alone makes a file a doc, so a docs/ directory decides no role",
     limits:
-      "Tests a path cannot show, manifests of languages without a definition, extensionless scripts, omitted patches, and a parser that fails to load are not reported.",
+      "Tests a path cannot show, manifests of languages without a definition, extensionless scripts, and a parser that fails to load are not reported.",
   },
   histories: {
     arbitrary: fc.array(
